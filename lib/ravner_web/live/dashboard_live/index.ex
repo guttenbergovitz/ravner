@@ -4,6 +4,7 @@ defmodule RavnerWeb.DashboardLive.Index do
   alias Ravner.Domains
   alias Ravner.SecurityScans
   alias Ravner.Uptime
+  alias RavnerWeb.DashboardLive.Tabs
 
   @impl true
   def mount(_params, _session, socket) do

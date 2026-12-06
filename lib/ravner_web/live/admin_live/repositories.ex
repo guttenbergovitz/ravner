@@ -8,6 +8,7 @@ defmodule RavnerWeb.AdminLive.Repositories do
 
   alias Ravner.Integrations.VCS
   alias Ravner.Inventory
+  alias RavnerWeb.AdminLive.RepositoriesModals
   alias RavnerWeb.VcsCoordinator
 
   @impl true
@@ -24,7 +25,9 @@ defmodule RavnerWeb.AdminLive.Repositories do
        |> assign(:page_title, "Code Repositories")
        |> assign(:active_tab, :repositories)
        |> assign(:all_repositories, all_repositories)
-       |> assign(:repositories, all_repositories)
+       |> assign(:repositories_empty?, all_repositories == [])
+       |> stream_configure(:repositories, dom_id: &"repo-row-#{&1.id}")
+       |> stream(:repositories, all_repositories)
        |> assign(:stats, stats)
        |> assign(:projects, projects)
        |> assign(:active_vcs_list, active_list)
@@ -451,7 +454,9 @@ defmodule RavnerWeb.AdminLive.Repositories do
           match_kind?(r, kind)
       end)
 
-    assign(socket, :repositories, filtered)
+    socket
+    |> assign(:repositories_empty?, filtered == [])
+    |> stream(:repositories, filtered, reset: true)
   end
 
   defp maybe_sync_vcs_async(provider, created, actor)

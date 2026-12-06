@@ -1,0 +1,259 @@
+<Layouts.app flash={@flash} current_scope={@current_scope}>
+  <div class="max-w-6xl mx-auto px-6 py-8">
+    <.synergy_page_header
+      eyebrow="Atomic Design Catalog"
+      title="Synergy Design System"
+      subtitle="Live server-rendered Phoenix HEEx primitives preserving Ravner's minimalist editorial / hairline aesthetic."
+    >
+      <:badge>
+        <.synergy_badge tone={:accent} size={:sm}>Admin Only</.synergy_badge>
+      </:badge>
+      <:actions>
+        <.synergy_tab_bar
+          tabs={[
+            {:tokens, "Tokens"},
+            {:atoms, "Atoms"},
+            {:molecules, "Molecules"},
+            {:organisms, "Organisms"}
+          ]}
+          active={@active_tab}
+          event="set_tab"
+        />
+      </:actions>
+    </.synergy_page_header>
+
+    <%!-- TOKENS TAB --%>
+    <%= if @active_tab == :tokens do %>
+      <div id="synergy-tab-tokens" class="space-y-6">
+        <.synergy_section_card
+          title="Semantic Status Tones"
+          subtitle="Canonical color mapping across badges, pills, and KPI metrics (light + dark parity)."
+        >
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            <div
+              :for={
+                {tone, label, family} <- [
+                  {:neutral, "Neutral", "neutral"},
+                  {:info, "Info", "blue"},
+                  {:success, "Success", "emerald"},
+                  {:warning, "Warning", "amber"},
+                  {:danger, "Danger", "red"},
+                  {:accent, "Accent", "purple"}
+                ]
+              }
+              class="border border-neutral-200 dark:border-neutral-700 p-3 space-y-2"
+            >
+              <.synergy_pill tone={tone} dot={true}>{label}</.synergy_pill>
+              <p class="text-3xs font-mono text-neutral-400">:{tone} ({family})</p>
+            </div>
+          </div>
+        </.synergy_section_card>
+
+        <.synergy_section_card
+          title="Typography & Micro-Scale (@theme)"
+          subtitle="Canonical Lato scale replacing arbitrary text-[9px] / text-[10px] / text-[11px] classes."
+        >
+          <div class="space-y-4">
+            <.synergy_key_value label="text-2xl font-light" value="Page Display Heading (24px)" />
+            <.synergy_key_value label="text-sm" value="Standard body & table content (14px)" />
+            <.synergy_key_value label="text-xs" value="Compact controls & metadata (12px)" />
+            <.synergy_key_value
+              label="text-2xs (token)"
+              value="Secondary metadata & pills (11px)"
+            />
+            <.synergy_key_value
+              label="text-3xs (token)"
+              value="Uppercase eyebrows & micro-badges (10px)"
+            />
+          </div>
+        </.synergy_section_card>
+      </div>
+    <% end %>
+
+    <%!-- ATOMS TAB --%>
+    <%= if @active_tab == :atoms do %>
+      <div id="synergy-tab-atoms" class="space-y-6">
+        <.synergy_section_card
+          title="Badges & Status Pills"
+          subtitle="RavnerWeb.Components.Synergy.Atoms — synergy_badge/1 & synergy_pill/1"
+        >
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center gap-2">
+              <.synergy_badge
+                :for={tone <- [:neutral, :info, :success, :warning, :danger, :accent]}
+                tone={tone}
+              >
+                {tone}
+              </.synergy_badge>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <.synergy_pill
+                :for={tone <- [:neutral, :info, :success, :warning, :danger, :accent]}
+                tone={tone}
+                dot={true}
+              >
+                {tone |> Atom.to_string() |> String.capitalize()}
+              </.synergy_pill>
+            </div>
+          </div>
+        </.synergy_section_card>
+
+        <.synergy_section_card
+          title="Buttons, Labels & Keyboard Chips"
+          subtitle="synergy_button/1 variants (:line, :filled, :ghost, :danger) and sizes (:xs, :sm, :md)"
+        >
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center gap-3">
+              <.synergy_button variant={:line} icon="hero-bolt">Line Action</.synergy_button>
+              <.synergy_button variant={:filled} icon="hero-plus">Filled Primary</.synergy_button>
+              <.synergy_button variant={:ghost}>Ghost Action</.synergy_button>
+              <.synergy_button variant={:danger} icon="hero-trash">Danger Action</.synergy_button>
+              <.synergy_button variant={:line} disabled={true}>Disabled</.synergy_button>
+            </div>
+            <div class="flex flex-wrap items-center gap-4 pt-2 border-t border-neutral-100 dark:border-neutral-800">
+              <.synergy_section_label>Section Eyebrow Label</.synergy_section_label>
+              <div class="flex items-center gap-1.5">
+                <.synergy_kbd>⌘</.synergy_kbd>
+                <.synergy_kbd>K</.synergy_kbd>
+              </div>
+            </div>
+          </div>
+        </.synergy_section_card>
+      </div>
+    <% end %>
+
+    <%!-- MOLECULES TAB --%>
+    <%= if @active_tab == :molecules do %>
+      <div id="synergy-tab-molecules" class="space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <.synergy_stat_card label="Monitored Domains" value="142" hint="98.6% reachable" />
+          <.synergy_stat_card
+            label="Healthy"
+            value="136"
+            tone={:success}
+            hint="HTTP 200 + valid TLS"
+          />
+          <.synergy_stat_card
+            label="Expiring Soon"
+            value="4"
+            tone={:warning}
+            hint="Within 30 days"
+          />
+          <.synergy_stat_card
+            label="Critical Findings"
+            value="2"
+            tone={:danger}
+            hint="Action required"
+          />
+        </div>
+
+        <.synergy_section_card
+          title="Segmented Tab Bar & Key/Value Rows"
+          subtitle="Interactive synergy_tab_bar/1 + synergy_key_value/1"
+        >
+          <div class="space-y-4">
+            <.synergy_tab_bar
+              tabs={[
+                {:overview, "Overview", 12},
+                {:security, "Security", 3},
+                {:audit, "Audit Trail", 28}
+              ]}
+              active={@demo_subtab}
+              event="set_demo_subtab"
+            />
+            <div class="border border-neutral-100 dark:border-neutral-800 px-4 py-2">
+              <.synergy_key_value label="Selected Subtab" value={@demo_subtab} mono={true} />
+              <.synergy_key_value label="TLS Fingerprint" value="SHA256:9F:3B:A1:0C" mono={true} />
+              <.synergy_key_value label="Governance Owner" value="Platform Security Team" />
+            </div>
+          </div>
+        </.synergy_section_card>
+
+        <.synergy_empty_state
+          icon="hero-shield-check"
+          title="No open vulnerabilities"
+          description="All scanned domains and repositories are currently clean."
+        >
+          <:actions>
+            <.synergy_button variant={:line} size={:xs} icon="hero-arrow-path">
+              Run Rescan
+            </.synergy_button>
+          </:actions>
+        </.synergy_empty_state>
+      </div>
+    <% end %>
+
+    <%!-- ORGANISMS TAB --%>
+    <%= if @active_tab == :organisms do %>
+      <div id="synergy-tab-organisms" class="space-y-6">
+        <.synergy_section_card
+          title="Accessible Hairline Modal"
+          subtitle="Replaces hand-rolled fixed inset-0 overlays across RavnerWeb."
+        >
+          <:actions>
+            <.synergy_button
+              id="btn-open-demo-modal"
+              variant={:filled}
+              size={:xs}
+              phx-click="open_demo_modal"
+            >
+              Open Demo Modal
+            </.synergy_button>
+          </:actions>
+          <p class="text-xs text-neutral-500 dark:text-neutral-400">
+            Supports Escape key dismissal, backdrop click-away, ARIA dialog attributes, and optional footer slot.
+          </p>
+        </.synergy_section_card>
+
+        <.synergy_section_card
+          title="Hairline Data Table"
+          subtitle="Stream-ready .table-line wrapper (synergy_data_table/1)."
+        >
+          <.synergy_data_table id="synergy-demo-table" rows={@sample_rows}>
+            <:col :let={row} label="Domain">
+              <span class="font-mono text-xs text-neutral-900 dark:text-neutral-100">
+                {row.name}
+              </span>
+            </:col>
+            <:col :let={row} label="Lifecycle">
+              <.synergy_badge tone={:neutral}>{row.lifecycle}</.synergy_badge>
+            </:col>
+            <:col :let={row} label="Status">
+              <.synergy_pill tone={row.tone} dot={true}>{row.status}</.synergy_pill>
+            </:col>
+            <:col :let={row} label="Findings" class="text-right font-mono text-xs">
+              {row.findings}
+            </:col>
+          </.synergy_data_table>
+        </.synergy_section_card>
+      </div>
+    <% end %>
+
+    <.synergy_modal
+      id="synergy-demo-modal"
+      show={@show_demo_modal}
+      title="Synergy Modal Preview"
+      subtitle="Standardized modal organism with Escape & click-away dismissal."
+      on_close="close_demo_modal"
+      size={:md}
+    >
+      <p class="text-sm text-neutral-600 dark:text-neutral-300">
+        This modal is rendered by <code>&lt;.synergy_modal&gt;</code>
+        without inline overlay boilerplate.
+      </p>
+      <:footer>
+        <.synergy_button variant={:ghost} size={:xs} phx-click="close_demo_modal">
+          Cancel
+        </.synergy_button>
+        <.synergy_button
+          id="btn-confirm-demo-modal"
+          variant={:filled}
+          size={:xs}
+          phx-click="close_demo_modal"
+        >
+          Confirm
+        </.synergy_button>
+      </:footer>
+    </.synergy_modal>
+  </div>
+</Layouts.app>
