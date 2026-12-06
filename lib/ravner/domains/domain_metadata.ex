@@ -1,6 +1,10 @@
 defmodule Ravner.Domains.DomainMetadata do
   @moduledoc """
-  Ecto schema representing aggregated metadata for a domain.
+  Ash read-projection resource for aggregated scanner metadata (`domain_metadata`).
+
+  Exposed via `Ash.Resource` for `Ravner.Domains.Domain` `has_one` preloads
+  and tenant-scoped reads. Per the Stop Line mandate, scanner upserts bypass
+  Ash via direct Ecto changesets in `Ravner.Domains.upsert_domain_metadata/2`.
   """
   use Ash.Resource,
     domain: Ravner.Domains.AshDomain,

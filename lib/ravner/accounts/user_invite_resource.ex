@@ -1,12 +1,20 @@
 defmodule Ravner.Accounts.UserInviteResource do
   @moduledoc """
-  Ash governance resource mapped to user invites.
+  Ash governance resource for time-limited team invitations (`user_invites`).
+
+  Single canonical model for invites: combines Ecto changeset validation for
+  form/context input with Ash policies and `AshPaperTrail` audit history.
   """
   use Ash.Resource,
     domain: Ravner.Accounts.AshDomain,
     data_layer: AshPostgres.DataLayer,
     extensions: [AshPaperTrail.Resource],
     authorizers: [Ash.Policy.Authorizer]
+
+  import Ecto.Changeset
+
+  @roles Ravner.Accounts.User.roles()
+  @role_map Map.new(@roles, &{Atom.to_string(&1), &1})
 
   paper_trail do
     primary_key_type(:integer)
@@ -120,5 +128,44 @@ defmodule Ravner.Accounts.UserInviteResource do
 
   identities do
     identity(:unique_token, [:token])
+  end
+
+  @doc """
+  Validates invitation input attributes before passing to Ash `:create`.
+  """
+  @spec changeset(t(), map()) :: Ecto.Changeset.t()
+  def changeset(invite, attrs) do
+    invite
+    |> cast(attrs, [
+      :email,
+      :role,
+      :name,
+      :invited_by_id,
+      :target_brand_id,
+      :target_organization_id,
+      :target_project_id,
+      :supervisor_id,
+      :expires_at
+    ])
+    |> normalize_role_change()
+    |> validate_required([:email, :role, :expires_at])
+    |> validate_format(:email, ~r/^[^@,;\s]+@[^@,;\s]+$/,
+      message: "must have the @ sign and no spaces"
+    )
+    |> validate_inclusion(:role, @roles)
+    |> unique_constraint(:token)
+  end
+
+  defp normalize_role_change(changeset) do
+    case get_change(changeset, :role) do
+      role when is_binary(role) ->
+        case Map.fetch(@role_map, role) do
+          {:ok, atom_role} -> put_change(changeset, :role, atom_role)
+          :error -> changeset
+        end
+
+      _ ->
+        changeset
+    end
   end
 end

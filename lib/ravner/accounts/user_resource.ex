@@ -114,7 +114,6 @@ defmodule Ravner.Accounts.UserResource do
     has_many :supervised_users, Ravner.Accounts.UserResource,
       destination_attribute: :supervisor_id
 
-    has_many :tokens, Ravner.Accounts.UserTokenResource, destination_attribute: :user_id
     has_many :invites, Ravner.Accounts.UserInviteResource, destination_attribute: :invited_by_id
     has_one :person, Ravner.Inventory.Person, destination_attribute: :user_id
   end
