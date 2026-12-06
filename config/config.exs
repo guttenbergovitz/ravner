@@ -234,7 +234,9 @@ config :ravner, :heuristics,
     {"x-wix-request-id", "Wix"}
   ]
 
-config :ash, :missed_notifications, :ignore
+config :ash,
+  missed_notifications: :ignore,
+  default_string_length_count: :codepoints
 
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.

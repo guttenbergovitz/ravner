@@ -70,7 +70,6 @@ jobs:
         run: mix sobelow --config
 
       - name: Audit Dependencies for Security Advisories
-        continue-on-error: true
         run: |
           mix hex.audit
           mix deps.audit
