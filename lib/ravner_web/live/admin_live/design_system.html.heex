@@ -169,6 +169,75 @@
           </div>
         </.synergy_section_card>
 
+        <.synergy_section_card
+          title="Filter Bar"
+          subtitle="Debounced search + labelled selects pushed as one LiveView event (synergy_filter_bar/1)."
+        >
+          <div class="space-y-4">
+            <.synergy_filter_bar
+              id="synergy-demo-filter-bar"
+              query={@demo_filter.query}
+              label="Filter demo rows"
+              placeholder="Search demo rows by name or status..."
+              event="filter_demo_rows"
+              filters={[
+                %{
+                  name: "lifecycle",
+                  label: "Lifecycle",
+                  value: @demo_filter.lifecycle,
+                  options: [
+                    {"all", "All Lifecycles"},
+                    {"priority", "Priority"},
+                    {"deprecated", "Deprecated"},
+                    {"under_review", "Under Review"}
+                  ]
+                },
+                %{
+                  name: "tone",
+                  label: "Tone",
+                  value: @demo_filter.tone,
+                  options: [
+                    {"all", "All Tones"},
+                    {"success", "Success"},
+                    {"warning", "Warning"},
+                    {"danger", "Danger"}
+                  ]
+                }
+              ]}
+              on_reset="reset_demo_filter"
+            >
+              <:actions>
+                <.synergy_button
+                  id="btn-toggle-demo-findings"
+                  variant={if(@demo_findings_only, do: :filled, else: :line)}
+                  size={:xs}
+                  phx-click="toggle_demo_findings_only"
+                >
+                  Findings Only
+                </.synergy_button>
+              </:actions>
+            </.synergy_filter_bar>
+
+            <p
+              id="synergy-demo-filter-count"
+              class="text-xs text-neutral-500 dark:text-neutral-400"
+            >
+              {length(@demo_filtered_rows)} of {length(@sample_rows)} rows match
+            </p>
+            <div id="synergy-demo-filter-results" class="flex flex-wrap gap-2">
+              <.synergy_pill :for={row <- @demo_filtered_rows} tone={row.tone} dot={true}>
+                {row.name}
+              </.synergy_pill>
+              <span
+                :if={@demo_filtered_rows == []}
+                class="text-xs text-neutral-400 dark:text-neutral-500"
+              >
+                No demo rows match the current filter.
+              </span>
+            </div>
+          </div>
+        </.synergy_section_card>
+
         <.synergy_empty_state
           icon="hero-shield-check"
           title="No open vulnerabilities"

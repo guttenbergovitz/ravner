@@ -1,0 +1,704 @@
+defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
+  @moduledoc """
+  Tab body components extracted from `RavnerWeb.OwnershipLive.ApplicationShow`:
+  - `overview_tab/1`
+  - `domains_tab/1`
+  - `datastores_tab/1`
+  - `services_tab/1`
+  - `constraints_tab/1`
+  - `architecture_tab/1`
+  - `audit_tab/1`
+  """
+
+  use RavnerWeb, :html
+
+  @doc "Renders the application Overview tab."
+  attr :app, :map, required: true
+
+  def overview_tab(assigns) do
+    ~H"""
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+      <%!-- Technical & Deployment Info --%>
+      <div class="border border-neutral-200 bg-white p-6 dark:border-neutral-700 dark:bg-neutral-800">
+        <h3 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200 mb-4 border-b border-neutral-100 pb-2 dark:border-neutral-700 flex items-center justify-between">
+          <span>Infrastructure & Hosting Environment</span>
+          <span class="text-[10px] font-mono text-neutral-400">Node</span>
+        </h3>
+        <%= if @app.hosting_environment do %>
+          <div class="space-y-3">
+            <div class="flex items-center justify-between text-sm">
+              <span class="text-neutral-500">Provider</span>
+              <span class="font-medium text-neutral-900 dark:text-neutral-100 uppercase font-mono text-xs">
+                {@app.hosting_environment.provider}
+              </span>
+            </div>
+            <div class="flex items-center justify-between text-sm">
+              <span class="text-neutral-500">Environment Node</span>
+              <span class="font-normal text-neutral-900 dark:text-neutral-100">
+                {@app.hosting_environment.name}
+              </span>
+            </div>
+            <div class="flex items-center justify-between text-sm">
+              <span class="text-neutral-500">Region</span>
+              <span class="font-mono text-xs text-neutral-700 dark:text-neutral-300">
+                {@app.hosting_environment.region || "Global / Multi-region"}
+              </span>
+            </div>
+            <div class="flex items-center justify-between text-sm">
+              <span class="text-neutral-500">Classification</span>
+              <span class="text-xs font-mono px-2 py-0.5 rounded bg-neutral-100 text-neutral-700 dark:bg-neutral-700 dark:text-neutral-300">
+                {@app.hosting_environment.environment_type}
+              </span>
+            </div>
+          </div>
+        <% else %>
+          <div class="py-6 text-center text-xs text-neutral-400 italic">
+            No hosting environment configured.
+          </div>
+        <% end %>
+      </div>
+
+      <%!-- Network & Ingress Access --%>
+      <div class="border border-neutral-200 bg-white p-6 dark:border-neutral-700 dark:bg-neutral-800">
+        <h3 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200 mb-4 border-b border-neutral-100 pb-2 dark:border-neutral-700 flex items-center justify-between">
+          <span>Network Boundary & Ingress</span>
+          <span class="text-[10px] font-mono text-neutral-400">Perimeter</span>
+        </h3>
+        <%= if @app.network_access do %>
+          <div class="space-y-3">
+            <div class="flex items-center justify-between text-sm">
+              <span class="text-neutral-500">Zone Name</span>
+              <span class="font-normal text-neutral-900 dark:text-neutral-100">
+                {@app.network_access.name}
+              </span>
+            </div>
+            <div class="flex items-center justify-between text-sm">
+              <span class="text-neutral-500">Access Level</span>
+              <span class="text-xs font-mono uppercase px-2 py-0.5 rounded bg-neutral-100 text-neutral-700 dark:bg-neutral-700 dark:text-neutral-300">
+                {@app.network_access.access_level}
+              </span>
+            </div>
+            <div class="flex items-center justify-between text-sm">
+              <span class="text-neutral-500">Exposure</span>
+              <span class="font-mono text-xs text-neutral-700 dark:text-neutral-300">
+                {@app.network_access.exposure || "Public Ingress"}
+              </span>
+            </div>
+          </div>
+        <% else %>
+          <div class="py-6 text-center text-xs text-neutral-400 italic">
+            No dedicated network access boundary specified.
+          </div>
+        <% end %>
+      </div>
+
+      <%!-- Notes & Architecture Context --%>
+      <div class="col-span-1 md:col-span-2 border border-neutral-200 bg-white p-6 dark:border-neutral-700 dark:bg-neutral-800">
+        <h3 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200 mb-3 border-b border-neutral-100 pb-2 dark:border-neutral-700">
+          Architecture & Compliance Notes
+        </h3>
+        <%= if @app.notes && @app.notes != "" do %>
+          <p class="text-xs font-light text-neutral-600 dark:text-neutral-300 whitespace-pre-line leading-relaxed">
+            {@app.notes}
+          </p>
+        <% else %>
+          <p class="text-xs text-neutral-400 italic font-light">
+            No technical notes or regulatory constraints entered for this workload yet.
+          </p>
+        <% end %>
+      </div>
+    </div>
+    """
+  end
+
+  @doc "Renders the Domains tab (domains served by the application)."
+  attr :app, :map, required: true
+  attr :can_manage?, :boolean, required: true
+
+  def domains_tab(assigns) do
+    ~H"""
+    <div class="space-y-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
+            Attached Domain Endpoints
+          </h2>
+          <p class="text-xs font-light text-neutral-400 mt-0.5">
+            Public web hostnames routing traffic directly to this application workload.
+          </p>
+        </div>
+        <%= if @can_manage? do %>
+          <button
+            type="button"
+            phx-click="open_add_domain"
+            id="btn-open-attach-domain"
+            class="btn-line text-[11px] py-1 px-3 inline-flex items-center gap-1.5"
+          >
+            <.icon name="hero-plus" class="w-3.5 h-3.5" /> Attach Domain
+          </button>
+        <% end %>
+      </div>
+
+      <%= if (@app.domains || []) == [] do %>
+        <div class="py-16 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
+          <.icon name="hero-globe-alt" class="w-10 h-10 text-neutral-300 mx-auto mb-3" />
+          <h4 class="text-sm font-light text-neutral-500 mb-1">No domains attached</h4>
+          <p class="text-xs font-light text-neutral-400 max-w-sm mx-auto mb-4">
+            Attach scanned domains to map them to this application workload.
+          </p>
+          <%= if @can_manage? do %>
+            <button
+              type="button"
+              phx-click="open_add_domain"
+              class="btn-line text-xs py-1.5 px-3"
+            >
+              Attach First Domain
+            </button>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="border border-neutral-200 bg-white divide-y divide-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:divide-neutral-700">
+          <%= for d <- @app.domains do %>
+            <div class="p-4 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-700/50 transition-colors">
+              <div class="flex items-center gap-3">
+                <.icon name="hero-globe-alt" class="w-4 h-4 text-neutral-400" />
+                <div>
+                  <.link
+                    navigate={~p"/domains/#{d.id}"}
+                    class="text-sm font-medium text-neutral-900 dark:text-neutral-100 hover:underline"
+                  >
+                    {d.name}
+                  </.link>
+                  <div class="flex items-center gap-2 mt-0.5">
+                    <span class="text-[9px] uppercase font-mono px-1.5 py-0.2 rounded border bg-neutral-50 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">
+                      {d.lifecycle_state || "active"}
+                    </span>
+                    <%= if d.technical_status do %>
+                      <span class="text-[9px] uppercase font-mono px-1.5 py-0.2 rounded border bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800">
+                        {d.technical_status}
+                      </span>
+                    <% end %>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-3">
+                <.link
+                  navigate={~p"/domains/#{d.id}"}
+                  class="text-xs text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 font-light"
+                >
+                  View Details
+                </.link>
+                <%= if @can_manage? do %>
+                  <button
+                    type="button"
+                    phx-click="detach_domain"
+                    phx-value-domain_id={d.id}
+                    data-confirm={"Detach #{d.name} from this application?"}
+                    class="p-1 text-neutral-400 hover:text-red-600 transition-colors"
+                    title="Detach Domain"
+                  >
+                    <.icon name="hero-x-mark" class="w-4 h-4" />
+                  </button>
+                <% end %>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+    """
+  end
+
+  @doc "Renders the Datastores tab."
+  attr :app, :map, required: true
+  attr :can_manage?, :boolean, required: true
+
+  def datastores_tab(assigns) do
+    ~H"""
+    <div class="space-y-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
+            Bound Datastores & Persistence Nodes
+          </h2>
+          <p class="text-xs font-light text-neutral-400 mt-0.5">
+            Databases, caches, object storage, and search indexes leveraged by this workload.
+          </p>
+        </div>
+        <%= if @can_manage? do %>
+          <button
+            type="button"
+            phx-click="open_add_datastore"
+            id="btn-open-add-datastore"
+            class="btn-line text-[11px] py-1 px-3 inline-flex items-center gap-1.5 text-emerald-600 border-emerald-200 hover:bg-emerald-50 dark:border-emerald-800 dark:hover:bg-emerald-950/40"
+          >
+            <.icon name="hero-plus" class="w-3.5 h-3.5" /> Add Datastore
+          </button>
+        <% end %>
+      </div>
+
+      <%= if (@app.datastores || []) == [] do %>
+        <div class="py-16 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
+          <.icon name="hero-circle-stack" class="w-10 h-10 text-neutral-300 mx-auto mb-3" />
+          <h4 class="text-sm font-light text-neutral-500 mb-1">No datastores provisioned</h4>
+          <p class="text-xs font-light text-neutral-400 max-w-sm mx-auto mb-4">
+            Bind PostgreSQL, Redis, S3, or MySQL persistence nodes to document compliance and data lineage.
+          </p>
+          <%= if @can_manage? do %>
+            <button
+              type="button"
+              phx-click="open_add_datastore"
+              class="btn-line text-xs py-1.5 px-3"
+            >
+              Provision Datastore
+            </button>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <%= for ds <- @app.datastores do %>
+            <div class="border border-neutral-200 bg-white p-5 dark:border-neutral-700 dark:bg-neutral-800 flex flex-col justify-between">
+              <div>
+                <div class="flex items-start justify-between gap-2 mb-2">
+                  <span class="text-[9px] uppercase font-mono px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800">
+                    {ds.store_type}
+                  </span>
+                  <%= if @can_manage? do %>
+                    <button
+                      type="button"
+                      phx-click="delete_datastore"
+                      phx-value-id={ds.id}
+                      data-confirm={"Delete datastore #{ds.name}?"}
+                      class="text-neutral-400 hover:text-red-600 transition-colors p-1"
+                      title="Remove datastore"
+                    >
+                      <.icon name="hero-trash" class="w-3.5 h-3.5" />
+                    </button>
+                  <% end %>
+                </div>
+                <h4 class="text-base font-light text-neutral-900 dark:text-neutral-100">
+                  {ds.name}
+                </h4>
+                <p class="text-xs font-mono text-neutral-400 mt-0.5">
+                  Role: {ds.role}
+                </p>
+                <%= if ds.notes do %>
+                  <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-2 font-light">
+                    {ds.notes}
+                  </p>
+                <% end %>
+              </div>
+              <div class="mt-4 pt-3 border-t border-neutral-100 dark:border-neutral-700 text-[10px] text-neutral-400 flex items-center justify-between font-mono">
+                <span>ID: #{ds.id}</span>
+                <span>{ds.slug}</span>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+    """
+  end
+
+  @doc "Renders the External Services tab."
+  attr :app, :map, required: true
+  attr :can_manage?, :boolean, required: true
+
+  def services_tab(assigns) do
+    ~H"""
+    <div class="space-y-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
+            Third-Party & External Services
+          </h2>
+          <p class="text-xs font-light text-neutral-400 mt-0.5">
+            SaaS/PaaS integrations (e.g. Stripe, Gadget.dev, Algolia, Sendgrid, Shopify).
+          </p>
+        </div>
+        <%= if @can_manage? do %>
+          <button
+            type="button"
+            phx-click="open_link_service"
+            id="btn-open-link-service"
+            class="btn-line text-[11px] py-1 px-3 inline-flex items-center gap-1.5"
+          >
+            <.icon name="hero-link" class="w-3.5 h-3.5" /> Link External Service
+          </button>
+        <% end %>
+      </div>
+
+      <%= if (@app.external_services || []) == [] do %>
+        <div class="py-16 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
+          <.icon name="hero-cloud" class="w-10 h-10 text-neutral-300 mx-auto mb-3" />
+          <h4 class="text-sm font-light text-neutral-500 mb-1">
+            No external services linked
+          </h4>
+          <p class="text-xs font-light text-neutral-400 max-w-sm mx-auto mb-4">
+            Record third-party SaaS platforms to track data processors and DORA/NIS2 supply chain compliance.
+          </p>
+          <%= if @can_manage? do %>
+            <button
+              type="button"
+              phx-click="open_link_service"
+              class="btn-line text-xs py-1.5 px-3"
+            >
+              Link First Service
+            </button>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="border border-neutral-200 bg-white divide-y divide-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:divide-neutral-700">
+          <%= for svc <- @app.external_services do %>
+            <div class="p-4 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-700/50 transition-colors">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h4 class="text-sm font-normal text-neutral-900 dark:text-neutral-100">
+                    {svc.name}
+                  </h4>
+                  <span class="text-[9px] uppercase font-mono px-1.5 py-0.2 rounded border bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
+                    {svc.service_type || "saas"}
+                  </span>
+                </div>
+                <%= if svc.vendor do %>
+                  <p class="text-xs text-neutral-500 font-light mt-0.5">
+                    Vendor: {svc.vendor}
+                  </p>
+                <% end %>
+              </div>
+              <%= if @can_manage? do %>
+                <button
+                  type="button"
+                  phx-click="unlink_external_service"
+                  phx-value-service_id={svc.id}
+                  data-confirm={"Unlink service #{svc.name} from this application?"}
+                  class="text-neutral-400 hover:text-red-600 p-1 transition-colors"
+                  title="Unlink service"
+                >
+                  <.icon name="hero-x-mark" class="w-4 h-4" />
+                </button>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+    """
+  end
+
+  @doc "Renders the Architecture Constraints tab."
+  attr :app, :map, required: true
+  attr :can_manage?, :boolean, required: true
+
+  def constraints_tab(assigns) do
+    ~H"""
+    <div class="space-y-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
+            Policy-as-Code & Regulatory Constraints
+          </h2>
+          <p class="text-xs font-light text-neutral-400 mt-0.5">
+            European Accessibility Act (EAA), NIS2, DORA, and GDPR compliance assertions.
+          </p>
+        </div>
+        <%= if @can_manage? do %>
+          <button
+            type="button"
+            phx-click="open_add_constraint"
+            id="btn-open-add-constraint"
+            class="btn-line text-[11px] py-1 px-3 inline-flex items-center gap-1.5 text-emerald-600 border-emerald-200 hover:bg-emerald-50 dark:border-emerald-800 dark:hover:bg-emerald-950/40"
+          >
+            <.icon name="hero-plus" class="w-3.5 h-3.5" /> Register Constraint
+          </button>
+        <% end %>
+      </div>
+
+      <%= if (@app.constraints || []) == [] do %>
+        <div class="py-16 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
+          <.icon name="hero-shield-check" class="w-10 h-10 text-neutral-300 mx-auto mb-3" />
+          <h4 class="text-sm font-light text-neutral-500 mb-1">
+            No architecture constraints defined
+          </h4>
+          <p class="text-xs font-light text-neutral-400 max-w-sm mx-auto mb-4">
+            Define regulatory constraints (EAA Accessibility, NIS2 Incident Resilience, DORA ICT Risk) to monitor audit compliance.
+          </p>
+          <%= if @can_manage? do %>
+            <button
+              type="button"
+              phx-click="open_add_constraint"
+              class="btn-line text-xs py-1.5 px-3"
+            >
+              Register Policy
+            </button>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="border border-neutral-200 bg-white divide-y divide-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:divide-neutral-700">
+          <%= for c <- @app.constraints do %>
+            <div class="p-4 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-700/50 transition-colors">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h4 class="text-sm font-normal text-neutral-900 dark:text-neutral-100">
+                    {c.name}
+                  </h4>
+                  <span class="text-[9px] uppercase font-mono px-1.5 py-0.2 rounded border bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
+                    {c.category}
+                  </span>
+                  <span class={[
+                    "text-[9px] uppercase font-mono px-1.5 py-0.2 rounded border",
+                    case c.compliance_status do
+                      "compliant" ->
+                        "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800"
+
+                      "non_compliant" ->
+                        "bg-red-50 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800"
+
+                      _ ->
+                        "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800"
+                    end
+                  ]}>
+                    {c.compliance_status || "pending"}
+                  </span>
+                </div>
+                <p class="text-xs text-neutral-400 mt-1 font-mono">
+                  Rule: {c.rule_type} • Level: {c.enforcement_level}
+                </p>
+              </div>
+              <%= if @can_manage? do %>
+                <button
+                  type="button"
+                  phx-click="delete_constraint"
+                  phx-value-id={c.id}
+                  data-confirm={"Delete constraint #{c.name}?"}
+                  class="text-neutral-400 hover:text-red-600 p-1 transition-colors"
+                  title="Delete constraint"
+                >
+                  <.icon name="hero-trash" class="w-4 h-4" />
+                </button>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+    """
+  end
+
+  @doc "Renders the Architecture tab."
+  attr :app, :map, required: true
+  attr :can_manage?, :boolean, required: true
+
+  def architecture_tab(assigns) do
+    ~H"""
+    <div class="space-y-8">
+      <%!-- Value Streams Section --%>
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
+              Linked Value Streams
+            </h2>
+            <p class="text-xs font-light text-neutral-400 mt-0.5">
+              Business value streams this application participates in.
+            </p>
+          </div>
+          <%= if @can_manage? do %>
+            <button
+              type="button"
+              id="btn-open-link-value-stream"
+              phx-click="open_link_value_stream"
+              class="btn-line text-[11px] py-1 px-3 inline-flex items-center gap-1.5"
+            >
+              <.icon name="hero-link" class="w-3.5 h-3.5" /> Link Value Stream
+            </button>
+          <% end %>
+        </div>
+
+        <%= if (@app.value_streams || []) == [] do %>
+          <div class="py-8 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
+            <.icon name="hero-arrow-path" class="w-8 h-8 text-neutral-300 mx-auto mb-2" />
+            <p class="text-xs font-light text-neutral-400">
+              No value streams linked to this application.
+            </p>
+          </div>
+        <% else %>
+          <div class="border border-neutral-200 bg-white divide-y divide-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:divide-neutral-700">
+            <%= for vs <- @app.value_streams do %>
+              <div class="p-3 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-700/50 transition-colors">
+                <div class="flex items-center gap-3">
+                  <.icon name="hero-arrow-path" class="w-4 h-4 text-blue-500" />
+                  <div>
+                    <div class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+                      {vs.name}
+                    </div>
+                    <div class="text-[10px] text-neutral-400 font-mono">
+                      {vs.stage} · {vs.criticality}
+                    </div>
+                  </div>
+                </div>
+                <%= if @can_manage? do %>
+                  <button
+                    type="button"
+                    phx-click="unlink_value_stream"
+                    phx-value-value_stream_id={vs.id}
+                    data-confirm={"Unlink #{vs.name} from this application?"}
+                    class="text-neutral-400 hover:text-red-600 p-1"
+                    title="Unlink"
+                  >
+                    <.icon name="hero-x-mark" class="w-4 h-4" />
+                  </button>
+                <% end %>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+
+      <%!-- Business Capabilities Section --%>
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
+              Linked Business Capabilities
+            </h2>
+            <p class="text-xs font-light text-neutral-400 mt-0.5">
+              Business capabilities this application provides or supports.
+            </p>
+          </div>
+          <%= if @can_manage? do %>
+            <button
+              type="button"
+              id="btn-open-link-capability"
+              phx-click="open_link_capability"
+              class="btn-line text-[11px] py-1 px-3 inline-flex items-center gap-1.5"
+            >
+              <.icon name="hero-link" class="w-3.5 h-3.5" /> Link Capability
+            </button>
+          <% end %>
+        </div>
+
+        <%= if (@app.capabilities || []) == [] do %>
+          <div class="py-8 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
+            <.icon name="hero-puzzle-piece" class="w-8 h-8 text-neutral-300 mx-auto mb-2" />
+            <p class="text-xs font-light text-neutral-400">
+              No business capabilities linked to this application.
+            </p>
+          </div>
+        <% else %>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            <%= for cap <- @app.capabilities do %>
+              <div class="border border-neutral-200 bg-white p-3 dark:border-neutral-700 dark:bg-neutral-800 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <.icon name="hero-puzzle-piece" class="w-4 h-4 text-emerald-500" />
+                  <div>
+                    <div class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+                      {cap.name}
+                    </div>
+                    <div class="text-[10px] text-neutral-400 font-mono">
+                      {cap.category || "core"}
+                    </div>
+                  </div>
+                </div>
+                <%= if @can_manage? do %>
+                  <button
+                    type="button"
+                    phx-click="unlink_capability"
+                    phx-value-capability_id={cap.id}
+                    data-confirm={"Unlink #{cap.name} from this application?"}
+                    class="text-neutral-400 hover:text-red-600 p-1"
+                    title="Unlink"
+                  >
+                    <.icon name="hero-x-mark" class="w-4 h-4" />
+                  </button>
+                <% end %>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+    """
+  end
+
+  @doc """
+  Renders the Audit Trail tab.
+
+  `versions` is a LiveView stream (`stream(socket, :versions, ...)`); the total
+  count is passed separately because streams cannot be counted or tested for
+  emptiness.
+  """
+  attr :versions, :any, required: true
+  attr :versions_count, :integer, required: true
+
+  def audit_tab(assigns) do
+    ~H"""
+    <div class="space-y-6">
+      <div class="flex items-center justify-between border-b border-neutral-100 pb-3 dark:border-neutral-800">
+        <div>
+          <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
+            AshPaperTrail Compliance History
+          </h2>
+          <p class="text-xs font-light text-neutral-400 mt-0.5">
+            Immutable audit ledger recording every lifecycle transition and attribute change.
+          </p>
+        </div>
+        <span class="text-xs font-mono text-neutral-400">
+          {@versions_count} revisions
+        </span>
+      </div>
+
+      <%= if @versions_count == 0 do %>
+        <div class="py-12 text-center text-xs text-neutral-400 italic">
+          No audit trail records yet.
+        </div>
+      <% else %>
+        <div
+          id="application-audit-versions"
+          phx-update="stream"
+          class="border border-neutral-200 bg-white divide-y divide-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:divide-neutral-700"
+        >
+          <div
+            :for={{dom_id, v} <- @versions}
+            id={dom_id}
+            class="p-4 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-700/50 transition-colors"
+          >
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-[9px] uppercase font-mono px-1.5 py-0.2 rounded bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 font-bold">
+                  {v.version_action_name || "action"}
+                </span>
+                <span class="text-xs font-medium text-neutral-900 dark:text-neutral-100">
+                  Revision #{v.version_source_id}
+                </span>
+              </div>
+              <div class="text-[11px] text-neutral-500 font-light mt-1">
+                Recorded at: {v.version_inserted_at}
+              </div>
+            </div>
+            <div
+              :if={changed_fields(v) != ""}
+              class="text-right text-[11px] font-mono text-neutral-400"
+            >
+              changed: {changed_fields(v)}
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+    """
+  end
+
+  # The paper trail of `Ravner.Inventory.Application` does not record the actor,
+  # so the audit row lists the attributes touched by the revision instead.
+  defp changed_fields(%{changes: changes}) when is_map(changes) do
+    changes
+    |> Map.drop(["inserted_at", "updated_at"])
+    |> Map.keys()
+    |> Enum.sort()
+    |> Enum.join(", ")
+  end
+
+  defp changed_fields(_version), do: ""
+end

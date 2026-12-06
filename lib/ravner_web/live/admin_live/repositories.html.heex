@@ -190,92 +190,54 @@
     </div>
 
     <%!-- Search & Filter Toolbar --%>
-    <div class="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-neutral-50/50 p-4 border border-neutral-200 dark:bg-neutral-800/40 dark:border-neutral-700">
-      <%!-- Search Input --%>
-      <form
-        id="repository-search-form"
-        phx-change="search"
-        phx-submit="search"
-        class="flex-1 max-w-md"
-      >
-        <input
-          type="text"
-          name="query"
-          id="repository-search-input"
-          value={@search_query}
-          placeholder="Search by repo name, URL, technology, project, or domain..."
-          phx-debounce="200"
-          class="w-full px-3 py-2 border border-neutral-200 bg-white text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 dark:placeholder-neutral-500"
-        />
-      </form>
-
-      <%!-- Filter Pills --%>
-      <div class="flex flex-wrap items-center gap-3 text-xs">
-        <%!-- Provider Filter --%>
-        <div class="flex items-center gap-1">
-          <span class="text-[11px] text-neutral-400 uppercase tracking-wider font-mono">
-            Provider:
-          </span>
-          <select
-            name="provider"
-            id="filter-provider-select"
-            phx-change="filter_provider"
-            class="text-xs py-1.5 px-2 border border-neutral-200 bg-white text-neutral-800 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 focus:outline-none"
-          >
-            <option value="all" selected={@filter_provider == "all"}>All Providers</option>
-            <option value="bitbucket" selected={@filter_provider == "bitbucket"}>
-              Bitbucket
-            </option>
-            <option value="github" selected={@filter_provider == "github"}>GitHub</option>
-            <option value="gitlab" selected={@filter_provider == "gitlab"}>GitLab</option>
-            <option value="other" selected={@filter_provider == "other"}>Other / Custom</option>
-          </select>
-        </div>
-
-        <%!-- Status Filter --%>
-        <div class="flex items-center gap-1">
-          <span class="text-[11px] text-neutral-400 uppercase tracking-wider font-mono">
-            Status:
-          </span>
-          <select
-            name="status"
-            id="filter-status-select"
-            phx-change="filter_status"
-            class="text-xs py-1.5 px-2 border border-neutral-200 bg-white text-neutral-800 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 focus:outline-none"
-          >
-            <option value="all" selected={@filter_status == "all"}>All Statuses</option>
-            <option value="vulnerable" selected={@filter_status == "vulnerable"}>
-              Vulnerable
-            </option>
-            <option value="clean" selected={@filter_status == "clean"}>Clean</option>
-            <option value="unscanned" selected={@filter_status == "unscanned"}>Unscanned</option>
-          </select>
-        </div>
-
-        <%!-- Kind Filter --%>
-        <div class="flex items-center gap-1">
-          <span class="text-[11px] text-neutral-400 uppercase tracking-wider font-mono">
-            Kind:
-          </span>
-          <select
-            name="kind"
-            id="filter-kind-select"
-            phx-change="filter_kind"
-            class="text-xs py-1.5 px-2 border border-neutral-200 bg-white text-neutral-800 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 focus:outline-none"
-          >
-            <option value="all" selected={@filter_kind == "all"}>All Kinds</option>
-            <option value="website" selected={@filter_kind == "website"}>Website</option>
-            <option value="api" selected={@filter_kind == "api"}>API</option>
-            <option value="worker" selected={@filter_kind == "worker"}>Worker</option>
-            <option value="library" selected={@filter_kind == "library"}>Library</option>
-            <option value="mobile" selected={@filter_kind == "mobile"}>Mobile</option>
-            <option value="infrastructure" selected={@filter_kind == "infrastructure"}>
-              Infrastructure
-            </option>
-          </select>
-        </div>
-      </div>
-    </div>
+    <.synergy_filter_bar
+      id="repository-filters"
+      query={@search_query}
+      label="Search repositories"
+      placeholder="Search by repo name, URL, technology, project, or domain..."
+      event="search"
+      filters={[
+        %{
+          name: "provider",
+          label: "Provider",
+          value: @filter_provider,
+          options: [
+            {"all", "All Providers"},
+            {"bitbucket", "Bitbucket"},
+            {"github", "GitHub"},
+            {"gitlab", "GitLab"},
+            {"other", "Other / Custom"}
+          ]
+        },
+        %{
+          name: "status",
+          label: "Status",
+          value: @filter_status,
+          options: [
+            {"all", "All Statuses"},
+            {"vulnerable", "Vulnerable"},
+            {"clean", "Clean"},
+            {"unscanned", "Unscanned"}
+          ]
+        },
+        %{
+          name: "kind",
+          label: "Kind",
+          value: @filter_kind,
+          options: [
+            {"all", "All Kinds"},
+            {"website", "Website"},
+            {"api", "API"},
+            {"worker", "Worker"},
+            {"library", "Library"},
+            {"mobile", "Mobile"},
+            {"infrastructure", "Infrastructure"}
+          ]
+        }
+      ]}
+      on_reset="reset_filters"
+      class="mb-6"
+    />
 
     <%!-- Repositories Table --%>
     <%= if @repositories_empty? do %>
@@ -572,9 +534,9 @@
     <% end %>
   </div>
 
-  <RepositoriesModals.vulns_modal viewing_vulns={@viewing_vulns} />
-  <RepositoriesModals.secrets_modal viewing_secrets={@viewing_secrets} />
-  <RepositoriesModals.link_repo_modal
+  <RepositoryModals.vulns_modal viewing_vulns={@viewing_vulns} />
+  <RepositoryModals.secrets_modal viewing_secrets={@viewing_secrets} />
+  <RepositoryModals.link_repo_modal
     linking_repo?={@linking_repo?}
     modal_mode={@modal_mode}
     active_vcs_list={@active_vcs_list}

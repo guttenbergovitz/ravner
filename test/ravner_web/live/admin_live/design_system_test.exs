@@ -53,5 +53,43 @@ defmodule RavnerWeb.AdminLive.DesignSystemTest do
       view |> element("#btn-confirm-demo-modal") |> render_click()
       refute has_element?(view, "#synergy-demo-modal")
     end
+
+    test "filter bar pushes one event with every control value and resets", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/admin/design-system")
+      view |> render_hook("set_tab", %{"tab" => "molecules"})
+
+      assert has_element?(view, "#synergy-demo-filter-bar-form")
+      assert has_element?(view, "#synergy-demo-filter-count", "5 of 5 rows match")
+      # Nothing to reset yet
+      refute has_element?(view, "#synergy-demo-filter-bar-reset")
+
+      # Search input change carries the whole form (query + selects)
+      view
+      |> element("#synergy-demo-filter-bar-form")
+      |> render_change(%{"query" => "docs", "lifecycle" => "all", "tone" => "all"})
+
+      assert has_element?(view, "#synergy-demo-filter-count", "1 of 5 rows match")
+      assert has_element?(view, "#synergy-demo-filter-results", "docs.ravner.io")
+      refute has_element?(view, "#synergy-demo-filter-results", "legacy.ravner.io")
+      assert has_element?(view, "#synergy-demo-filter-bar-reset")
+
+      # Select-only change filters on the select value
+      view
+      |> element("#synergy-demo-filter-bar-form")
+      |> render_change(%{"query" => "", "lifecycle" => "priority", "tone" => "all"})
+
+      assert has_element?(view, "#synergy-demo-filter-count", "2 of 5 rows match")
+      assert has_element?(view, "#synergy-demo-filter-results", "api.ravner.io")
+      refute has_element?(view, "#synergy-demo-filter-results", "legacy.ravner.io")
+
+      # Reset button restores the defaults and disappears
+      view |> element("#synergy-demo-filter-bar-reset") |> render_click()
+      assert has_element?(view, "#synergy-demo-filter-count", "5 of 5 rows match")
+      refute has_element?(view, "#synergy-demo-filter-bar-reset")
+
+      # :actions slot buttons push their own events
+      view |> element("#btn-toggle-demo-findings") |> render_click()
+      assert has_element?(view, "#synergy-demo-filter-count", "3 of 5 rows match")
+    end
   end
 end

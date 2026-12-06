@@ -1,12 +1,17 @@
-defmodule RavnerWeb.AdminLive.RepositoriesModals do
+defmodule RavnerWeb.Components.RepositoryModals do
   @moduledoc """
-  Synergy modal components extracted from `RavnerWeb.AdminLive.Repositories`:
+  Synergy modal components shared by `RavnerWeb.AdminLive.Repositories` and
+  `RavnerWeb.OwnershipLive.ProjectShow`:
   - `vulns_modal/1`
   - `secrets_modal/1`
   - `link_repo_modal/1`
   """
 
   use RavnerWeb, :html
+
+  @link_repo_subtitle """
+  Connect a code repository to monitor commit activity, tech stack, and dependency CVEs.
+  """
 
   @doc "Renders the repository dependency vulnerabilities inspection modal."
   attr :viewing_vulns, :map, default: nil
@@ -192,8 +197,16 @@ defmodule RavnerWeb.AdminLive.RepositoriesModals do
     """
   end
 
-  @doc "Renders the Link Repository modal (Browse VCS / Manual URL / Connect Provider)."
+  @doc """
+  Renders the Link Repository modal (Browse VCS / Manual URL / Connect Provider).
+
+  Shared by `RavnerWeb.AdminLive.Repositories` and
+  `RavnerWeb.OwnershipLive.ProjectShow`. Pass `projects: []` when the modal is
+  opened from a project context (the project is then implied and the project
+  pickers are hidden).
+  """
   attr :linking_repo?, :boolean, required: true
+  attr :subtitle, :string, default: @link_repo_subtitle
   attr :modal_mode, :string, required: true
   attr :active_vcs_list, :list, required: true
   attr :browse_provider, :string, required: true
@@ -213,7 +226,7 @@ defmodule RavnerWeb.AdminLive.RepositoriesModals do
       dialog_id="link-repo-dialog"
       show={@linking_repo?}
       title="Link Repository"
-      subtitle="Connect a code repository to monitor commit activity, tech stack, and dependency CVEs."
+      subtitle={@subtitle}
       on_close="close_link_repo"
       size={:lg}
     >
@@ -381,6 +394,7 @@ defmodule RavnerWeb.AdminLive.RepositoriesModals do
                       />
 
                       <select
+                        :if={@projects != []}
                         name="project_id"
                         class="text-2xs py-1 px-1.5 border border-neutral-200 bg-white text-neutral-700 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 focus:outline-none"
                       >
@@ -398,6 +412,7 @@ defmodule RavnerWeb.AdminLive.RepositoriesModals do
                         <option value="library">Library</option>
                         <option value="mobile">Mobile</option>
                         <option value="infrastructure">Infrastructure</option>
+                        <option value="documentation">Docs</option>
                       </select>
 
                       <.synergy_button type="submit" variant={:line} size={:xs} icon="hero-plus">
@@ -424,6 +439,7 @@ defmodule RavnerWeb.AdminLive.RepositoriesModals do
         required
       />
       <.input
+        :if={@projects != []}
         field={@manual_form[:project_id]}
         type="select"
         label="Assign to Project (Optional)"

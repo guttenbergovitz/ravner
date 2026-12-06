@@ -51,6 +51,7 @@ Focused combinations of atoms:
 - `<.synergy_stat_card label="..." value="..." tone={...} hint="...">` — KPI metric tile
 - `<.synergy_empty_state icon="hero-..." title="..." description="...">` — standardized empty list state with optional `:actions` slot
 - `<.synergy_tab_bar tabs={[...]} active={...} event="set_tab">` — segmented tab switcher
+- `<.synergy_filter_bar id="..." query={...} filters={[...]} event="filter" on_reset="reset_filters">` — search input + labelled `<select>` filters in one `<form>`, so any change pushes a single event with every control value (`%{"query" => ..., "<filter name>" => ...}`); optional `:actions` slot. `filters` items are `%{name:, label:, value:, options: [{value, label}]}` — list the unfiltered option first, the Reset button (`<id>-reset`) shows while the query is non-blank or a filter differs from its first option
 - `<.synergy_key_value label="..." value="..." mono={true | false}>` — detail metadata row
 
 ### Organisms (`RavnerWeb.Components.Synergy.Organisms`)
@@ -68,3 +69,30 @@ Complete structural sections and overlays:
 3. **Canonical semantic tones**: Use `:success` (`emerald`), `:warning` (`amber`), `:danger` (`red`), `:info` (`blue`).
 4. **LiveView streams for large tables**: Use `stream/3` + `phx-update="stream"` for unbounded or filterable collections.
 5. **Document new primitives**: Any new Synergy component must be added to `/admin/design-system` (`RavnerWeb.AdminLive.DesignSystem`) and covered by `design_system_test.exs`.
+6. **No oversized templates**: A page template holds the layout shell, the tab switch, and the modal calls. Tab panels go into `<View>Tabs` function components (`lib/ravner_web/live/<scope>/<view>_tabs.ex`), overlays into `RavnerWeb.Components.*Modals`.
+
+---
+
+## 4. View Composition (migrated views)
+
+The oversized templates listed in ADR 0010 are split along the same seams:
+
+| View | Template (before → now) | Tab panels | Modals | Streams |
+| --- | --- | --- | --- | --- |
+| `/admin/repositories` | 1,311 → 553 | — | `RepositoryModals` (link repo, vulnerabilities, secrets) | `:repositories` + `repositories_empty?`, filter via `synergy_filter_bar` |
+| `/` (dashboard) | 1,253 → 727 | `DashboardLive.Tabs` | — | — |
+| `/ownership/projects/:id` | 1,854 → 288 | `OwnershipLive.ProjectShowTabs` | `ProjectModals` + shared `RepositoryModals.link_repo_modal` | — |
+| `/ownership/applications/:id` | 1,514 → 289 | `OwnershipLive.ApplicationShowTabs` | `ApplicationModals` | `:versions` + `versions_count` |
+
+- **Tab panels**: the parent template keeps a `<%= cond do %>` on `@current_tab` and renders one
+  `<View>Tabs.<panel>_tab` function component per clause. Panel components receive only the
+  assigns they use (e.g. `app`, `can_manage?`, `search_query`); events stay in the LiveView.
+- **Modals**: `RavnerWeb.Components.*Modals` render `<.synergy_modal>` behind an `:if` on the
+  LiveView's modal flag and keep the form ids the tests rely on. `RepositoryModals.link_repo_modal/1`
+  is shared by the admin inventory and the project page (`projects={[]}` hides project pickers,
+  `subtitle` overrides the copy).
+- **Streams**: collections that are filtered or re-fetched wholesale use `stream/3` with
+  `reset: true`. Counts and empty states are tracked with separate assigns (`versions_count`,
+  `repositories_empty?`) because streams cannot be counted or tested for emptiness.
+- **Known gaps** (tracked in Beads): legacy `text-[10px]` / `text-[11px]` classes inside the
+  moved panel markup, and the application audit trail does not record an actor yet.

@@ -137,4 +137,49 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTest do
 
     refute render(view) =~ "EAA WCAG 2.1 AA Mandate"
   end
+
+  test "audit tab streams the paper trail and shows the revision count", %{
+    conn: conn,
+    admin: admin,
+    app: app
+  } do
+    assert {:ok, _updated} =
+             Inventory.update_application(app, %{"name" => "Renamed Commerce Portal"},
+               actor: admin
+             )
+
+    {:ok, view, _html} = live(conn, ~p"/ownership/applications/#{app.id}?tab=audit")
+
+    assert has_element?(view, "#application-audit-versions")
+
+    rows = view |> element("#application-audit-versions") |> render()
+    revisions = length(Inventory.list_application_versions(app.id))
+
+    assert revisions > 0
+    assert length(String.split(rows, "Revision #")) - 1 == revisions
+    assert rows =~ "changed: name"
+    assert render(view) =~ "#{revisions} revisions"
+  end
+
+  test "picker modals open and close from their tab actions", %{conn: conn, app: app} do
+    pickers = [
+      {"domains", "#btn-open-attach-domain", "#modal-attach-domain", "close_add_domain"},
+      {"services", "#btn-open-link-service", "#modal-link-service", "close_link_service"},
+      {"architecture", "#btn-open-link-value-stream", "#modal-link-value-stream",
+       "close_link_value_stream"},
+      {"architecture", "#btn-open-link-capability", "#modal-link-capability",
+       "close_link_capability"}
+    ]
+
+    for {tab, button, modal, close_event} <- pickers do
+      {:ok, view, _html} = live(conn, ~p"/ownership/applications/#{app.id}?tab=#{tab}")
+
+      view |> element(button) |> render_click()
+      assert has_element?(view, modal)
+      assert has_element?(view, modal <> "-title")
+
+      render_hook(view, close_event, %{})
+      refute has_element?(view, modal)
+    end
+  end
 end

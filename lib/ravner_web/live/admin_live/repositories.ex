@@ -8,7 +8,7 @@ defmodule RavnerWeb.AdminLive.Repositories do
 
   alias Ravner.Integrations.VCS
   alias Ravner.Inventory
-  alias RavnerWeb.AdminLive.RepositoriesModals
+  alias RavnerWeb.Components.RepositoryModals
   alias RavnerWeb.VcsCoordinator
 
   @impl true
@@ -89,28 +89,28 @@ defmodule RavnerWeb.AdminLive.Repositories do
 
   # ── Filter & Search Events ──────────────────────────────────────────────────
 
+  # The Synergy filter bar submits every control (query + selects) in one event.
   @impl true
   def handle_event("search", params, socket) do
-    query = Map.get(params, "query") || Map.get(params, "value", "")
-    socket = assign(socket, :search_query, query)
+    socket =
+      socket
+      |> assign(:search_query, params["query"] || "")
+      |> assign(:filter_provider, params["provider"] || "all")
+      |> assign(:filter_status, params["status"] || "all")
+      |> assign(:filter_kind, params["kind"] || "all")
+
     {:noreply, apply_filters(socket)}
   end
 
   @impl true
-  def handle_event("filter_provider", %{"provider" => provider}, socket) do
-    socket = assign(socket, :filter_provider, provider)
-    {:noreply, apply_filters(socket)}
-  end
+  def handle_event("reset_filters", _params, socket) do
+    socket =
+      socket
+      |> assign(:search_query, "")
+      |> assign(:filter_provider, "all")
+      |> assign(:filter_status, "all")
+      |> assign(:filter_kind, "all")
 
-  @impl true
-  def handle_event("filter_status", %{"status" => status}, socket) do
-    socket = assign(socket, :filter_status, status)
-    {:noreply, apply_filters(socket)}
-  end
-
-  @impl true
-  def handle_event("filter_kind", %{"kind" => kind}, socket) do
-    socket = assign(socket, :filter_kind, kind)
     {:noreply, apply_filters(socket)}
   end
 

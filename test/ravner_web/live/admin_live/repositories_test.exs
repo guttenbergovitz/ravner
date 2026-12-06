@@ -126,26 +126,41 @@ defmodule RavnerWeb.AdminLive.RepositoriesTest do
 
       {:ok, view, _html} = live(conn, ~p"/admin/repositories")
 
-      # Search filter
+      # Search filter (the Synergy filter bar submits every control in one event)
       view
-      |> form("#repository-search-form", %{query: "billing"})
+      |> form("#repository-filters-form", %{
+        "query" => "billing",
+        "provider" => "all",
+        "status" => "all",
+        "kind" => "all"
+      })
       |> render_change()
 
       assert has_element?(view, "#repo-row-#{repo_bb.id}")
       refute has_element?(view, "#repo-row-#{repo_gh.id}")
+      assert has_element?(view, "#repository-filters-reset")
 
-      # Provider filter
-      view
-      |> element("#filter-provider-select")
-      |> render_change(%{provider: "github"})
-
-      # Clear search
-      view
-      |> form("#repository-search-form", %{query: ""})
-      |> render_change()
+      # Provider filter, then clear the search
+      for query <- ["billing", ""] do
+        view
+        |> form("#repository-filters-form", %{
+          "query" => query,
+          "provider" => "github",
+          "status" => "all",
+          "kind" => "all"
+        })
+        |> render_change()
+      end
 
       assert has_element?(view, "#repo-row-#{repo_gh.id}")
       refute has_element?(view, "#repo-row-#{repo_bb.id}")
+
+      # Reset restores the unfiltered inventory
+      view |> element("#repository-filters-reset") |> render_click()
+
+      assert has_element?(view, "#repo-row-#{repo_bb.id}")
+      assert has_element?(view, "#repo-row-#{repo_gh.id}")
+      refute has_element?(view, "#repository-filters-reset")
     end
 
     test "deletes repository from inventory", %{conn: conn, admin: admin} do

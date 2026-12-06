@@ -5,6 +5,18 @@ Date: 2026-12-06
 ## Status
 Accepted (Implementation on `feature/design-system-synergy`)
 
+### Implementation status (2026-12-06)
+
+| Decision | Status | Notes |
+| --- | --- | --- |
+| 1. Preserve look & feel | Done | Moved panel markup is unchanged; only overlay shells were rewritten on `synergy_modal`. |
+| 2. Tokens | Partial | `@theme` micro-typography tokens and semantic variables exist, but legacy `text-[10px]` / `text-[11px]` classes in existing templates are not swept yet. |
+| 3. Components | Done | All atoms, molecules (including `synergy_filter_bar/1`), and organisms are implemented. |
+| 4. Showcase | Done | `/admin/design-system` renders every primitive live and is covered by `design_system_test.exs`. |
+| 5. Template migration | Done | The four views are split into tab panel and modal components (see `design-system.md` §4). Streams are used for the admin repository inventory and the application audit trail; the per-project team/repository/domain lists stay plain assigns. |
+
+Remaining work is tracked as follow-up issues in Beads.
+
 ## Context
 An audit of `assets/css/app.css` and `lib/ravner_web/` at `v0.19.3` revealed a sharp gap between Ravner's visual identity and its template implementation:
 
