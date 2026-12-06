@@ -29,8 +29,7 @@ defmodule Ravner.Accounts do
     UserInviteResource,
     UserNotifier,
     UserResource,
-    UserToken,
-    UserTokenResource
+    UserToken
   }
 
   ## Database getters
@@ -435,17 +434,7 @@ defmodule Ravner.Accounts do
   ## Token helper
 
   defp insert_user_token!(%UserToken{} = user_token) do
-    attrs =
-      user_token
-      |> Map.from_struct()
-      |> Map.take([:token, :context, :sent_to, :user_id, :authenticated_at])
-
-    {:ok, created} =
-      UserTokenResource
-      |> Ash.Changeset.for_create(:create, attrs, actor: system_actor())
-      |> Ash.create()
-
-    Repo.get!(UserToken, created.id)
+    Repo.insert!(user_token)
   end
 
   defp update_user_and_delete_all_tokens(changeset) do
@@ -463,8 +452,6 @@ defmodule Ravner.Accounts do
   # ---------------------------------------------------------------------------
   # Admin: user management
   # ---------------------------------------------------------------------------
-
-  alias Ravner.Accounts.UserInvite
 
   @doc """
   Gets the user with the given reset password token.
@@ -780,15 +767,16 @@ defmodule Ravner.Accounts do
   @invite_ttl_hours 48
 
   @doc "Creates an invite token for a given email and role."
-  @spec create_invite(map(), integer(), keyword()) :: {:ok, UserInvite.t()} | {:error, term()}
+  @spec create_invite(map(), integer(), keyword()) ::
+          {:ok, UserInviteResource.t()} | {:error, term()}
   def create_invite(attrs, invited_by_id, opts \\ []) do
     actor = Keyword.get(opts, :actor, %{role: :admin})
     token = :crypto.strong_rand_bytes(32) |> Base.url_encode64(padding: false)
     expires_at = DateTime.add(DateTime.utc_now(:second), @invite_ttl_hours * 3600, :second)
 
     changeset =
-      %UserInvite{}
-      |> UserInvite.changeset(
+      %UserInviteResource{}
+      |> UserInviteResource.changeset(
         Map.merge(attrs, %{
           "token" => token,
           "invited_by_id" => invited_by_id,
@@ -816,7 +804,7 @@ defmodule Ravner.Accounts do
       case UserInviteResource
            |> Ash.Changeset.for_create(:create, ash_attrs, actor: actor)
            |> Ash.create() do
-        {:ok, created} -> {:ok, Repo.get!(UserInvite, created.id)}
+        {:ok, created} -> {:ok, created}
         {:error, _} -> {:error, changeset}
       end
     else
@@ -825,13 +813,13 @@ defmodule Ravner.Accounts do
   end
 
   @doc "Gets a valid (unexpired, unaccepted) invite by token."
-  @spec get_valid_invite(String.t()) :: UserInvite.t() | nil
+  @spec get_valid_invite(String.t()) :: UserInviteResource.t() | nil
   def get_valid_invite(token) when is_binary(token) do
     trimmed = String.trim(token)
     now = DateTime.utc_now(:second)
 
     Repo.one(
-      from i in UserInvite,
+      from i in UserInviteResource,
         where: i.token == ^trimmed and is_nil(i.accepted_at) and i.expires_at > ^now
     )
   end
@@ -839,8 +827,8 @@ defmodule Ravner.Accounts do
   def get_valid_invite(_), do: nil
 
   @doc "Accepts an invite: creates the user account and marks the invite used."
-  @spec accept_invite(UserInvite.t(), String.t()) :: {:ok, User.t()} | {:error, term()}
-  def accept_invite(%UserInvite{} = invite, password) do
+  @spec accept_invite(UserInviteResource.t(), String.t()) :: {:ok, User.t()} | {:error, term()}
+  def accept_invite(%UserInviteResource{} = invite, password) do
     Repo.transaction(fn ->
       changeset =
         %User{}
@@ -878,10 +866,7 @@ defmodule Ravner.Accounts do
         {:ok, created_user} ->
           link_or_create_person_for_invited_user(created_user, invite)
 
-          accepted_at =
-            invite
-            |> UserInvite.accept_changeset()
-            |> Ecto.Changeset.get_change(:accepted_at)
+          accepted_at = DateTime.utc_now(:second)
 
           {:ok, _invite} = accept_invite_via_ash(invite, accepted_at, system_actor())
 
@@ -1010,9 +995,12 @@ defmodule Ravner.Accounts do
   defp ensure_project_role_from_invite(_invite, _person, _admin_actor), do: :ok
 
   @doc "Lists all invites ordered by newest first."
-  @spec list_invites() :: [UserInvite.t()]
+  @spec list_invites() :: [UserInviteResource.t()]
   def list_invites do
-    Repo.all(from i in UserInvite, order_by: [desc: i.inserted_at], preload: [:invited_by])
+    UserInviteResource
+    |> Ash.Query.sort(inserted_at: :desc)
+    |> Ash.Query.load(:invited_by)
+    |> Ash.read!(actor: system_actor())
   end
 
   defp create_user_via_ash(attrs, fallback_changeset, actor) do
@@ -1052,12 +1040,10 @@ defmodule Ravner.Accounts do
     end
   end
 
-  defp accept_invite_via_ash(%UserInvite{} = invite, accepted_at, actor) do
-    with {:ok, resource} <- Ash.get(UserInviteResource, invite.id, actor: actor) do
-      resource
-      |> Ash.Changeset.for_update(:accept, %{accepted_at: accepted_at}, actor: actor)
-      |> Ash.update()
-    end
+  defp accept_invite_via_ash(%UserInviteResource{} = invite, accepted_at, actor) do
+    invite
+    |> Ash.Changeset.for_update(:accept, %{accepted_at: accepted_at}, actor: actor)
+    |> Ash.update()
   end
 
   # ── API Tokens ─────────────────────────────────────────────────────────────

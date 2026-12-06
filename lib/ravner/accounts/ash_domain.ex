@@ -15,11 +15,9 @@ defmodule Ravner.Accounts.AshDomain do
 
   resources do
     resource(Ravner.Accounts.UserResource)
-    resource(Ravner.Accounts.UserTokenResource)
     resource(Ravner.Accounts.UserInviteResource)
     resource(Ravner.Accounts.ApiToken)
     resource(Ravner.Accounts.UserResource.Version)
-    resource(Ravner.Accounts.UserTokenResource.Version)
     resource(Ravner.Accounts.UserInviteResource.Version)
     resource(Ravner.Accounts.ApiToken.Version)
   end

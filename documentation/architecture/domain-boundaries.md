@@ -9,7 +9,10 @@ features.
 These resources represent ownership, lifecycle, identity, or administrative
 decisions:
 
-- `Ravner.Accounts.UserResource`, invites, auth tokens, and API tokens
+- `Ravner.Accounts.UserResource`, `Ravner.Accounts.UserInviteResource`, and
+  `Ravner.Accounts.ApiToken` (note: `Ravner.Accounts.User` remains the
+  `phx.gen.auth` session/password struct and `Ravner.Accounts.UserToken` stays
+  pure Ecto for high-churn auth session tokens)
 - `Ravner.Domains.Domain` lifecycle and ownership actions
 - `Ravner.Inventory` organizations, projects, people, roles, applications,
   and related governance joins
@@ -21,9 +24,18 @@ modules remain the stable public facade for callers.
 ## Runtime through Ecto and Oban
 
 Scanners, command execution, worker orchestration, uptime checks, discovered
-URLs, DNS records, technology evidence, CVE cache lookups, and notification
-delivery stay on direct Ecto/Oban paths. These operations are high-volume or
-external-I/O heavy and should not create one Ash changeset per observation.
+URLs, DNS records, technology evidence, CVE cache lookups, auth session tokens,
+and notification delivery stay on direct Ecto/Oban paths. These operations are
+high-volume or external-I/O heavy and should not create one Ash changeset per
+observation.
+
+**Hybrid read-projection pattern**: `Ravner.Domains.DomainMetadata`,
+`Ravner.Domains.DnsRecord`, `Ravner.Domains.TechEvidence`, and
+`Ravner.Domains.DiscoveredUrl` are declared as `Ash.Resource` **strictly as
+read projections** so `Domain` associations, tenant-scoped `ScopeReadCheck`
+reads, and `AshAi` MCP tools work without duplicating schemas. Their writes
+bypass Ash via `Repo.insert_all/3`, `Repo.delete_all/2`, and direct Ecto
+changesets, and they intentionally do **not** enable `AshPaperTrail`.
 
 Runtime writes may update scanner-maintained metadata, but they must not change
 governance lifecycle or ownership fields through an unscoped Ecto update.
