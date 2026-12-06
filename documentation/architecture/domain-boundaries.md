@@ -39,3 +39,25 @@ when it only records technical evidence or scanner output.
 When a new resource is introduced, decide its side of the boundary before
 choosing its data layer, then add its actor and audit requirements to the
 corresponding domain checklist.
+
+## Compile-time enforcement (`Boundary`, since v0.19.0)
+
+Architectural boundaries are enforced at compile time by the `:boundary`
+compiler (configured before `Mix.compilers()` in `mix.exs`, see ADR 0009):
+
+- **Leaf infrastructure (`top_level?: true, deps: []`)**: `Ravner.Repo`,
+  `Ravner.SystemCommand`, `Ravner.Formatting`, `Ravner.Release`.
+- **Isolated infrastructure**: `Ravner.ScanConfig` (`deps: [Ravner.Repo]`),
+  `Ravner.DeliverySettings` (`deps: [Ravner.Repo]`), `Ravner.Mailer`
+  (`deps: [Ravner.DeliverySettings]`).
+- **Core domain (`Ravner`)**: depends on infrastructure boundaries; forbidden
+  from referencing `RavnerWeb` (endpoint URL and `secret_key_base` are resolved
+  via `config :ravner, :endpoint`).
+- **Web layer (`RavnerWeb`)**: compiler-forbidden from accessing `Ravner.Repo`
+  or `Ravner.SystemCommand` directly. Administrative queries and CLI probes go
+  through domain facades (`Ravner.Admin.SystemOps`,
+  `Ravner.Accounts.DeliveryHierarchy`, `Ravner.Uptime.NotificationsAdmin`).
+
+Tightening `Ravner` from `exports: :all` to an explicit export list (hiding
+`Ravner.Workers.*` and internal scanner runners) and removing residual Ash
+ceremony from runtime ingestion schemas are tracked in `beads` (`ravner-base`).

@@ -38,6 +38,7 @@ Ravner is built as a hybrid architecture balancing high-throughput asynchronous 
 | | [**ADR 0006: Enterprise Architecture Modeling**](architecture/adr/0006-enterprise-architecture-modeling.md) | Accepted (Implemented) — Applications, value streams, business capabilities, datastores, and ArchiMate 3.1 XML export. |
 | | [**ADR 0007: Ash JSON:API & OpenAPI Swagger Architecture**](architecture/adr/0007-ash-json-api-openapi-swagger-architecture.md) | Accepted (Implemented) — Automated JSON:API v1.1 and OpenAPI 3.0 endpoints for governance resources. |
 | | [**ADR 0008: API Token Governance (Source IP & URL Scoping)**](architecture/adr/0008-api-token-governance-source-and-url-scoping.md) | Accepted (Implemented) — SHA-256 hashed enterprise API tokens with CIDR allowlists, URL path scoping, and role delegation. |
+| | [**ADR 0009: Unified DX Quality Gates, Compile-Time Boundaries & Modular Consolidation**](architecture/adr/0009-dx-quality-gates-compile-time-boundaries-and-modular-consolidation.md) | Accepted (Phase 1 Implemented in v0.19.0–v0.19.1; Phase 2 Tracked in Beads) — 6-gate `mix precommit` + CI, `:boundary` enforcement, AES-256-GCM encryption, 0-warning Dialyzer, and Phase 2 modular consolidation roadmap. |
 
 ---
 
