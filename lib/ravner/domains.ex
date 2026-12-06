@@ -550,44 +550,33 @@ defmodule Ravner.Domains do
   # Patterns: "PHP/7.4.33", "WordPress 6.6.5", "Astro v5.14.1", "Drupal 9 (url)"
   defp normalize_tech(name) do
     cond do
-      # Pattern: Name/Version (PHP/7.4.33, Sulu/1.6.44)
       String.contains?(name, "/") and not String.contains?(name, "://") ->
-        case String.split(name, "/", parts: 2) do
-          [base, ver] -> {String.trim(base), String.trim(ver), name}
-          _ -> {name, nil, name}
-        end
+        split_tech_delim(name, "/")
 
-      # Pattern: Name:Version (Astro:5.13.3, Shoelace:2.8.0)
       Regex.match?(~r/^[\w.-]+:\d/, name) ->
-        case String.split(name, ":", parts: 2) do
-          [base, ver] -> {String.trim(base), String.trim(ver), name}
-          _ -> {name, nil, name}
-        end
-
-      # Pattern: Name vVersion (Astro v5.14.1)
-      Regex.match?(~r/ v\d/, name) ->
-        case Regex.run(~r/^(.+?) v([\d.]+)/, name) do
-          [_, base, ver] -> {String.trim(base), ver, name}
-          _ -> {name, nil, name}
-        end
-
-      # Pattern: Name Version (URL) - Drupal 9 (https://...)
-      Regex.match?(~r/ \d.* \(http/, name) ->
-        case Regex.run(~r/^(.+?) ([\d.]+) \(/, name) do
-          [_, base, ver] -> {String.trim(base), ver, name}
-          _ -> {name, nil, name}
-        end
-
-      # Pattern: Name Version at end (WordPress 6.6.5)
-      Regex.match?(~r/ [\d.]+$/, name) ->
-        case Regex.run(~r/^(.+?) ([\d.]+)$/, name) do
-          [_, base, ver] -> {String.trim(base), ver, name}
-          _ -> {name, nil, name}
-        end
+        split_tech_delim(name, ":")
 
       true ->
-        {name, nil, name}
+        match_tech_regex_version(name)
     end
+  end
+
+  defp split_tech_delim(name, delim) do
+    case String.split(name, delim, parts: 2) do
+      [base, ver] -> {String.trim(base), String.trim(ver), name}
+      _ -> {name, nil, name}
+    end
+  end
+
+  defp match_tech_regex_version(name) do
+    patterns = [~r/^(.+?) v([\d.]+)/, ~r/^(.+?) ([\d.]+) \(/, ~r/^(.+?) ([\d.]+)$/]
+
+    Enum.find_value(patterns, {name, nil, name}, fn regex ->
+      case Regex.run(regex, name) do
+        [_, base, ver] -> {String.trim(base), ver, name}
+        _ -> nil
+      end
+    end)
   end
 
   # Parse version string to tuple for sorting (descending by version)
@@ -1272,25 +1261,7 @@ defmodule Ravner.Domains do
           Map.has_key?(attrs, field) or Map.has_key?(attrs, to_string(field))
         end)
         |> Map.new(fn field ->
-          val =
-            case Map.fetch(changeset.changes, field) do
-              {:ok, v} ->
-                v
-
-              :error ->
-                v =
-                  case Map.fetch(attrs, field) do
-                    {:ok, raw} -> raw
-                    :error -> Map.get(attrs, to_string(field))
-                  end
-
-                case v do
-                  %DateTime{} = dt -> DateTime.truncate(dt, :second)
-                  other -> other
-                end
-            end
-
-          {field, val}
+          {field, resolve_metadata_attr(changeset.changes, attrs, field)}
         end)
 
       changes =
@@ -1506,6 +1477,25 @@ defmodule Ravner.Domains do
       end
     else
       {:error, fallback_changeset}
+    end
+  end
+
+  defp resolve_metadata_attr(changes, attrs, field) do
+    case Map.fetch(changes, field) do
+      {:ok, v} ->
+        v
+
+      :error ->
+        raw =
+          case Map.fetch(attrs, field) do
+            {:ok, r} -> r
+            :error -> Map.get(attrs, to_string(field))
+          end
+
+        case raw do
+          %DateTime{} = dt -> DateTime.truncate(dt, :second)
+          other -> other
+        end
     end
   end
 

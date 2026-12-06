@@ -17,52 +17,55 @@ defmodule Ravner.Integrations.VCS.Bitbucket do
     token_type = get_token_type(credentials)
     repo_slug = get_repo_slug(credentials)
 
-    cond do
-      is_nil(workspace) or workspace == "" ->
-        {:error, "Workspace is required for Bitbucket integration"}
+    with :ok <- validate_bitbucket_target(workspace, token_type, repo_slug) do
+      client = build_client(credentials)
+      {url, params} = bitbucket_test_endpoint(workspace, token_type, repo_slug)
 
-      token_type == "repository" and (is_nil(repo_slug) or repo_slug == "") ->
-        {:error, "Repository slug is required for repository-scoped tokens"}
-
-      true ->
-        client = build_client(credentials)
-
-        # Repository tokens can only access specific repo, not list workspace repos
-        url =
-          if token_type == "repository" do
-            "/repositories/#{workspace}/#{repo_slug}"
-          else
-            "/repositories/#{workspace}"
-          end
-
-        params = if token_type == "repository", do: [], else: [pagelen: 1]
-
-        case Req.get(client, url: url, params: params) do
-          {:ok, %Req.Response{status: 200}} ->
-            :ok
-
-          {:ok, %Req.Response{status: 401}} ->
-            {:error, "Authentication failed: invalid Bitbucket token"}
-
-          {:ok, %Req.Response{status: 403}} ->
-            {:error, "Access denied: check repository read permissions on your Bitbucket token"}
-
-          {:ok, %Req.Response{status: 404}} ->
-            if token_type == "repository" do
-              {:error, "Repository '#{workspace}/#{repo_slug}' not found or token lacks access"}
-            else
-              {:error, "Bitbucket workspace '#{workspace}' not found"}
-            end
-
-          {:ok, %Req.Response{status: status, body: body}} ->
-            msg = extract_error_message(body) || "Bitbucket API error (HTTP #{status})"
-            {:error, msg}
-
-          {:error, reason} ->
-            {:error, "Failed to connect to Bitbucket: #{inspect(reason)}"}
-        end
+      handle_bitbucket_test_response(
+        Req.get(client, url: url, params: params),
+        token_type,
+        workspace,
+        repo_slug
+      )
     end
   end
+
+  defp validate_bitbucket_target(workspace, _token_type, _repo_slug)
+       when is_nil(workspace) or workspace == "",
+       do: {:error, "Workspace is required for Bitbucket integration"}
+
+  defp validate_bitbucket_target(_workspace, "repository", repo_slug)
+       when is_nil(repo_slug) or repo_slug == "",
+       do: {:error, "Repository slug is required for repository-scoped tokens"}
+
+  defp validate_bitbucket_target(_workspace, _token_type, _repo_slug), do: :ok
+
+  defp bitbucket_test_endpoint(workspace, "repository", repo_slug),
+    do: {"/repositories/#{workspace}/#{repo_slug}", []}
+
+  defp bitbucket_test_endpoint(workspace, _token_type, _repo_slug),
+    do: {"/repositories/#{workspace}", [pagelen: 1]}
+
+  defp handle_bitbucket_test_response({:ok, %Req.Response{status: 200}}, _, _, _), do: :ok
+
+  defp handle_bitbucket_test_response({:ok, %Req.Response{status: 401}}, _, _, _),
+    do: {:error, "Authentication failed: invalid Bitbucket token"}
+
+  defp handle_bitbucket_test_response({:ok, %Req.Response{status: 403}}, _, _, _),
+    do: {:error, "Access denied: check repository read permissions on your Bitbucket token"}
+
+  defp handle_bitbucket_test_response({:ok, %Req.Response{status: 404}}, "repository", ws, slug),
+    do: {:error, "Repository '#{ws}/#{slug}' not found or token lacks access"}
+
+  defp handle_bitbucket_test_response({:ok, %Req.Response{status: 404}}, _, ws, _slug),
+    do: {:error, "Bitbucket workspace '#{ws}' not found"}
+
+  defp handle_bitbucket_test_response({:ok, %Req.Response{status: status, body: body}}, _, _, _) do
+    {:error, extract_error_message(body) || "Bitbucket API error (HTTP #{status})"}
+  end
+
+  defp handle_bitbucket_test_response({:error, reason}, _, _, _),
+    do: {:error, "Failed to connect to Bitbucket: #{inspect(reason)}"}
 
   @impl true
   def list_repositories(credentials, opts \\ []) do
@@ -319,40 +322,33 @@ defmodule Ravner.Integrations.VCS.Bitbucket do
   end
 
   def build_client(credentials) when is_map(credentials) do
-    username =
-      normalize_param(Map.get(credentials, :username) || Map.get(credentials, "username"))
+    username = fetch_cred(credentials, :username)
+    token = fetch_cred(credentials, :token)
+    app_password = fetch_cred(credentials, :app_password)
+    auth_type = fetch_cred(credentials, :auth_type)
 
-    token = normalize_param(Map.get(credentials, :token) || Map.get(credentials, "token"))
-
-    app_password =
-      normalize_param(Map.get(credentials, :app_password) || Map.get(credentials, "app_password"))
-
-    auth_type =
-      normalize_param(Map.get(credentials, :auth_type) || Map.get(credentials, "auth_type"))
-
-    auth =
-      cond do
-        # Explicit Bearer token (Repository or Workspace Access Token)
-        auth_type in ["bearer", "token"] and (token || app_password) ->
-          {:bearer, token || app_password}
-
-        # Basic Auth: only when a non-empty username is present
-        username != nil and (app_password || token) ->
-          {:basic, "#{username}:#{app_password || token}"}
-
-        # Access token default: token without username is treated as Bearer token
-        token || app_password ->
-          {:bearer, token || app_password}
-
-        true ->
-          nil
-      end
-
+    auth = resolve_bitbucket_auth(auth_type, username, token, app_password)
     base_opts = [base_url: @base_url]
     opts = if auth, do: Keyword.put(base_opts, :auth, auth), else: base_opts
     custom_opts = Application.get_env(:ravner, :bitbucket_req_opts, [])
 
     Req.new(Keyword.merge(opts, custom_opts))
+  end
+
+  defp fetch_cred(credentials, key) do
+    normalize_param(Map.get(credentials, key) || Map.get(credentials, Atom.to_string(key)))
+  end
+
+  defp resolve_bitbucket_auth(auth_type, username, token, app_password) do
+    secret = token || app_password
+    basic_secret = app_password || token
+
+    cond do
+      auth_type in ["bearer", "token"] and secret -> {:bearer, secret}
+      username != nil and basic_secret -> {:basic, "#{username}:#{basic_secret}"}
+      secret -> {:bearer, secret}
+      true -> nil
+    end
   end
 
   defp normalize_param(nil), do: nil

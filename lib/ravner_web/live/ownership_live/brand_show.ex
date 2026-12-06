@@ -150,23 +150,7 @@ defmodule RavnerWeb.OwnershipLive.BrandShow do
           invite_link =
             Phoenix.VerifiedRoutes.url(socket, ~p"/users/invite/#{invite.token}")
 
-          if org_id do
-            org = Inventory.get_organization!(org_id)
-
-            person_attrs = %{
-              first_name: if(name != "", do: name, else: email),
-              last_name: "(Invited Manager)",
-              email: email
-            }
-
-            case Inventory.create_person(person_attrs, actor: actor) do
-              {:ok, person} ->
-                Inventory.assign_organization_manager(org, person.id, actor: actor)
-
-              _ ->
-                :ok
-            end
-          end
+          maybe_create_invited_org_manager(org_id, name, email, actor)
 
           {:noreply,
            socket
@@ -288,6 +272,23 @@ defmodule RavnerWeb.OwnershipLive.BrandShow do
         (p.title && String.contains?(String.downcase(p.title), term)) ||
         (p.email && String.contains?(String.downcase(p.email), term))
     end)
+  end
+
+  defp maybe_create_invited_org_manager(nil, _name, _email, _actor), do: :ok
+
+  defp maybe_create_invited_org_manager(org_id, name, email, actor) do
+    org = Inventory.get_organization!(org_id)
+
+    person_attrs = %{
+      first_name: if(name != "", do: name, else: email),
+      last_name: "(Invited Manager)",
+      email: email
+    }
+
+    case Inventory.create_person(person_attrs, actor: actor) do
+      {:ok, person} -> Inventory.assign_organization_manager(org, person.id, actor: actor)
+      _ -> :ok
+    end
   end
 
   defp filter_organizations(orgs, ""), do: orgs

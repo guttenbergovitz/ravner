@@ -216,15 +216,8 @@ defmodule RavnerWeb.DomainLive.VcsPanel do
 
         case Inventory.create_project_repository(attrs, actor: actor) do
           {:ok, created} ->
-            if provider == "bitbucket" do
-              Task.Supervisor.start_child(Ravner.TaskSupervisor, fn ->
-                VCS.sync_repository_metadata(created, actor: actor)
-              end)
-            end
-
-            if is_primary do
-              Domains.update_domain(domain, %{repository_url: url}, actor: actor)
-            end
+            maybe_sync_bitbucket_async(provider, created, actor)
+            maybe_update_primary_repo_url(is_primary, domain, url, actor)
 
             Domains.sync_all_vcs_tech_evidence_for_domain(domain.id)
             send(self(), {:vcs_repo_changed, domain.id})
@@ -340,17 +333,7 @@ defmodule RavnerWeb.DomainLive.VcsPanel do
 
       case res do
         {:ok, _} ->
-          remaining = Inventory.list_domain_repositories(domain.id)
-
-          if repo.is_primary and remaining != [] do
-            [new_primary | _] = remaining
-            Inventory.set_primary_repository_for_domain(new_primary.id, domain.id, actor)
-          else
-            if domain.repository_url == repo.url do
-              Domains.update_domain(domain, %{repository_url: nil}, actor: actor)
-            end
-          end
-
+          update_domain_primary_after_unlink(domain, repo, actor)
           Domains.sync_all_vcs_tech_evidence_for_domain(domain.id)
           send(self(), {:vcs_repo_changed, domain.id})
 
@@ -365,6 +348,35 @@ defmodule RavnerWeb.DomainLive.VcsPanel do
   end
 
   # ─── Helpers ───────────────────────────────────────────────────────────────
+
+  defp maybe_sync_bitbucket_async("bitbucket", created, actor) do
+    Task.Supervisor.start_child(Ravner.TaskSupervisor, fn ->
+      VCS.sync_repository_metadata(created, actor: actor)
+    end)
+  end
+
+  defp maybe_sync_bitbucket_async(_provider, _created, _actor), do: :ok
+
+  defp maybe_update_primary_repo_url(true, domain, url, actor),
+    do: Domains.update_domain(domain, %{repository_url: url}, actor: actor)
+
+  defp maybe_update_primary_repo_url(_is_primary, _domain, _url, _actor), do: :ok
+
+  defp update_domain_primary_after_unlink(domain, repo, actor) do
+    remaining = Inventory.list_domain_repositories(domain.id)
+
+    cond do
+      repo.is_primary and remaining != [] ->
+        [new_primary | _] = remaining
+        Inventory.set_primary_repository_for_domain(new_primary.id, domain.id, actor)
+
+      domain.repository_url == repo.url ->
+        Domains.update_domain(domain, %{repository_url: nil}, actor: actor)
+
+      true ->
+        :ok
+    end
+  end
 
   defp load_vcs_repos(socket, provider) do
     case VCS.list_repositories(provider) do

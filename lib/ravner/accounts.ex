@@ -576,22 +576,22 @@ defmodule Ravner.Accounts do
       |> Repo.preload(ecto_preload)
 
     if :person in ecto_preload do
-      people = users |> Enum.map(& &1.person) |> Enum.reject(&is_nil/1)
+      preload_user_people_organizations(users)
+    else
+      users
+    end
+  end
 
-      if people != [] do
-        loaded_people = Ash.load!(people, [:organization], authorize?: false)
-        people_by_id = Map.new(loaded_people, &{&1.id, &1})
+  defp preload_user_people_organizations(users) do
+    people = users |> Enum.map(& &1.person) |> Enum.reject(&is_nil/1)
 
-        Enum.map(users, fn u ->
-          if u.person do
-            %{u | person: Map.get(people_by_id, u.person.id, u.person)}
-          else
-            u
-          end
-        end)
-      else
-        users
-      end
+    if people != [] do
+      loaded_people = Ash.load!(people, [:organization], authorize?: false)
+      people_by_id = Map.new(loaded_people, &{&1.id, &1})
+
+      Enum.map(users, fn u ->
+        if u.person, do: %{u | person: Map.get(people_by_id, u.person.id, u.person)}, else: u
+      end)
     else
       users
     end
@@ -894,8 +894,6 @@ defmodule Ravner.Accounts do
   end
 
   defp link_or_create_person_for_invited_user(created_user, invite) do
-    alias Ravner.Inventory.{Brand, Organization, Project, ProjectRole}
-
     extra_attrs =
       if invite.target_organization_id,
         do: %{organization_id: invite.target_organization_id},
@@ -905,78 +903,9 @@ defmodule Ravner.Accounts do
 
     case sync_person_for_user(created_user, extra_attrs) do
       {:ok, person} ->
-        if invite.target_brand_id && invite.role == :brand_manager do
-          case Repo.get(Brand, invite.target_brand_id) do
-            %Brand{brand_manager_id: nil} = b ->
-              Ravner.Inventory.assign_brand_manager(b, person.id, actor: admin_actor)
-
-            _ ->
-              :ok
-          end
-        end
-
-        if invite.target_organization_id && invite.role == :organization_manager do
-          case Repo.get(Organization, invite.target_organization_id) do
-            %Organization{manager_id: nil} = o ->
-              Ravner.Inventory.assign_organization_manager(o, person.id, actor: admin_actor)
-
-            _ ->
-              :ok
-          end
-        end
-
-        if invite.target_project_id do
-          case invite.role do
-            :project_manager ->
-              case Repo.get(Project, invite.target_project_id) do
-                %Project{project_manager_id: nil} = p ->
-                  Ravner.Inventory.update_project(p, %{project_manager_id: person.id},
-                    actor: admin_actor
-                  )
-
-                _ ->
-                  :ok
-              end
-
-            :product_owner ->
-              case Repo.get(Project, invite.target_project_id) do
-                %Project{product_owner_id: nil} = p ->
-                  Ravner.Inventory.update_project(p, %{product_owner_id: person.id},
-                    actor: admin_actor
-                  )
-
-                _ ->
-                  :ok
-              end
-
-            _ ->
-              :ok
-          end
-
-          if invite.role in [:project_manager, :product_owner] do
-            role_str = if invite.role == :project_manager, do: "pm", else: "po"
-
-            existing_role =
-              Repo.one(
-                from pr in ProjectRole,
-                  where:
-                    pr.project_id == ^invite.target_project_id and pr.person_id == ^person.id and
-                      pr.role == ^role_str
-              )
-
-            if is_nil(existing_role) do
-              Ravner.Inventory.create_project_role(
-                %{
-                  project_id: invite.target_project_id,
-                  person_id: person.id,
-                  role: role_str
-                },
-                actor: admin_actor
-              )
-            end
-          end
-        end
-
+        maybe_assign_invited_brand_manager(invite, person, admin_actor)
+        maybe_assign_invited_org_manager(invite, person, admin_actor)
+        maybe_assign_invited_project_role(invite, person, admin_actor)
         :ok
 
       _ ->
@@ -985,6 +914,100 @@ defmodule Ravner.Accounts do
   rescue
     _ -> :ok
   end
+
+  defp maybe_assign_invited_brand_manager(
+         %{target_brand_id: brand_id, role: :brand_manager},
+         person,
+         admin_actor
+       )
+       when not is_nil(brand_id) do
+    case Repo.get(Ravner.Inventory.Brand, brand_id) do
+      %Ravner.Inventory.Brand{brand_manager_id: nil} = b ->
+        Ravner.Inventory.assign_brand_manager(b, person.id, actor: admin_actor)
+
+      _ ->
+        :ok
+    end
+  end
+
+  defp maybe_assign_invited_brand_manager(_invite, _person, _admin_actor), do: :ok
+
+  defp maybe_assign_invited_org_manager(
+         %{target_organization_id: org_id, role: :organization_manager},
+         person,
+         admin_actor
+       )
+       when not is_nil(org_id) do
+    case Repo.get(Ravner.Inventory.Organization, org_id) do
+      %Ravner.Inventory.Organization{manager_id: nil} = o ->
+        Ravner.Inventory.assign_organization_manager(o, person.id, actor: admin_actor)
+
+      _ ->
+        :ok
+    end
+  end
+
+  defp maybe_assign_invited_org_manager(_invite, _person, _admin_actor), do: :ok
+
+  defp maybe_assign_invited_project_role(%{target_project_id: nil}, _person, _admin_actor),
+    do: :ok
+
+  defp maybe_assign_invited_project_role(invite, person, admin_actor) do
+    assign_project_leadership_from_invite(invite, person, admin_actor)
+    ensure_project_role_from_invite(invite, person, admin_actor)
+  end
+
+  defp assign_project_leadership_from_invite(
+         %{target_project_id: project_id, role: :project_manager},
+         person,
+         admin_actor
+       ) do
+    case Repo.get(Ravner.Inventory.Project, project_id) do
+      %Ravner.Inventory.Project{project_manager_id: nil} = p ->
+        Ravner.Inventory.update_project(p, %{project_manager_id: person.id}, actor: admin_actor)
+
+      _ ->
+        :ok
+    end
+  end
+
+  defp assign_project_leadership_from_invite(
+         %{target_project_id: project_id, role: :product_owner},
+         person,
+         admin_actor
+       ) do
+    case Repo.get(Ravner.Inventory.Project, project_id) do
+      %Ravner.Inventory.Project{product_owner_id: nil} = p ->
+        Ravner.Inventory.update_project(p, %{product_owner_id: person.id}, actor: admin_actor)
+
+      _ ->
+        :ok
+    end
+  end
+
+  defp assign_project_leadership_from_invite(_invite, _person, _admin_actor), do: :ok
+
+  defp ensure_project_role_from_invite(invite, person, admin_actor)
+       when invite.role in [:project_manager, :product_owner] do
+    role_str = if invite.role == :project_manager, do: "pm", else: "po"
+
+    existing_role =
+      Repo.one(
+        from pr in Ravner.Inventory.ProjectRole,
+          where:
+            pr.project_id == ^invite.target_project_id and pr.person_id == ^person.id and
+              pr.role == ^role_str
+      )
+
+    if is_nil(existing_role) do
+      Ravner.Inventory.create_project_role(
+        %{project_id: invite.target_project_id, person_id: person.id, role: role_str},
+        actor: admin_actor
+      )
+    end
+  end
+
+  defp ensure_project_role_from_invite(_invite, _person, _admin_actor), do: :ok
 
   @doc "Lists all invites ordered by newest first."
   @spec list_invites() :: [UserInvite.t()]
