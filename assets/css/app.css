@@ -12,6 +12,36 @@
 
 @theme {
   --font-weight-light: 400;
+  /* Synergy micro-typography scale (replaces arbitrary text-[10px] / text-[11px]) */
+  --text-3xs: 0.625rem;
+  --text-3xs--line-height: 0.875rem;
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+}
+
+/* Synergy semantic surface, border, and ink tokens (light + dark parity) */
+:root {
+  --synergy-surface-page: var(--color-white);
+  --synergy-surface-card: var(--color-white);
+  --synergy-surface-subtle: var(--color-neutral-50);
+  --synergy-border-subtle: var(--color-neutral-100);
+  --synergy-border-default: var(--color-neutral-200);
+  --synergy-border-strong: var(--color-neutral-900);
+  --synergy-text-primary: var(--color-neutral-900);
+  --synergy-text-secondary: var(--color-neutral-600);
+  --synergy-text-muted: var(--color-neutral-400);
+}
+
+.dark {
+  --synergy-surface-page: var(--color-neutral-900);
+  --synergy-surface-card: var(--color-neutral-900);
+  --synergy-surface-subtle: var(--color-neutral-800);
+  --synergy-border-subtle: var(--color-neutral-800);
+  --synergy-border-default: var(--color-neutral-700);
+  --synergy-border-strong: var(--color-neutral-200);
+  --synergy-text-primary: var(--color-neutral-100);
+  --synergy-text-secondary: var(--color-neutral-300);
+  --synergy-text-muted: var(--color-neutral-500);
 }
 
 /* Heroicons */

@@ -223,6 +223,7 @@ defmodule RavnerWeb.Router do
       live("/brands/:id/edit", AdminLive.BrandLive.Index, :edit)
       live("/jobs", AdminLive.Jobs, :index)
       live("/uptime/notifications", AdminLive.UptimeNotifications, :index)
+      live("/design-system", AdminLive.DesignSystem, :index)
     end
 
     get("/settings/backup/download", BackupController, :download)
