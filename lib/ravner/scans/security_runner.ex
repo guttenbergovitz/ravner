@@ -535,16 +535,17 @@ defmodule Ravner.Scans.SecurityRunner do
   end
 
   defp run_vuln_scanner_phase(scan, domain_name, config, httpx_metadata, liveview_pid) do
-    active_scanner = config.security_scanner
-    Ravner.ActivityLog.emit(:step, "Security — running #{active_scanner} vulnerability scan…")
+    adapter = Ravner.Scans.VulnerabilityScanner.adapter_for(config.security_scanner)
+    Ravner.ActivityLog.emit(:step, "Security — running #{adapter.name()} vulnerability scan…")
     send_progress(scan.id, 60, liveview_pid)
 
     result =
-      if active_scanner == "lonkero" do
-        run_lonkero(domain_name)
-      else
-        run_nuclei(scan.domain_id, domain_name, config, httpx_metadata)
-      end
+      adapter.scan(domain_name,
+        domain_id: scan.domain_id,
+        config: config,
+        httpx_metadata: httpx_metadata,
+        timeout: @nuclei_timeout
+      )
 
     case result do
       {:ok, findings} -> {:ok, findings}
@@ -627,264 +628,6 @@ defmodule Ravner.Scans.SecurityRunner do
     end
   end
 
-  defp gather_detected_tech_strings(domain_id, httpx_metadata) do
-    probe_techs = Map.get(httpx_metadata, :tech_stack, [])
-    server_header = Map.get(httpx_metadata, :server_header, "")
-
-    db_metadata = Repo.get_by(Ravner.Domains.DomainMetadata, domain_id: domain_id)
-    db_tech_stack = (db_metadata && db_metadata.tech_stack) || []
-    db_server_header = (db_metadata && db_metadata.server_header) || ""
-
-    db_tech_evidence =
-      Repo.all(
-        from(e in Ravner.Domains.TechEvidence,
-          where: e.domain_id == ^domain_id,
-          select: e.name
-        )
-      )
-
-    (probe_techs ++ db_tech_stack ++ db_tech_evidence ++ [server_header, db_server_header])
-    |> Enum.reject(&is_nil/1)
-    |> Enum.map(&String.trim/1)
-    |> Enum.reject(&(&1 == ""))
-    |> Enum.map(&String.downcase/1)
-    |> Enum.uniq()
-  end
-
-  defp select_nuclei_tags([_ | _] = tech_tags, _config), do: {:profiled, tech_tags}
-  defp select_nuclei_tags([], %{nuclei_tags: [_ | _] = tags}), do: {:configured, tags}
-  defp select_nuclei_tags([], _config), do: {:generic, ["cves", "misconfig", "exposure"]}
-
-  defp run_nuclei(domain_id, domain_name, config, httpx_metadata) do
-    detected_tech_strings = gather_detected_tech_strings(domain_id, httpx_metadata)
-
-    tech_info =
-      if detected_tech_strings != [], do: Enum.join(detected_tech_strings, ", "), else: "none"
-
-    Ravner.ActivityLog.emit(:step, "Fingerprinted technologies: #{tech_info}")
-
-    tech_tags = resolve_tech_tags(detected_tech_strings)
-    {mode, final_tags} = select_nuclei_tags(tech_tags, config)
-
-    # Log what mode and tags we are using
-    case mode do
-      :profiled ->
-        Ravner.ActivityLog.emit(
-          :step,
-          "Running profiled Nuclei scan with tags: #{Enum.join(final_tags, ", ")}"
-        )
-
-      :configured ->
-        Ravner.ActivityLog.emit(
-          :step,
-          "Running Nuclei scan with configured tags: #{Enum.join(final_tags, ", ")}"
-        )
-
-      :generic ->
-        Ravner.ActivityLog.emit(
-          :step,
-          "No specific technologies matched. Running generic scan with tags: #{Enum.join(final_tags, ", ")}"
-        )
-    end
-
-    # Build arguments for the scan
-    severity_arg = Enum.join(config.nuclei_severities, ",")
-
-    # Exclusions
-    exclude_args =
-      if config.nuclei_exclude_tags != [] do
-        ["-etags", Enum.join(config.nuclei_exclude_tags, ",")]
-      else
-        []
-      end
-
-    # Lightweight/performance-optimized execution flags
-    perf_flags = [
-      "-disable-update-check",
-      "-no-stdin",
-      "-c",
-      "10",
-      "-mhe",
-      "10",
-      "-bulk-size",
-      "10",
-      "-rl",
-      "100",
-      "-timeout",
-      "3",
-      "-retries",
-      "0",
-      "-no-interactsh"
-    ]
-
-    args =
-      [
-        "-u",
-        domain_name,
-        "-severity",
-        severity_arg,
-        "-tags",
-        Enum.join(final_tags, ","),
-        "-jsonl",
-        "-silent"
-      ] ++
-        exclude_args ++
-        nuclei_template_flags() ++
-        perf_flags
-
-    case SystemCommand.run_with_timeout("nuclei", args, @nuclei_timeout) do
-      {output, 0} ->
-        {:ok, SecurityScans.parse_nuclei_output(output)}
-
-      {:error, :timeout} ->
-        {:error, "timed out after #{@nuclei_timeout}ms"}
-
-      {:error, reason} ->
-        {:error, reason}
-
-      {output, code} ->
-        {:error, "exited with code #{code}: #{String.slice(output, 0, 200)}"}
-    end
-  end
-
-  defp resolve_tech_tags(detected_techs) do
-    tags = []
-
-    # 1. Java / Spring Boot
-    tags =
-      if matches_any?(detected_techs, ["java", "spring", "springboot", "log4j"]),
-        do: ["spring", "springboot", "log4j", "java" | tags],
-        else: tags
-
-    # 2. WordPress
-    tags =
-      if matches_any?(detected_techs, ["wordpress", "wp", "wp-plugin"]),
-        do: ["wordpress", "wp-plugin" | tags],
-        else: tags
-
-    # 3. PHP / Laravel
-    tags =
-      if matches_any?(detected_techs, ["php", "laravel", "thinkphp"]),
-        do: ["php", "laravel", "thinkphp" | tags],
-        else: tags
-
-    # 4. Servers (Nginx, Apache, IIS)
-    tags =
-      if matches_any?(detected_techs, ["nginx"]),
-        do: ["nginx", "http-header" | tags],
-        else: tags
-
-    tags =
-      if matches_any?(detected_techs, ["apache", "httpd"]),
-        do: ["apache", "http-header" | tags],
-        else: tags
-
-    tags =
-      if matches_any?(detected_techs, ["iis", "microsoft-iis"]),
-        do: ["iis", "http-header" | tags],
-        else: tags
-
-    # 5. Common panels & infrastructures
-    tags =
-      if matches_any?(detected_techs, ["cpanel", "whm"]),
-        do: ["cpanel" | tags],
-        else: tags
-
-    tags =
-      if matches_any?(detected_techs, ["coldfusion"]),
-        do: ["coldfusion" | tags],
-        else: tags
-
-    tags =
-      if matches_any?(detected_techs, ["django", "python"]),
-        do: ["django", "python" | tags],
-        else: tags
-
-    tags =
-      if matches_any?(detected_techs, ["drupal"]),
-        do: ["drupal" | tags],
-        else: tags
-
-    tags =
-      if matches_any?(detected_techs, ["joomla"]),
-        do: ["joomla" | tags],
-        else: tags
-
-    tags =
-      if matches_any?(detected_techs, ["magento"]),
-        do: ["magento" | tags],
-        else: tags
-
-    tags =
-      if matches_any?(detected_techs, ["rails", "ruby"]),
-        do: ["rails", "ruby" | tags],
-        else: tags
-
-    tags =
-      if matches_any?(detected_techs, ["tomcat"]),
-        do: ["tomcat" | tags],
-        else: tags
-
-    Enum.uniq(tags)
-  end
-
-  defp matches_any?(list, patterns) do
-    Enum.any?(list, fn item ->
-      Enum.any?(patterns, &String.contains?(item, &1))
-    end)
-  end
-
-  defp run_lonkero(domain_name) do
-    temp_file = Path.join(System.tmp_dir!(), "lonkero_#{System.unique_integer([:positive])}.json")
-
-    license_args =
-      case Ravner.ApiKeys.get_effective_key("lonkero") do
-        {_source, key, _} when is_binary(key) and key != "" ->
-          ["-L", key]
-
-        _ ->
-          []
-      end
-
-    args =
-      [
-        "scan",
-        domain_name,
-        "-f",
-        "json",
-        "-o",
-        temp_file,
-        "--no-ml",
-        "--concurrency",
-        "10",
-        "-q"
-      ] ++ license_args
-
-    case SystemCommand.run_with_timeout("lonkero", args, @nuclei_timeout) do
-      {output, status} when is_integer(status) ->
-        case File.read(temp_file) do
-          {:ok, content} ->
-            File.rm(temp_file)
-            {:ok, SecurityScans.parse_lonkero_output(content)}
-
-          {:error, _} ->
-            if status == 0 do
-              {:ok, []}
-            else
-              {:error, "exited with code #{status}: #{String.slice(output, 0, 200)}"}
-            end
-        end
-
-      {:error, :timeout} ->
-        File.rm(temp_file)
-        {:error, "timed out after #{@nuclei_timeout}ms"}
-
-      {:error, reason} ->
-        File.rm(temp_file)
-        {:error, reason}
-    end
-  end
-
   # ─── Output extraction ────────────────────────────────────────────────────
 
   defp extract_port_from_url(nil), do: []
@@ -947,19 +690,6 @@ defmodule Ravner.Scans.SecurityRunner do
       :ok
     else
       {:error, "#{name} executable not found. Install it or use the container image."}
-    end
-  end
-
-  @nuclei_template_paths [
-    "/app/.nuclei-templates",
-    "/app/nuclei-templates",
-    "/root/nuclei-templates"
-  ]
-
-  defp nuclei_template_flags do
-    case Enum.find(@nuclei_template_paths, &File.dir?/1) do
-      nil -> []
-      path -> ["-t", path]
     end
   end
 
