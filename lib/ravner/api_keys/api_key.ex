@@ -148,7 +148,6 @@ defmodule Ravner.ApiKeys.ApiKey do
   end
 
   defp secret_key_base do
-    Application.get_env(:ravner, RavnerWeb.Endpoint)[:secret_key_base] ||
-      raise "secret_key_base is not configured for RavnerWeb.Endpoint"
+    Ravner.secret_key_base()
   end
 end

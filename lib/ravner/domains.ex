@@ -1509,4 +1509,91 @@ defmodule Ravner.Domains do
       {:error, fallback_changeset}
     end
   end
+
+  @doc """
+  Lists SSL certificate records for domains in the given lifecycle states.
+  """
+  @spec list_ssl_certificates([atom()]) :: [map()]
+  def list_ssl_certificates(states) when is_list(states) do
+    from(m in DomainMetadata,
+      join: d in Domain,
+      on: m.domain_id == d.id,
+      where: d.lifecycle_state in ^states,
+      where: not is_nil(m.ssl_valid_until),
+      order_by: [asc: m.ssl_valid_until],
+      select: %{
+        id: d.id,
+        name: d.name,
+        issuer: m.ssl_issuer,
+        valid_from: m.ssl_valid_from,
+        valid_until: m.ssl_valid_until,
+        days_remaining: m.ssl_days_remaining
+      }
+    )
+    |> Repo.all()
+  end
+
+  @doc """
+  Lists domain registration / expiration records for domains in the given lifecycle states.
+  """
+  @spec list_domain_registrations([atom()]) :: [map()]
+  def list_domain_registrations(states) when is_list(states) do
+    from(m in DomainMetadata,
+      join: d in Domain,
+      on: m.domain_id == d.id,
+      where: d.lifecycle_state in ^states,
+      where: not is_nil(m.expiration_date),
+      order_by: [asc: m.expiration_date],
+      select: %{
+        id: d.id,
+        name: d.name,
+        registrar: m.registrar,
+        registration_date: m.registration_date,
+        expiration_date: m.expiration_date
+      }
+    )
+    |> Repo.all()
+  end
+
+  @doc """
+  Returns aggregate scan compliance and security finding counts for the landing pulse dashboard.
+  """
+  @spec landing_pulse_counts() :: %{
+          a11y_scanned: non_neg_integer(),
+          a11y_compliant: non_neg_integer(),
+          security_findings: non_neg_integer()
+        }
+  def landing_pulse_counts do
+    a11y_scanned =
+      Repo.one(
+        from(s in "a11y_scans",
+          where: s.status == "completed",
+          select: count(fragment("DISTINCT ?", s.domain_id))
+        )
+      ) || 0
+
+    a11y_compliant =
+      Repo.one(
+        from(s in "a11y_scans",
+          where: s.status == "completed" and s.violations_count == 0,
+          select: count(fragment("DISTINCT ?", s.domain_id))
+        )
+      ) || 0
+
+    security_findings =
+      Repo.one(
+        from(s in "security_scans",
+          join: f in "scan_findings",
+          on: f.security_scan_id == s.id,
+          where: s.status == "completed",
+          select: count(f.id)
+        )
+      ) || 0
+
+    %{
+      a11y_scanned: a11y_scanned,
+      a11y_compliant: a11y_compliant,
+      security_findings: security_findings
+    }
+  end
 end

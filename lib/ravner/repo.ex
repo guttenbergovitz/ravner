@@ -5,6 +5,8 @@ defmodule Ravner.Repo do
   Configured with `ash-functions` extensions to support Ash Framework
   data layers alongside standard Ecto queries.
   """
+  use Boundary, top_level?: true, deps: []
+
   use Ecto.Repo,
     otp_app: :ravner,
     adapter: Ecto.Adapters.Postgres

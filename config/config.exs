@@ -39,6 +39,7 @@ end
 
 config :ravner,
   environment: config_env(),
+  endpoint: RavnerWeb.Endpoint,
   ecto_repos: [Ravner.Repo],
   generators: [timestamp_type: :utc_datetime],
   scan_max_concurrency: 5

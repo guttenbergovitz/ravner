@@ -1,11 +1,8 @@
 defmodule RavnerWeb.AdminLive.Jobs do
   use RavnerWeb, :live_view
 
-  alias Ravner.Repo
+  alias Ravner.Admin.SystemOps
   alias Ravner.Domains
-  alias Ravner.Domains.Domain
-  alias Ravner.Domains.DomainMetadata
-  import Ecto.Query
 
   @worker_types %{
     "all" => nil,
@@ -64,9 +61,7 @@ defmodule RavnerWeb.AdminLive.Jobs do
 
   @impl true
   def handle_event("delete_job", %{"id" => id}, socket) do
-    Oban.Job
-    |> Repo.get!(id)
-    |> Repo.delete!()
+    SystemOps.delete_job!(id)
 
     {:noreply, fetch_jobs(socket)}
   end
@@ -84,18 +79,7 @@ defmodule RavnerWeb.AdminLive.Jobs do
 
   @impl true
   def handle_event("cancel_all_executing", _, socket) do
-    executing_jobs =
-      Oban.Job
-      |> where([j], j.state == "executing")
-      |> Repo.all()
-
-    cancelled =
-      Enum.count(executing_jobs, fn job ->
-        case Oban.cancel_job(job.id) do
-          :ok -> true
-          _ -> false
-        end
-      end)
+    cancelled = SystemOps.cancel_all_executing_jobs()
 
     {:noreply,
      socket
@@ -134,60 +118,16 @@ defmodule RavnerWeb.AdminLive.Jobs do
   defp fetch_jobs(socket) do
     worker_filter = Map.get(@worker_types, socket.assigns.worker_filter)
 
-    query =
-      Oban.Job
-      |> then(fn q ->
-        if socket.assigns.show_dispatchers do
-          q
-        else
-          where(q, [j], not like(j.worker, "%Dispatcher"))
-        end
-      end)
-      |> then(fn q ->
-        if worker_filter do
-          where(q, [j], like(j.worker, ^"%#{worker_filter}%"))
-        else
-          q
-        end
-      end)
-
-    jobs =
-      query
-      |> order_by([j], desc: j.id)
-      |> limit(100)
-      |> Repo.all()
-
-    # Resolve domain names for jobs with domain_id in args
-    domain_ids =
-      jobs
-      |> Enum.map(fn job -> job.args["domain_id"] end)
-      |> Enum.reject(&is_nil/1)
-      |> Enum.uniq()
-
-    domain_names =
-      if domain_ids != [] do
-        from(d in Domain, where: d.id in ^domain_ids, select: {d.id, d.name})
-        |> Repo.all()
-        |> Map.new()
-      else
-        %{}
-      end
-
-    stats =
-      Oban.Job
-      |> group_by([j], j.state)
-      |> select([j], {j.state, count(j.id)})
-      |> Repo.all()
-      |> Enum.into(%{})
-
-    # Count executing by worker type for quick overview
-    executing_by_worker =
-      Oban.Job
-      |> where([j], j.state == "executing")
-      |> group_by([j], j.worker)
-      |> select([j], {j.worker, count(j.id)})
-      |> Repo.all()
-      |> Map.new()
+    %{
+      jobs: jobs,
+      stats: stats,
+      domain_names: domain_names,
+      executing_by_worker: executing_by_worker
+    } =
+      SystemOps.list_jobs_snapshot(
+        show_dispatchers: socket.assigns.show_dispatchers,
+        worker_filter: worker_filter
+      )
 
     socket
     |> assign(:jobs, jobs)
@@ -198,19 +138,6 @@ defmodule RavnerWeb.AdminLive.Jobs do
   end
 
   defp fetch_schedules(socket) do
-    schedules =
-      from(m in DomainMetadata,
-        join: d in assoc(m, :domain),
-        where:
-          not is_nil(m.scan_interval_days) or
-            not is_nil(m.heartbeat_interval_minutes) or
-            not is_nil(m.http_scan_interval_days) or
-            not is_nil(m.dns_scan_interval_days),
-        order_by: [asc: d.name],
-        preload: [domain: d]
-      )
-      |> Repo.all()
-
-    assign(socket, :schedules, schedules)
+    assign(socket, :schedules, SystemOps.list_job_schedules())
   end
 end

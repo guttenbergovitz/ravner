@@ -10,7 +10,7 @@ defmodule Ravner.MixProject do
       start_permanent: Mix.env() == :prod,
       aliases: aliases(),
       deps: deps(),
-      compilers: [:phoenix_live_view] ++ Mix.compilers(),
+      compilers: [:boundary, :phoenix_live_view] ++ Mix.compilers(),
       listeners: [Phoenix.CodeReloader],
       dialyzer: [
         plt_core_path: "priv/plts",
@@ -84,6 +84,7 @@ defmodule Ravner.MixProject do
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
       {:sobelow, "~> 0.19", only: [:dev, :test], runtime: false},
       {:mix_audit, "~> 2.1", only: [:dev, :test], runtime: false},
+      {:boundary, "~> 0.10", runtime: false},
       {:oban, "~> 2.18"},
       {:ash, "~> 3.4"},
       {:ash_postgres, "~> 2.4"},

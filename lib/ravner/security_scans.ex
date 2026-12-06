@@ -36,6 +36,14 @@ defmodule Ravner.SecurityScans do
   end
 
   @doc """
+  Gets a single security scan or returns `nil` if not found.
+  """
+  @spec get_scan(integer()) :: SecurityScan.t() | nil
+  def get_scan(id) do
+    Repo.get(SecurityScan, id)
+  end
+
+  @doc """
   Gets a single security scan, raising if not found.
   """
   @spec get_scan!(integer()) :: SecurityScan.t()

@@ -241,7 +241,7 @@ defmodule Ravner.Uptime.Notifications do
   defp build_domain_url(nil), do: nil
 
   defp build_domain_url(domain_id) do
-    base = RavnerWeb.Endpoint.url()
+    base = Ravner.endpoint_url()
     "#{base}/domains/#{domain_id}"
   rescue
     _e in [ArgumentError, RuntimeError] -> nil

@@ -5,6 +5,8 @@ defmodule Ravner.Mailer do
   Supports dynamic runtime delivery adapter resolution based on `Ravner.DeliverySettings`
   (AWS SES, SendGrid, SMTP, Local/Test).
   """
+  use Boundary, top_level?: true, deps: [Ravner.DeliverySettings]
+
   use Swoosh.Mailer, otp_app: :ravner
 
   alias Ravner.DeliverySettings

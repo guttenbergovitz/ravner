@@ -6,4 +6,43 @@ defmodule Ravner do
   Contexts are also responsible for managing your data, regardless
   if it comes from the database, an external API or others.
   """
+  use Boundary,
+    deps: [
+      Ravner.DeliverySettings,
+      Ravner.Formatting,
+      Ravner.Mailer,
+      Ravner.Repo,
+      Ravner.ScanConfig,
+      Ravner.SystemCommand
+    ],
+    exports: :all
+
+  @doc """
+  Returns the configured Phoenix endpoint module without creating a compile-time
+  cycle from `Ravner` to `RavnerWeb`.
+  """
+  @spec endpoint() :: module()
+  def endpoint do
+    Application.fetch_env!(:ravner, :endpoint)
+  end
+
+  @doc """
+  Returns the base URL of the configured Phoenix endpoint.
+  """
+  @spec endpoint_url() :: String.t()
+  def endpoint_url do
+    endpoint().url()
+  end
+
+  @doc """
+  Returns the configured `secret_key_base` from the Phoenix endpoint config.
+  """
+  @spec secret_key_base() :: String.t()
+  def secret_key_base do
+    ep = endpoint()
+
+    Application.get_env(:ravner, ep)[:secret_key_base] ||
+      ep.config(:secret_key_base) ||
+      raise "secret_key_base is not configured for #{inspect(ep)}"
+  end
 end

@@ -5,7 +5,15 @@ defmodule Ravner.BreachFindingCtx do
   Provides status changes with audit logging.
   """
 
+  import Ecto.Query, only: [from: 2]
+
   alias Ravner.{Repo, BreachFinding}
+
+  @spec list_findings() :: [BreachFinding.t()]
+  def list_findings do
+    from(f in BreachFinding, order_by: [desc: f.inserted_at])
+    |> Repo.all()
+  end
 
   @spec upsert_finding(map()) :: {:ok, BreachFinding.t()} | {:error, Ecto.Changeset.t()}
   def upsert_finding(attrs) do

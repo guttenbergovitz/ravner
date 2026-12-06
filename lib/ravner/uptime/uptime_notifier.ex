@@ -18,7 +18,7 @@ defmodule Ravner.Uptime.UptimeNotifier do
   end
 
   defp base_url do
-    RavnerWeb.Endpoint.url()
+    Ravner.endpoint_url()
   end
 
   def deliver_incident_open(to_email, domain_name, started_at, opts \\ []) do

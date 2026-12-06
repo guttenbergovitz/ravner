@@ -2,8 +2,6 @@ defmodule RavnerWeb.SetupController do
   use RavnerWeb, :controller
 
   alias Ravner.Accounts
-  alias Ravner.Accounts.User
-  alias Ravner.Repo
 
   def new(conn, _params) do
     if Accounts.has_users?() do
@@ -21,9 +19,7 @@ defmodule RavnerWeb.SetupController do
       case Accounts.register_user_with_password(user_params) do
         {:ok, user} ->
           # Confirm the root user immediately and grant admin role
-          user
-          |> User.confirm_changeset()
-          |> Repo.update!()
+          Accounts.confirm_user!(user)
 
           Ravner.Accounts.admin_update_user(user, %{role: :admin})
 

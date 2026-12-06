@@ -240,14 +240,14 @@ defmodule Ravner.Notifications do
   defp build_domain_url(nil), do: nil
 
   defp build_domain_url(domain_id) do
-    base = RavnerWeb.Endpoint.url()
+    base = Ravner.endpoint_url()
     "#{base}/domains/#{domain_id}"
   rescue
     _ -> nil
   end
 
   defp build_repo_url(repo) do
-    base = RavnerWeb.Endpoint.url()
+    base = Ravner.endpoint_url()
 
     if repo.project_id do
       "#{base}/admin/projects/#{repo.project_id}"

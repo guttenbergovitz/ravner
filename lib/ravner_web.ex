@@ -19,6 +19,16 @@ defmodule RavnerWeb do
 
   def static_paths, do: ~w(assets fonts images favicon.ico robots.txt)
 
+  use Boundary,
+    deps: [
+      Ravner,
+      Ravner.DeliverySettings,
+      Ravner.Formatting,
+      Ravner.Mailer,
+      Ravner.ScanConfig
+    ],
+    exports: [Endpoint, Telemetry]
+
   def router do
     quote do
       use Phoenix.Router, helpers: false

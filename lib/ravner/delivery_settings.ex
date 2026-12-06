@@ -4,6 +4,8 @@ defmodule Ravner.DeliverySettings do
   Settings are stored encrypted and take precedence over env vars.
   """
 
+  use Boundary, top_level?: true, deps: [Ravner.Repo]
+
   alias Ravner.Repo
 
   defmodule Setting do
@@ -191,12 +193,12 @@ defmodule Ravner.DeliverySettings do
   end
 
   defp gcm_key do
-    secret_base = RavnerWeb.Endpoint.config(:secret_key_base)
+    secret_base = Application.fetch_env!(:ravner, :endpoint).config(:secret_key_base)
     :crypto.hash(:sha256, @gcm_aad <> ":" <> secret_base)
   end
 
   defp legacy_secret_key do
-    RavnerWeb.Endpoint.config(:secret_key_base)
+    Application.fetch_env!(:ravner, :endpoint).config(:secret_key_base)
     |> binary_part(0, 32)
   end
 end

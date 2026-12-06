@@ -2,7 +2,6 @@ defmodule RavnerWeb.LandingLive.Index do
   use RavnerWeb, :live_view
 
   alias Ravner.Domains
-  alias Ravner.Repo
 
   @impl true
   def mount(_params, _session, socket) do
@@ -35,38 +34,14 @@ defmodule RavnerWeb.LandingLive.Index do
   end
 
   defp assign_pulse(socket) do
-    import Ecto.Query
-
     stats = Domains.dashboard_stats()
     user = socket.assigns.current_scope.user
 
-    # A11y compliance numbers
-    a11y_scanned =
-      Repo.one(
-        from(s in "a11y_scans",
-          where: s.status == "completed",
-          select: count(fragment("DISTINCT ?", s.domain_id))
-        )
-      ) || 0
-
-    a11y_compliant =
-      Repo.one(
-        from(s in "a11y_scans",
-          where: s.status == "completed" and s.violations_count == 0,
-          select: count(fragment("DISTINCT ?", s.domain_id))
-        )
-      ) || 0
-
-    # Security scan count
-    security_findings =
-      Repo.one(
-        from(s in "security_scans",
-          join: f in "scan_findings",
-          on: f.security_scan_id == s.id,
-          where: s.status == "completed",
-          select: count(f.id)
-        )
-      ) || 0
+    %{
+      a11y_scanned: a11y_scanned,
+      a11y_compliant: a11y_compliant,
+      security_findings: security_findings
+    } = Domains.landing_pulse_counts()
 
     # Uptime summary
     monitors = Ravner.Uptime.list_monitored_domains()

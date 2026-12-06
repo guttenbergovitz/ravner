@@ -5,8 +5,7 @@ defmodule RavnerWeb.AdminLive.BreachFindingsLive do
   """
 
   use RavnerWeb, :live_view
-  alias Ravner.{Repo, BreachFinding, BreachFindingCtx}
-  import Ecto.Query, only: [from: 2]
+  alias Ravner.BreachFindingCtx
 
   @impl true
   def mount(_params, _session, socket) do
@@ -31,7 +30,6 @@ defmodule RavnerWeb.AdminLive.BreachFindingsLive do
   end
 
   defp list_findings do
-    from(f in BreachFinding, order_by: [desc: f.inserted_at])
-    |> Repo.all()
+    BreachFindingCtx.list_findings()
   end
 end
