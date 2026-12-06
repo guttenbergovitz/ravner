@@ -68,13 +68,8 @@ defmodule RavnerWeb.AdminLive.Jobs do
 
   @impl true
   def handle_event("cancel_job", %{"id" => id}, socket) do
-    case Oban.cancel_job(String.to_integer(id)) do
-      :ok ->
-        {:noreply, fetch_jobs(socket) |> put_flash(:info, "Job cancelled.")}
-
-      {:error, reason} ->
-        {:noreply, put_flash(socket, :error, "Failed to cancel: #{inspect(reason)}")}
-    end
+    :ok = Oban.cancel_job(String.to_integer(id))
+    {:noreply, fetch_jobs(socket) |> put_flash(:info, "Job cancelled.")}
   end
 
   @impl true

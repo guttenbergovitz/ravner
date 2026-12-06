@@ -57,9 +57,6 @@ defmodule RavnerWeb.OwnershipLive.Delivery do
       {:error, :inactive} ->
         {:noreply,
          put_flash(socket, :error, "Cannot generate a login link for an inactive user.")}
-
-      {:error, _} ->
-        {:noreply, put_flash(socket, :error, "Failed to generate login link.")}
     end
   end
 
@@ -126,14 +123,8 @@ defmodule RavnerWeb.OwnershipLive.Delivery do
            |> assign(:generated_invite_link, invite_link)
            |> put_flash(:info, "Invitation created for #{email}.")}
 
-        {:error, :forbidden} ->
-          {:noreply, put_flash(socket, :error, "You do not have permission to invite this role.")}
-
         {:error, %Ecto.Changeset{} = cs} ->
           {:noreply, assign(socket, :delivery_invite_form, to_form(cs, as: :invite))}
-
-        {:error, _} ->
-          {:noreply, put_flash(socket, :error, "Could not create invite.")}
       end
     else
       {:noreply, put_flash(socket, :error, "Authorization denied.")}

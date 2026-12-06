@@ -28,6 +28,8 @@ defmodule Ravner.ApiKeys.ApiKey do
   @kdf_iterations 10_000
   @v1_prefix "v1$"
 
+  @type t :: %__MODULE__{}
+
   schema "api_keys" do
     field(:name, :string)
     field(:key_encrypted, :string)
@@ -113,10 +115,6 @@ defmodule Ravner.ApiKeys.ApiKey do
     else
       :error ->
         Logger.warning("ApiKey decrypt: malformed base64 ciphertext")
-        nil
-
-      {:error, reason} ->
-        Logger.warning("ApiKey decrypt failed: #{inspect(reason)}")
         nil
 
       _other ->

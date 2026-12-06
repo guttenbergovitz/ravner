@@ -12,6 +12,8 @@ defmodule Ravner.DeliverySettings do
     use Ecto.Schema
     import Ecto.Changeset
 
+    @type t :: %__MODULE__{}
+
     schema "delivery_settings" do
       field :key, :string
       field :value_encrypted, :binary

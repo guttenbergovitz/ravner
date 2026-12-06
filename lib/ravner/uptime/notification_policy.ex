@@ -2,6 +2,8 @@ defmodule Ravner.Uptime.NotificationPolicy do
   use Ecto.Schema
   import Ecto.Changeset
 
+  @type t :: %__MODULE__{}
+
   schema "uptime_notification_policies" do
     field :name, :string
     field :scope, :string

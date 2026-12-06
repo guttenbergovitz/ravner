@@ -592,6 +592,8 @@ defmodule Ravner.Inventory do
           cve_count: non_neg_integer(),
           critical_count: non_neg_integer(),
           high_count: non_neg_integer(),
+          secrets_count: non_neg_integer(),
+          leaking_repos_count: non_neg_integer(),
           providers: %{optional(String.t()) => non_neg_integer()}
         }
   def repository_stats do
@@ -977,7 +979,8 @@ defmodule Ravner.Inventory do
   end
 
   @doc "Destroys a ValueStream resource."
-  @spec delete_value_stream(ValueStream.t(), keyword()) :: :ok | {:error, atom()}
+  @spec delete_value_stream(ValueStream.t(), keyword()) ::
+          {:ok, ValueStream.t()} | {:error, term()}
   def delete_value_stream(%ValueStream{} = stream, opts \\ []) do
     execute_ash_action(stream, :destroy, %{}, opts, ValueStream.changeset(stream, %{}))
   end
@@ -1022,7 +1025,8 @@ defmodule Ravner.Inventory do
   end
 
   @doc "Destroys a BusinessCapability resource."
-  @spec delete_business_capability(BusinessCapability.t(), keyword()) :: :ok | {:error, atom()}
+  @spec delete_business_capability(BusinessCapability.t(), keyword()) ::
+          {:ok, BusinessCapability.t()} | {:error, term()}
   def delete_business_capability(%BusinessCapability{} = cap, opts \\ []) do
     execute_ash_action(cap, :destroy, %{}, opts, BusinessCapability.changeset(cap, %{}))
   end

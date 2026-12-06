@@ -335,8 +335,6 @@ defmodule Ravner.Domains do
     end
   end
 
-  defp extract_host_from_url(_), do: nil
-
   @doc """
   Deletes domains by their IDs in bulk.
   ...
@@ -369,7 +367,8 @@ defmodule Ravner.Domains do
           technical_status: [{atom(), integer()}],
           brands: [{integer(), String.t(), integer()}],
           organizations: [{integer(), String.t(), integer()}],
-          projects: [{integer(), String.t(), integer()}]
+          projects: [{integer(), String.t(), integer()}],
+          technologies: [{String.t(), integer()}]
         }
   def get_facet_counts(opts \\ []) do
     # Global filters that affect all facets
@@ -1142,7 +1141,7 @@ defmodule Ravner.Domains do
     # Second pass: insert only the names that don't already exist.
     {added, skipped, ignored_inserts} =
       Enum.reduce(valid, {[], [], []}, fn {orig_name, normalized}, {added, skipped, ignored} ->
-        if MapSet.member?(existing, normalized) do
+        if normalized in existing do
           {added, [normalized | skipped], ignored}
         else
           case create_domain(%{name: normalized, type: :domain}, opts) do

@@ -389,6 +389,4 @@ defmodule Ravner.Scans.TlsHeaderAudit do
       {String.downcase(to_string(k)), val_str}
     end)
   end
-
-  defp normalize_headers(_), do: %{}
 end

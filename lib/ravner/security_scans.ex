@@ -530,10 +530,7 @@ defmodule Ravner.SecurityScans do
         select: s.id
       )
 
-    sec_query =
-      if domain_filter,
-        do: where(sec_query, [s], s.domain_id in subquery(domain_filter)),
-        else: sec_query
+    sec_query = where(sec_query, [s], s.domain_id in subquery(domain_filter))
 
     latest_sec_scan_ids = Repo.all(sec_query)
 
@@ -545,10 +542,7 @@ defmodule Ravner.SecurityScans do
         select: s.id
       )
 
-    breach_query =
-      if domain_filter,
-        do: where(breach_query, [s], s.domain_id in subquery(domain_filter)),
-        else: breach_query
+    breach_query = where(breach_query, [s], s.domain_id in subquery(domain_filter))
 
     latest_breach_scan_ids = Repo.all(breach_query)
 

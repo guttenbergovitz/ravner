@@ -122,7 +122,8 @@ defmodule Ravner.MixProject do
         "format --check-formatted",
         "credo",
         "sobelow --config",
-        "test"
+        "test",
+        "dialyzer"
       ]
     ]
   end

@@ -132,7 +132,7 @@ defmodule Ravner.Scans.RepoScanner do
           {:cont, {:ok, acc ++ parsed}}
 
         {:error, reason} ->
-          if is_binary(reason) and String.contains?(reason, "not found") do
+          if String.contains?(reason, "not found") do
             {:cont, {:ok, acc}}
           else
             {:halt, {:error, reason}}

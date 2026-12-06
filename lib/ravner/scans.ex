@@ -121,8 +121,6 @@ defmodule Ravner.Scans do
     ip_v4 != [] or ip_v6 != []
   end
 
-  defp metadata_has_ips?(_), do: false
-
   defp mark_unreachable_after_dns(domain, dns_result) do
     now = DateTime.utc_now()
 

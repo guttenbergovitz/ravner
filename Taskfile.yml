@@ -116,7 +116,7 @@ tasks:
       - mix test
 
   precommit:
-    desc: Run full local quality gate (compile, format check, credo, sobelow, test)
+    desc: Run full local quality gate (compile, format check, credo, sobelow, test, dialyzer)
     cmds:
       - mix precommit
 

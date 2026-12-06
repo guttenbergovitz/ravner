@@ -173,14 +173,8 @@ defmodule RavnerWeb.OwnershipLive.BrandShow do
            |> assign(:generated_invite_link, invite_link)
            |> put_flash(:info, "Invitation created for #{email}.")}
 
-        {:error, :forbidden} ->
-          {:noreply, put_flash(socket, :error, "You do not have permission to invite managers.")}
-
         {:error, %Ecto.Changeset{} = cs} ->
           {:noreply, assign(socket, :invite_form, to_form(cs, as: :invite))}
-
-        {:error, _} ->
-          {:noreply, put_flash(socket, :error, "Could not create invite.")}
       end
     else
       {:noreply, put_flash(socket, :error, "Authorization denied.")}

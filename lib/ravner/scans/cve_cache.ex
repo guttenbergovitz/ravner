@@ -40,8 +40,8 @@ defmodule Ravner.Scans.CveCache do
   """
   @spec fetch_batch(
           list({String.t(), String.t(), String.t(), String.t()}),
-          (list({String.t(), String.t(), String.t(), String.t()}) -> map())
-        ) :: map()
+          (list({String.t(), String.t(), String.t(), String.t()}) -> map() | {:error, term()})
+        ) :: map() | {:error, term()}
   def fetch_batch(queries, fetch_fn) when is_list(queries) and is_function(fetch_fn, 1) do
     now = DateTime.utc_now()
     ttl = Application.get_env(:ravner, :cve_cache_ttl, @default_ttl_seconds)

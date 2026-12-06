@@ -78,12 +78,8 @@ defmodule Ravner.Admin.SystemOps do
       |> where([j], j.state == "executing")
       |> Repo.all()
 
-    Enum.count(executing_jobs, fn job ->
-      case Oban.cancel_job(job.id) do
-        :ok -> true
-        _ -> false
-      end
-    end)
+    Enum.each(executing_jobs, fn job -> Oban.cancel_job(job.id) end)
+    length(executing_jobs)
   end
 
   @spec list_jobs_snapshot(keyword()) :: %{

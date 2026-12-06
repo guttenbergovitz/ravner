@@ -217,7 +217,7 @@ defmodule Ravner.Integrations.VCS.GitLab do
 
     # 3. If package.json is present, parse dependencies
     package_json =
-      if MapSet.member?(discovered_files, "package.json") do
+      if "package.json" in discovered_files do
         case fetch_file(credentials, repo_slug, "package.json", default_branch) do
           {:ok, content} -> content
           _ -> nil

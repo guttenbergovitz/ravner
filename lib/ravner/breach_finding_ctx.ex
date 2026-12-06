@@ -47,7 +47,7 @@ defmodule Ravner.BreachFindingCtx do
         |> Repo.update()
         |> case do
           {:ok, updated} ->
-            Ravner.ActivityLog.emit(:info, "Breach finding ##{id} marked as #{new_status}")
+            Ravner.ActivityLog.emit(:done, "Breach finding ##{id} marked as #{new_status}")
             {:ok, updated}
 
           error ->
