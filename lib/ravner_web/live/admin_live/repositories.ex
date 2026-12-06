@@ -350,9 +350,7 @@ defmodule RavnerWeb.AdminLive.Repositories do
 
     case Inventory.create_project_repository(attrs, actor: actor) do
       {:ok, created} ->
-        Task.Supervisor.start_child(Ravner.TaskSupervisor, fn ->
-          VCS.sync_repository_metadata(created, actor: actor)
-        end)
+        VCS.sync_repository_metadata_async(created, actor: actor)
 
         all_repositories = Inventory.list_all_repositories()
         stats = Inventory.repository_stats()
@@ -458,9 +456,7 @@ defmodule RavnerWeb.AdminLive.Repositories do
 
   defp maybe_sync_vcs_async(provider, created, actor)
        when provider in ["bitbucket", "github", "gitlab"] do
-    Task.Supervisor.start_child(Ravner.TaskSupervisor, fn ->
-      VCS.sync_repository_metadata(created, actor: actor)
-    end)
+    VCS.sync_repository_metadata_async(created, actor: actor)
   end
 
   defp maybe_sync_vcs_async(_provider, _created, _actor), do: :ok

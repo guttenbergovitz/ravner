@@ -80,12 +80,7 @@ defmodule RavnerWeb.AdminLive.Certificates do
     if ids == [] do
       {:noreply, put_flash(socket, :info, "No expired certificates to scan")}
     else
-      jobs =
-        Enum.map(ids, fn id ->
-          Ravner.Workers.ScanWorker.new(%{domain_id: id, scan_type: "ssl"}, queue: :ssl_checks)
-        end)
-
-      Oban.insert_all(jobs)
+      Ravner.Scans.enqueue_domain_scans(ids, "ssl", queue: :ssl_checks)
 
       {:noreply,
        put_flash(
@@ -108,12 +103,7 @@ defmodule RavnerWeb.AdminLive.Certificates do
     if ids == [] do
       {:noreply, put_flash(socket, :info, "No certificates expiring within 30 days to scan")}
     else
-      jobs =
-        Enum.map(ids, fn id ->
-          Ravner.Workers.ScanWorker.new(%{domain_id: id, scan_type: "ssl"}, queue: :ssl_checks)
-        end)
-
-      Oban.insert_all(jobs)
+      Ravner.Scans.enqueue_domain_scans(ids, "ssl", queue: :ssl_checks)
 
       {:noreply,
        put_flash(
@@ -133,12 +123,7 @@ defmodule RavnerWeb.AdminLive.Certificates do
       |> Enum.take(limit)
       |> Enum.map(& &1.id)
 
-    jobs =
-      Enum.map(ids, fn id ->
-        Ravner.Workers.ScanWorker.new(%{domain_id: id, scan_type: "ssl"}, queue: :ssl_checks)
-      end)
-
-    Oban.insert_all(jobs)
+    Ravner.Scans.enqueue_domain_scans(ids, "ssl", queue: :ssl_checks)
 
     socket =
       put_flash(

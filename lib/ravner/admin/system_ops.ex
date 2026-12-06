@@ -30,6 +30,14 @@ defmodule Ravner.Admin.SystemOps do
     SystemCommand.run_with_timeout("nuclei", ["-update-templates"], timeout)
   end
 
+  @spec update_wappalyzer_technologies_async(pid()) :: DynamicSupervisor.on_start_child()
+  def update_wappalyzer_technologies_async(notify_pid) when is_pid(notify_pid) do
+    Ravner.Scans.run_async(fn ->
+      result = Ravner.Workers.TechnologiesUpdateWorker.perform(%Oban.Job{})
+      send(notify_pid, {:wappalyzer_technologies_updated, result})
+    end)
+  end
+
   @spec check_lonkero_status() :: %{available?: boolean(), version: String.t() | nil}
   def check_lonkero_status do
     available? = System.find_executable("lonkero") != nil

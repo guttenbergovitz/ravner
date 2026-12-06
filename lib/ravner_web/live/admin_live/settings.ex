@@ -227,7 +227,7 @@ defmodule RavnerWeb.AdminLive.Settings do
   def handle_event("update_nuclei_templates", _params, socket) do
     liveview_pid = self()
 
-    Task.Supervisor.start_child(Ravner.ScanTaskSupervisor, fn ->
+    Ravner.Scans.run_async(fn ->
       send(liveview_pid, {:nuclei_templates_updated, update_nuclei_templates()})
     end)
 
@@ -254,10 +254,7 @@ defmodule RavnerWeb.AdminLive.Settings do
   def handle_event("update_wappalyzer_technologies", _params, socket) do
     liveview_pid = self()
 
-    Task.Supervisor.start_child(Ravner.ScanTaskSupervisor, fn ->
-      result = Ravner.Workers.TechnologiesUpdateWorker.perform(%Oban.Job{})
-      send(liveview_pid, {:wappalyzer_technologies_updated, result})
-    end)
+    SystemOps.update_wappalyzer_technologies_async(liveview_pid)
 
     {:noreply, put_flash(socket, :info, "Technology definitions update started")}
   end

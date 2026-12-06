@@ -78,6 +78,17 @@ defmodule Ravner.Lighthouse do
 
   # --- Eligibility (same as A11y) ---
 
+  @doc """
+  Enqueues a Lighthouse scan job for the given domain.
+  """
+  @spec enqueue_scan(integer(), integer() | nil) ::
+          {:ok, Oban.Job.t()} | {:error, Ecto.Changeset.t()}
+  def enqueue_scan(domain_id, user_id) do
+    %{domain_id: domain_id, user_id: user_id}
+    |> Ravner.Workers.LighthouseScanWorker.new()
+    |> Oban.insert()
+  end
+
   @spec scannable?(Ravner.Domains.Domain.t()) :: boolean()
   def scannable?(domain) do
     meta = domain.domain_metadata

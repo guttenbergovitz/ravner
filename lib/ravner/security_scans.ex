@@ -744,4 +744,20 @@ defmodule Ravner.SecurityScans do
     )
     |> Repo.all()
   end
+
+  @doc """
+  Starts an asynchronous security scan for a domain via `Ravner.Scans.SecurityRunner`.
+  """
+  @spec run_security_scan(integer(), pid() | nil, integer() | nil, :light | :heavy | nil) ::
+          {:ok, SecurityScan.t()} | {:error, String.t()}
+  defdelegate run_security_scan(domain_id, liveview_pid, user_id \\ nil, mode \\ nil),
+    to: Ravner.Scans.SecurityRunner
+
+  @doc """
+  Starts an asynchronous breach/infostealer scan for a domain via `Ravner.Scans.SecurityRunner`.
+  """
+  @spec run_breach_scan(integer(), pid() | nil, integer() | nil) ::
+          {:ok, SecurityScan.t()} | {:error, String.t()}
+  defdelegate run_breach_scan(domain_id, liveview_pid, user_id \\ nil),
+    to: Ravner.Scans.SecurityRunner
 end

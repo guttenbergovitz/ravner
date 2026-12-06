@@ -321,9 +321,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShow do
     case Inventory.create_project_repository(attrs, actor: actor) do
       {:ok, created} ->
         # Trigger background metadata sync to fetch latest commits & tech stack
-        Task.Supervisor.start_child(Ravner.TaskSupervisor, fn ->
-          VCS.sync_repository_metadata(created, actor: actor)
-        end)
+        VCS.sync_repository_metadata_async(created, actor: actor)
 
         all_repositories = Inventory.list_project_repositories(socket.assigns.project.id)
         stats = OwnershipStats.project_stats(socket.assigns.project.id)
@@ -565,9 +563,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShow do
   end
 
   defp maybe_sync_bitbucket_async("bitbucket", created, actor) do
-    Task.Supervisor.start_child(Ravner.TaskSupervisor, fn ->
-      VCS.sync_repository_metadata(created, actor: actor)
-    end)
+    VCS.sync_repository_metadata_async(created, actor: actor)
   end
 
   defp maybe_sync_bitbucket_async(_provider, _created, _actor), do: :ok

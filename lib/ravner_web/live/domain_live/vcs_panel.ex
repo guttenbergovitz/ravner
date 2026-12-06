@@ -99,9 +99,7 @@ defmodule RavnerWeb.DomainLive.VcsPanel do
              actor: actor
            ) do
         {:ok, updated} ->
-          Task.Supervisor.start_child(Ravner.TaskSupervisor, fn ->
-            VCS.sync_repository_metadata(updated, actor: actor)
-          end)
+          VCS.sync_repository_metadata_async(updated, actor: actor)
 
           if is_primary do
             Domains.update_domain(domain, %{repository_url: updated.url}, actor: actor)
@@ -158,9 +156,7 @@ defmodule RavnerWeb.DomainLive.VcsPanel do
 
       case Inventory.create_project_repository(attrs, actor: actor) do
         {:ok, created} ->
-          Task.Supervisor.start_child(Ravner.TaskSupervisor, fn ->
-            VCS.sync_repository_metadata(created, actor: actor)
-          end)
+          VCS.sync_repository_metadata_async(created, actor: actor)
 
           if is_primary do
             Domains.update_domain(domain, %{repository_url: url}, actor: actor)
@@ -350,9 +346,7 @@ defmodule RavnerWeb.DomainLive.VcsPanel do
   # ─── Helpers ───────────────────────────────────────────────────────────────
 
   defp maybe_sync_bitbucket_async("bitbucket", created, actor) do
-    Task.Supervisor.start_child(Ravner.TaskSupervisor, fn ->
-      VCS.sync_repository_metadata(created, actor: actor)
-    end)
+    VCS.sync_repository_metadata_async(created, actor: actor)
   end
 
   defp maybe_sync_bitbucket_async(_provider, _created, _actor), do: :ok

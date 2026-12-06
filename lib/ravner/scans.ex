@@ -456,10 +456,62 @@ defmodule Ravner.Scans do
     end
   end
 
-  # HTTPX scan via Req (fast, non-blocking)
+  @doc """
+  Enqueues a single domain scan Oban job via `Ravner.Workers.ScanWorker`.
+  """
+  @spec enqueue_domain_scan(integer(), String.t(), keyword()) ::
+          {:ok, Oban.Job.t()} | {:error, Ecto.Changeset.t()}
+  def enqueue_domain_scan(domain_id, scan_type, opts \\ []) do
+    build_scan_job(domain_id, scan_type, opts)
+    |> Oban.insert()
+  end
 
-  # ---------------------------------------------------------------------------
-  # RDAP / WHOIS / NS-heuristics scan
-  # Fallback chain: RDAP HTTP → WHOIS CLI → NS heuristics (from stored DNS data)
-  # ---------------------------------------------------------------------------
+  @doc """
+  Enqueues multiple domain scan Oban jobs in bulk via `Oban.insert_all/1`.
+  """
+  @spec enqueue_domain_scans([integer()], String.t(), keyword()) :: [Oban.Job.t()]
+  def enqueue_domain_scans(domain_ids, scan_type, opts \\ [])
+  def enqueue_domain_scans([], _scan_type, _opts), do: []
+
+  def enqueue_domain_scans(domain_ids, scan_type, opts) when is_list(domain_ids) do
+    domain_ids
+    |> Enum.map(&build_scan_job(&1, scan_type, opts))
+    |> Oban.insert_all()
+  end
+
+  @doc """
+  Enqueues a background Oban job to download/refresh the Wappalyzer technologies database.
+  """
+  @spec enqueue_technologies_update() :: {:ok, Oban.Job.t()} | {:error, Ecto.Changeset.t()}
+  def enqueue_technologies_update do
+    Ravner.Workers.TechnologiesUpdateWorker.new(%{})
+    |> Oban.insert()
+  end
+
+  @doc """
+  Executes a zero-arity scan task asynchronously under `Ravner.ScanTaskSupervisor`,
+  optionally propagating `:user_id` into `Ravner.ActivityLog`.
+  """
+  @spec run_async((-> term()), keyword()) :: DynamicSupervisor.on_start_child()
+  def run_async(fun, opts \\ []) when is_function(fun, 0) do
+    user_id = Keyword.get(opts, :user_id)
+
+    Task.Supervisor.start_child(Ravner.ScanTaskSupervisor, fn ->
+      if user_id, do: Ravner.ActivityLog.set_user(user_id)
+      fun.()
+    end)
+  end
+
+  defp build_scan_job(domain_id, scan_type, opts) do
+    args =
+      %{domain_id: domain_id, scan_type: scan_type}
+      |> maybe_put(:notify_topic, Keyword.get(opts, :notify_topic))
+      |> maybe_put(:user_id, Keyword.get(opts, :user_id))
+
+    oban_opts = Keyword.take(opts, [:queue, :priority, :schedule_in])
+    Ravner.Workers.ScanWorker.new(args, oban_opts)
+  end
+
+  defp maybe_put(map, _key, nil), do: map
+  defp maybe_put(map, key, value), do: Map.put(map, key, value)
 end

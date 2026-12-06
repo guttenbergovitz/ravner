@@ -49,6 +49,16 @@ defmodule Ravner.Integrations.VCS do
   end
 
   @doc """
+  Triggers repository metadata synchronization asynchronously under `Ravner.TaskSupervisor`.
+  """
+  @spec sync_repository_metadata_async(struct(), keyword()) :: DynamicSupervisor.on_start_child()
+  def sync_repository_metadata_async(repo, opts \\ []) do
+    Task.Supervisor.start_child(Ravner.TaskSupervisor, fn ->
+      sync_repository_metadata(repo, opts)
+    end)
+  end
+
+  @doc """
   Deletes a VCS integration.
   """
   @spec delete_integration(VcsIntegration.t()) ::

@@ -75,9 +75,7 @@ defmodule RavnerWeb.DomainLive.A11yReport do
       if A11y.scannable?(domain) do
         user_id = socket.assigns.current_scope.user.id
 
-        %{domain_id: domain.id, user_id: user_id}
-        |> Ravner.Workers.A11yScanWorker.new()
-        |> Oban.insert()
+        A11y.enqueue_scan(domain.id, user_id)
 
         {:noreply, put_flash(socket, :info, "Accessibility scan queued.")}
       else
