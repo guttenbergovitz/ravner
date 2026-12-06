@@ -83,12 +83,7 @@ defmodule RavnerWeb.AdminLive.DomainRegistrations do
       |> Enum.take(limit)
       |> Enum.map(& &1.id)
 
-    jobs =
-      Enum.map(ids, fn id ->
-        Ravner.Workers.ScanWorker.new(%{domain_id: id, scan_type: "rdap"})
-      end)
-
-    Oban.insert_all(jobs)
+    Ravner.Scans.enqueue_domain_scans(ids, "rdap")
 
     socket =
       put_flash(

@@ -63,9 +63,7 @@ defmodule RavnerWeb.DomainLive.LighthouseReport do
       if Lighthouse.scannable?(domain) do
         user_id = socket.assigns.current_scope.user.id
 
-        %{domain_id: domain.id, user_id: user_id}
-        |> Ravner.Workers.LighthouseScanWorker.new()
-        |> Oban.insert()
+        Lighthouse.enqueue_scan(domain.id, user_id)
 
         {:noreply, put_flash(socket, :info, "Lighthouse scan queued.")}
       else

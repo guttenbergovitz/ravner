@@ -13,7 +13,6 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
 
   alias Ravner.Domains
   alias Ravner.Domains.Domain
-  alias Ravner.Scans.SecurityRunner
   alias Ravner.SecurityScans
 
   @impl true
@@ -130,7 +129,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
       if socket.assigns.running_scan do
         {:noreply, put_flash(socket, :error, "A scan is already in progress.")}
       else
-        case SecurityRunner.run_security_scan(domain.id, liveview_pid, user_id, :light) do
+        case SecurityScans.run_security_scan(domain.id, liveview_pid, user_id, :light) do
           {:ok, scan} ->
             {:noreply,
              socket
@@ -159,7 +158,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
       if socket.assigns.running_scan do
         {:noreply, put_flash(socket, :error, "A scan is already in progress.")}
       else
-        case SecurityRunner.run_breach_scan(domain.id, liveview_pid, user_id) do
+        case SecurityScans.run_breach_scan(domain.id, liveview_pid, user_id) do
           {:ok, scan} ->
             {:noreply,
              socket

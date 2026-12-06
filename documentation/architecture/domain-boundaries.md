@@ -52,12 +52,17 @@ compiler (configured before `Mix.compilers()` in `mix.exs`, see ADR 0009):
   (`deps: [Ravner.DeliverySettings]`).
 - **Core domain (`Ravner`)**: depends on infrastructure boundaries; forbidden
   from referencing `RavnerWeb` (endpoint URL and `secret_key_base` are resolved
-  via `config :ravner, :endpoint`).
-- **Web layer (`RavnerWeb`)**: compiler-forbidden from accessing `Ravner.Repo`
-  or `Ravner.SystemCommand` directly. Administrative queries and CLI probes go
-  through domain facades (`Ravner.Admin.SystemOps`,
-  `Ravner.Accounts.DeliveryHierarchy`, `Ravner.Uptime.NotificationsAdmin`).
+  via `config :ravner, :endpoint`). Exposes an **explicit `exports: [...]` list**
+  so `Ravner.Workers.*`, `Ravner.Scans.SecurityRunner`, and internal scanner
+  runners remain private to `Ravner`.
+- **Web layer (`RavnerWeb`)**: compiler-forbidden from accessing `Ravner.Repo`,
+  `Ravner.SystemCommand`, `Ravner.Workers.*`, `Ravner.TaskSupervisor`,
+  `Ravner.ScanTaskSupervisor`, or `Ravner.Scans.SecurityRunner` directly.
+  Administrative queries, CLI probes, scan enqueuing, and background task
+  dispatch go through domain facades (`Ravner.Scans`, `Ravner.SecurityScans`,
+  `Ravner.A11y`, `Ravner.Lighthouse`, `Ravner.Integrations.VCS`,
+  `Ravner.Admin.SystemOps`, `Ravner.Accounts.DeliveryHierarchy`,
+  `Ravner.Uptime.NotificationsAdmin`).
 
-Tightening `Ravner` from `exports: :all` to an explicit export list (hiding
-`Ravner.Workers.*` and internal scanner runners) and removing residual Ash
-ceremony from runtime ingestion schemas are tracked in `beads` (`ravner-base`).
+Removing residual Ash ceremony from runtime ingestion schemas and decomposing
+large context modules are tracked in `beads` (`ravner-base`).

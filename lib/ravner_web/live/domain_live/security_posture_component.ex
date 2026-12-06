@@ -5,7 +5,6 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
   use RavnerWeb, :live_component
 
   alias Ravner.Domains.Domain
-  alias Ravner.Scans.SecurityRunner
   alias Ravner.SecurityScans
 
   @impl true
@@ -580,7 +579,7 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
             _ -> nil
           end
 
-        case SecurityRunner.run_security_scan(domain.id, liveview_pid, user_id, mode) do
+        case SecurityScans.run_security_scan(domain.id, liveview_pid, user_id, mode) do
           {:ok, _scan} ->
             send(liveview_pid, :refresh_security_scans)
             {:noreply, socket}
@@ -618,7 +617,7 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
         liveview_pid = self()
         user_id = socket.assigns.current_scope.user.id
 
-        case SecurityRunner.run_breach_scan(domain.id, liveview_pid, user_id) do
+        case SecurityScans.run_breach_scan(domain.id, liveview_pid, user_id) do
           {:ok, _scan} ->
             send(liveview_pid, :refresh_security_scans)
             {:noreply, socket}
