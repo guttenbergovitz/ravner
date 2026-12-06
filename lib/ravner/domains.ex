@@ -27,6 +27,7 @@ defmodule Ravner.Domains do
   alias Ravner.Domains.DomainTag
   alias Ravner.Domains.ContactResolver
   alias Ravner.Domains.SyncCoordinator
+  alias Ravner.Governance.AshRunner
   alias Ravner.Repo
 
   # Domains
@@ -233,7 +234,7 @@ defmodule Ravner.Domains do
     Domain.Version
     |> Ash.Query.filter(version_source_id == ^domain_id)
     |> Ash.Query.sort(version_inserted_at: :desc)
-    |> Ash.read!(authorize?: false)
+    |> Ash.read!(AshRunner.auth_opts())
   rescue
     _ -> []
   end
@@ -624,7 +625,7 @@ defmodule Ravner.Domains do
       |> limit(@page_size)
       |> offset(^offset)
       |> Repo.all()
-      |> Ash.load!(@domain_listing_preloads, authorize?: false)
+      |> Ash.load!(@domain_listing_preloads, AshRunner.auth_opts())
 
     %{
       domains: domains,
@@ -643,7 +644,7 @@ defmodule Ravner.Domains do
     filtered_query(opts)
     |> order_by([d], asc: d.name)
     |> Repo.all()
-    |> Ash.load!(@domain_listing_preloads, authorize?: false)
+    |> Ash.load!(@domain_listing_preloads, AshRunner.auth_opts())
   end
 
   defp filtered_query(opts) do
@@ -879,7 +880,10 @@ defmodule Ravner.Domains do
     Domain
     |> where(type: :domain)
     |> Repo.all()
-    |> Ash.load!([:parent_domain, :subdomains, :domain_tags, :domain_metadata], authorize?: false)
+    |> Ash.load!(
+      [:parent_domain, :subdomains, :domain_tags, :domain_metadata],
+      AshRunner.auth_opts()
+    )
   end
 
   @spec get_domain!(integer() | String.t()) :: Domain.t()
@@ -888,7 +892,7 @@ defmodule Ravner.Domains do
   @spec get_domain_with_preloads!(integer() | String.t()) :: Domain.t()
   def get_domain_with_preloads!(id) do
     Domain
-    |> Ash.get!(id, authorize?: false)
+    |> Ash.get!(id, AshRunner.auth_opts())
     |> Ash.load!(
       [
         :parent_domain,
@@ -904,7 +908,7 @@ defmodule Ravner.Domains do
         organization: [:manager],
         subdomains: [:domain_metadata]
       ],
-      authorize?: false
+      AshRunner.auth_opts()
     )
   end
 
@@ -914,8 +918,8 @@ defmodule Ravner.Domains do
   @spec get_domain_with_subdomains!(integer() | String.t()) :: Domain.t()
   def get_domain_with_subdomains!(id) do
     Domain
-    |> Ash.get!(id, authorize?: false)
-    |> Ash.load!([subdomains: [:domain_metadata]], authorize?: false)
+    |> Ash.get!(id, AshRunner.auth_opts())
+    |> Ash.load!([subdomains: [:domain_metadata]], AshRunner.auth_opts())
   end
 
   @spec list_domains_by_ids([integer()], keyword()) :: [Domain.t()]
@@ -926,7 +930,7 @@ defmodule Ravner.Domains do
     |> where([d], d.id in ^ids)
     |> filter_by_scope(scope)
     |> Repo.all()
-    |> Ash.load!([:subdomains], authorize?: false)
+    |> Ash.load!([:subdomains], AshRunner.auth_opts())
   end
 
   @spec list_domains_with_subdomains([integer()]) :: [Domain.t()]
@@ -934,7 +938,7 @@ defmodule Ravner.Domains do
     Domain
     |> where([d], d.id in ^ids)
     |> Repo.all()
-    |> Ash.load!([:parent_domain, subdomains: :domain_metadata], authorize?: false)
+    |> Ash.load!([:parent_domain, subdomains: :domain_metadata], AshRunner.auth_opts())
   end
 
   @doc """
@@ -943,11 +947,11 @@ defmodule Ravner.Domains do
   """
   @spec preload_subdomain_metadata([Domain.t()] | Domain.t()) :: [Domain.t()] | Domain.t()
   def preload_subdomain_metadata(domains) when is_list(domains) do
-    Ash.load!(domains, [subdomains: :domain_metadata], authorize?: false)
+    Ash.load!(domains, [subdomains: :domain_metadata], AshRunner.auth_opts())
   end
 
   def preload_subdomain_metadata(%Domain{} = domain) do
-    Ash.load!(domain, [subdomains: :domain_metadata], authorize?: false)
+    Ash.load!(domain, [subdomains: :domain_metadata], AshRunner.auth_opts())
   end
 
   @spec create_domain(map(), keyword()) ::
@@ -1423,61 +1427,14 @@ defmodule Ravner.Domains do
   end
 
   defp execute_ash_action(resource_or_record, action_type, attrs, opts, fallback_changeset) do
-    actor = Keyword.get(opts, :actor)
-
-    if fallback_changeset.valid? do
-      result =
-        case action_type do
-          :create ->
-            resource_or_record
-            |> Ash.Changeset.for_create(:create, attrs, actor: actor)
-            |> Ash.create()
-
-          :update ->
-            resource_or_record
-            |> Ash.Changeset.for_update(:update, attrs, actor: actor)
-            |> Ash.update()
-
-          action
-          when action in [
-                 :set_lifecycle,
-                 :assign_project,
-                 :assign_brand,
-                 :assign_organization,
-                 :assign_contacts
-               ] ->
-            resource_or_record
-            |> Ash.Changeset.for_update(action, attrs, actor: actor)
-            |> Ash.update()
-
-          :destroy ->
-            Ash.destroy(resource_or_record, actor: actor)
-        end
-
-      case result do
-        :ok ->
-          {:ok, resource_or_record}
-
-        {:ok, record} ->
-          {:ok, record}
-
-        {:error, %Ash.Error.Invalid{errors: [%Ash.Error.Forbidden{} | _]}} ->
-          {:error, :forbidden}
-
-        {:error, %Ash.Error.Forbidden{}} ->
-          {:error, :forbidden}
-
-        {:error, ash_err} ->
-          Logger.warning(
-            "Ravner.Domains: Ash #{action_type} action failed, falling back to changeset: " <>
-              inspect(ash_err, limit: :infinity, printable_limit: 4096)
-          )
-
-          {:error, Ravner.AshErrorHelpers.to_ecto_changeset(ash_err, fallback_changeset)}
-      end
-    else
-      {:error, fallback_changeset}
-    end
+    AshRunner.execute(
+      resource_or_record,
+      action_type,
+      attrs,
+      opts,
+      fallback_changeset,
+      "Ravner.Domains"
+    )
   end
 
   defp resolve_metadata_attr(changes, attrs, field) do

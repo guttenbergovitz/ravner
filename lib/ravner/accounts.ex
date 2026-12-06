@@ -19,6 +19,7 @@ defmodule Ravner.Accounts do
   """
 
   import Ecto.Query, warn: false
+  alias Ravner.Governance.AshRunner
   alias Ravner.Repo
 
   alias Ravner.Accounts.{
@@ -573,7 +574,7 @@ defmodule Ravner.Accounts do
     people = users |> Enum.map(& &1.person) |> Enum.reject(&is_nil/1)
 
     if people != [] do
-      loaded_people = Ash.load!(people, [:organization], authorize?: false)
+      loaded_people = Ash.load!(people, [:organization], AshRunner.auth_opts())
       people_by_id = Map.new(loaded_people, &{&1.id, &1})
 
       Enum.map(users, fn u ->
@@ -1148,5 +1149,5 @@ defmodule Ravner.Accounts do
     :ok
   end
 
-  defp system_actor, do: %{role: :admin}
+  defp system_actor, do: AshRunner.system_actor()
 end
