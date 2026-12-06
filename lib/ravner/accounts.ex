@@ -85,8 +85,21 @@ defmodule Ravner.Accounts do
       ** (Ecto.NoResultsError)
 
   """
+  @spec get_user(integer() | String.t()) :: User.t() | nil
+  def get_user(id), do: Repo.get(User, id)
+
   @spec get_user!(integer() | String.t()) :: User.t()
   def get_user!(id), do: Repo.get!(User, id)
+
+  @doc """
+  Confirms a user immediately (used during initial root account setup).
+  """
+  @spec confirm_user!(User.t()) :: User.t()
+  def confirm_user!(%User{} = user) do
+    user
+    |> User.confirm_changeset()
+    |> Repo.update!()
+  end
 
   @doc """
   Returns true if any user exists in the database.

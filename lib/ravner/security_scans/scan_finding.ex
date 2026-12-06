@@ -10,13 +10,13 @@ defmodule Ravner.SecurityScans.ScanFinding do
   @type t :: %__MODULE__{
           id: integer() | nil,
           severity: String.t() | nil,
-          title: String.t(),
+          title: String.t() | nil,
           target: String.t() | nil,
           detail: map() | nil,
-          security_scan_id: integer(),
-          security_scan: SecurityScan.t() | Ecto.Association.NotLoaded.t(),
-          inserted_at: DateTime.t() | nil,
-          updated_at: DateTime.t() | nil
+          security_scan_id: integer() | nil,
+          security_scan: SecurityScan.t() | Ecto.Association.NotLoaded.t() | nil,
+          inserted_at: NaiveDateTime.t() | DateTime.t() | nil,
+          updated_at: NaiveDateTime.t() | DateTime.t() | nil
         }
 
   schema "scan_findings" do

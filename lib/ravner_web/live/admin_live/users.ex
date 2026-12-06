@@ -229,9 +229,6 @@ defmodule RavnerWeb.AdminLive.Users do
       {:error, :inactive} ->
         {:noreply,
          put_flash(socket, :error, "Cannot generate a login link for an inactive user.")}
-
-      {:error, _} ->
-        {:noreply, put_flash(socket, :error, "Failed to generate login link.")}
     end
   end
 
@@ -258,7 +255,7 @@ defmodule RavnerWeb.AdminLive.Users do
         |> Enum.filter(fn u ->
           name_match = (u.name || "") |> String.downcase() |> String.contains?(q_lower)
           email_match = (u.email || "") |> String.downcase() |> String.contains?(q_lower)
-          role_match = (to_string(u.role) || "") |> String.downcase() |> String.contains?(q_lower)
+          role_match = to_string(u.role) |> String.downcase() |> String.contains?(q_lower)
           name_match or email_match or role_match
         end)
         |> Enum.take(8)
@@ -297,9 +294,6 @@ defmodule RavnerWeb.AdminLive.Users do
 
       {:error, %Ecto.Changeset{} = changeset} ->
         {:noreply, assign(socket, :form, to_form(changeset))}
-
-      {:error, _other} ->
-        {:noreply, put_flash(socket, :error, "Could not create user.")}
     end
   end
 

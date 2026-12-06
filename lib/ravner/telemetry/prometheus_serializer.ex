@@ -108,7 +108,7 @@ defmodule Ravner.Telemetry.PrometheusSerializer do
       ""
     else
       status_lines =
-        Enum.map(per_host, fn {host, ev} ->
+        Enum.map_join(per_host, "\n", fn {host, ev} ->
           is_up =
             cond do
               ev.metadata["is_up"] != nil ->
@@ -123,18 +123,16 @@ defmodule Ravner.Telemetry.PrometheusSerializer do
 
           ~s(ravner_domain_status{server_address="#{escape_label(host)}"} #{is_up})
         end)
-        |> Enum.join("\n")
 
       latency_lines =
         per_host
         |> Enum.filter(fn {_host, ev} ->
           ev.measurements[:duration_ms] || ev.measurements[:response_time_ms]
         end)
-        |> Enum.map(fn {host, ev} ->
+        |> Enum.map_join("\n", fn {host, ev} ->
           latency = ev.measurements[:duration_ms] || ev.measurements[:response_time_ms]
           ~s(ravner_domain_latency_ms{server_address="#{escape_label(host)}"} #{latency})
         end)
-        |> Enum.join("\n")
 
       [
         """

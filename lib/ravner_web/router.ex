@@ -9,7 +9,12 @@ defmodule RavnerWeb.Router do
     plug(:fetch_live_flash)
     plug(:put_root_layout, html: {RavnerWeb.Layouts, :root})
     plug(:protect_from_forgery)
-    plug(:put_secure_browser_headers)
+
+    plug(:put_secure_browser_headers, %{
+      "content-security-policy" =>
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'self'; frame-ancestors 'self';"
+    })
+
     plug(RavnerWeb.Plugs.RequireSetup)
     plug(:fetch_current_scope_for_user)
   end
@@ -36,6 +41,8 @@ defmodule RavnerWeb.Router do
     plug RavnerWeb.Plugs.RequireMcpAuth
   end
 
+  # Bearer-token REST API pipeline; :fetch_session is only used by GET /api/v1/open_api for Swagger UI.
+  # sobelow_skip ["Config.CSRF"]
   pipeline :json_api do
     plug :accepts, ["json", "json-api"]
     plug :fetch_session
@@ -47,7 +54,13 @@ defmodule RavnerWeb.Router do
     plug :accepts, ["html", "json", "json-api"]
     plug :fetch_session
     plug :fetch_live_flash
-    plug :put_secure_browser_headers
+    plug :protect_from_forgery
+
+    plug :put_secure_browser_headers, %{
+      "content-security-policy" =>
+        "default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';"
+    }
+
     plug RavnerWeb.Plugs.RequireSetup
     plug :fetch_current_scope_for_user
   end

@@ -8,16 +8,16 @@ defmodule Ravner.BreachFinding do
   import Ecto.Changeset
 
   @type t :: %__MODULE__{
-          id: integer(),
-          domain: String.t(),
-          title: String.t(),
-          severity: String.t(),
-          detail: map(),
-          status: String.t(),
-          source: String.t(),
+          id: integer() | nil,
+          domain: String.t() | nil,
+          title: String.t() | nil,
+          severity: String.t() | nil,
+          detail: map() | nil,
+          status: String.t() | nil,
+          source: String.t() | nil,
           external_id: String.t() | nil,
-          inserted_at: NaiveDateTime.t(),
-          updated_at: NaiveDateTime.t()
+          inserted_at: NaiveDateTime.t() | DateTime.t() | nil,
+          updated_at: NaiveDateTime.t() | DateTime.t() | nil
         }
 
   schema "breach_findings" do

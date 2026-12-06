@@ -5,7 +5,6 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
   use RavnerWeb, :live_component
 
   alias Ravner.Domains.Domain
-  alias Ravner.Repo
   alias Ravner.Scans.SecurityRunner
   alias Ravner.SecurityScans
 
@@ -656,7 +655,7 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
   def handle_event("delete_scan", %{"id" => scan_id}, socket) do
     scan_id = String.to_integer(scan_id)
 
-    case Repo.get(Ravner.SecurityScans.SecurityScan, scan_id) do
+    case SecurityScans.get_scan(scan_id) do
       nil ->
         {:noreply, notify_flash(socket, :error, "Scan not found.")}
 

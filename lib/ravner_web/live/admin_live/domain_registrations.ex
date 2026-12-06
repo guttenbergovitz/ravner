@@ -4,10 +4,8 @@ defmodule RavnerWeb.AdminLive.DomainRegistrations do
   """
   use RavnerWeb, :live_view
 
-  alias Ravner.Repo
+  alias Ravner.Domains
   alias Ravner.Domains.Domain
-  alias Ravner.Domains.DomainMetadata
-  import Ecto.Query
 
   @operational_states Domain.operational_states()
 
@@ -106,22 +104,7 @@ defmodule RavnerWeb.AdminLive.DomainRegistrations do
     now = DateTime.utc_now()
 
     domains =
-      Repo.all(
-        from(m in DomainMetadata,
-          join: d in Domain,
-          on: m.domain_id == d.id,
-          where: d.lifecycle_state in ^@operational_states,
-          where: not is_nil(m.expiration_date),
-          order_by: [asc: m.expiration_date],
-          select: %{
-            id: d.id,
-            name: d.name,
-            registrar: m.registrar,
-            registration_date: m.registration_date,
-            expiration_date: m.expiration_date
-          }
-        )
-      )
+      Domains.list_domain_registrations(@operational_states)
       |> Enum.map(fn d ->
         days_remaining =
           if d.expiration_date do

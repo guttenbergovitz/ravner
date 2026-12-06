@@ -35,20 +35,18 @@ defmodule Ravner.Inventory.OwnershipStats do
       end
 
     domains_count =
-      cond do
-        org_ids == [] and project_ids == [] and brand_ids == [] ->
-          0
-
-        true ->
-          Repo.aggregate(
-            from(d in Domain,
-              where:
-                d.organization_id in ^org_ids or d.project_id in ^project_ids or
-                  d.brand_id in ^brand_ids
-            ),
-            :count,
-            :id
-          )
+      if org_ids == [] and project_ids == [] and brand_ids == [] do
+        0
+      else
+        Repo.aggregate(
+          from(d in Domain,
+            where:
+              d.organization_id in ^org_ids or d.project_id in ^project_ids or
+                d.brand_id in ^brand_ids
+          ),
+          :count,
+          :id
+        )
       end
 
     %{

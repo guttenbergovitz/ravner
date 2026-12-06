@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "ravner_base",
+  "project_id": "8f43e269-ca11-4a48-9dff-b5e4c697d22c"
+}

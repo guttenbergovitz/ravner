@@ -9,8 +9,6 @@ defmodule RavnerWeb.SbomController do
   alias Ravner.Inventory
   alias Ravner.Scans.SbomSerializer
 
-  @cyclonedx_content_type "application/vnd.cyclonedx+json; charset=utf-8"
-
   @doc """
   Generates and streams a CycloneDX 1.5 SBOM JSON file for a single repository.
   """
@@ -26,10 +24,10 @@ defmodule RavnerWeb.SbomController do
         filename = "#{slug}-sbom.cdx.json"
         json = SbomSerializer.to_json!(bom)
 
-        conn
-        |> put_resp_content_type(@cyclonedx_content_type)
-        |> put_resp_header("content-disposition", "attachment; filename=\"#{filename}\"")
-        |> send_resp(200, json)
+        send_download(conn, {:binary, json},
+          filename: filename,
+          content_type: "application/vnd.cyclonedx+json"
+        )
 
       {:error, reason} ->
         conn
@@ -55,10 +53,10 @@ defmodule RavnerWeb.SbomController do
         filename = "#{slug}-sbom.cdx.json"
         json = SbomSerializer.to_json!(bom)
 
-        conn
-        |> put_resp_content_type(@cyclonedx_content_type)
-        |> put_resp_header("content-disposition", "attachment; filename=\"#{filename}\"")
-        |> send_resp(200, json)
+        send_download(conn, {:binary, json},
+          filename: filename,
+          content_type: "application/vnd.cyclonedx+json"
+        )
 
       {:error, reason} ->
         conn

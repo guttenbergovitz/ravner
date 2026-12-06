@@ -22,8 +22,7 @@ defmodule Ravner.Scans.Http do
   defp server_tech_map, do: heuristics(:server_tech_map, %{})
   defp hosting_platform_headers, do: heuristics(:hosting_platform_headers, [])
 
-  @spec run_httpx_scan(integer()) ::
-          {:ok, Ravner.Domains.DomainMetadata.t()} | {:error, term()}
+  @spec run_httpx_scan(integer()) :: {:ok, map()} | {:error, term()}
   def run_httpx_scan(domain_id) do
     domain = Domains.get_domain!(domain_id)
     Ravner.ActivityLog.emit(:step, "Probing HTTP for #{domain.name}…")

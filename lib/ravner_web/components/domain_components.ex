@@ -1028,8 +1028,8 @@ defmodule RavnerWeb.DomainComponents do
     cond do
       diff_seconds < 60 -> "just now"
       diff_seconds < 3600 -> "#{div(diff_seconds, 60)}m ago"
-      diff_seconds < 86400 -> "#{div(diff_seconds, 3600)}h ago"
-      diff_seconds < 2_592_000 -> "#{div(diff_seconds, 86400)}d ago"
+      diff_seconds < 86_400 -> "#{div(diff_seconds, 3600)}h ago"
+      diff_seconds < 2_592_000 -> "#{div(diff_seconds, 86_400)}d ago"
       true -> Calendar.strftime(dt_utc, "%Y-%m-%d")
     end
   rescue

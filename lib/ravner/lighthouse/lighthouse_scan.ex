@@ -7,6 +7,8 @@ defmodule Ravner.Lighthouse.LighthouseScan do
 
   alias Ravner.Domains.Domain
 
+  @type t :: %__MODULE__{}
+
   schema "lighthouse_scans" do
     field :url, :string
     field :status, :string, default: "pending"

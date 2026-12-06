@@ -3,6 +3,8 @@ defmodule Ravner.ScanConfig do
   Global scan configuration singleton.
   Controls which nuclei severities and template tags are active.
   """
+  use Boundary, top_level?: true, deps: [Ravner.Repo]
+
   use Ecto.Schema
   import Ecto.Changeset
 

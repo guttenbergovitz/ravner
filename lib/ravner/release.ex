@@ -4,6 +4,8 @@ defmodule Ravner.Release do
   available. Used by `rel/overlays/bin/migrate`.
   """
 
+  use Boundary, top_level?: true, deps: []
+
   @app :ravner
 
   def migrate do

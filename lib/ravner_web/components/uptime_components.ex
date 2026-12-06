@@ -112,10 +112,9 @@ defmodule RavnerWeb.UptimeComponents do
         line_path =
           coords
           |> Enum.with_index()
-          |> Enum.map(fn {{x, y}, i} ->
+          |> Enum.map_join(" ", fn {{x, y}, i} ->
             if i == 0, do: "M #{x} #{y}", else: "L #{x} #{y}"
           end)
-          |> Enum.join(" ")
 
         {last_x, _} = List.last(coords)
         {first_x, _} = List.first(coords)

@@ -383,15 +383,6 @@ defmodule RavnerWeb.DomainLive.Show do
     assign_domain_and_governance(socket, domain)
   end
 
-  defp reload_domain(socket, extra_preloads) do
-    domain =
-      socket.assigns.domain.id
-      |> Domains.get_domain_with_preloads!()
-      |> Ash.load!(extra_preloads, authorize?: false)
-
-    assign_domain_and_governance(socket, domain)
-  end
-
   defp assign_domain_and_governance(socket, domain) do
     primary_repo = Inventory.get_primary_repository_for_domain(domain)
     domain_repos = Inventory.list_all_repositories_for_domain(domain)

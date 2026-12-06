@@ -152,7 +152,7 @@ defmodule Ravner.Scans.SecretsScannerTest do
       """
 
       findings = SecretsScanner.scan_content(content, "server.key")
-      assert length(findings) >= 1
+      assert findings != []
       assert Enum.any?(findings, &(&1.rule_id == "private_key"))
     end
 

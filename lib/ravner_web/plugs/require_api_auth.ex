@@ -222,8 +222,6 @@ defmodule RavnerWeb.Plugs.RequireApiAuth do
     ip |> :inet.ntoa() |> to_string()
   end
 
-  defp format_remote_ip(_), do: "unknown"
-
   # ── URL Pattern Matching ───────────────────────────────────────────────────
 
   @doc """

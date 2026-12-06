@@ -136,11 +136,11 @@ defmodule RavnerWeb.AdminLive.ApiTokens do
     }
   end
 
-  defp parse_expiry("30"), do: DateTime.utc_now() |> DateTime.add(30 * 86400, :second)
-  defp parse_expiry("90"), do: DateTime.utc_now() |> DateTime.add(90 * 86400, :second)
-  defp parse_expiry("365"), do: DateTime.utc_now() |> DateTime.add(365 * 86400, :second)
+  defp parse_expiry("30"), do: DateTime.utc_now() |> DateTime.add(30 * 86_400, :second)
+  defp parse_expiry("90"), do: DateTime.utc_now() |> DateTime.add(90 * 86_400, :second)
+  defp parse_expiry("365"), do: DateTime.utc_now() |> DateTime.add(365 * 86_400, :second)
   defp parse_expiry("never"), do: nil
-  defp parse_expiry(_), do: DateTime.utc_now() |> DateTime.add(90 * 86400, :second)
+  defp parse_expiry(_), do: DateTime.utc_now() |> DateTime.add(90 * 86_400, :second)
 
   def status_badge(%ApiToken{} = token) do
     now = DateTime.utc_now()

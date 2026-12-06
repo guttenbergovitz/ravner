@@ -70,12 +70,7 @@ defmodule RavnerWeb.AdminLive.SystemStatus do
   end
 
   defp check_database do
-    try do
-      Ravner.Repo.query!("SELECT 1")
-      %{status: :ok}
-    rescue
-      e -> %{status: :error, message: Exception.message(e)}
-    end
+    Ravner.Admin.SystemOps.check_database()
   end
 
   defp check_oban do
