@@ -184,7 +184,7 @@ defmodule Ravner.Telemetry.PrometheusSerializer do
       """
       |> String.trim()
     rescue
-      _ -> ""
+      _e in [DBConnection.ConnectionError, Postgrex.Error, Ecto.QueryError, RuntimeError] -> ""
     end
   end
 
@@ -258,7 +258,7 @@ defmodule Ravner.Telemetry.PrometheusSerializer do
       ]
       |> join_metric_blocks()
     rescue
-      _ -> ""
+      _e in [DBConnection.ConnectionError, Postgrex.Error, Ecto.QueryError, RuntimeError] -> ""
     end
   end
 
@@ -350,7 +350,7 @@ defmodule Ravner.Telemetry.PrometheusSerializer do
       ]
       |> join_metric_blocks()
     rescue
-      _ -> ""
+      _e in [DBConnection.ConnectionError, Postgrex.Error, Ecto.QueryError, RuntimeError] -> ""
     end
   end
 
@@ -411,7 +411,7 @@ defmodule Ravner.Telemetry.PrometheusSerializer do
       ]
       |> join_metric_blocks()
     rescue
-      _ -> ""
+      _e in [DBConnection.ConnectionError, Postgrex.Error, Ecto.QueryError, RuntimeError] -> ""
     end
   end
 
@@ -484,7 +484,7 @@ defmodule Ravner.Telemetry.PrometheusSerializer do
       ]
       |> join_metric_blocks()
     rescue
-      _ -> ""
+      _e in [DBConnection.ConnectionError, Postgrex.Error, Ecto.QueryError, RuntimeError] -> ""
     end
   end
 

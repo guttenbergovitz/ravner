@@ -243,7 +243,7 @@ defmodule Ravner.Notifications do
     base = Ravner.endpoint_url()
     "#{base}/domains/#{domain_id}"
   rescue
-    _ -> nil
+    _e in [ArgumentError, KeyError, UndefinedFunctionError] -> nil
   end
 
   defp build_repo_url(repo) do
@@ -255,6 +255,6 @@ defmodule Ravner.Notifications do
       "#{base}/admin/repositories"
     end
   rescue
-    _ -> nil
+    _e in [ArgumentError, KeyError, UndefinedFunctionError] -> nil
   end
 end
