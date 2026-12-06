@@ -76,5 +76,14 @@ compiler (configured before `Mix.compilers()` in `mix.exs`, see ADR 0009):
   `Ravner.Admin.SystemOps`, `Ravner.Accounts.DeliveryHierarchy`,
   `Ravner.Uptime.NotificationsAdmin`).
 
-Removing residual Ash ceremony from runtime ingestion schemas and decomposing
-large context modules are tracked in `beads` (`ravner-base`).
+- **Governance execution (`Ravner.Governance.AshRunner`)**: all Ash writes and
+  internal governance reads route through `AshRunner.execute/6`,
+  `AshRunner.auth_opts/1`, and `AshRunner.list_versions/2` with explicit actor
+  propagation (zero `authorize?: false` policy bypasses in `lib/`).
+- **Modular context facades**: `Ravner.Domains` (`Query`, `BulkImport`),
+  `Ravner.Inventory` (`Repositories`, `Architecture`), and `Ravner.Accounts`
+  (`Invites`, `ApiTokens`) expose stable public facades via `defdelegate`, while
+  external vulnerability scanners implement `@behaviour Ravner.Scans.VulnerabilityScanner`.
+
+Remaining web-layer HEEx template modularization and LiveView `stream/3`
+adoption are tracked in `beads` (`ravner-base-fw1`).

@@ -3,7 +3,7 @@
 Date: 2026-12-06
 
 ## Status
-Accepted (Phase 1 Implemented in v0.19.0–v0.19.1; Phase 2 Tracked in Beads)
+Accepted (Phase 1 Implemented in v0.19.0–v0.19.1; Phase 2 Backend Implemented in v0.19.2–v0.19.3; Web Template Modularization `ravner-base-fw1` Tracked in Beads)
 
 ## Context
 By `v0.18.3`, Ravner had grown to ~72k LOC (`30.3k` in `lib/ravner`, `41.5k` in `lib/ravner_web`) across 28 Ash resources, 6 scanner engines, and 600+ ExUnit tests. While the hybrid "Stop Line" architecture (Ash governance vs. pure Ecto/Oban runtime) was documented in `GEMINI.md` and `documentation/architecture/domain-boundaries.md`, several structural and DX gaps had accumulated:
@@ -37,16 +37,16 @@ By `v0.18.3`, Ravner had grown to ~72k LOC (`30.3k` in `lib/ravner`, `41.5k` in 
    - Break the `Ravner -> RavnerWeb.Endpoint` cycle via `config :ravner, :endpoint`.
    - Forbid `RavnerWeb` from accessing `Ravner.Repo` and `Ravner.SystemCommand` directly; route administrative queries and CLI probes through `Ravner.Admin.SystemOps`, `Ravner.Accounts.DeliveryHierarchy`, and `Ravner.Uptime.NotificationsAdmin`.
 
-### Phase 2 — Modular Consolidation & Stop Line Cleanup (Tracked in `beads` under `ravner-base`)
-All Phase 2 changes must preserve 100% public API compatibility (via `defdelegate` facades where modules are split) and pass the full 6-gate `mix precommit` suite with zero functional regressions:
+### Phase 2 — Modular Consolidation & Stop Line Cleanup (Implemented in `v0.19.2`–`v0.19.3`, except `fw1`)
+All Phase 2 changes preserve 100% public API compatibility (via `defdelegate` facades where modules are split) and pass the full 6-gate `mix precommit` suite with zero functional regressions:
 
-1. **P1 — Safe Parameter Allowlists (`ravner-base-h1f`)**: Replace `String.to_existing_atom/1` on user input with explicit allowlist maps and add regression tests for invalid params.
-2. **P1 — Explicit `Ravner` Boundary Exports (`ravner-base-94y`)**: Replace `exports: :all` on `Ravner` with an explicit export list, hiding `Ravner.Workers.*`, `Task.Supervisor` orchestration, and internal scanner runners behind context facade functions.
-3. **P1 — Stop Line Consolidation (`ravner-base-e03`)**: Verify JSON:API/MCP usage of `DiscoveredUrl`, `TechEvidence`, `DnsRecord`, and `DomainMetadata` and move pure runtime ingestion tables back to `Ecto.Schema`; resolve the Ecto/Ash split-brain in `Ravner.Accounts`.
-4. **P2 — Shared `AshRunner` & Explicit Actors (`ravner-base-k2k`)**: Extract `Ravner.Governance.AshRunner` to deduplicate `execute_ash_action/5` and replace `authorize?: false` bypasses with explicit actors or documented system actors.
-5. **P2 — Domain Decomposition & Scanner `@behaviour` (`ravner-base-h58`)**: Split `Domains`, `Inventory`, `Accounts`, and `SecurityRunner` into cohesive submodules behind stable `defdelegate` facades and introduce `@behaviour Ravner.Scans.VulnerabilityScanner` for pluggable scanner engines.
-6. **P2 — Web Template Modularization & Streams (`ravner-base-fw1`)**: Extract functional components from the largest HEEx templates (`project_show`, `application_show`, `repositories`, `dashboard`) and adopt LiveView `stream/3` for large collections.
-7. **P3 — Shared VCS/Error Utilities (`ravner-base-kyx`)**: Deduplicate VCS HTTP client/error handling into `Ravner.Integrations.VCS.Http`, unify `format_errors/1` into `Ravner.ChangesetErrors`, and narrow broad `rescue _ ->` blocks.
+1. **P1 — Safe Parameter Allowlists (`ravner-base-h1f`, implemented in `v0.19.2`)**: Replaced all 5 `String.to_existing_atom/1` calls on user input with explicit allowlist maps and added 6 regression tests for invalid params.
+2. **P1 — Explicit `Ravner` Boundary Exports (`ravner-base-94y`, implemented in `v0.19.2`)**: Replaced `exports: :all` on `Ravner` with an explicit export list, hiding `Ravner.Workers.*`, `Task.Supervisor`/`ScanTaskSupervisor` orchestration, and `Ravner.Scans.SecurityRunner` behind domain facades.
+3. **P1 — Stop Line Consolidation (`ravner-base-e03`, implemented in `v0.19.2`)**: Consolidated `Ravner.Accounts` invitations onto `UserInviteResource` (removing duplicate `UserInvite` Ecto schema) and removed unused `UserTokenResource` Ash wrapper so `UserToken` remains pure Ecto; formalized `DomainMetadata`, `DnsRecord`, `TechEvidence`, and `DiscoveredUrl` as read-only Ash projections with pure Ecto bulk writes.
+4. **P2 — Shared `AshRunner` & Explicit Actors (`ravner-base-k2k`, implemented in `v0.19.3`)**: Extracted `Ravner.Governance.AshRunner` (`system_actor/0`, `auth_opts/1`, `execute/6`, `list_versions/2`) to deduplicate `execute_ash_action/5` and replaced all 71 `authorize?: false` calls in `lib/` with explicit actor propagation.
+5. **P2 — Domain Decomposition & Scanner `@behaviour` (`ravner-base-h58`, implemented in `v0.19.3`)**: Split `Domains` (`Query`, `BulkImport`), `Inventory` (`Repositories`, `Architecture`), `Accounts` (`Invites`, `ApiTokens`), and `SecurityRunner` (`NucleiAdapter`, `LonkeroAdapter`) into cohesive submodules behind stable `defdelegate` facades and introduced `@behaviour Ravner.Scans.VulnerabilityScanner`.
+6. **P2 — Web Template Modularization & Streams (`ravner-base-fw1`, open)**: Extract functional components from the largest HEEx templates (`project_show`, `application_show`, `repositories`, `dashboard`) and adopt LiveView `stream/3` for large collections.
+7. **P3 — Shared VCS/Error Utilities (`ravner-base-kyx`, implemented in `v0.19.3`)**: Deduplicated VCS HTTP/parsing helpers into `Ravner.Integrations.VCS.Http`, unified `format_errors/1` into `Ravner.ChangesetErrors`, and narrowed 17 broad `rescue _ ->` blocks.
 
 ---
 

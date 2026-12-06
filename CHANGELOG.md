@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.19.3] - 2026-12-06
+
+### Added
+
+- **Shared Governance Execution (`Ravner.Governance.AshRunner`)**:
+  - Added `Ravner.Governance.AshRunner` (`system_actor/0`, `auth_opts/1`, `execute/6`, `list_versions/2`) and unit tests (`test/ravner/governance/ash_runner_test.exs`) to centralize Ash write execution, `:forbidden` mapping, changeset fallback, and audit version listing.
+- **Pluggable Scanner Contract (`Ravner.Scans.VulnerabilityScanner`)**:
+  - Introduced `@behaviour Ravner.Scans.VulnerabilityScanner` with `Ravner.Scans.Scanners.NucleiAdapter` (declarative `@tech_tag_rules`) and `Ravner.Scans.Scanners.LonkeroAdapter`, backed by unit tests (`test/ravner/scans/vulnerability_scanner_test.exs`).
+- **Shared VCS & Error Utilities**:
+  - Added `Ravner.Integrations.VCS.Http` for shared credential, timestamp, path resolution, and JSON error parsing across GitHub, GitLab, and Bitbucket adapters.
+  - Added `Ravner.ChangesetErrors` (exported in `Ravner` Boundary, with unit tests in `test/ravner/changeset_errors_test.exs`) for safe changeset formatting without `String.to_existing_atom/1`.
+
+### Changed
+
+- **Eliminated All `authorize?: false` Policy Bypasses**:
+  - Replaced all 71 `authorize?: false` calls across `Ravner.Inventory`, `Ravner.Domains`, and `Ravner.Accounts` with explicit `AshRunner.auth_opts/1` actor propagation so every governance read/preload evaluates `Ash.Policy.Authorizer`.
+- **Modular Domain Decomposition Behind Stable `defdelegate` Facades**:
+  - Decomposed `Ravner.Domains` (1,532 → 708 LOC) into `Ravner.Domains.Query` and `Ravner.Domains.BulkImport`.
+  - Decomposed `Ravner.Inventory` (1,348 → 825 LOC) into `Ravner.Inventory.Repositories` and `Ravner.Inventory.Architecture`.
+  - Decomposed `Ravner.Accounts` (1,153 → 867 LOC) into `Ravner.Accounts.Invites` and `Ravner.Accounts.ApiTokens`.
+  - Decomposed `Ravner.Scans.SecurityRunner` (1,039 → 769 LOC) via `VulnerabilityScanner.adapter_for/1`.
+- **Error Handling & Documentation Alignment**:
+  - Narrowed 17 broad `rescue _ ->` blocks across `Inventory`, `Domains`, `Notifications`, and `PrometheusSerializer` to explicit exception classes.
+  - Updated ADR 0009 and `documentation/architecture/domain-boundaries.md` to reflect Phase 2 backend completion (637 tests, 0 failures, 0 Credo/Dialyzer/Boundary issues).
+
 ## [0.19.2] - 2026-12-06
 
 ### Added
