@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.19.2] - 2026-12-06
+
+### Added
+
+- **ADR 0009 & Architectural Governance Documentation**:
+  - Added `documentation/architecture/adr/0009-dx-quality-gates-compile-time-boundaries-and-modular-consolidation.md` formalizing DX quality gates, explicit compile-time `Boundary` exports, Stop Line consolidation, and facade-based modular decomposition.
+
+### Changed
+
+- **Explicit `Ravner` Boundary Exports & Runtime Facades**:
+  - Replaced `exports: :all` on `Ravner` with an explicit compile-time export list, encapsulating `Ravner.Workers.*`, `Ravner.Scans.SecurityRunner`, `Ravner.TaskSupervisor`, and `Ravner.ScanTaskSupervisor`.
+  - Routed all 12 `RavnerWeb` LiveViews/components and `Ravner.Application` through domain facades (`Ravner.Scans`, `Ravner.SecurityScans`, `Ravner.A11y`, `Ravner.Lighthouse`, `Ravner.Integrations.VCS`, `Ravner.Admin.SystemOps`).
+- **Stop Line Consolidation (`Accounts` & `Domains`)**:
+  - Consolidated `Ravner.Accounts` invitations onto `Ravner.Accounts.UserInviteResource` (removed duplicate `UserInvite` Ecto schema and 2 redundant DB round-trips) and removed unused `UserTokenResource` Ash wrapper so auth session tokens (`UserToken`) stay on pure Ecto.
+  - Documented the hybrid Ash read-projection / Ecto bulk-write pattern for `DomainMetadata`, `DnsRecord`, `TechEvidence`, and `DiscoveredUrl`.
+
+### Security
+
+- **Safe User-Param Allowlists**:
+  - Replaced all 5 `String.to_existing_atom/1` calls on user-supplied params (`AdminLive.UptimeNotifications`, `AdminLive.DeliverySettings`, `AdminLive.Jobs`, `AdminLive.ApiTokens`, `DomainExportController`) with explicit allowlist maps and added 6 regression tests (628 tests, 0 failures).
+
 ## [0.19.1] - 2026-12-06
 
 ### Changed
