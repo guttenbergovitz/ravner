@@ -3,6 +3,11 @@ defmodule RavnerWeb.AdminLive.DeliverySettings do
 
   alias Ravner.DeliverySettings
 
+  @allowed_tabs %{
+    "email" => :email,
+    "sms" => :sms
+  }
+
   @impl true
   def mount(_params, _session, socket) do
     settings = DeliverySettings.get_all()
@@ -17,8 +22,13 @@ defmodule RavnerWeb.AdminLive.DeliverySettings do
 
   @impl true
   def handle_event("set_tab", %{"tab" => tab}, socket) do
-    {:noreply,
-     assign(socket, :active_tab, String.to_existing_atom(tab)) |> assign(:test_result, nil)}
+    case Map.fetch(@allowed_tabs, tab) do
+      {:ok, active_tab} ->
+        {:noreply, socket |> assign(:active_tab, active_tab) |> assign(:test_result, nil)}
+
+      :error ->
+        {:noreply, socket}
+    end
   end
 
   @impl true

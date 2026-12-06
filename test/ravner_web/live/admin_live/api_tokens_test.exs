@@ -108,5 +108,26 @@ defmodule RavnerWeb.AdminLive.ApiTokensTest do
       {:ok, updated_token} = Accounts.get_api_token(token.id, actor: admin)
       refute is_nil(updated_token.revoked_at)
     end
+
+    test "rejects unknown role values without crashing or creating a token", %{
+      conn: conn,
+      admin: admin
+    } do
+      {:ok, view, _html} = live(conn, ~p"/admin/api-tokens")
+
+      html =
+        render_hook(view, "save_token", %{
+          "token" => %{
+            "name" => "Tampered Role Token",
+            "role" => "nonexistent_role_atom_xyz",
+            "expiry_preset" => "90",
+            "allowed_ips" => "",
+            "allowed_paths" => ""
+          }
+        })
+
+      assert html =~ "Invalid API token role."
+      assert Accounts.list_api_tokens(actor: admin) == []
+    end
   end
 end

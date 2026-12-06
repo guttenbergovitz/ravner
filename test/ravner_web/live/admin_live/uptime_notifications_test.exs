@@ -133,5 +133,14 @@ defmodule RavnerWeb.AdminLive.UptimeNotificationsTest do
       refute html =~ "https://example.com/to_delete"
       assert Repo.get(NotificationRecipient, recipient.id) == nil
     end
+
+    test "ignores unknown tab values without crashing", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/admin/uptime/notifications")
+
+      view |> element("button", "Webhooks") |> render_click()
+      html = render_hook(view, "set_tab", %{"tab" => "nonexistent_uptime_tab_xyz"})
+
+      assert html =~ "Configured Webhook Endpoints"
+    end
   end
 end

@@ -37,23 +37,16 @@ defmodule RavnerWeb.DomainExportController do
     |> send_resp(200, csv)
   end
 
-  defp parse_lifecycle(""), do: nil
-  defp parse_lifecycle(nil), do: nil
+  @allowed_lifecycles %{
+    "priority" => :priority,
+    "active" => :active,
+    "placeholder" => :placeholder,
+    "under_review" => :under_review,
+    "deprecated" => :deprecated,
+    "decommissioned" => :decommissioned,
+    "abandoned" => :abandoned
+  }
 
-  defp parse_lifecycle(s) do
-    valid = [
-      :priority,
-      :active,
-      :placeholder,
-      :under_review,
-      :deprecated,
-      :decommissioned,
-      :abandoned
-    ]
-
-    atom = String.to_existing_atom(s)
-    if atom in valid, do: atom, else: nil
-  rescue
-    _ -> nil
-  end
+  defp parse_lifecycle(value) when is_binary(value), do: Map.get(@allowed_lifecycles, value)
+  defp parse_lifecycle(_), do: nil
 end
