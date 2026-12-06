@@ -59,51 +59,31 @@ defmodule RavnerWeb.AdminLive.ApiTokens do
      |> assign(:generated_secret, nil)}
   end
 
+  @allowed_roles %{
+    "viewer" => :viewer,
+    "editor" => :editor,
+    "admin" => :admin
+  }
+
   @impl true
   def handle_event("save_token", %{"token" => params}, socket) do
     actor = socket.assigns.current_scope.user
 
-    allowed_ips =
-      params["allowed_ips"]
-      |> to_string()
-      |> String.split("\n", trim: true)
-      |> Enum.map(&String.trim/1)
-      |> Enum.reject(&(&1 == ""))
+    case parse_role(params["role"]) do
+      {:ok, role} ->
+        attrs = %{
+          name: String.trim(params["name"] || ""),
+          role: role,
+          allowed_ips: parse_multiline(params["allowed_ips"]),
+          allowed_paths: parse_multiline(params["allowed_paths"]),
+          expires_at: parse_expiry(params["expiry_preset"]),
+          created_by_user_id: actor.id
+        }
 
-    allowed_paths =
-      params["allowed_paths"]
-      |> to_string()
-      |> String.split("\n", trim: true)
-      |> Enum.map(&String.trim/1)
-      |> Enum.reject(&(&1 == ""))
+        create_token_and_reply(socket, attrs, actor)
 
-    expires_at = parse_expiry(params["expiry_preset"])
-
-    attrs = %{
-      name: String.trim(params["name"] || ""),
-      role: String.to_existing_atom(params["role"] || "viewer"),
-      allowed_ips: allowed_ips,
-      allowed_paths: allowed_paths,
-      expires_at: expires_at,
-      created_by_user_id: actor.id
-    }
-
-    case Accounts.create_api_token(attrs, actor: actor) do
-      {:ok, _token, raw_secret} ->
-        tokens = Accounts.list_api_tokens(actor: actor)
-
-        {:noreply,
-         socket
-         |> assign(:tokens, tokens)
-         |> assign(:show_create_modal, false)
-         |> assign(:show_secret_modal, true)
-         |> assign(:generated_secret, raw_secret)
-         |> put_flash(:info, "API Token generated successfully.")}
-
-      {:error, error} ->
-        {:noreply,
-         socket
-         |> put_flash(:error, "Failed to create API token: #{inspect(error)}")}
+      :error ->
+        {:noreply, put_flash(socket, :error, "Invalid API token role.")}
     end
   end
 
@@ -123,6 +103,39 @@ defmodule RavnerWeb.AdminLive.ApiTokens do
     else
       _ ->
         {:noreply, put_flash(socket, :error, "Could not revoke API token.")}
+    end
+  end
+
+  defp parse_role(nil), do: {:ok, :viewer}
+  defp parse_role(""), do: {:ok, :viewer}
+  defp parse_role(role) when is_binary(role), do: Map.fetch(@allowed_roles, role)
+  defp parse_role(_), do: :error
+
+  defp parse_multiline(value) do
+    value
+    |> to_string()
+    |> String.split("\n", trim: true)
+    |> Enum.map(&String.trim/1)
+    |> Enum.reject(&(&1 == ""))
+  end
+
+  defp create_token_and_reply(socket, attrs, actor) do
+    case Accounts.create_api_token(attrs, actor: actor) do
+      {:ok, _token, raw_secret} ->
+        tokens = Accounts.list_api_tokens(actor: actor)
+
+        {:noreply,
+         socket
+         |> assign(:tokens, tokens)
+         |> assign(:show_create_modal, false)
+         |> assign(:show_secret_modal, true)
+         |> assign(:generated_secret, raw_secret)
+         |> put_flash(:info, "API Token generated successfully.")}
+
+      {:error, error} ->
+        {:noreply,
+         socket
+         |> put_flash(:error, "Failed to create API token: #{inspect(error)}")}
     end
   end
 

@@ -44,9 +44,17 @@ defmodule RavnerWeb.AdminLive.Jobs do
     {:noreply, socket}
   end
 
+  @allowed_tabs %{
+    "queue" => :queue,
+    "schedules" => :schedules
+  }
+
   @impl true
   def handle_event("set_tab", %{"tab" => tab}, socket) do
-    {:noreply, assign(socket, :active_tab, String.to_existing_atom(tab))}
+    case Map.fetch(@allowed_tabs, tab) do
+      {:ok, active_tab} -> {:noreply, assign(socket, :active_tab, active_tab)}
+      :error -> {:noreply, socket}
+    end
   end
 
   @impl true

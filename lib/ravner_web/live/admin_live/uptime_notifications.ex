@@ -3,6 +3,13 @@ defmodule RavnerWeb.AdminLive.UptimeNotifications do
 
   alias Ravner.Uptime.NotificationsAdmin
 
+  @allowed_tabs %{
+    "policies" => :policies,
+    "groups" => :groups,
+    "webhooks" => :webhooks,
+    "sms" => :sms
+  }
+
   @impl true
   def mount(_params, _session, socket) do
     {:ok,
@@ -14,7 +21,10 @@ defmodule RavnerWeb.AdminLive.UptimeNotifications do
 
   @impl true
   def handle_event("set_tab", %{"tab" => tab}, socket) do
-    {:noreply, assign(socket, :active_tab, String.to_existing_atom(tab))}
+    case Map.fetch(@allowed_tabs, tab) do
+      {:ok, active_tab} -> {:noreply, assign(socket, :active_tab, active_tab)}
+      :error -> {:noreply, socket}
+    end
   end
 
   @impl true
