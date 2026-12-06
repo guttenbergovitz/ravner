@@ -21,6 +21,7 @@ defmodule Ravner.Inventory do
   require Ash.Query
 
   import Ecto.Query, warn: false
+  alias Ravner.Governance.AshRunner
   alias Ravner.Repo
 
   alias Ravner.Inventory.Brand
@@ -61,8 +62,8 @@ defmodule Ravner.Inventory do
         q
       end
     end)
-    |> Ash.read!(authorize?: false)
-    |> Ash.load!([:brand_manager], authorize?: false)
+    |> Ash.read!(AshRunner.auth_opts())
+    |> Ash.load!([:brand_manager], AshRunner.auth_opts())
   end
 
   @doc """
@@ -71,8 +72,8 @@ defmodule Ravner.Inventory do
   @spec get_brand!(integer() | String.t()) :: Brand.t()
   def get_brand!(id) do
     Brand
-    |> Ash.get!(id, authorize?: false)
-    |> Ash.load!([:brand_manager], authorize?: false)
+    |> Ash.get!(id, AshRunner.auth_opts())
+    |> Ash.load!([:brand_manager], AshRunner.auth_opts())
   end
 
   @doc """
@@ -151,7 +152,7 @@ defmodule Ravner.Inventory do
     Brand.Version
     |> Ash.Query.filter(version_source_id == ^id)
     |> Ash.Query.sort(version_inserted_at: :desc)
-    |> Ash.read!(authorize?: false)
+    |> Ash.read!(AshRunner.auth_opts())
   rescue
     _ -> []
   end
@@ -171,16 +172,16 @@ defmodule Ravner.Inventory do
         q
       end
     end)
-    |> Ash.read!(authorize?: false)
-    |> Ash.load!([:brand, :manager], authorize?: false)
+    |> Ash.read!(AshRunner.auth_opts())
+    |> Ash.load!([:brand, :manager], AshRunner.auth_opts())
   end
 
   @spec get_organization!(integer() | String.t()) :: Organization.t()
   def get_organization!(id),
     do:
       Organization
-      |> Ash.get!(id, authorize?: false)
-      |> Ash.load!([:manager, brand: [:brand_manager]], authorize?: false)
+      |> Ash.get!(id, AshRunner.auth_opts())
+      |> Ash.load!([:manager, brand: [:brand_manager]], AshRunner.auth_opts())
 
   @doc """
   Assigns an Organization Manager to an existing Organization resource through Ash governance action.
@@ -241,7 +242,7 @@ defmodule Ravner.Inventory do
     Organization.Version
     |> Ash.Query.filter(version_source_id == ^id)
     |> Ash.Query.sort(version_inserted_at: :desc)
-    |> Ash.read!(authorize?: false)
+    |> Ash.read!(AshRunner.auth_opts())
   rescue
     _ -> []
   end
@@ -292,10 +293,10 @@ defmodule Ravner.Inventory do
         try do
           Ash.load!(people, [:organization, :user], actor: actor)
         rescue
-          _ -> Ash.load!(people, [:organization], authorize?: false)
+          _ -> Ash.load!(people, [:organization], AshRunner.auth_opts())
         end
       else
-        Ash.load!(people, [:organization], authorize?: false)
+        Ash.load!(people, [:organization], AshRunner.auth_opts())
       end
     end)
   end
@@ -304,8 +305,8 @@ defmodule Ravner.Inventory do
   def get_person!(id),
     do:
       Person
-      |> Ash.get!(id, authorize?: false)
-      |> Ash.load!([:project_roles, organization: [:brand]], authorize?: false)
+      |> Ash.get!(id, AshRunner.auth_opts())
+      |> Ash.load!([:project_roles, organization: [:brand]], AshRunner.auth_opts())
 
   @spec create_person(map(), keyword()) ::
           {:ok, Person.t()} | {:error, Ecto.Changeset.t() | atom()}
@@ -357,7 +358,7 @@ defmodule Ravner.Inventory do
     Person.Version
     |> Ash.Query.filter(version_source_id == ^id)
     |> Ash.Query.sort(version_inserted_at: :desc)
-    |> Ash.read!(authorize?: false)
+    |> Ash.read!(AshRunner.auth_opts())
   rescue
     _ -> []
   end
@@ -382,14 +383,13 @@ defmodule Ravner.Inventory do
     end)
     |> order_by([p], asc: p.name)
     |> Repo.all()
-    |> Ash.load!([:organization, :project_manager, :product_owner], authorize?: false)
+    |> Ash.load!([:organization, :project_manager, :product_owner], AshRunner.auth_opts())
   end
 
   @spec get_project(integer() | String.t(), keyword()) ::
           {:ok, Project.t()} | {:error, term()}
   def get_project(id, opts \\ []) do
-    actor = Keyword.get(opts, :actor)
-    auth_opts = if is_nil(actor), do: [authorize?: false], else: [actor: actor]
+    auth_opts = AshRunner.auth_opts(opts)
 
     with {:ok, project} <- Ash.get(Project, id, auth_opts) do
       Ash.load(
@@ -474,7 +474,7 @@ defmodule Ravner.Inventory do
     Project.Version
     |> Ash.Query.filter(version_source_id == ^id)
     |> Ash.Query.sort(version_inserted_at: :desc)
-    |> Ash.read!(authorize?: false)
+    |> Ash.read!(AshRunner.auth_opts())
   rescue
     _ -> []
   end
@@ -486,7 +486,7 @@ defmodule Ravner.Inventory do
     ProjectRole
     |> where([pr], pr.project_id == ^project_id)
     |> Repo.all()
-    |> Ash.load!([:person], authorize?: false)
+    |> Ash.load!([:person], AshRunner.auth_opts())
   end
 
   @spec list_project_roles_for_person(integer() | String.t()) :: [ProjectRole.t()]
@@ -494,15 +494,15 @@ defmodule Ravner.Inventory do
     ProjectRole
     |> where([pr], pr.person_id == ^person_id)
     |> Repo.all()
-    |> Ash.load!([:project], authorize?: false)
+    |> Ash.load!([:project], AshRunner.auth_opts())
   end
 
   @spec get_project_role!(integer() | String.t()) :: ProjectRole.t()
   def get_project_role!(id),
     do:
       ProjectRole
-      |> Ash.get!(id, authorize?: false)
-      |> Ash.load!([:project, :person], authorize?: false)
+      |> Ash.get!(id, AshRunner.auth_opts())
+      |> Ash.load!([:project, :person], AshRunner.auth_opts())
 
   @spec create_project_role(map(), keyword()) ::
           {:ok, ProjectRole.t()} | {:error, Ecto.Changeset.t() | atom()}
@@ -518,8 +518,7 @@ defmodule Ravner.Inventory do
 
     case result do
       {:ok, pr} ->
-        actor = Keyword.get(opts, :actor)
-        load_opts = if is_nil(actor), do: [authorize?: false], else: [actor: actor]
+        load_opts = AshRunner.auth_opts(opts)
         {:ok, Ash.load!(pr, [:project, :person], load_opts)}
 
       error ->
@@ -553,7 +552,7 @@ defmodule Ravner.Inventory do
     ProjectRole.Version
     |> Ash.Query.filter(version_source_id == ^id)
     |> Ash.Query.sort(version_inserted_at: :desc)
-    |> Ash.read!(authorize?: false)
+    |> Ash.read!(AshRunner.auth_opts())
   rescue
     _ -> []
   end
@@ -569,7 +568,7 @@ defmodule Ravner.Inventory do
     |> where([r], r.project_id == ^project_id or r.domain_id in subquery(domain_ids_query))
     |> order_by([r], asc: r.kind, asc: r.id)
     |> Repo.all()
-    |> Ash.load!([:domain], authorize?: false)
+    |> Ash.load!([:domain], AshRunner.auth_opts())
   end
 
   @doc """
@@ -580,7 +579,7 @@ defmodule Ravner.Inventory do
     ProjectRepository
     |> order_by([r], desc: r.inserted_at, desc: r.id)
     |> Repo.all()
-    |> Ash.load!([:project, :domain], authorize?: false)
+    |> Ash.load!([:project, :domain], AshRunner.auth_opts())
   end
 
   @doc """
@@ -874,7 +873,7 @@ defmodule Ravner.Inventory do
     |> then(fn q ->
       if app_type, do: Ash.Query.filter(q, app_type == ^to_string(app_type)), else: q
     end)
-    |> Ash.read!(authorize?: false)
+    |> Ash.read!(AshRunner.auth_opts())
     |> Ash.load!(
       [
         :project,
@@ -884,7 +883,7 @@ defmodule Ravner.Inventory do
         :domains,
         :repositories
       ],
-      authorize?: false
+      AshRunner.auth_opts()
     )
   end
 
@@ -892,7 +891,7 @@ defmodule Ravner.Inventory do
   @spec get_application!(integer() | String.t()) :: Application.t()
   def get_application!(id) do
     Application
-    |> Ash.get!(id, authorize?: false)
+    |> Ash.get!(id, AshRunner.auth_opts())
     |> Ash.load!(
       [
         :project,
@@ -906,7 +905,7 @@ defmodule Ravner.Inventory do
         :external_services,
         :constraints
       ],
-      authorize?: false
+      AshRunner.auth_opts()
     )
   end
 
@@ -946,16 +945,16 @@ defmodule Ravner.Inventory do
     ValueStream
     |> Ash.Query.sort(name: :asc)
     |> then(fn q -> if brand_id, do: Ash.Query.filter(q, brand_id == ^brand_id), else: q end)
-    |> Ash.read!(authorize?: false)
-    |> Ash.load!([:brand, :business_owner, :applications], authorize?: false)
+    |> Ash.read!(AshRunner.auth_opts())
+    |> Ash.load!([:brand, :business_owner, :applications], AshRunner.auth_opts())
   end
 
   @doc "Gets a single value stream by ID."
   @spec get_value_stream!(integer() | String.t()) :: ValueStream.t()
   def get_value_stream!(id) do
     ValueStream
-    |> Ash.get!(id, authorize?: false)
-    |> Ash.load!([:brand, :business_owner, :applications], authorize?: false)
+    |> Ash.get!(id, AshRunner.auth_opts())
+    |> Ash.load!([:brand, :business_owner, :applications], AshRunner.auth_opts())
   end
 
   @doc "Creates a new ValueStream resource."
@@ -992,16 +991,16 @@ defmodule Ravner.Inventory do
   def list_business_capabilities(_opts \\ []) do
     BusinessCapability
     |> Ash.Query.sort(name: :asc)
-    |> Ash.read!(authorize?: false)
-    |> Ash.load!([:applications], authorize?: false)
+    |> Ash.read!(AshRunner.auth_opts())
+    |> Ash.load!([:applications], AshRunner.auth_opts())
   end
 
   @doc "Gets a single business capability by ID."
   @spec get_business_capability!(integer() | String.t()) :: BusinessCapability.t()
   def get_business_capability!(id) do
     BusinessCapability
-    |> Ash.get!(id, authorize?: false)
-    |> Ash.load!([:applications], authorize?: false)
+    |> Ash.get!(id, AshRunner.auth_opts())
+    |> Ash.load!([:applications], AshRunner.auth_opts())
   end
 
   @doc "Creates a new BusinessCapability resource."
@@ -1043,16 +1042,16 @@ defmodule Ravner.Inventory do
     |> then(fn q ->
       if application_id, do: Ash.Query.filter(q, application_id == ^application_id), else: q
     end)
-    |> Ash.read!(authorize?: false)
-    |> Ash.load!([:application, :hosting_environment], authorize?: false)
+    |> Ash.read!(AshRunner.auth_opts())
+    |> Ash.load!([:application, :hosting_environment], AshRunner.auth_opts())
   end
 
   @doc "Gets a single datastore by ID."
   @spec get_datastore!(integer() | String.t()) :: Datastore.t()
   def get_datastore!(id) do
     Datastore
-    |> Ash.get!(id, authorize?: false)
-    |> Ash.load!([:application, :hosting_environment], authorize?: false)
+    |> Ash.get!(id, AshRunner.auth_opts())
+    |> Ash.load!([:application, :hosting_environment], AshRunner.auth_opts())
   end
 
   @doc "Creates a new Datastore resource."
@@ -1083,14 +1082,14 @@ defmodule Ravner.Inventory do
   def list_hosting_environments(_opts \\ []) do
     HostingEnvironment
     |> Ash.Query.sort(name: :asc)
-    |> Ash.read!(authorize?: false)
+    |> Ash.read!(AshRunner.auth_opts())
   end
 
   @doc "Gets a single hosting environment by ID."
   @spec get_hosting_environment!(integer() | String.t()) :: HostingEnvironment.t()
   def get_hosting_environment!(id) do
     HostingEnvironment
-    |> Ash.get!(id, authorize?: false)
+    |> Ash.get!(id, AshRunner.auth_opts())
   end
 
   @doc "Creates a new HostingEnvironment resource."
@@ -1111,14 +1110,14 @@ defmodule Ravner.Inventory do
   def list_registrars(_opts \\ []) do
     Registrar
     |> Ash.Query.sort(name: :asc)
-    |> Ash.read!(authorize?: false)
+    |> Ash.read!(AshRunner.auth_opts())
   end
 
   @doc "Gets a single registrar by ID."
   @spec get_registrar!(integer() | String.t()) :: Registrar.t()
   def get_registrar!(id) do
     Registrar
-    |> Ash.get!(id, authorize?: false)
+    |> Ash.get!(id, AshRunner.auth_opts())
   end
 
   @doc "Creates a new Registrar resource."
@@ -1133,7 +1132,7 @@ defmodule Ravner.Inventory do
   def list_network_accesses(_opts \\ []) do
     NetworkAccess
     |> Ash.Query.sort(name: :asc)
-    |> Ash.read!(authorize?: false)
+    |> Ash.read!(AshRunner.auth_opts())
   end
 
   @doc "Creates a new NetworkAccess resource."
@@ -1154,7 +1153,7 @@ defmodule Ravner.Inventory do
   def list_external_services(_opts \\ []) do
     ExternalService
     |> Ash.Query.sort(name: :asc)
-    |> Ash.read!(authorize?: false)
+    |> Ash.read!(AshRunner.auth_opts())
   end
 
   @doc "Creates a new ExternalService resource."
@@ -1182,8 +1181,8 @@ defmodule Ravner.Inventory do
     |> then(fn q ->
       if application_id, do: Ash.Query.filter(q, application_id == ^application_id), else: q
     end)
-    |> Ash.read!(authorize?: false)
-    |> Ash.load!([:application], authorize?: false)
+    |> Ash.read!(AshRunner.auth_opts())
+    |> Ash.load!([:application], AshRunner.auth_opts())
   end
 
   @doc "Creates a new ArchitectureConstraint resource."
@@ -1203,8 +1202,8 @@ defmodule Ravner.Inventory do
   @spec get_architecture_constraint!(integer() | String.t()) :: ArchitectureConstraint.t()
   def get_architecture_constraint!(id) do
     ArchitectureConstraint
-    |> Ash.get!(id, authorize?: false)
-    |> Ash.load!([:application], authorize?: false)
+    |> Ash.get!(id, AshRunner.auth_opts())
+    |> Ash.load!([:application], AshRunner.auth_opts())
   end
 
   @doc "Updates an existing ArchitectureConstraint resource."
@@ -1276,7 +1275,7 @@ defmodule Ravner.Inventory do
 
     case ApplicationExternalService
          |> Ash.Query.filter(application_id == ^app_id and external_service_id == ^service_id)
-         |> Ash.read_one(authorize?: false) do
+         |> Ash.read_one(AshRunner.auth_opts()) do
       {:ok, %ApplicationExternalService{} = join} ->
         Ash.destroy(join, actor: actor)
 
@@ -1293,7 +1292,7 @@ defmodule Ravner.Inventory do
 
     case ApplicationValueStream
          |> Ash.Query.filter(application_id == ^app_id and value_stream_id == ^value_stream_id)
-         |> Ash.read_one(authorize?: false) do
+         |> Ash.read_one(AshRunner.auth_opts()) do
       {:ok, %ApplicationValueStream{} = join} ->
         Ash.destroy(join, actor: actor)
 
@@ -1312,7 +1311,7 @@ defmodule Ravner.Inventory do
          |> Ash.Query.filter(
            application_id == ^app_id and business_capability_id == ^capability_id
          )
-         |> Ash.read_one(authorize?: false) do
+         |> Ash.read_one(AshRunner.auth_opts()) do
       {:ok, %ApplicationCapability{} = join} ->
         Ash.destroy(join, actor: actor)
 
@@ -1334,7 +1333,7 @@ defmodule Ravner.Inventory do
     Application.Version
     |> Ash.Query.filter(version_source_id == ^id)
     |> Ash.Query.sort(version_inserted_at: :desc)
-    |> Ash.read!(authorize?: false)
+    |> Ash.read!(AshRunner.auth_opts())
   rescue
     _ -> []
   end
@@ -1350,7 +1349,7 @@ defmodule Ravner.Inventory do
     Registrar.Version
     |> Ash.Query.filter(version_source_id == ^id)
     |> Ash.Query.sort(version_inserted_at: :desc)
-    |> Ash.read!(authorize?: false)
+    |> Ash.read!(AshRunner.auth_opts())
   rescue
     _ -> []
   end
@@ -1368,7 +1367,7 @@ defmodule Ravner.Inventory do
     ArchitectureConstraint.Version
     |> Ash.Query.filter(version_source_id == ^id)
     |> Ash.Query.sort(version_inserted_at: :desc)
-    |> Ash.read!(authorize?: false)
+    |> Ash.read!(AshRunner.auth_opts())
   rescue
     _ -> []
   end
@@ -1376,53 +1375,13 @@ defmodule Ravner.Inventory do
   # ── Internal Helpers ─────────────────────────────────────────────────────────
 
   defp execute_ash_action(resource_or_record, action_type, attrs, opts, fallback_changeset) do
-    actor = Keyword.get(opts, :actor)
-
-    if fallback_changeset.valid? do
-      result =
-        case action_type do
-          :create ->
-            resource_or_record
-            |> Ash.Changeset.for_create(:create, attrs, actor: actor)
-            |> Ash.create()
-
-          :update ->
-            resource_or_record
-            |> Ash.Changeset.for_update(:update, attrs, actor: actor)
-            |> Ash.update()
-
-          action when action in [:assign_brand_manager, :assign_manager] ->
-            resource_or_record
-            |> Ash.Changeset.for_update(action, attrs, actor: actor)
-            |> Ash.update()
-
-          :destroy ->
-            Ash.destroy(resource_or_record, actor: actor)
-        end
-
-      case result do
-        :ok ->
-          {:ok, resource_or_record}
-
-        {:ok, record} ->
-          {:ok, record}
-
-        {:error, %Ash.Error.Invalid{errors: [%Ash.Error.Forbidden{} | _]}} ->
-          {:error, :forbidden}
-
-        {:error, %Ash.Error.Forbidden{}} ->
-          {:error, :forbidden}
-
-        {:error, ash_err} ->
-          Logger.warning(
-            "Ravner.Inventory: Ash #{action_type} action failed, falling back to changeset: " <>
-              inspect(ash_err, limit: :infinity, printable_limit: 4096)
-          )
-
-          {:error, Ravner.AshErrorHelpers.to_ecto_changeset(ash_err, fallback_changeset)}
-      end
-    else
-      {:error, fallback_changeset}
-    end
+    AshRunner.execute(
+      resource_or_record,
+      action_type,
+      attrs,
+      opts,
+      fallback_changeset,
+      "Ravner.Inventory"
+    )
   end
 end
