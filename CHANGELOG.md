@@ -5,6 +5,40 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.19.0] - 2026-12-06
+
+### Added
+
+- **Unified Developer Experience, Static Analysis & CI Pipeline**:
+  - Added `.credo.exs`, `.sobelow-conf`, `.dialyzer_ignore.exs`, `.tool-versions` (`erlang 28.3.2`, `elixir 1.19.3-otp-28`, `nodejs 24.13.0`), and `mix_audit` (`mix hex.audit` / `mix deps.audit`).
+  - Added `Tidewave` MCP server (`:dev` only) mounted at `/tidewave/mcp` in `RavnerWeb.Endpoint`.
+  - Extended `mix precommit` and `Taskfile.yml` to enforce the full 6-step quality gate: `compile --warnings-as-errors`, `format --check-formatted`, `credo`, `sobelow --config`, `test`, and `dialyzer`.
+  - Added GitHub Actions CI workflow (`.github/workflows/ci.yml`) running all quality, security, dependency audit, ExUnit, and Dialyzer gates against PostgreSQL 16.
+  - Added `Ash` and `Oban` packages to `.formatter.exs` `import_deps`.
+- **Compile-Time Domain Boundaries (`Boundary`)**:
+  - Enabled `:boundary` compiler tracer before `Mix.compilers()` to enforce architectural boundaries across `RavnerWeb`, `Ravner`, `Ravner.Repo`, `Ravner.SystemCommand`, `Ravner.Formatting`, `Ravner.ScanConfig`, `Ravner.DeliverySettings`, `Ravner.Mailer`, `Ravner.Application`, and `Ravner.Release`.
+  - Extracted dedicated domain facades (`Ravner.Admin.SystemOps`, `Ravner.Accounts.DeliveryHierarchy`, `Ravner.Uptime.NotificationsAdmin`) so `RavnerWeb` is compiler-forbidden from accessing `Ravner.Repo` or `Ravner.SystemCommand` directly.
+- **Fail-Closed Test Database Isolation**:
+  - Restricted `.env` loading in `config/config.exs` to `:dev` only and updated `config/test.exs` to read `TEST_DATABASE_URL` with an explicit localhost guard (requiring `ALLOW_REMOTE_TEST_DB=1` for non-local hosts).
+
+### Security
+
+- **Patched All Hex Security Advisories**:
+  - Upgraded vulnerable dependencies (`ash` 3.39.2, `ash_paper_trail` 0.8.1, `ash_postgres` 2.16.0, `phoenix` 1.8.17, `phoenix_live_view` 1.1.34, `bandit` 1.15.0, `plug` 1.20.4, `postgrex` 0.23.0, `req` 0.7.5, `req_llm` 1.32.0, `ex_aws` 2.8.3, `ex_aws_ses` 2.5.0, `swoosh` 1.31.0, `decimal` 3.2.0, `yaml_elixir` 2.13.0, `ymlr` 5.1.6); `mix hex.audit` and `mix deps.audit` report zero advisories.
+  - Configured `config :ash, default_string_length_count: :codepoints` per Ash 3.39 security guidance.
+- **DeliverySettings Authenticated Encryption (`AES-256-GCM`)**:
+  - Replaced unauthenticated `:aes_256_ctr` with static zero IV in `Ravner.DeliverySettings` with versioned `RVN1` AES-256-GCM envelopes (12-byte random nonce, 16-byte authentication tag, AAD, domain-separated SHA-256 key) while retaining backward-compatible decryption for legacy CTR rows, backed by regression tests in `test/ravner/delivery_settings_test.exs`.
+- **Web Hardening (Sobelow)**:
+  - Added explicit `Content-Security-Policy` headers on `:browser` and `:admin_api_docs` pipelines and `:protect_from_forgery` on `:admin_api_docs` in `RavnerWeb.Router`.
+  - Replaced raw `send_resp/3` with `Phoenix.Controller.send_download/3` in `RavnerWeb.SbomController`.
+
+### Fixed
+
+- **Static Type Safety (109 → 0 Dialyzer Warnings, 0 Ignores)**:
+  - Fixed invalid `Ravner.ActivityLog.emit(:info, ...)` call in `Ravner.BreachFindingCtx.set_status/2` (changed to `:done` to prevent runtime `FunctionClauseError`).
+  - Corrected `@type t` definitions on Ecto schemas (`SecurityScan`, `ScanFinding`, `BreachFinding`, `A11yScan`, `ApiKey`, `DeliverySettings.Setting`, `LighthouseScan`, `NotificationPolicy`, `NotificationGroup`, `NotificationRecipient`) and aligned context `@spec` contracts (`Scans.Http`, `Scans.CveCache`, `Domains`, `Inventory`).
+  - Broke the `Ravner -> RavnerWeb.Endpoint` compile-time dependency cycle via `config :ravner, :endpoint`.
+
 ## [0.18.3] - 2026-11-17
 
 ### Fixed
