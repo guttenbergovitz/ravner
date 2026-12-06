@@ -19,59 +19,53 @@ defmodule Ravner.Integrations.VCS.GitLab do
     client = build_client(credentials)
 
     if is_binary(workspace) and workspace != "" do
-      encoded_group = URI.encode_www_form(workspace)
-
-      case Req.get(client, url: "/groups/#{encoded_group}") do
-        {:ok, %Req.Response{status: 200}} ->
-          :ok
-
-        {:ok, %Req.Response{status: 404}} ->
-          # Fallback check against user endpoint
-          case Req.get(client, url: "/users", params: [username: workspace]) do
-            {:ok, %Req.Response{status: 200, body: [_ | _]}} ->
-              :ok
-
-            {:ok, %Req.Response{status: 200, body: []}} ->
-              {:error, "GitLab group or user '#{workspace}' not found"}
-
-            {:ok, %Req.Response{status: status, body: body}} ->
-              msg = extract_error_message(body) || "GitLab API error (HTTP #{status})"
-              {:error, msg}
-
-            {:error, reason} ->
-              {:error, "Failed to connect to GitLab: #{inspect(reason)}"}
-          end
-
-        {:ok, %Req.Response{status: 401}} ->
-          {:error, "Authentication failed: invalid GitLab Access Token"}
-
-        {:ok, %Req.Response{status: 403}} ->
-          {:error, "Access denied: check token permissions (read_api, read_repository)"}
-
-        {:ok, %Req.Response{status: status, body: body}} ->
-          msg = extract_error_message(body) || "GitLab API error (HTTP #{status})"
-          {:error, msg}
-
-        {:error, reason} ->
-          {:error, "Failed to connect to GitLab: #{inspect(reason)}"}
-      end
+      test_gitlab_workspace(client, workspace)
     else
-      case Req.get(client, url: "/user") do
-        {:ok, %Req.Response{status: 200}} ->
-          :ok
-
-        {:ok, %Req.Response{status: 401}} ->
-          {:error, "Authentication failed: invalid GitLab Access Token"}
-
-        {:ok, %Req.Response{status: status, body: body}} ->
-          msg = extract_error_message(body) || "GitLab API error (HTTP #{status})"
-          {:error, msg}
-
-        {:error, reason} ->
-          {:error, "Failed to connect to GitLab: #{inspect(reason)}"}
-      end
+      test_gitlab_user(client)
     end
   end
+
+  defp test_gitlab_workspace(client, workspace) do
+    encoded_group = URI.encode_www_form(workspace)
+
+    case Req.get(client, url: "/groups/#{encoded_group}") do
+      {:ok, %Req.Response{status: 200}} -> :ok
+      {:ok, %Req.Response{status: 404}} -> test_gitlab_fallback_user(client, workspace)
+      other -> handle_gitlab_error(other)
+    end
+  end
+
+  defp test_gitlab_fallback_user(client, workspace) do
+    case Req.get(client, url: "/users", params: [username: workspace]) do
+      {:ok, %Req.Response{status: 200, body: [_ | _]}} ->
+        :ok
+
+      {:ok, %Req.Response{status: 200, body: []}} ->
+        {:error, "GitLab group or user '#{workspace}' not found"}
+
+      other ->
+        handle_gitlab_error(other)
+    end
+  end
+
+  defp test_gitlab_user(client) do
+    case Req.get(client, url: "/user") do
+      {:ok, %Req.Response{status: 200}} -> :ok
+      other -> handle_gitlab_error(other)
+    end
+  end
+
+  defp handle_gitlab_error({:ok, %Req.Response{status: 401}}),
+    do: {:error, "Authentication failed: invalid GitLab Access Token"}
+
+  defp handle_gitlab_error({:ok, %Req.Response{status: 403}}),
+    do: {:error, "Access denied: check token permissions (read_api, read_repository)"}
+
+  defp handle_gitlab_error({:ok, %Req.Response{status: status, body: body}}),
+    do: {:error, extract_error_message(body) || "GitLab API error (HTTP #{status})"}
+
+  defp handle_gitlab_error({:error, reason}),
+    do: {:error, "Failed to connect to GitLab: #{inspect(reason)}"}
 
   @impl true
   def list_repositories(credentials, opts \\ []) do

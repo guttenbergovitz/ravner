@@ -109,19 +109,7 @@ defmodule Ravner.Telemetry.PrometheusSerializer do
     else
       status_lines =
         Enum.map_join(per_host, "\n", fn {host, ev} ->
-          is_up =
-            cond do
-              ev.metadata["is_up"] != nil ->
-                if(ev.metadata["is_up"], do: 1, else: 0)
-
-              ev.metadata["http.response.status_code"] ->
-                if(ev.metadata["http.response.status_code"] < 400, do: 1, else: 0)
-
-              true ->
-                1
-            end
-
-          ~s(ravner_domain_status{server_address="#{escape_label(host)}"} #{is_up})
+          ~s(ravner_domain_status{server_address="#{escape_label(host)}"} #{event_up_value(ev)})
         end)
 
       latency_lines =
@@ -549,6 +537,19 @@ defmodule Ravner.Telemetry.PrometheusSerializer do
   end
 
   # ── Label Escaping Helper ──────────────────────────────────────────────────
+
+  defp event_up_value(ev) do
+    cond do
+      ev.metadata["is_up"] != nil ->
+        if(ev.metadata["is_up"], do: 1, else: 0)
+
+      ev.metadata["http.response.status_code"] ->
+        if(ev.metadata["http.response.status_code"] < 400, do: 1, else: 0)
+
+      true ->
+        1
+    end
+  end
 
   defp escape_label(value) when is_binary(value) do
     value

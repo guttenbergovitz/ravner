@@ -399,11 +399,7 @@ defmodule RavnerWeb.AdminLive.Repositories do
 
       case Inventory.create_project_repository(attrs, actor: actor) do
         {:ok, created} ->
-          if provider in ["bitbucket", "github", "gitlab"] do
-            Task.Supervisor.start_child(Ravner.TaskSupervisor, fn ->
-              VCS.sync_repository_metadata(created, actor: actor)
-            end)
-          end
+          maybe_sync_vcs_async(provider, created, actor)
 
           all_repositories = Inventory.list_all_repositories()
           stats = Inventory.repository_stats()
@@ -460,24 +456,29 @@ defmodule RavnerWeb.AdminLive.Repositories do
     assign(socket, :repositories, filtered)
   end
 
+  defp maybe_sync_vcs_async(provider, created, actor)
+       when provider in ["bitbucket", "github", "gitlab"] do
+    Task.Supervisor.start_child(Ravner.TaskSupervisor, fn ->
+      VCS.sync_repository_metadata(created, actor: actor)
+    end)
+  end
+
+  defp maybe_sync_vcs_async(_provider, _created, _actor), do: :ok
+
   defp match_query?(_r, ""), do: true
 
   defp match_query?(r, q) do
-    url = String.downcase(r.url || "")
-    name = String.downcase(r.external_id || "")
-    notes = String.downcase(r.notes || "")
-    tech = String.downcase(r.technology || "")
-    lang = String.downcase(r.main_language || "")
-    project_name = if r.project, do: String.downcase(r.project.name || ""), else: ""
-    domain_name = if r.domain, do: String.downcase(r.domain.name || ""), else: ""
+    fields = [
+      r.url,
+      r.external_id,
+      r.notes,
+      r.technology,
+      r.main_language,
+      r.project && r.project.name,
+      r.domain && r.domain.name
+    ]
 
-    String.contains?(url, q) or
-      String.contains?(name, q) or
-      String.contains?(notes, q) or
-      String.contains?(tech, q) or
-      String.contains?(lang, q) or
-      String.contains?(project_name, q) or
-      String.contains?(domain_name, q)
+    Enum.any?(fields, fn val -> val |> to_string() |> String.downcase() |> String.contains?(q) end)
   end
 
   defp match_provider?(_r, "all"), do: true

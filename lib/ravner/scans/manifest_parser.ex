@@ -203,19 +203,19 @@ defmodule Ravner.Scans.ManifestParser do
             Map.get(json, "devDependencies", %{})
           )
 
-        Enum.flat_map(deps, fn {pkg, raw_ver} ->
-          if is_binary(raw_ver) do
-            cleaned = clean_version(raw_ver)
-            if valid_version?(cleaned), do: [{pkg, cleaned, "npm"}], else: []
-          else
-            []
-          end
-        end)
+        Enum.flat_map(deps, &parse_dep_entry(&1, "npm"))
 
       _ ->
         []
     end
   end
+
+  defp parse_dep_entry({pkg, raw_ver}, ecosystem) when is_binary(raw_ver) do
+    cleaned = clean_version(raw_ver)
+    if valid_version?(cleaned), do: [{pkg, cleaned, ecosystem}], else: []
+  end
+
+  defp parse_dep_entry(_entry, _ecosystem), do: []
 
   # ─── 6. requirements.txt (PyPI) ─────────────────────────────────────────────
 
@@ -236,14 +236,7 @@ defmodule Ravner.Scans.ManifestParser do
         pkgs = Map.merge(Map.get(json, "default", %{}), Map.get(json, "develop", %{}))
 
         Enum.flat_map(pkgs, fn {pkg, info} ->
-          case info do
-            %{"version" => ver} when is_binary(ver) ->
-              cleaned = clean_version(ver)
-              if valid_version?(cleaned), do: [{pkg, cleaned, "PyPI"}], else: []
-
-            _ ->
-              []
-          end
+          parse_dep_entry({pkg, is_map(info) && info["version"]}, "PyPI")
         end)
 
       _ ->

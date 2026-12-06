@@ -53,18 +53,18 @@ defmodule Ravner.Uptime.Notifications do
 
     for channel <- channels do
       unless already_delivered?(window.id, recipient.id, event, sequence, channel) do
-        result =
-          send_via_channel(
-            channel,
-            email,
-            phone,
-            recipient,
-            event,
-            window,
-            domain_name,
-            sequence,
-            opts
-          )
+        ctx = %{
+          email: email,
+          phone: phone,
+          recipient: recipient,
+          event: event,
+          window: window,
+          domain_name: domain_name,
+          sequence: sequence,
+          opts: opts
+        }
+
+        result = send_via_channel(channel, ctx)
 
         %NotificationDelivery{
           downtime_window_id: window.id,
@@ -138,17 +138,13 @@ defmodule Ravner.Uptime.Notifications do
   defp resolve_phone(%{phone: phone}) when is_binary(phone), do: phone
   defp resolve_phone(_), do: nil
 
-  defp send_via_channel(
-         "email",
-         email,
-         _phone,
-         _recipient,
-         event,
-         window,
-         domain_name,
-         sequence,
-         _opts
-       ) do
+  defp send_via_channel("email", %{
+         email: email,
+         event: event,
+         window: window,
+         domain_name: domain_name,
+         sequence: sequence
+       }) do
     if email do
       opts = [domain_id: window.domain_id]
 
@@ -174,17 +170,12 @@ defmodule Ravner.Uptime.Notifications do
     end
   end
 
-  defp send_via_channel(
-         "sms",
-         _email,
-         phone,
-         _recipient,
-         event,
-         window,
-         domain_name,
-         _sequence,
-         _opts
-       ) do
+  defp send_via_channel("sms", %{
+         phone: phone,
+         event: event,
+         window: window,
+         domain_name: domain_name
+       }) do
     if phone do
       body =
         case event do
@@ -204,17 +195,14 @@ defmodule Ravner.Uptime.Notifications do
     end
   end
 
-  defp send_via_channel(
-         "webhook",
-         _email,
-         _phone,
-         recipient,
-         event,
-         window,
-         domain_name,
-         sequence,
-         opts
-       ) do
+  defp send_via_channel("webhook", %{
+         recipient: recipient,
+         event: event,
+         window: window,
+         domain_name: domain_name,
+         sequence: sequence,
+         opts: opts
+       }) do
     if recipient.webhook_url do
       event_data = %{
         event: event,

@@ -264,116 +264,106 @@ defmodule Ravner.Governance.RiskScore do
 
     repo_ids = Enum.map(repos, & &1.id)
 
-    active_secrets =
-      if repo_ids != [] do
-        ProjectRepositorySecret
-        |> where([s], s.project_repository_id in ^repo_ids and s.status == "active")
-        |> Repo.aggregate(:count)
-      else
-        0
-      end
+    active_secrets = count_active_repo_secrets(repo_ids)
+    domain_ids = Domain |> where(project_id: ^project_id) |> select([d], d.id) |> Repo.all()
+    domain_vuln_findings = list_project_domain_vuln_findings(domain_ids)
 
-    # Fetch all domains belonging to project
-    domains =
-      Domain
-      |> where(project_id: ^project_id)
-      |> Repo.all()
+    crit_vulns = repo_crit + Enum.count(domain_vuln_findings, &(&1.severity == "critical"))
+    high_vulns = repo_high + Enum.count(domain_vuln_findings, &(&1.severity == "high"))
+    med_vulns = repo_med + Enum.count(domain_vuln_findings, &(&1.severity == "medium"))
 
-    domain_ids = Enum.map(domains, & &1.id)
+    metas = fetch_domain_metas(domain_ids)
 
-    # Fetch domain-level security findings across all domains in project
-    domain_vuln_findings =
-      Enum.flat_map(domain_ids, fn d_id ->
-        Ravner.SecurityScans.list_all_active_findings_for_domain(d_id)
-        |> Enum.reject(fn f ->
-          detail = f.detail || %{}
-          detail["source"] in ["tls_audit", "headers_audit", "port_probe", "repo_sca"]
-        end)
-      end)
-
-    domain_crit = Enum.count(domain_vuln_findings, &(&1.severity == "critical"))
-    domain_high = Enum.count(domain_vuln_findings, &(&1.severity == "high"))
-    domain_med = Enum.count(domain_vuln_findings, &(&1.severity == "medium"))
-
-    crit_vulns = repo_crit + domain_crit
-    high_vulns = repo_high + domain_high
-    med_vulns = repo_med + domain_med
-
-    metas =
-      if domain_ids != [] do
-        DomainMetadata
-        |> where([m], m.domain_id in ^domain_ids)
-        |> Repo.all()
-      else
-        []
-      end
-
-    any_readings? =
-      Enum.any?(metas, &has_readings?(&1)) or
-        Enum.any?(repos, fn r ->
-          not is_nil(r.last_scanned_at) or
-            (r.critical_vuln_count || 0) > 0 or
-            (r.high_vuln_count || 0) > 0 or
-            (r.medium_vuln_count || 0) > 0
-        end) or
-        domain_vuln_findings != []
-
-    if any_readings? do
-      min_ssl_days =
-        metas
-        |> Enum.map(& &1.ssl_days_remaining)
-        |> Enum.reject(&is_nil/1)
-        |> Enum.min(fn -> nil end)
-
-      any_down? = Enum.any?(metas, &(&1.is_up == false))
-
-      combined_headers =
-        if metas == [] do
-          %{
-            "strict-transport-security" => "present",
-            "content-security-policy" => "present",
-            "x-frame-options" => "present"
-          }
-        else
-          Enum.reduce(metas, %{}, fn m, acc ->
-            Map.merge(acc, m.security_headers || %{})
-          end)
-        end
-
-      combined_ports =
-        metas
-        |> Enum.flat_map(&(&1.open_ports || []))
-        |> Enum.uniq()
-
-      input = %{
-        critical_vulns: crit_vulns,
-        high_vulns: high_vulns,
-        medium_vulns: med_vulns,
-        active_secrets: active_secrets,
-        ssl_days_remaining: min_ssl_days,
-        security_headers: combined_headers,
-        is_up: !any_down?,
-        open_ports: combined_ports
-      }
-
-      calculate(input)
+    if project_has_readings?(metas, repos, domain_vuln_findings) do
+      calculate(
+        build_project_risk_input(metas, crit_vulns, high_vulns, med_vulns, active_secrets)
+      )
     else
-      %{
-        overall_score: nil,
-        grade: "N/A",
-        deductions: %{
-          vulnerabilities: 0,
-          secrets: 0,
-          ssl: 0,
-          headers: 0,
-          uptime: 0,
-          ports: 0
-        },
-        drivers: [
-          "No scans or probes have been recorded yet — project posture pending initial scan."
-        ]
-      }
+      pending_project_risk_result()
     end
+  end
+
+  defp count_active_repo_secrets([]), do: 0
+
+  defp count_active_repo_secrets(repo_ids) do
+    ProjectRepositorySecret
+    |> where([s], s.project_repository_id in ^repo_ids and s.status == "active")
+    |> Repo.aggregate(:count)
+  end
+
+  defp list_project_domain_vuln_findings(domain_ids) do
+    Enum.flat_map(domain_ids, fn d_id ->
+      Ravner.SecurityScans.list_all_active_findings_for_domain(d_id)
+      |> Enum.reject(fn f ->
+        detail = f.detail || %{}
+        detail["source"] in ["tls_audit", "headers_audit", "port_probe", "repo_sca"]
+      end)
+    end)
+  end
+
+  defp fetch_domain_metas([]), do: []
+
+  defp fetch_domain_metas(domain_ids) do
+    DomainMetadata |> where([m], m.domain_id in ^domain_ids) |> Repo.all()
+  end
+
+  defp project_has_readings?(metas, repos, findings) do
+    Enum.any?(metas, &has_readings?(&1)) or any_repo_readings?(repos) or findings != []
+  end
+
+  defp build_project_risk_input(metas, crit_vulns, high_vulns, med_vulns, active_secrets) do
+    min_ssl_days =
+      metas
+      |> Enum.map(& &1.ssl_days_remaining)
+      |> Enum.reject(&is_nil/1)
+      |> Enum.min(fn -> nil end)
+
+    any_down? = Enum.any?(metas, &(&1.is_up == false))
+
+    combined_headers =
+      if metas == [] do
+        %{
+          "strict-transport-security" => "present",
+          "content-security-policy" => "present",
+          "x-frame-options" => "present"
+        }
+      else
+        Enum.reduce(metas, %{}, fn m, acc -> Map.merge(acc, m.security_headers || %{}) end)
+      end
+
+    combined_ports =
+      metas
+      |> Enum.flat_map(&(&1.open_ports || []))
+      |> Enum.uniq()
+
+    %{
+      critical_vulns: crit_vulns,
+      high_vulns: high_vulns,
+      medium_vulns: med_vulns,
+      active_secrets: active_secrets,
+      ssl_days_remaining: min_ssl_days,
+      security_headers: combined_headers,
+      is_up: !any_down?,
+      open_ports: combined_ports
+    }
+  end
+
+  defp pending_project_risk_result do
+    %{
+      overall_score: nil,
+      grade: "N/A",
+      deductions: %{
+        vulnerabilities: 0,
+        secrets: 0,
+        ssl: 0,
+        headers: 0,
+        uptime: 0,
+        ports: 0
+      },
+      drivers: [
+        "No scans or probes have been recorded yet — project posture pending initial scan."
+      ]
+    }
   end
 
   @doc """
@@ -382,34 +372,35 @@ defmodule Ravner.Governance.RiskScore do
   """
   @spec has_readings?(DomainMetadata.t() | nil, [ProjectRepository.t()], [term()]) :: boolean()
   def has_readings?(meta, repos \\ [], findings \\ []) do
-    has_meta_readings =
-      case meta do
-        nil ->
-          false
+    meta_has_readings?(meta) or any_repo_readings?(repos) or findings != []
+  end
 
-        %DomainMetadata{} = m ->
-          not is_nil(m.scanned_at) or
-            not is_nil(m.http_scanned_at) or
-            not is_nil(m.last_security_scan_at) or
-            not is_nil(m.last_heartbeat_at) or
-            not is_nil(m.ssl_days_remaining) or
-            not is_nil(m.http_status) or
-            not is_nil(m.dns_scanned_at) or
-            (is_map(m.security_headers) and map_size(m.security_headers) > 0) or
-            (is_list(m.open_ports) and m.open_ports != [])
-      end
+  defp meta_has_readings?(nil), do: false
 
-    has_repo_readings =
-      Enum.any?(repos, fn r ->
-        not is_nil(r.last_scanned_at) or
-          (r.critical_vuln_count || 0) > 0 or
-          (r.high_vuln_count || 0) > 0 or
-          (r.medium_vuln_count || 0) > 0
-      end)
+  defp meta_has_readings?(%DomainMetadata{} = m) do
+    Enum.any?(
+      [
+        m.scanned_at,
+        m.http_scanned_at,
+        m.last_security_scan_at,
+        m.last_heartbeat_at,
+        m.ssl_days_remaining,
+        m.http_status,
+        m.dns_scanned_at
+      ],
+      &(not is_nil(&1))
+    ) or
+      (is_map(m.security_headers) and map_size(m.security_headers) > 0) or
+      (is_list(m.open_ports) and m.open_ports != [])
+  end
 
-    has_findings = findings != []
-
-    has_meta_readings or has_repo_readings or has_findings
+  defp any_repo_readings?(repos) do
+    Enum.any?(repos, fn r ->
+      not is_nil(r.last_scanned_at) or
+        (r.critical_vuln_count || 0) > 0 or
+        (r.high_vuln_count || 0) > 0 or
+        (r.medium_vuln_count || 0) > 0
+    end)
   end
 
   @doc """

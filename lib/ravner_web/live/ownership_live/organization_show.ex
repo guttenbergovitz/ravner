@@ -137,30 +137,7 @@ defmodule RavnerWeb.OwnershipLive.OrganizationShow do
           invite_link =
             Phoenix.VerifiedRoutes.url(socket, ~p"/users/invite/#{invite.token}")
 
-          if project_id do
-            project = Inventory.get_project!(project_id)
-
-            person_attrs = %{
-              first_name: if(name != "", do: name, else: email),
-              last_name: "(Invited Product Owner)",
-              email: email
-            }
-
-            case Inventory.create_person(person_attrs, actor: actor) do
-              {:ok, person} ->
-                Inventory.create_project_role(
-                  %{
-                    project_id: project.id,
-                    person_id: person.id,
-                    role: :product_owner
-                  },
-                  actor: actor
-                )
-
-              _ ->
-                :ok
-            end
-          end
+          maybe_create_invited_product_owner(project_id, name, email, actor)
 
           {:noreply,
            socket
@@ -291,6 +268,29 @@ defmodule RavnerWeb.OwnershipLive.OrganizationShow do
         (p.title && String.contains?(String.downcase(p.title), term)) ||
         (p.email && String.contains?(String.downcase(p.email), term))
     end)
+  end
+
+  defp maybe_create_invited_product_owner(nil, _name, _email, _actor), do: :ok
+
+  defp maybe_create_invited_product_owner(project_id, name, email, actor) do
+    project = Inventory.get_project!(project_id)
+
+    person_attrs = %{
+      first_name: if(name != "", do: name, else: email),
+      last_name: "(Invited Product Owner)",
+      email: email
+    }
+
+    case Inventory.create_person(person_attrs, actor: actor) do
+      {:ok, person} ->
+        Inventory.create_project_role(
+          %{project_id: project.id, person_id: person.id, role: :product_owner},
+          actor: actor
+        )
+
+      _ ->
+        :ok
+    end
   end
 
   defp filter_domains(domains, ""), do: domains

@@ -242,214 +242,220 @@ defmodule Ravner.Telemetry.Synthetic do
   """
   @spec emit_test_event(atom()) :: {:ok, map()}
   def emit_test_event(type \\ :http) do
-    uid = System.unique_integer([:positive])
+    do_emit_test_event(type, System.unique_integer([:positive]))
+  end
 
-    case type do
-      :http ->
-        latency = Enum.random(25..450)
-        status = Enum.random([200, 200, 200, 301, 404, 500])
-        err = if status >= 400, do: "http_#{status}", else: nil
+  defp do_emit_test_event(:http, uid) do
+    latency = Enum.random(25..450)
+    status = Enum.random([200, 200, 200, 301, 404, 500])
+    err = if status >= 400, do: "http_#{status}", else: nil
 
-        measurements = %{duration_ms: latency, response_time_ms: if(err, do: nil, else: latency)}
+    measurements = %{duration_ms: latency, response_time_ms: if(err, do: nil, else: latency)}
 
-        metadata = %{
-          "server.address" => "test-service-#{rem(uid, 5) + 1}.ravner.internal",
-          "url.full" => "https://test-service-#{rem(uid, 5) + 1}.ravner.internal/health",
-          "http.request.method" => "HEAD",
-          "http.response.status_code" => status,
-          "error.type" => err,
-          "test_event" => true
-        }
+    metadata = %{
+      "server.address" => "test-service-#{rem(uid, 5) + 1}.ravner.internal",
+      "url.full" => "https://test-service-#{rem(uid, 5) + 1}.ravner.internal/health",
+      "http.request.method" => "HEAD",
+      "http.response.status_code" => status,
+      "error.type" => err,
+      "test_event" => true
+    }
 
-        emit_http_probe(measurements, metadata)
-        {:ok, %{type: :http, measurements: measurements, metadata: metadata}}
+    emit_http_probe(measurements, metadata)
+    {:ok, %{type: :http, measurements: measurements, metadata: metadata}}
+  end
 
-      :uptime ->
-        latency = Enum.random(30..300)
-        is_up = Enum.random([true, true, true, true, false])
-        err = if is_up, do: nil, else: "econnrefused"
+  defp do_emit_test_event(:uptime, uid) do
+    latency = Enum.random(30..300)
+    is_up = Enum.random([true, true, true, true, false])
+    err = if is_up, do: nil, else: "econnrefused"
 
-        measurements = %{
-          status: if(is_up, do: 1, else: 0),
-          response_time_ms: if(is_up, do: latency, else: 0)
-        }
+    measurements = %{
+      status: if(is_up, do: 1, else: 0),
+      response_time_ms: if(is_up, do: latency, else: 0)
+    }
 
-        metadata = %{
-          "server.address" => "gateway-#{rem(uid, 4) + 1}.ravner.internal",
-          "url.full" => "https://gateway-#{rem(uid, 4) + 1}.ravner.internal",
-          "is_up" => is_up,
-          "error.type" => err,
-          "test_event" => true
-        }
+    metadata = %{
+      "server.address" => "gateway-#{rem(uid, 4) + 1}.ravner.internal",
+      "url.full" => "https://gateway-#{rem(uid, 4) + 1}.ravner.internal",
+      "is_up" => is_up,
+      "error.type" => err,
+      "test_event" => true
+    }
 
-        emit_uptime_status(measurements, metadata)
-        {:ok, %{type: :uptime, measurements: measurements, metadata: metadata}}
+    emit_uptime_status(measurements, metadata)
+    {:ok, %{type: :uptime, measurements: measurements, metadata: metadata}}
+  end
 
-      :incident ->
-        resolved? = Enum.random([true, false])
-        suffix = if resolved?, do: :resolved, else: :opened
-        duration = if resolved?, do: Enum.random(45..900), else: 0
+  defp do_emit_test_event(:incident, uid) do
+    resolved? = Enum.random([true, false])
+    suffix = if resolved?, do: :resolved, else: :opened
+    duration = if resolved?, do: Enum.random(45..900), else: 0
 
-        measurements =
-          if resolved? do
-            %{duration_seconds: duration}
-          else
-            %{consecutive_failures: Enum.random(2..5)}
-          end
+    measurements =
+      if resolved?,
+        do: %{duration_seconds: duration},
+        else: %{consecutive_failures: Enum.random(2..5)}
 
-        metadata = %{
-          "server.address" => "checkout-api-#{rem(uid, 3) + 1}.internal",
-          "incident.id" => rem(uid, 1000) + 10,
-          "incident.state" => to_string(suffix),
-          "incident.threshold_used" => 2,
-          "test_event" => true
-        }
+    metadata = %{
+      "server.address" => "checkout-api-#{rem(uid, 3) + 1}.internal",
+      "incident.id" => rem(uid, 1000) + 10,
+      "incident.state" => to_string(suffix),
+      "incident.threshold_used" => 2,
+      "test_event" => true
+    }
 
-        emit_incident(suffix, measurements, metadata)
-        {:ok, %{type: :incident, measurements: measurements, metadata: metadata}}
+    emit_incident(suffix, measurements, metadata)
+    {:ok, %{type: :incident, measurements: measurements, metadata: metadata}}
+  end
 
-      :web_vitals ->
-        perf = Enum.random(68..99)
-        lcp = Enum.random(1100..3200)
-        cls = Float.round(Enum.random(1..15) / 100.0, 3)
-        tbt = Enum.random(20..350)
+  defp do_emit_test_event(:web_vitals, uid) do
+    perf = Enum.random(68..99)
+    lcp = Enum.random(1100..3200)
+    cls = Float.round(Enum.random(1..15) / 100.0, 3)
+    tbt = Enum.random(20..350)
 
-        measurements = %{
-          lcp_ms: lcp,
-          cls: cls,
-          tbt_ms: tbt,
-          fcp_ms: Enum.random(600..1500),
-          speed_index_ms: Enum.random(1200..2800),
-          performance_score: perf,
-          accessibility_score: Enum.random(85..100),
-          best_practices_score: Enum.random(90..100),
-          seo_score: Enum.random(88..100)
-        }
+    measurements = %{
+      lcp_ms: lcp,
+      cls: cls,
+      tbt_ms: tbt,
+      fcp_ms: Enum.random(600..1500),
+      speed_index_ms: Enum.random(1200..2800),
+      performance_score: perf,
+      accessibility_score: Enum.random(85..100),
+      best_practices_score: Enum.random(90..100),
+      seo_score: Enum.random(88..100)
+    }
 
-        metadata = %{
-          "server.address" => "store-#{rem(uid, 4) + 1}.ravner.internal",
-          "url.full" => "https://store-#{rem(uid, 4) + 1}.ravner.internal/",
-          "test_event" => true
-        }
+    metadata = %{
+      "server.address" => "store-#{rem(uid, 4) + 1}.ravner.internal",
+      "url.full" => "https://store-#{rem(uid, 4) + 1}.ravner.internal/",
+      "test_event" => true
+    }
 
-        emit_web_vitals(measurements, metadata)
-        {:ok, %{type: :web_vitals, measurements: measurements, metadata: metadata}}
+    emit_web_vitals(measurements, metadata)
+    {:ok, %{type: :web_vitals, measurements: measurements, metadata: metadata}}
+  end
 
-      :a11y ->
-        violations = Enum.random([0, 1, 3, 5])
-        warnings = Enum.random([1, 4, 8])
+  defp do_emit_test_event(:a11y, uid) do
+    violations = Enum.random([0, 1, 3, 5])
+    warnings = Enum.random([1, 4, 8])
 
-        measurements = %{
-          violations_count: violations,
-          warnings_count: warnings,
-          total_issues: violations + warnings
-        }
+    measurements = %{
+      violations_count: violations,
+      warnings_count: warnings,
+      total_issues: violations + warnings
+    }
 
-        metadata = %{
-          "server.address" => "portal-#{rem(uid, 3) + 1}.ravner.internal",
-          "url.full" => "https://portal-#{rem(uid, 3) + 1}.ravner.internal/login",
-          "compliance.standard" => "WCAG2AA",
-          "test_event" => true
-        }
+    metadata = %{
+      "server.address" => "portal-#{rem(uid, 3) + 1}.ravner.internal",
+      "url.full" => "https://portal-#{rem(uid, 3) + 1}.ravner.internal/login",
+      "compliance.standard" => "WCAG2AA",
+      "test_event" => true
+    }
 
-        emit_a11y(measurements, metadata)
-        {:ok, %{type: :a11y, measurements: measurements, metadata: metadata}}
+    emit_a11y(measurements, metadata)
+    {:ok, %{type: :a11y, measurements: measurements, metadata: metadata}}
+  end
 
-      :dns ->
-        duration = Enum.random(12..95)
-        records = Enum.random(4..18)
-        spf = Enum.random([1, 1, 1, 0])
+  defp do_emit_test_event(:dns, uid) do
+    duration = Enum.random(12..95)
+    records = Enum.random(4..18)
+    spf = Enum.random([1, 1, 1, 0])
 
-        measurements = %{
-          duration_ms: duration,
-          record_count: records,
-          spf_valid: spf,
-          has_mx: 1
-        }
+    measurements = %{
+      duration_ms: duration,
+      record_count: records,
+      spf_valid: spf,
+      has_mx: 1
+    }
 
-        metadata = %{
-          "server.address" => "domain-#{rem(uid, 6) + 1}.org",
-          "test_event" => true
-        }
+    metadata = %{
+      "server.address" => "domain-#{rem(uid, 6) + 1}.org",
+      "test_event" => true
+    }
 
-        emit_dns_audit(measurements, metadata)
-        {:ok, %{type: :dns, measurements: measurements, metadata: metadata}}
+    emit_dns_audit(measurements, metadata)
+    {:ok, %{type: :dns, measurements: measurements, metadata: metadata}}
+  end
 
-      :security_headers ->
-        findings = Enum.random([0, 1, 2])
-        hsts = Enum.random([1, 1, 0])
-        csp = Enum.random([1, 0])
+  defp do_emit_test_event(:security_headers, uid) do
+    findings = Enum.random([0, 1, 2])
+    hsts = Enum.random([1, 1, 0])
+    csp = Enum.random([1, 0])
 
-        measurements = %{
-          findings_count: findings,
-          hsts_present: hsts,
-          csp_present: csp,
-          x_frame_present: 1
-        }
+    measurements = %{
+      findings_count: findings,
+      hsts_present: hsts,
+      csp_present: csp,
+      x_frame_present: 1
+    }
 
-        metadata = %{
-          "server.address" => "secure-edge-#{rem(uid, 4) + 1}.org",
-          "url.full" => "https://secure-edge-#{rem(uid, 4) + 1}.org",
-          "security.deprecated_tls_detected" => false,
-          "test_event" => true
-        }
+    metadata = %{
+      "server.address" => "secure-edge-#{rem(uid, 4) + 1}.org",
+      "url.full" => "https://secure-edge-#{rem(uid, 4) + 1}.org",
+      "security.deprecated_tls_detected" => false,
+      "test_event" => true
+    }
 
-        emit_security_headers(measurements, metadata)
-        {:ok, %{type: :security_headers, measurements: measurements, metadata: metadata}}
+    emit_security_headers(measurements, metadata)
+    {:ok, %{type: :security_headers, measurements: measurements, metadata: metadata}}
+  end
 
-      :sca ->
-        latency = Enum.random(150..1200)
-        vulns = Enum.random([0, 0, 1, 2, 4])
-        critical = if vulns > 2, do: 1, else: 0
-        high = if vulns > 0, do: vulns - critical, else: 0
+  defp do_emit_test_event(:sca, uid) do
+    latency = Enum.random(150..1200)
+    vulns = Enum.random([0, 0, 1, 2, 4])
+    critical = if vulns > 2, do: 1, else: 0
+    high = if vulns > 0, do: vulns - critical, else: 0
 
-        measurements = %{
-          duration_ms: latency,
-          vulnerability_count: vulns,
-          critical_count: critical,
-          high_count: high
-        }
+    measurements = %{
+      duration_ms: latency,
+      vulnerability_count: vulns,
+      critical_count: critical,
+      high_count: high
+    }
 
-        metadata = %{
-          "vcs.provider" => Enum.random(["bitbucket", "github", "gitlab"]),
-          "vcs.repository.name" => "auth-service-#{uid}",
-          "vcs.repository.url" => "https://bitbucket.org/acme/auth-service-#{uid}",
-          "test_event" => true
-        }
+    metadata = %{
+      "vcs.provider" => Enum.random(["bitbucket", "github", "gitlab"]),
+      "vcs.repository.name" => "auth-service-#{uid}",
+      "vcs.repository.url" => "https://bitbucket.org/acme/auth-service-#{uid}",
+      "test_event" => true
+    }
 
-        emit_sca_scan(measurements, metadata)
-        {:ok, %{type: :sca, measurements: measurements, metadata: metadata}}
+    emit_sca_scan(measurements, metadata)
+    {:ok, %{type: :sca, measurements: measurements, metadata: metadata}}
+  end
 
-      :tls ->
-        days = Enum.random([12, 45, 90, 180, 365])
-        handshake = Enum.random(15..80)
+  defp do_emit_test_event(:tls, uid) do
+    days = Enum.random([12, 45, 90, 180, 365])
+    handshake = Enum.random(15..80)
 
-        measurements = %{days_until_expiry: days, handshake_ms: handshake}
+    measurements = %{days_until_expiry: days, handshake_ms: handshake}
 
-        metadata = %{
-          "server.address" => "secure-gateway-#{rem(uid, 4) + 1}.example.org",
-          "tls.protocol.version" => Enum.random(["TLSv1.3", "TLSv1.3", "TLSv1.2"]),
-          "tls.cipher" => "TLS_AES_256_GCM_SHA384",
-          "tls.status" => if(days < 14, do: "expiring_soon", else: "valid"),
-          "test_event" => true
-        }
+    metadata = %{
+      "server.address" => "secure-gateway-#{rem(uid, 4) + 1}.example.org",
+      "tls.protocol.version" => Enum.random(["TLSv1.3", "TLSv1.3", "TLSv1.2"]),
+      "tls.cipher" => "TLS_AES_256_GCM_SHA384",
+      "tls.status" => if(days < 14, do: "expiring_soon", else: "valid"),
+      "test_event" => true
+    }
 
-        emit_tls_probe(measurements, metadata)
-        {:ok, %{type: :tls, measurements: measurements, metadata: metadata}}
+    emit_tls_probe(measurements, metadata)
+    {:ok, %{type: :tls, measurements: measurements, metadata: metadata}}
+  end
 
-      _ ->
-        measurements = %{duration_ms: Enum.random(100..500), matches_count: 0}
+  defp do_emit_test_event(_type, uid) do
+    measurements = %{duration_ms: Enum.random(100..500), matches_count: 0}
 
-        metadata = %{
-          "server.address" => "portal-#{rem(uid, 3) + 1}.example.org",
-          "probe.category" => "exposed_panel",
-          "probe.name" => "actuator_env_check",
-          "test_event" => true
-        }
+    metadata = %{
+      "server.address" => "portal-#{rem(uid, 3) + 1}.example.org",
+      "probe.category" => "exposed_panel",
+      "probe.name" => "actuator_env_check",
+      "test_event" => true
+    }
 
-        emit_native_probe(measurements, metadata)
-        {:ok, %{type: :probe, measurements: measurements, metadata: metadata}}
-    end
+    emit_native_probe(measurements, metadata)
+    {:ok, %{type: :probe, measurements: measurements, metadata: metadata}}
   end
 
   # ── Internal Helpers ───────────────────────────────────────────────────────

@@ -228,27 +228,7 @@ defmodule Ravner.Scans.SecurityRunner do
           end
 
         if findings != [] do
-          # Persist each finding, but keep existing status if already stored
-          Enum.each(findings, fn f ->
-            attrs = %{
-              domain: domain_name,
-              title: f.title,
-              severity: f.severity,
-              detail: f.detail,
-              source: Map.get(f.detail, "source"),
-              external_id: Map.get(f.detail, "external_id")
-            }
-
-            case Ravner.BreachFindingCtx.upsert_finding(attrs) do
-              {:ok, _} ->
-                :ok
-
-              {:error, changeset} ->
-                Logger.error("Failed to upsert breach finding: #{inspect(changeset.errors)}")
-            end
-
-            Ravner.ActivityLog.emit(:step, "  🚨 [#{f.severity}] #{f.title}")
-          end)
+          Enum.each(findings, &persist_breach_finding(&1, domain_name))
         else
           Ravner.ActivityLog.emit(:step, "  ✓ #{summary}")
         end
@@ -459,11 +439,75 @@ defmodule Ravner.Scans.SecurityRunner do
   end
 
   defp run_pipeline(scan, domain_name, liveview_pid, config, deadline) do
-    # Phase 1: native HTTP probe (status, server, tech, redirects)
     Ravner.ActivityLog.emit(:step, "Security — HTTP fingerprinting #{domain_name}…")
     send_progress(scan.id, 10, liveview_pid)
     {httpx_output, httpx_metadata} = run_http_probe(scan)
+    log_detected_http_tech(httpx_metadata)
 
+    active_scanner = config.security_scanner
+
+    with :ok <- check_deadline(deadline),
+         {:ok, naabu_output, ports, naabu_findings} <-
+           run_naabu_phase(scan.id, domain_name, httpx_metadata, liveview_pid),
+         :ok <- check_deadline(deadline),
+         {:ok, scanner_findings} <-
+           run_vuln_scanner_phase(scan, domain_name, config, httpx_metadata, liveview_pid) do
+      send_progress(scan.id, 90, liveview_pid)
+      log_scanner_findings(scanner_findings)
+
+      all_findings = naabu_findings ++ scanner_findings
+      summary = "#{length(ports)} open ports, #{length(scanner_findings)} findings"
+
+      metadata_attrs =
+        httpx_metadata
+        |> Map.put(:open_ports, ports)
+        |> Map.put(:last_security_scan_at, DateTime.utc_now())
+
+      persist_metadata(scan.domain_id, metadata_attrs)
+
+      finalize_scan(
+        scan,
+        all_findings,
+        naabu_output <> "\n---\n" <> httpx_output,
+        summary,
+        liveview_pid
+      )
+    else
+      {:error, :deadline_exceeded} ->
+        fail_scan(scan, "scan exceeded 10 minute deadline", liveview_pid)
+
+      {:error, :naabu, reason} ->
+        Ravner.ActivityLog.emit(:error, "Port scan failed: #{reason}")
+        fail_scan(scan, "naabu: #{reason}", liveview_pid)
+
+      {:error, :scanner, reason} ->
+        Ravner.ActivityLog.emit(:error, "#{active_scanner} failed: #{reason}")
+        fail_scan(scan, "#{active_scanner}: #{reason}", liveview_pid)
+    end
+  end
+
+  defp persist_breach_finding(f, domain_name) do
+    attrs = %{
+      domain: domain_name,
+      title: f.title,
+      severity: f.severity,
+      detail: f.detail,
+      source: Map.get(f.detail, "source"),
+      external_id: Map.get(f.detail, "external_id")
+    }
+
+    case Ravner.BreachFindingCtx.upsert_finding(attrs) do
+      {:ok, _} ->
+        :ok
+
+      {:error, changeset} ->
+        Logger.error("Failed to upsert breach finding: #{inspect(changeset.errors)}")
+    end
+
+    Ravner.ActivityLog.emit(:step, "  🚨 [#{f.severity}] #{f.title}")
+  end
+
+  defp log_detected_http_tech(httpx_metadata) do
     server = httpx_metadata[:server_header]
     tech = httpx_metadata[:tech_stack] || []
 
@@ -471,108 +515,56 @@ defmodule Ravner.Scans.SecurityRunner do
       tech_info = if tech != [], do: " [#{Enum.join(tech, ", ")}]", else: ""
       Ravner.ActivityLog.emit(:step, "Detected: #{server || "unknown server"}#{tech_info}")
     end
+  end
 
-    # Check deadline before Phase 2
-    case check_deadline(deadline) do
-      {:error, :deadline_exceeded} ->
-        fail_scan(scan, "scan exceeded 10 minute deadline", liveview_pid)
+  defp run_naabu_phase(scan_id, domain_name, httpx_metadata, liveview_pid) do
+    Ravner.ActivityLog.emit(:step, "Security — port scanning #{domain_name} (top 100)…")
+    send_progress(scan_id, 35, liveview_pid)
 
-      :ok ->
-        # Phase 2: naabu port discovery
-        Ravner.ActivityLog.emit(:step, "Security — port scanning #{domain_name} (top 100)…")
-        send_progress(scan.id, 35, liveview_pid)
+    case run_naabu(domain_name) do
+      {:ok, naabu_output, ports} ->
+        naabu_findings = SecurityScans.parse_naabu_output(naabu_output)
+        ports = if ports == [], do: extract_port_from_url(httpx_metadata[:final_url]), else: ports
+        port_info = if ports != [], do: ": #{Enum.join(ports, ", ")}", else: ""
+        Ravner.ActivityLog.emit(:step, "Found #{length(ports)} open ports#{port_info}")
+        {:ok, naabu_output, ports, naabu_findings}
 
-        case run_naabu(domain_name) do
-          {:ok, naabu_output, ports} ->
-            naabu_findings = SecurityScans.parse_naabu_output(naabu_output)
+      {:error, reason} ->
+        {:error, :naabu, reason}
+    end
+  end
 
-            # Fallback: if naabu finds nothing (SYN blocked by firewall) but the
-            # HTTP probe reached the site, include the observed port
-            ports =
-              if ports == [] do
-                extract_port_from_url(httpx_metadata[:final_url])
-              else
-                ports
-              end
+  defp run_vuln_scanner_phase(scan, domain_name, config, httpx_metadata, liveview_pid) do
+    active_scanner = config.security_scanner
+    Ravner.ActivityLog.emit(:step, "Security — running #{active_scanner} vulnerability scan…")
+    send_progress(scan.id, 60, liveview_pid)
 
-            port_info = if ports != [], do: ": #{Enum.join(ports, ", ")}", else: ""
-            Ravner.ActivityLog.emit(:step, "Found #{length(ports)} open ports#{port_info}")
+    result =
+      if active_scanner == "lonkero" do
+        run_lonkero(domain_name)
+      else
+        run_nuclei(scan.domain_id, domain_name, config, httpx_metadata)
+      end
 
-            # Check deadline before Phase 3
-            case check_deadline(deadline) do
-              {:error, :deadline_exceeded} ->
-                fail_scan(scan, "scan exceeded 10 minute deadline", liveview_pid)
+    case result do
+      {:ok, findings} -> {:ok, findings}
+      {:error, reason} -> {:error, :scanner, reason}
+    end
+  end
 
-              :ok ->
-                # Phase 3: vulnerability scan
-                active_scanner = config.security_scanner
+  defp log_scanner_findings([]) do
+    Ravner.ActivityLog.emit(:step, "No vulnerabilities found — clean scan")
+  end
 
-                Ravner.ActivityLog.emit(
-                  :step,
-                  "Security — running #{active_scanner} vulnerability scan…"
-                )
+  defp log_scanner_findings(scanner_findings) do
+    Enum.each(Enum.take(scanner_findings, 5), fn f ->
+      severity = f[:severity] || f["severity"] || "medium"
+      name = f[:title] || f["name"] || f["template_id"] || "unknown"
+      Ravner.ActivityLog.emit(:step, "  ⚠ [#{severity}] #{name}")
+    end)
 
-                send_progress(scan.id, 60, liveview_pid)
-
-                scan_result =
-                  if active_scanner == "lonkero" do
-                    run_lonkero(domain_name)
-                  else
-                    run_nuclei(scan.domain_id, domain_name, config, httpx_metadata)
-                  end
-
-                case scan_result do
-                  {:ok, scanner_findings} ->
-                    send_progress(scan.id, 90, liveview_pid)
-
-                    if scanner_findings != [] do
-                      Enum.each(Enum.take(scanner_findings, 5), fn f ->
-                        severity = f[:severity] || f["severity"] || "medium"
-                        name = f[:title] || f["name"] || f["template_id"] || "unknown"
-                        Ravner.ActivityLog.emit(:step, "  ⚠ [#{severity}] #{name}")
-                      end)
-
-                      if length(scanner_findings) > 5 do
-                        Ravner.ActivityLog.emit(
-                          :step,
-                          "  … and #{length(scanner_findings) - 5} more findings"
-                        )
-                      end
-                    else
-                      Ravner.ActivityLog.emit(:step, "No vulnerabilities found — clean scan")
-                    end
-
-                    all_findings = naabu_findings ++ scanner_findings
-
-                    summary =
-                      "#{length(ports)} open ports, " <>
-                        "#{length(scanner_findings)} findings"
-
-                    metadata_attrs =
-                      httpx_metadata
-                      |> Map.put(:open_ports, ports)
-                      |> Map.put(:last_security_scan_at, DateTime.utc_now())
-
-                    persist_metadata(scan.domain_id, metadata_attrs)
-
-                    finalize_scan(
-                      scan,
-                      all_findings,
-                      naabu_output <> "\n---\n" <> httpx_output,
-                      summary,
-                      liveview_pid
-                    )
-
-                  {:error, reason} ->
-                    Ravner.ActivityLog.emit(:error, "#{active_scanner} failed: #{reason}")
-                    fail_scan(scan, "#{active_scanner}: #{reason}", liveview_pid)
-                end
-            end
-
-          {:error, reason} ->
-            Ravner.ActivityLog.emit(:error, "Port scan failed: #{reason}")
-            fail_scan(scan, "naabu: #{reason}", liveview_pid)
-        end
+    if length(scanner_findings) > 5 do
+      Ravner.ActivityLog.emit(:step, "  … and #{length(scanner_findings) - 5} more findings")
     end
   end
 
@@ -635,12 +627,10 @@ defmodule Ravner.Scans.SecurityRunner do
     end
   end
 
-  defp run_nuclei(domain_id, domain_name, config, httpx_metadata) do
-    # 1. Gather technologies from the HTTP probe metadata
+  defp gather_detected_tech_strings(domain_id, httpx_metadata) do
     probe_techs = Map.get(httpx_metadata, :tech_stack, [])
     server_header = Map.get(httpx_metadata, :server_header, "")
 
-    # 2. Gather technologies from the DB (DomainMetadata + TechEvidence)
     db_metadata = Repo.get_by(Ravner.Domains.DomainMetadata, domain_id: domain_id)
     db_tech_stack = (db_metadata && db_metadata.tech_stack) || []
     db_server_header = (db_metadata && db_metadata.server_header) || ""
@@ -653,38 +643,28 @@ defmodule Ravner.Scans.SecurityRunner do
         )
       )
 
-    # Combine all detected technology strings
-    detected_tech_strings =
-      (probe_techs ++
-         db_tech_stack ++
-         db_tech_evidence ++ [server_header, db_server_header])
-      |> Enum.reject(&is_nil/1)
-      |> Enum.map(&String.trim/1)
-      |> Enum.reject(&(&1 == ""))
-      |> Enum.map(&String.downcase/1)
-      |> Enum.uniq()
+    (probe_techs ++ db_tech_stack ++ db_tech_evidence ++ [server_header, db_server_header])
+    |> Enum.reject(&is_nil/1)
+    |> Enum.map(&String.trim/1)
+    |> Enum.reject(&(&1 == ""))
+    |> Enum.map(&String.downcase/1)
+    |> Enum.uniq()
+  end
+
+  defp select_nuclei_tags([_ | _] = tech_tags, _config), do: {:profiled, tech_tags}
+  defp select_nuclei_tags([], %{nuclei_tags: [_ | _] = tags}), do: {:configured, tags}
+  defp select_nuclei_tags([], _config), do: {:generic, ["cves", "misconfig", "exposure"]}
+
+  defp run_nuclei(domain_id, domain_name, config, httpx_metadata) do
+    detected_tech_strings = gather_detected_tech_strings(domain_id, httpx_metadata)
 
     tech_info =
       if detected_tech_strings != [], do: Enum.join(detected_tech_strings, ", "), else: "none"
 
     Ravner.ActivityLog.emit(:step, "Fingerprinted technologies: #{tech_info}")
 
-    # 4. Map detected technologies to Nuclei tags
     tech_tags = resolve_tech_tags(detected_tech_strings)
-
-    # 4. Determine final tags to scan
-    {mode, final_tags} =
-      if tech_tags != [] do
-        # We found specific technologies! Run a focused/profiled scan
-        {:profiled, tech_tags}
-      else
-        # No specific technologies found. Use user's configured tags or a sensible default
-        if config.nuclei_tags != [] do
-          {:configured, config.nuclei_tags}
-        else
-          {:generic, ["cves", "misconfig", "exposure"]}
-        end
-      end
+    {mode, final_tags} = select_nuclei_tags(tech_tags, config)
 
     # Log what mode and tags we are using
     case mode do

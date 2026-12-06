@@ -37,48 +37,48 @@ defmodule RavnerWeb.Plugs.RequireApiAuth do
   def init(opts), do: opts
 
   @spec call(Plug.Conn.t(), keyword()) :: Plug.Conn.t()
+  def call(%{request_path: "/api/v1/open_api"} = conn, _opts), do: authorize_open_api(conn)
+
   def call(conn, _opts) do
     token_str = extract_token(conn)
     configured_key = get_configured_system_key()
     env = Application.fetch_env!(:ravner, :environment)
 
-    cond do
-      conn.request_path == "/api/v1/open_api" ->
-        authorize_open_api(conn)
-
-      # 1. Matches an Enterprise API Token
-      is_binary(token_str) and String.starts_with?(token_str, "rav_live_") ->
-        authenticate_api_token(conn, token_str)
-
-      # 2. Matches configured System Secret API Key
-      is_binary(token_str) and is_binary(configured_key) and configured_key != "" and
-          Plug.Crypto.secure_compare(token_str, configured_key) ->
-        actor = resolve_system_actor()
-        Ash.PlugHelpers.set_actor(conn, actor)
-
-      # 3. Matches User Session Token
-      is_binary(token_str) and token_str != "" ->
-        case resolve_user_by_token(token_str) do
-          {:ok, user} ->
-            Ash.PlugHelpers.set_actor(conn, user)
-
-          :error ->
-            unauthorized(conn, "Invalid API authentication token.")
-        end
-
-      # 4. Production unauthenticated rejection
-      env == :prod ->
-        Logger.warning("Rejected unauthenticated API request in production.")
-        unauthorized(conn, "API authentication token is required.")
-
-      # 5. Configured system token missing in dev/test
-      is_binary(configured_key) and configured_key != "" ->
-        unauthorized(conn, "Missing API authentication token.")
-
-      # 6. Fallback in dev/test
-      true ->
-        Ash.PlugHelpers.set_actor(conn, @system_service_actor)
+    if is_binary(token_str) and token_str != "" do
+      authenticate_with_token(conn, token_str, configured_key)
+    else
+      handle_unauthenticated(conn, configured_key, env)
     end
+  end
+
+  defp authenticate_with_token(conn, "rav_live_" <> _ = token_str, _configured_key) do
+    authenticate_api_token(conn, token_str)
+  end
+
+  defp authenticate_with_token(conn, token_str, configured_key) do
+    if is_binary(configured_key) and configured_key != "" and
+         Plug.Crypto.secure_compare(token_str, configured_key) do
+      Ash.PlugHelpers.set_actor(conn, resolve_system_actor())
+    else
+      case resolve_user_by_token(token_str) do
+        {:ok, user} -> Ash.PlugHelpers.set_actor(conn, user)
+        :error -> unauthorized(conn, "Invalid API authentication token.")
+      end
+    end
+  end
+
+  defp handle_unauthenticated(conn, _configured_key, :prod) do
+    Logger.warning("Rejected unauthenticated API request in production.")
+    unauthorized(conn, "API authentication token is required.")
+  end
+
+  defp handle_unauthenticated(conn, configured_key, _env)
+       when is_binary(configured_key) and configured_key != "" do
+    unauthorized(conn, "Missing API authentication token.")
+  end
+
+  defp handle_unauthenticated(conn, _configured_key, _env) do
+    Ash.PlugHelpers.set_actor(conn, @system_service_actor)
   end
 
   defp authorize_open_api(conn) do

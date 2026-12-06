@@ -254,21 +254,7 @@ defmodule RavnerWeb.DomainLive.Index do
 
     socket =
       if MapSet.member?(new_expanded, id) do
-        domain_id = String.to_integer(id)
-        domain = Enum.find(socket.assigns.domains, &(&1.id == domain_id))
-
-        if domain && domain.subdomains != [] do
-          updated_domain = Domains.preload_subdomain_metadata(domain)
-
-          updated_domains =
-            Enum.map(socket.assigns.domains, fn d ->
-              if d.id == domain_id, do: updated_domain, else: d
-            end)
-
-          assign(socket, :domains, updated_domains)
-        else
-          socket
-        end
+        maybe_preload_expanded_domain(socket, String.to_integer(id))
       else
         socket
       end
@@ -875,6 +861,23 @@ defmodule RavnerWeb.DomainLive.Index do
 
       true ->
         [1, :ellipsis] ++ Enum.to_list((current - 1)..(current + 1)) ++ [:ellipsis, total]
+    end
+  end
+
+  defp maybe_preload_expanded_domain(socket, domain_id) do
+    case Enum.find(socket.assigns.domains, &(&1.id == domain_id)) do
+      %{subdomains: [_ | _]} = domain ->
+        updated_domain = Domains.preload_subdomain_metadata(domain)
+
+        updated_domains =
+          Enum.map(socket.assigns.domains, fn d ->
+            if d.id == domain_id, do: updated_domain, else: d
+          end)
+
+        assign(socket, :domains, updated_domains)
+
+      _ ->
+        socket
     end
   end
 

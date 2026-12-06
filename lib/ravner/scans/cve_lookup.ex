@@ -239,50 +239,17 @@ defmodule Ravner.Scans.CveLookup do
 
   defp finding_for(vuln, tech, version, domain_name) do
     id = vuln["id"] || "unknown"
-
-    # Canonical CVE ID: prefer an explicit "CVE-..." alias, or extract from vendor ID
-    cve_id =
-      Enum.find(vuln["aliases"] || [], &String.starts_with?(&1, "CVE-")) ||
-        case Regex.run(~r/(\d{4}-\d+)/, id) do
-          [_, num] -> "CVE-#{num}"
-          _ -> id
-        end
-
-    summary =
-      cond do
-        vuln["summary"] && vuln["summary"] != "" ->
-          vuln["summary"]
-
-        vuln["details"] && vuln["details"] != "" ->
-          vuln["details"]
-          |> String.split("\n")
-          |> hd()
-          |> String.slice(0, 140)
-
-        true ->
-          "Security vulnerability affecting #{tech}"
-      end
+    cve_id = canonical_cve_id(vuln, id)
+    summary = extract_vuln_summary(vuln, tech)
 
     cvss_severity =
       get_in(vuln, ["database_specific", "severity"]) ||
         extract_cvss_severity(vuln)
 
     display_tech =
-      if version && String.trim(version) != "" do
-        "#{tech} v#{version}"
-      else
-        tech
-      end
+      if version && String.trim(version) != "", do: "#{tech} v#{version}", else: tech
 
-    raw_refs =
-      vuln
-      |> Map.get("references", [])
-      |> Enum.map(fn
-        %{"url" => url} -> url
-        url when is_binary(url) -> url
-        _ -> nil
-      end)
-      |> Enum.reject(&is_nil/1)
+    raw_refs = extract_raw_refs(vuln)
 
     direct_refs =
       [
@@ -356,6 +323,38 @@ defmodule Ravner.Scans.CveLookup do
 
   @doc false
   def map_severity(_), do: "medium"
+
+  defp canonical_cve_id(vuln, id) do
+    Enum.find(vuln["aliases"] || [], &String.starts_with?(&1, "CVE-")) ||
+      case Regex.run(~r/(\d{4}-\d+)/, id) do
+        [_, num] -> "CVE-#{num}"
+        _ -> id
+      end
+  end
+
+  defp extract_vuln_summary(vuln, tech) do
+    cond do
+      vuln["summary"] && vuln["summary"] != "" ->
+        vuln["summary"]
+
+      vuln["details"] && vuln["details"] != "" ->
+        vuln["details"] |> String.split("\n") |> hd() |> String.slice(0, 140)
+
+      true ->
+        "Security vulnerability affecting #{tech}"
+    end
+  end
+
+  defp extract_raw_refs(vuln) do
+    vuln
+    |> Map.get("references", [])
+    |> Enum.map(fn
+      %{"url" => url} -> url
+      url when is_binary(url) -> url
+      _ -> nil
+    end)
+    |> Enum.reject(&is_nil/1)
+  end
 
   defp enabled?, do: Application.get_env(:ravner, :cve_lookup_enabled, true)
 end
