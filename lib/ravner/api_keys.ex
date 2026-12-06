@@ -234,7 +234,7 @@ defmodule Ravner.ApiKeys do
       Enum.filter(results, fn {_, status, required} -> status == :missing and required end)
 
     if missing_required != [] do
-      names = Enum.map(missing_required, fn {name, _, _} -> name end) |> Enum.join(", ")
+      names = Enum.map_join(missing_required, ", ", fn {name, _, _} -> name end)
 
       Logger.warning(
         "[ApiKeys] Missing required keys: #{names}. Some scan features will be degraded."

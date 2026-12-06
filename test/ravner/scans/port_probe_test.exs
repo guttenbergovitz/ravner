@@ -15,9 +15,9 @@ defmodule Ravner.Scans.PortProbeTest do
       assert 3306 in port_numbers
       assert 5432 in port_numbers
       assert 6379 in port_numbers
-      assert 27017 in port_numbers
+      assert 27_017 in port_numbers
       assert 9200 in port_numbers
-      assert 11211 in port_numbers
+      assert 11_211 in port_numbers
       assert 23 in port_numbers
       assert 3389 in port_numbers
     end
@@ -93,7 +93,7 @@ defmodule Ravner.Scans.PortProbeTest do
     test "handles closed ports gracefully without timeout crash" do
       # Use an arbitrary closed high ephemeral port
       custom_specs = [
-        {59999, "TestClosed", "high", "Closed service", [], true}
+        {59_999, "TestClosed", "high", "Closed service", [], true}
       ]
 
       {:ok, open_ports, findings} =
@@ -102,7 +102,7 @@ defmodule Ravner.Scans.PortProbeTest do
           timeout: 50
         )
 
-      refute 59999 in open_ports
+      refute 59_999 in open_ports
       assert findings == []
     end
 

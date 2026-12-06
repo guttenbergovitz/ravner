@@ -33,6 +33,93 @@ tasks:
     cmds:
       - task --list
 
+  # ── Elixir DX & Quality Gates ──────────────────────────────────────────────
+  setup:
+    desc: Install dependencies, setup database, and build assets
+    cmds:
+      - mix setup
+
+  dev:
+    desc: Start Phoenix development server
+    cmds:
+      - mix phx.server
+
+  db-setup:
+    desc: Create, migrate, and seed the development database
+    cmds:
+      - mix ecto.setup
+
+  db-reset:
+    desc: Recreate the database from scratch (drop, create, migrate, seed)
+    cmds:
+      - mix ecto.reset
+
+  db-migrate:
+    desc: Run pending database migrations
+    cmds:
+      - mix ecto.migrate
+
+  db-rollback:
+    desc: Rollback the last database migration
+    cmds:
+      - mix ecto.rollback
+
+  db-gen-migration:
+    desc: "Generate a new Ecto migration (usage: task db-gen-migration -- name_of_migration)"
+    cmds:
+      - mix ecto.gen.migration {{.CLI_ARGS}}
+
+  db-seed:
+    desc: Seed the development database
+    cmds:
+      - mix run priv/repo/seeds.exs
+
+  compile:
+    desc: Compile with zero warnings gate
+    cmds:
+      - mix compile --warnings-as-errors
+
+  format:
+    desc: Format the codebase according to Elixir guidelines
+    cmds:
+      - mix format
+
+  format-check:
+    desc: Check code formatting without modifying files (CI gate)
+    cmds:
+      - mix format --check-formatted
+
+  credo:
+    desc: Run Credo static code consistency and style analysis
+    cmds:
+      - mix credo
+
+  sobelow:
+    desc: Run Sobelow Phoenix security static analysis
+    cmds:
+      - mix sobelow --config
+
+  dialyzer:
+    desc: Run Dialyzer static type check
+    cmds:
+      - mix dialyzer
+
+  audit:
+    desc: Run Hex and MixAudit dependency vulnerability checks
+    cmds:
+      - mix hex.audit
+      - mix deps.audit
+
+  test:
+    desc: Run the ExUnit test suite
+    cmds:
+      - mix test
+
+  precommit:
+    desc: Run full local quality gate (compile, format check, credo, sobelow, test)
+    cmds:
+      - mix precommit
+
   # ── Runtime detection ──────────────────────────────────────────────────────
   detect:
     desc: Detect active container runtime

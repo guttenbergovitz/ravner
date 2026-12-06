@@ -523,15 +523,15 @@ defmodule Ravner.Uptime do
   defp humanize_duration(seconds) when seconds < 60, do: "#{seconds}s"
   defp humanize_duration(seconds) when seconds < 3600, do: "#{div(seconds, 60)} min"
 
-  defp humanize_duration(seconds) when seconds < 86400 do
+  defp humanize_duration(seconds) when seconds < 86_400 do
     hours = div(seconds, 3600)
     mins = div(rem(seconds, 3600), 60)
     if mins > 0, do: "#{hours}h #{mins}min", else: "#{hours}h"
   end
 
   defp humanize_duration(seconds) do
-    days = div(seconds, 86400)
-    hours = div(rem(seconds, 86400), 3600)
+    days = div(seconds, 86_400)
+    hours = div(rem(seconds, 86_400), 3600)
     if hours > 0, do: "#{days}d #{hours}h", else: "#{days}d"
   end
 

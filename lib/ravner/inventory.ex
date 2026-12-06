@@ -391,30 +391,28 @@ defmodule Ravner.Inventory do
     actor = Keyword.get(opts, :actor)
     auth_opts = if is_nil(actor), do: [authorize?: false], else: [actor: actor]
 
-    with {:ok, project} <- Ash.get(Project, id, auth_opts),
-         {:ok, project} <-
-           Ash.load(
-             project,
-             [
-               :project_roles,
-               :project_manager,
-               :product_owner,
-               organization: [:brand],
-               applications: [
-                 :hosting_environment,
-                 :network_access,
-                 :datastores,
-                 :domains,
-                 :repositories,
-                 :value_streams,
-                 :capabilities,
-                 :external_services,
-                 :constraints
-               ]
-             ],
-             auth_opts
-           ) do
-      {:ok, project}
+    with {:ok, project} <- Ash.get(Project, id, auth_opts) do
+      Ash.load(
+        project,
+        [
+          :project_roles,
+          :project_manager,
+          :product_owner,
+          organization: [:brand],
+          applications: [
+            :hosting_environment,
+            :network_access,
+            :datastores,
+            :domains,
+            :repositories,
+            :value_streams,
+            :capabilities,
+            :external_services,
+            :constraints
+          ]
+        ],
+        auth_opts
+      )
     end
   end
 
@@ -684,46 +682,44 @@ defmodule Ravner.Inventory do
       |> limit(1)
       |> Repo.one()
 
-    cond do
-      direct_primary ->
-        direct_primary
+    if direct_primary do
+      direct_primary
+    else
+      direct_any =
+        ProjectRepository
+        |> where([r], r.domain_id == ^domain_id)
+        |> order_by([r], asc: r.id)
+        |> limit(1)
+        |> Repo.one()
 
-      true ->
-        direct_any =
-          ProjectRepository
-          |> where([r], r.domain_id == ^domain_id)
-          |> order_by([r], asc: r.id)
-          |> limit(1)
-          |> Repo.one()
+      cond do
+        direct_any ->
+          direct_any
 
-        cond do
-          direct_any ->
-            direct_any
+        domain.project_id ->
+          project_primary =
+            ProjectRepository
+            |> where(
+              [r],
+              r.project_id == ^domain.project_id and is_nil(r.domain_id) and
+                r.is_primary == true
+            )
+            |> limit(1)
+            |> Repo.one()
 
-          domain.project_id ->
-            project_primary =
-              ProjectRepository
-              |> where(
-                [r],
-                r.project_id == ^domain.project_id and is_nil(r.domain_id) and
-                  r.is_primary == true
-              )
-              |> limit(1)
-              |> Repo.one()
+          if project_primary do
+            project_primary
+          else
+            ProjectRepository
+            |> where([r], r.project_id == ^domain.project_id and is_nil(r.domain_id))
+            |> order_by([r], asc: r.id)
+            |> limit(1)
+            |> Repo.one()
+          end
 
-            if project_primary do
-              project_primary
-            else
-              ProjectRepository
-              |> where([r], r.project_id == ^domain.project_id and is_nil(r.domain_id))
-              |> order_by([r], asc: r.id)
-              |> limit(1)
-              |> Repo.one()
-            end
-
-          true ->
-            nil
-        end
+        true ->
+          nil
+      end
     end
   end
 

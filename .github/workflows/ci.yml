@@ -1,0 +1,93 @@
+name: Continuous Integration
+
+on:
+  push:
+    branches: [main, develop, feature/**, fix/**, hotfix/**, chore/**, docs/**]
+  pull_request:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build & Test (Elixir & PostgreSQL)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgrespassword
+          POSTGRES_DB: ravner_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      MIX_ENV: test
+      TEST_DATABASE_URL: "ecto://postgres:postgrespassword@localhost:5432/ravner_test"
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Elixir & Erlang
+        uses: erlef/setup-beam@v1
+        with:
+          elixir-version: '1.19.3'
+          otp-version: '28.3.2'
+
+      - name: Restore Dependencies & Build Cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            deps
+            _build
+            priv/plts
+          key: ${{ runner.os }}-mix-1.19.3-28.3.2-${{ hashFiles('**/mix.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-mix-1.19.3-28.3.2-
+
+      - name: Install Dependencies
+        run: mix deps.get
+
+      - name: Check Code Formatting
+        run: mix format --check-formatted
+
+      - name: Compile Application
+        run: mix compile --warnings-as-errors
+
+      - name: Run Credo Static Code Analysis
+        run: mix credo
+
+      - name: Run Sobelow Security Scan
+        run: mix sobelow --config
+
+      - name: Audit Dependencies for Security Advisories
+        continue-on-error: true
+        run: |
+          mix hex.audit
+          mix deps.audit
+
+      - name: Setup & Build Assets
+        run: |
+          mix assets.setup
+          mix assets.build
+
+      - name: Run Database Migrations
+        run: |
+          mix ecto.create --quiet
+          mix ecto.migrate
+
+      - name: Run Test Suite
+        run: mix test
+
+      - name: Run Dialyzer Static Analysis
+        continue-on-error: true
+        run: mix dialyzer

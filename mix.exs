@@ -11,7 +11,12 @@ defmodule Ravner.MixProject do
       aliases: aliases(),
       deps: deps(),
       compilers: [:phoenix_live_view] ++ Mix.compilers(),
-      listeners: [Phoenix.CodeReloader]
+      listeners: [Phoenix.CodeReloader],
+      dialyzer: [
+        plt_core_path: "priv/plts",
+        plt_local_path: "priv/plts",
+        plt_add_apps: [:ex_unit, :mix]
+      ]
     ]
   end
 
@@ -72,8 +77,13 @@ defmodule Ravner.MixProject do
       {:jason, "~> 1.2"},
       {:dns_cluster, "~> 0.2.0"},
       {:bandit, "~> 1.5"},
+      # Agentic runtime MCP (dev only)
+      {:tidewave, "~> 0.9", only: :dev},
+      # Static analysis & security auditing
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
+      {:sobelow, "~> 0.19", only: [:dev, :test], runtime: false},
+      {:mix_audit, "~> 2.1", only: [:dev, :test], runtime: false},
       {:oban, "~> 2.18"},
       {:ash, "~> 3.4"},
       {:ash_postgres, "~> 2.4"},
@@ -106,7 +116,13 @@ defmodule Ravner.MixProject do
         "esbuild ravner --minify",
         "phx.digest"
       ],
-      precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"]
+      precommit: [
+        "compile --warnings-as-errors",
+        "format --check-formatted",
+        "credo",
+        "sobelow --config",
+        "test"
+      ]
     ]
   end
 end

@@ -43,24 +43,22 @@ defmodule Ravner.Scans.RepoScanner do
     repo_slug = repo.external_id || VCS.extract_slug_from_url(repo.url)
     branch = repo.default_branch || "main"
 
-    cond do
-      is_nil(repo_slug) ->
-        mark_scan_error(repo, "Unable to determine repository slug from URL '#{repo.url}'")
-        {:error, "Unable to determine repository slug from URL"}
+    if is_nil(repo_slug) do
+      mark_scan_error(repo, "Unable to determine repository slug from URL '#{repo.url}'")
+      {:error, "Unable to determine repository slug from URL"}
+    else
+      creds = VCS.resolve_credentials(provider)
 
-      true ->
-        creds = VCS.resolve_credentials(provider)
+      if is_nil(creds) do
+        mark_scan_error(
+          repo,
+          "No active integration credentials configured for #{provider}"
+        )
 
-        if is_nil(creds) do
-          mark_scan_error(
-            repo,
-            "No active integration credentials configured for #{provider}"
-          )
-
-          {:error, "No active integration credentials configured for #{provider}"}
-        else
-          do_scan(repo, provider, repo_slug, branch, creds, opts)
-        end
+        {:error, "No active integration credentials configured for #{provider}"}
+      else
+        do_scan(repo, provider, repo_slug, branch, creds, opts)
+      end
     end
   end
 
@@ -105,18 +103,16 @@ defmodule Ravner.Scans.RepoScanner do
     repo_slug = repo.external_id || VCS.extract_slug_from_url(repo.url)
     branch = repo.default_branch || "main"
 
-    cond do
-      is_nil(repo_slug) ->
-        {:error, "Unable to determine repository slug from URL"}
+    if is_nil(repo_slug) do
+      {:error, "Unable to determine repository slug from URL"}
+    else
+      case VCS.resolve_credentials(provider) do
+        nil ->
+          {:error, "No active integration credentials configured for #{provider}"}
 
-      true ->
-        case VCS.resolve_credentials(provider) do
-          nil ->
-            {:error, "No active integration credentials configured for #{provider}"}
-
-          creds ->
-            {:ok, fetch_extracted_dependencies(provider, repo_slug, branch, creds)}
-        end
+        creds ->
+          {:ok, fetch_extracted_dependencies(provider, repo_slug, branch, creds)}
+      end
     end
   end
 

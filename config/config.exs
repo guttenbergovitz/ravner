@@ -20,8 +20,8 @@ config :ravner, :scopes,
     test_setup_helper: :register_and_log_in_user
   ]
 
-# Load .env file in dev and test
-if config_env() in [:dev, :test] do
+# Load .env file in dev only (never in :test so a remote DB cannot leak into tests)
+if config_env() == :dev do
   env_path = Path.expand("../.env", __DIR__)
 
   if File.exists?(env_path) do

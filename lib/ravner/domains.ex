@@ -823,7 +823,7 @@ defmodule Ravner.Domains do
     # Build patterns for each tech: "PHP" matches "PHP", "PHP/7.4", "PHP 8.1", etc.
     patterns =
       Enum.flat_map(tech_list, fn t ->
-        if is_base_tech?(t) do
+        if base_tech?(t) do
           # Base tech name → match variations
           [t, "#{t}/%", "#{t} %", "#{t}:%"]
         else
@@ -851,7 +851,7 @@ defmodule Ravner.Domains do
   end
 
   # Check if tech name is a base name (no version) vs versioned string
-  defp is_base_tech?(name) do
+  defp base_tech?(name) do
     not (String.contains?(name, "/") or
            String.contains?(name, ":") or
            Regex.match?(~r/ v?\d/, name))

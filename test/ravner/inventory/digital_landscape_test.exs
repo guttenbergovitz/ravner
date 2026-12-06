@@ -158,7 +158,7 @@ defmodule Ravner.Inventory.DigitalLandscapeTest do
 
       assert registrar.slug == "cf-reg-#{uid}"
       versions = Inventory.list_registrar_versions(registrar.id)
-      assert length(versions) >= 1
+      assert versions != []
     end
   end
 
@@ -260,7 +260,7 @@ defmodule Ravner.Inventory.DigitalLandscapeTest do
       assert constraint.enforcement_level == "mandatory"
 
       versions = Inventory.list_architecture_constraint_versions(constraint.id)
-      assert length(versions) >= 1
+      assert versions != []
     end
   end
 end

@@ -25,7 +25,7 @@ defmodule Ravner.Scans.PortProbe do
     {6379, "Redis", "critical",
      "In-memory key-value store exposed to public internet (often unauthenticated, high risk of RCE)",
      ["https://redis.io/docs/latest/operate/oss_and_stack/management/security/"], true},
-    {27017, "MongoDB", "critical",
+    {27_017, "MongoDB", "critical",
      "NoSQL document database exposed to public internet (risk of data breach / ransomware)",
      ["https://www.mongodb.com/docs/manual/security/"], true},
     {9200, "Elasticsearch", "high", "Search cluster HTTP API exposed to public internet",
@@ -35,12 +35,12 @@ defmodule Ravner.Scans.PortProbe do
      "Search cluster inter-node transport exposed to public internet",
      ["https://www.elastic.co/guide/en/elasticsearch/reference/current/secure-cluster.html"],
      true},
-    {11211, "Memcached", "high",
+    {11_211, "Memcached", "high",
      "Memory object caching daemon exposed to public internet (risk of DDoS amplification & data exposure)",
      [
        "https://www.cisa.gov/news-events/alerts/2018/03/01/memcached-udp-and-tcp-traffic-amplification-attacks"
      ], true},
-    {28017, "MongoDB Web", "high",
+    {28_017, "MongoDB Web", "high",
      "MongoDB legacy HTTP admin interface exposed to public internet",
      ["https://www.mongodb.com/docs/manual/security/"], true},
 

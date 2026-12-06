@@ -195,7 +195,30 @@ defmodule Ravner.Governance.RiskScore do
         0
       end
 
-    if not has_readings?(meta, repos, domain_findings) do
+    if has_readings?(meta, repos, domain_findings) do
+      input = %{
+        critical_vulns: crit_vulns,
+        high_vulns: high_vulns,
+        medium_vulns: med_vulns,
+        active_secrets: active_secrets,
+        ssl_days_remaining: meta.ssl_days_remaining,
+        security_headers: meta.security_headers || %{},
+        is_up: meta.is_up,
+        open_ports: meta.open_ports || []
+      }
+
+      result = calculate(input)
+
+      # Persist updated risk score into domain_metadata
+      Ravner.Domains.upsert_domain_metadata(domain.id, %{
+        risk_score: result.overall_score,
+        risk_grade: result.grade,
+        risk_deductions: result.deductions,
+        risk_drivers: result.drivers
+      })
+
+      {:ok, result}
+    else
       result = %{
         overall_score: nil,
         grade: "N/A",
@@ -215,29 +238,6 @@ defmodule Ravner.Governance.RiskScore do
       Ravner.Domains.upsert_domain_metadata(domain.id, %{
         risk_score: nil,
         risk_grade: "N/A",
-        risk_deductions: result.deductions,
-        risk_drivers: result.drivers
-      })
-
-      {:ok, result}
-    else
-      input = %{
-        critical_vulns: crit_vulns,
-        high_vulns: high_vulns,
-        medium_vulns: med_vulns,
-        active_secrets: active_secrets,
-        ssl_days_remaining: meta.ssl_days_remaining,
-        security_headers: meta.security_headers || %{},
-        is_up: meta.is_up,
-        open_ports: meta.open_ports || []
-      }
-
-      result = calculate(input)
-
-      # Persist updated risk score into domain_metadata
-      Ravner.Domains.upsert_domain_metadata(domain.id, %{
-        risk_score: result.overall_score,
-        risk_grade: result.grade,
         risk_deductions: result.deductions,
         risk_drivers: result.drivers
       })
@@ -318,23 +318,7 @@ defmodule Ravner.Governance.RiskScore do
         end) or
         domain_vuln_findings != []
 
-    if not any_readings? do
-      %{
-        overall_score: nil,
-        grade: "N/A",
-        deductions: %{
-          vulnerabilities: 0,
-          secrets: 0,
-          ssl: 0,
-          headers: 0,
-          uptime: 0,
-          ports: 0
-        },
-        drivers: [
-          "No scans or probes have been recorded yet — project posture pending initial scan."
-        ]
-      }
-    else
+    if any_readings? do
       min_ssl_days =
         metas
         |> Enum.map(& &1.ssl_days_remaining)
@@ -373,6 +357,22 @@ defmodule Ravner.Governance.RiskScore do
       }
 
       calculate(input)
+    else
+      %{
+        overall_score: nil,
+        grade: "N/A",
+        deductions: %{
+          vulnerabilities: 0,
+          secrets: 0,
+          ssl: 0,
+          headers: 0,
+          uptime: 0,
+          ports: 0
+        },
+        drivers: [
+          "No scans or probes have been recorded yet — project posture pending initial scan."
+        ]
+      }
     end
   end
 
@@ -532,26 +532,26 @@ defmodule Ravner.Governance.RiskScore do
     drivers = []
 
     {pts, drivers} =
-      if !hsts? do
+      if hsts? do
+        {pts, drivers}
+      else
         {pts + 5, drivers ++ ["Missing HTTP Strict Transport Security (HSTS) header (-5 pts)"]}
-      else
-        {pts, drivers}
       end
 
     {pts, drivers} =
-      if !csp? do
+      if csp? do
+        {pts, drivers}
+      else
         {pts + 5, drivers ++ ["Missing Content-Security-Policy (CSP) header (-5 pts)"]}
-      else
-        {pts, drivers}
       end
 
     {pts, drivers} =
-      if !frame? do
+      if frame? do
+        {pts, drivers}
+      else
         {pts + 5,
          drivers ++
            ["Missing clickjacking protection (X-Frame-Options or frame-ancestors) (-5 pts)"]}
-      else
-        {pts, drivers}
       end
 
     {pts, drivers}
@@ -603,7 +603,7 @@ defmodule Ravner.Governance.RiskScore do
       {3306, "MySQL (3306)"},
       {5432, "PostgreSQL (5432)"},
       {6379, "Redis (6379)"},
-      {27017, "MongoDB (27017)"}
+      {27_017, "MongoDB (27017)"}
     ]
 
     exposed =

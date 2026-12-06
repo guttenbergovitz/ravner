@@ -21,16 +21,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
     domain = Domains.get_domain_with_preloads!(id)
 
     if Ravner.Accounts.ScopeResolver.can_view_domain?(socket.assigns[:current_scope], domain) do
-      # Non-scannable domains (redirects, placeholders, archived) → redirect to domain show
-      if not Domain.scannable?(domain) do
-        {:ok,
-         socket
-         |> put_flash(
-           :info,
-           "Security scanning not applicable for #{domain.lifecycle_state} domains."
-         )
-         |> push_navigate(to: ~p"/domains/#{domain.id}")}
-      else
+      if Domain.scannable?(domain) do
         socket =
           socket
           |> assign(:domain, domain)
@@ -42,6 +33,15 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
           |> load_report_data(domain.id)
 
         {:ok, socket}
+      else
+        # Non-scannable domains (redirects, placeholders, archived) → redirect to domain show
+        {:ok,
+         socket
+         |> put_flash(
+           :info,
+           "Security scanning not applicable for #{domain.lifecycle_state} domains."
+         )
+         |> push_navigate(to: ~p"/domains/#{domain.id}")}
       end
     else
       {:ok,

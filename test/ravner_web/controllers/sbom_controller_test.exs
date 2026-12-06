@@ -106,7 +106,7 @@ defmodule RavnerWeb.SbomControllerTest do
       assert decoded["bomFormat"] == "CycloneDX"
       assert decoded["specVersion"] == "1.5"
       assert decoded["metadata"]["component"]["name"] == repo.external_id
-      assert length(decoded["components"]) >= 1
+      assert decoded["components"] != []
       assert length(decoded["vulnerabilities"]) == 1
 
       [vuln] = decoded["vulnerabilities"]
@@ -153,7 +153,7 @@ defmodule RavnerWeb.SbomControllerTest do
       assert decoded["bomFormat"] == "CycloneDX"
       assert decoded["specVersion"] == "1.5"
       assert decoded["metadata"]["component"]["name"] == project.slug
-      assert length(decoded["components"]) >= 1
+      assert decoded["components"] != []
       assert length(decoded["vulnerabilities"]) == 1
     end
   end
