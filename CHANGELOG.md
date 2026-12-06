@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.19.1] - 2026-12-06
+
+### Changed
+
+- **Strict Credo Complexity, Nesting & Arity Enforcement (`15 / 3 / 8`)**:
+  - Tightened `.credo.exs` thresholds to `CyclomaticComplexity: 15`, `Nesting: 3`, and `FunctionArity: 8`.
+  - Decomposed 42 high-complexity or deeply nested functions across 27 modules in `lib/ravner/` and `lib/ravner_web/` into focused private helpers (net -80 LOC) with zero behavioral changes and full `mix precommit` verification (622 tests, 0 Credo issues, 0 Dialyzer errors, 0 Boundary violations).
+
 ## [0.19.0] - 2026-12-06
 
 ### Added
