@@ -149,12 +149,7 @@ defmodule Ravner.Inventory do
   def list_brand_versions(id) when is_integer(id) do
     _ = @inventory_action_atoms
 
-    Brand.Version
-    |> Ash.Query.filter(version_source_id == ^id)
-    |> Ash.Query.sort(version_inserted_at: :desc)
-    |> Ash.read!(AshRunner.auth_opts())
-  rescue
-    _ -> []
+    AshRunner.list_versions(Brand.Version, id)
   end
 
   # ── Organizations ────────────────────────────────────────────────────────────
@@ -239,12 +234,7 @@ defmodule Ravner.Inventory do
   def list_organization_versions(id) when is_integer(id) do
     _ = @inventory_action_atoms
 
-    Organization.Version
-    |> Ash.Query.filter(version_source_id == ^id)
-    |> Ash.Query.sort(version_inserted_at: :desc)
-    |> Ash.read!(AshRunner.auth_opts())
-  rescue
-    _ -> []
+    AshRunner.list_versions(Organization.Version, id)
   end
 
   # ── People ───────────────────────────────────────────────────────────────────
@@ -293,7 +283,8 @@ defmodule Ravner.Inventory do
         try do
           Ash.load!(people, [:organization, :user], actor: actor)
         rescue
-          _ -> Ash.load!(people, [:organization], AshRunner.auth_opts())
+          _e in [Ash.Error.Invalid, Ash.Error.Forbidden, Ash.Error.Unknown] ->
+            Ash.load!(people, [:organization], AshRunner.auth_opts())
         end
       else
         Ash.load!(people, [:organization], AshRunner.auth_opts())
@@ -355,12 +346,7 @@ defmodule Ravner.Inventory do
   def list_person_versions(id) when is_integer(id) do
     _ = @inventory_action_atoms
 
-    Person.Version
-    |> Ash.Query.filter(version_source_id == ^id)
-    |> Ash.Query.sort(version_inserted_at: :desc)
-    |> Ash.read!(AshRunner.auth_opts())
-  rescue
-    _ -> []
+    AshRunner.list_versions(Person.Version, id)
   end
 
   # ── Projects ─────────────────────────────────────────────────────────────────
@@ -471,12 +457,7 @@ defmodule Ravner.Inventory do
   def list_project_versions(id) when is_integer(id) do
     _ = @inventory_action_atoms
 
-    Project.Version
-    |> Ash.Query.filter(version_source_id == ^id)
-    |> Ash.Query.sort(version_inserted_at: :desc)
-    |> Ash.read!(AshRunner.auth_opts())
-  rescue
-    _ -> []
+    AshRunner.list_versions(Project.Version, id)
   end
 
   # ── Project Roles ────────────────────────────────────────────────────────────
@@ -549,12 +530,7 @@ defmodule Ravner.Inventory do
   def list_project_role_versions(id) when is_integer(id) do
     _ = @inventory_action_atoms
 
-    ProjectRole.Version
-    |> Ash.Query.filter(version_source_id == ^id)
-    |> Ash.Query.sort(version_inserted_at: :desc)
-    |> Ash.read!(AshRunner.auth_opts())
-  rescue
-    _ -> []
+    AshRunner.list_versions(ProjectRole.Version, id)
   end
 
   # ── Project Repositories ─────────────────────────────────────────────────────
@@ -1330,12 +1306,7 @@ defmodule Ravner.Inventory do
     do: list_application_versions(String.to_integer(id))
 
   def list_application_versions(id) when is_integer(id) do
-    Application.Version
-    |> Ash.Query.filter(version_source_id == ^id)
-    |> Ash.Query.sort(version_inserted_at: :desc)
-    |> Ash.read!(AshRunner.auth_opts())
-  rescue
-    _ -> []
+    AshRunner.list_versions(Application.Version, id)
   end
 
   @doc "Lists audit trail versions for a registrar."
@@ -1346,12 +1317,7 @@ defmodule Ravner.Inventory do
     do: list_registrar_versions(String.to_integer(id))
 
   def list_registrar_versions(id) when is_integer(id) do
-    Registrar.Version
-    |> Ash.Query.filter(version_source_id == ^id)
-    |> Ash.Query.sort(version_inserted_at: :desc)
-    |> Ash.read!(AshRunner.auth_opts())
-  rescue
-    _ -> []
+    AshRunner.list_versions(Registrar.Version, id)
   end
 
   @doc "Lists audit trail versions for an architecture constraint."
@@ -1364,12 +1330,7 @@ defmodule Ravner.Inventory do
     do: list_architecture_constraint_versions(String.to_integer(id))
 
   def list_architecture_constraint_versions(id) when is_integer(id) do
-    ArchitectureConstraint.Version
-    |> Ash.Query.filter(version_source_id == ^id)
-    |> Ash.Query.sort(version_inserted_at: :desc)
-    |> Ash.read!(AshRunner.auth_opts())
-  rescue
-    _ -> []
+    AshRunner.list_versions(ArchitectureConstraint.Version, id)
   end
 
   # ── Internal Helpers ─────────────────────────────────────────────────────────

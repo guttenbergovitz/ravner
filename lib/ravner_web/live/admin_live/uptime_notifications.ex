@@ -120,12 +120,5 @@ defmodule RavnerWeb.AdminLive.UptimeNotifications do
   defp blank_to_nil(""), do: nil
   defp blank_to_nil(s), do: s
 
-  defp format_errors(changeset) do
-    Ecto.Changeset.traverse_errors(changeset, fn {msg, opts} ->
-      Regex.replace(~r"%{(\w+)}", msg, fn _, key ->
-        opts |> Keyword.get(String.to_existing_atom(key), key) |> to_string()
-      end)
-    end)
-    |> Enum.map_join("; ", fn {field, msgs} -> "#{field}: #{Enum.join(msgs, ", ")}" end)
-  end
+  defp format_errors(changeset), do: Ravner.ChangesetErrors.format(changeset)
 end

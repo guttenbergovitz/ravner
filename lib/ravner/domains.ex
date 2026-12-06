@@ -230,13 +230,7 @@ defmodule Ravner.Domains do
 
   def list_domain_versions(domain_id) when is_integer(domain_id) do
     _ = @domain_action_atoms
-
-    Domain.Version
-    |> Ash.Query.filter(version_source_id == ^domain_id)
-    |> Ash.Query.sort(version_inserted_at: :desc)
-    |> Ash.read!(AshRunner.auth_opts())
-  rescue
-    _ -> []
+    AshRunner.list_versions(Domain.Version, domain_id)
   end
 
   @doc """
@@ -1208,14 +1202,7 @@ defmodule Ravner.Domains do
     end
   end
 
-  defp format_errors(%Ecto.Changeset{} = cs) do
-    Ecto.Changeset.traverse_errors(cs, fn {msg, opts} ->
-      Enum.reduce(opts, msg, fn {key, value}, acc ->
-        String.replace(acc, "%{#{key}}", to_string(value))
-      end)
-    end)
-    |> Enum.map_join("; ", fn {field, msgs} -> "#{field}: #{Enum.join(msgs, ", ")}" end)
-  end
+  defp format_errors(%Ecto.Changeset{} = cs), do: Ravner.ChangesetErrors.format(cs)
 
   # Domain Metadata
 

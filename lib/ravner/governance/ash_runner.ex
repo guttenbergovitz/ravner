@@ -12,6 +12,7 @@ defmodule Ravner.Governance.AshRunner do
     fallback behavior.
   """
 
+  require Ash.Query
   require Logger
 
   @type actor :: map() | nil
@@ -36,6 +37,27 @@ defmodule Ravner.Governance.AshRunner do
 
   def auth_opts(nil), do: [actor: system_actor()]
   def auth_opts(actor) when is_map(actor), do: [actor: actor]
+
+  @doc """
+  Lists `AshPaperTrail` versions for `version_resource` matching `source_id`,
+  ordered newest-first. Returns `[]` on query/authorization errors.
+  """
+  @spec list_versions(module(), integer()) :: [map()]
+  def list_versions(version_resource, source_id) when is_integer(source_id) do
+    version_resource
+    |> Ash.Query.filter(version_source_id == ^source_id)
+    |> Ash.Query.sort(version_inserted_at: :desc)
+    |> Ash.read!(auth_opts())
+  rescue
+    _e in [
+      Ash.Error.Invalid,
+      Ash.Error.Forbidden,
+      Ash.Error.Unknown,
+      Postgrex.Error,
+      Ecto.QueryError
+    ] ->
+      []
+  end
 
   @doc """
   Executes an Ash write action (`:create`, `:update`, named update action, or `:destroy`)

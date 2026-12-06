@@ -7,6 +7,7 @@ defmodule Ravner.Integrations.VCS.Bitbucket do
   @behaviour Ravner.Integrations.VCS.Adapter
 
   alias Ravner.Integrations.VCS.Commit
+  alias Ravner.Integrations.VCS.Http
   alias Ravner.Integrations.VCS.Repository
 
   @base_url "https://api.bitbucket.org/2.0"
@@ -335,9 +336,7 @@ defmodule Ravner.Integrations.VCS.Bitbucket do
     Req.new(Keyword.merge(opts, custom_opts))
   end
 
-  defp fetch_cred(credentials, key) do
-    normalize_param(Map.get(credentials, key) || Map.get(credentials, Atom.to_string(key)))
-  end
+  defp fetch_cred(credentials, key), do: Http.fetch_cred(credentials, key)
 
   defp resolve_bitbucket_auth(auth_type, username, token, app_password) do
     secret = token || app_password
@@ -350,18 +349,6 @@ defmodule Ravner.Integrations.VCS.Bitbucket do
       true -> nil
     end
   end
-
-  defp normalize_param(nil), do: nil
-  defp normalize_param(""), do: nil
-
-  defp normalize_param(val) when is_binary(val) do
-    case String.trim(val) do
-      "" -> nil
-      trimmed -> trimmed
-    end
-  end
-
-  defp normalize_param(val), do: val
 
   defp get_workspace(credentials) do
     Map.get(credentials, :workspace) || Map.get(credentials, "workspace")
@@ -399,7 +386,7 @@ defmodule Ravner.Integrations.VCS.Bitbucket do
       main_language: item["language"],
       default_branch: get_in(item, ["mainbranch", "name"]) || "main",
       is_private: Map.get(item, "is_private", true),
-      updated_at: parse_datetime(item["updated_on"])
+      updated_at: Http.parse_datetime(item["updated_on"])
     }
   end
 
@@ -413,7 +400,7 @@ defmodule Ravner.Integrations.VCS.Bitbucket do
       author_name:
         get_in(item, ["author", "user", "display_name"]) || parse_raw_author_name(item["author"]),
       author_email: parse_raw_author_email(item["author"]),
-      committed_at: parse_datetime(item["date"]),
+      committed_at: Http.parse_datetime(item["date"]),
       url: get_in(item, ["links", "html", "href"])
     }
   end
@@ -436,16 +423,5 @@ defmodule Ravner.Integrations.VCS.Bitbucket do
 
   defp parse_raw_author_email(_), do: nil
 
-  defp parse_datetime(nil), do: nil
-
-  defp parse_datetime(str) when is_binary(str) do
-    case DateTime.from_iso8601(str) do
-      {:ok, dt, _} -> dt
-      _ -> nil
-    end
-  end
-
-  defp extract_error_message(%{"error" => %{"message" => msg}}), do: msg
-  defp extract_error_message(%{"message" => msg}), do: msg
-  defp extract_error_message(_), do: nil
+  defp extract_error_message(body), do: Http.extract_error_message(body)
 end

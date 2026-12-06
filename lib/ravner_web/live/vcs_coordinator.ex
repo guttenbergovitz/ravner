@@ -274,16 +274,9 @@ defmodule RavnerWeb.VcsCoordinator do
   @doc """
   Format changeset errors for display.
   """
-  def format_errors(%Ecto.Changeset{} = changeset) do
-    Ecto.Changeset.traverse_errors(changeset, fn {msg, opts} ->
-      Regex.replace(~r"%{(\w+)}", msg, fn _, key ->
-        opts |> Keyword.get(String.to_existing_atom(key), key) |> to_string()
-      end)
-    end)
-    |> Enum.map_join(", ", fn {field, errors} -> "#{field}: #{Enum.join(errors, "; ")}" end)
+  def format_errors(err) do
+    Ravner.ChangesetErrors.format(err, field_separator: ", ", message_separator: "; ")
   end
-
-  def format_errors(err), do: inspect(err)
 
   @doc """
   Standard put_flash for LiveViews.

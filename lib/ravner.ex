@@ -33,6 +33,7 @@ defmodule Ravner do
       Architecture.ArchiMateSerializer,
       Architecture.MermaidSerializer,
       BreachFindingCtx,
+      ChangesetErrors,
       Domains,
       Domains.AshDomain,
       Domains.Domain,
