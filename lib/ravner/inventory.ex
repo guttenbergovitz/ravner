@@ -578,6 +578,9 @@ defmodule Ravner.Inventory do
   @spec list_application_repositories(integer() | String.t()) :: [ProjectRepository.t()]
   defdelegate list_application_repositories(app_id), to: Repositories
 
+  @spec list_affected_domain_ids_for_repository(ProjectRepository.t() | integer()) :: [integer()]
+  defdelegate list_affected_domain_ids_for_repository(repo_or_id), to: Repositories
+
   @spec link_application_repository(integer(), integer(), keyword()) ::
           {:ok, Ravner.Inventory.ApplicationRepository.t()} | {:error, term()}
   defdelegate link_application_repository(application_id, repository_id, opts \\ []),

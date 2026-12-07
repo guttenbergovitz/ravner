@@ -220,4 +220,51 @@ defmodule Ravner.Inventory.ApplicationRepositoryTest do
       assert Inventory.resolve_repositories_for_domain(standalone_domain) == []
     end
   end
+
+  describe "RiskScore & affected domain resolution across shared repositories" do
+    test "list_affected_domain_ids_for_repository/1 and RiskScore evaluate shared Application repos",
+         %{
+           admin: admin,
+           project_a: project_a,
+           project_b: project_b,
+           app_a: app_a,
+           app_b: app_b,
+           shared_repo: shared_repo
+         } do
+      {:ok, domain_a} =
+        Domains.create_domain(
+          %{name: "risk-a.example.com", project_id: project_a.id, application_id: app_a.id},
+          actor: admin
+        )
+
+      {:ok, domain_b} =
+        Domains.create_domain(
+          %{name: "risk-b.example.com", project_id: project_b.id, application_id: app_b.id},
+          actor: admin
+        )
+
+      {:ok, _} = Inventory.link_application_repository(app_a.id, shared_repo.id, actor: admin)
+      {:ok, _} = Inventory.link_application_repository(app_b.id, shared_repo.id, actor: admin)
+
+      affected =
+        shared_repo
+        |> Inventory.list_affected_domain_ids_for_repository()
+        |> Enum.sort()
+
+      assert affected == Enum.sort([domain_a.id, domain_b.id])
+
+      # Simulate 1 critical CVE on the shared repo
+      {:ok, _} =
+        Inventory.update_project_repository(
+          shared_repo,
+          %{vulnerability_count: 1, critical_vuln_count: 1},
+          actor: admin
+        )
+
+      assert {:ok, risk_a} = Ravner.Governance.RiskScore.recalculate_for_domain(domain_a.id)
+      assert {:ok, risk_b} = Ravner.Governance.RiskScore.recalculate_for_domain(domain_b.id)
+      assert risk_a.deductions.vulnerabilities > 0
+      assert risk_b.deductions.vulnerabilities > 0
+    end
+  end
 end

@@ -63,14 +63,16 @@ defmodule Ravner.Scans.RepoScanner do
   end
 
   @doc """
-  Scans all repositories associated with a domain.
+  Scans all repositories resolved for a domain via `Ravner.Inventory.resolve_repositories_for_domain/1`
+  (Application-linked M:N repos, direct domain repos, and project fallback repos).
   """
   @spec scan_domain_repositories(integer(), keyword()) :: {:ok, [map()]}
   def scan_domain_repositories(domain_id, opts \\ []) do
     repos =
-      ProjectRepository
-      |> where([r], r.domain_id == ^domain_id)
-      |> Repo.all()
+      case Repo.get(Ravner.Domains.Domain, domain_id) do
+        nil -> []
+        domain -> Ravner.Inventory.resolve_repositories_for_domain(domain)
+      end
 
     results =
       Enum.map(repos, fn repo ->
@@ -180,6 +182,7 @@ defmodule Ravner.Scans.RepoScanner do
 
         # Clean up or record clean scan for domain if attached
         maybe_record_domain_sca_scan(updated_repo, [])
+        recalculate_affected_domain_risks(updated_repo)
 
         # Emit synthetic SCA telemetry event
         duration_ms = System.monotonic_time(:millisecond) - scan_started_at
@@ -267,10 +270,7 @@ defmodule Ravner.Scans.RepoScanner do
 
           # 6. Record domain security scan if repo is attached to a domain
           maybe_record_domain_sca_scan(updated_repo, vulnerability_attrs)
-
-          if updated_repo.domain_id do
-            Ravner.Governance.RiskScore.recalculate_for_domain(updated_repo.domain_id)
-          end
+          recalculate_affected_domain_risks(updated_repo)
 
           # 7. Dispatch security alerts if critical CVEs were detected
           if critical > 0 do
@@ -498,4 +498,10 @@ defmodule Ravner.Scans.RepoScanner do
   end
 
   defp maybe_record_domain_sca_scan(_repo, _vulns), do: :ok
+
+  defp recalculate_affected_domain_risks(repo) do
+    repo
+    |> Ravner.Inventory.list_affected_domain_ids_for_repository()
+    |> Enum.each(&Ravner.Governance.RiskScore.recalculate_for_domain/1)
+  end
 end

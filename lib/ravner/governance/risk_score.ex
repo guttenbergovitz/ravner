@@ -155,11 +155,8 @@ defmodule Ravner.Governance.RiskScore do
     meta =
       Repo.get_by(DomainMetadata, domain_id: domain.id) || %DomainMetadata{domain_id: domain.id}
 
-    # Fetch attached repository stats
-    repos =
-      ProjectRepository
-      |> where(domain_id: ^domain.id)
-      |> Repo.all()
+    # Fetch all repositories resolved for this domain (Application M:N -> Domain -> Project fallback)
+    repos = Ravner.Inventory.resolve_repositories_for_domain(domain)
 
     repo_crit = Enum.sum(Enum.map(repos, &(&1.critical_vuln_count || 0)))
     repo_high = Enum.sum(Enum.map(repos, &(&1.high_vuln_count || 0)))

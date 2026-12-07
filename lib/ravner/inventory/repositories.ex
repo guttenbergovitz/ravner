@@ -131,6 +131,39 @@ defmodule Ravner.Inventory.Repositories do
   @spec list_all_repositories_for_domain(map()) :: [ProjectRepository.t()]
   def list_all_repositories_for_domain(domain), do: resolve_repositories_for_domain(domain)
 
+  @doc """
+  Returns all unique domain IDs affected by a repository (direct `repo.domain_id`
+  plus every domain attached to any `Application` linked to `repo` via `application_repositories`).
+  """
+  @spec list_affected_domain_ids_for_repository(ProjectRepository.t() | integer()) :: [integer()]
+  def list_affected_domain_ids_for_repository(%ProjectRepository{
+        id: repo_id,
+        domain_id: direct_id
+      }) do
+    app_ids_query =
+      from(ar in ApplicationRepository,
+        where: ar.project_repository_id == ^repo_id,
+        select: ar.application_id
+      )
+
+    app_domain_ids =
+      Ravner.Domains.Domain
+      |> where([d], d.application_id in subquery(app_ids_query))
+      |> select([d], d.id)
+      |> Repo.all()
+
+    ([direct_id] ++ app_domain_ids)
+    |> Enum.reject(&is_nil/1)
+    |> Enum.uniq()
+  end
+
+  def list_affected_domain_ids_for_repository(repo_id) when is_integer(repo_id) do
+    case Repo.get(ProjectRepository, repo_id) do
+      nil -> []
+      repo -> list_affected_domain_ids_for_repository(repo)
+    end
+  end
+
   @spec list_application_repositories(integer() | String.t()) :: [ProjectRepository.t()]
   def list_application_repositories(app_id) do
     ProjectRepository
