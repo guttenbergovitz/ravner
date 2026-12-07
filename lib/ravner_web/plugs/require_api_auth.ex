@@ -318,6 +318,10 @@ defmodule RavnerWeb.Plugs.RequireApiAuth do
 
   defp parse_auth_header(nil), do: :error
 
+  # User session tokens are raw 32-byte binaries: pass them through untouched, because
+  # trimming would strip a leading/trailing whitespace byte from the token itself.
+  defp parse_auth_header("Bearer " <> token) when byte_size(token) == 32, do: {:ok, token}
+
   defp parse_auth_header("Bearer " <> token) do
     case String.trim(token) do
       "" -> :error
