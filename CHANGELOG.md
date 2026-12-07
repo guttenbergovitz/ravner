@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.29.0] - 2026-12-07
+
+### Added
+
+- **Noise-Free SSL/TLS Certificate Triage (`/admin/certificates`, ADR 0019)**:
+  - Rebuilt `RavnerWeb.AdminLive.Certificates` inside `<Layouts.admin_shell>` (and added it to the Admin sidebar under *Operations & System*) defaulting to **Primary (`Apex`, `www.*`, and `:priority`)** operational domains, with 1-click switching to **Subdomains** or **All**, plus an opt-in **Include deprecated / abandoned** toggle.
+  - Added domain/issuer search, expiry status filters (`All`, `Attention (Expired / <= 14d)`, `Expired`, `<= 14d`, `<= 30d`, `Healthy`, supporting `?status=attention`), and context-aware `Scan Expired` / `Scan Expiring <= 30d` / `Export CSV`.
+  - Added inline Ash-audited domain lifecycle controls per row (lifecycle dropdown + 1-click **Deprecate**) so noisy or retired domains can be silenced immediately.
+- **Actionable Portfolio Dashboard (`/dashboard`)**:
+  - Fixed `Domains.DashboardStats.get_ssl_stats/1` to aggregate strictly over operational Primary (`Apex`, `www.*`, `:priority`) domains, eliminating noise from retired domains and technical subdomains (`mx.*`, `mail.*`).
+  - Added the top **Needs Attention** 4-card Action Center (`Active Outages`, `SSL Attention`, `Critical Threats`, `Unclassified Assets`), the **Critical Applications & Ownership Readiness** panel, and header quick-action links.
+- **Architecture Documentation**:
+  - Added `documentation/architecture/adr/0019-ssl-certificate-triage-and-actionable-dashboard.md`.
+
 ## [0.28.0] - 2026-12-07
 
 ### Added

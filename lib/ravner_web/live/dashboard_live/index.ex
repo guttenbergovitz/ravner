@@ -2,6 +2,7 @@ defmodule RavnerWeb.DashboardLive.Index do
   use RavnerWeb, :live_view
 
   alias Ravner.Domains
+  alias Ravner.Inventory
   alias Ravner.SecurityScans
   alias Ravner.Uptime
   alias RavnerWeb.DashboardLive.Tabs
@@ -56,6 +57,20 @@ defmodule RavnerWeb.DashboardLive.Index do
 
   defp build_dashboard_data do
     stats = Domains.dashboard_stats()
+    triage_summary = Inventory.triage_summary()
+
+    active_outages_count =
+      Uptime.list_monitored_domains()
+      |> Enum.count(&(&1.is_up == false))
+
+    critical_apps =
+      Inventory.list_applications()
+      |> Enum.filter(&(&1.criticality in ["mission_critical", "tier_1"]))
+      |> Enum.sort_by(fn app ->
+        {if(app.criticality == "mission_critical", do: 0, else: 1),
+         if(is_nil(app.technical_owner_id), do: 0, else: 1), app.name}
+      end)
+      |> Enum.take(6)
 
     top_subs_max =
       case stats.top_by_subs do
@@ -65,6 +80,9 @@ defmodule RavnerWeb.DashboardLive.Index do
 
     %{
       stats: stats,
+      triage_summary: triage_summary,
+      active_outages_count: active_outages_count,
+      critical_apps: critical_apps,
       http_chart: build_http_chart(stats.http),
       scan_chart: build_scan_chart(stats.scan),
       top_subs_max: top_subs_max

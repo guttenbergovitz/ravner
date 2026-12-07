@@ -146,6 +146,8 @@ defmodule Ravner.Domains.Query do
       select: %{
         id: d.id,
         name: d.name,
+        parent_domain_id: d.parent_domain_id,
+        lifecycle_state: d.lifecycle_state,
         issuer: m.ssl_issuer,
         valid_from: m.ssl_valid_from,
         valid_until: m.ssl_valid_until,

@@ -1,144 +1,248 @@
-<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
+<Layouts.admin_shell
+  flash={@flash}
+  current_scope={@current_scope}
+  current_path={assigns[:current_path]}
+>
   <div class="max-w-6xl mx-auto px-6 py-8">
-    <div class="flex items-center justify-between mb-8">
+    <%!-- Header --%>
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
       <div>
-        <h1 class="text-2xl font-light tracking-tight">SSL Certificates</h1>
+        <h1 class="text-2xl font-light tracking-tight">SSL / TLS Certificates</h1>
         <p class="text-sm font-light text-neutral-500 mt-1">
-          Global overview of monitored encryption certificates
+          Defaults to Primary operational domains (Apex, www.*, and Priority). Deprecate dead domains inline to silence noise.
         </p>
       </div>
-      <div class="flex flex-wrap items-center gap-3">
-        <div class="flex items-center gap-2">
-          <button
-            phx-click="scan_expired"
-            id="scan-expired-certs"
-            class={[
-              "inline-flex items-center gap-1.5 text-xs font-light uppercase tracking-wider px-3 py-2 border transition-colors",
-              @expired_count > 0 &&
-                "border-red-300 text-red-700 bg-red-50 hover:bg-red-100 hover:border-red-400 cursor-pointer",
-              @expired_count == 0 &&
-                "border-neutral-200 text-neutral-400 opacity-60 cursor-not-allowed"
-            ]}
-            disabled={@expired_count == 0}
-            title={
-              if @expired_count > 0,
-                do: "Queue SSL check for all expired certificates",
-                else: "No expired certificates"
-            }
-          >
-            <.icon name="hero-arrow-path" class="w-3.5 h-3.5" />
-            <span>Scan Expired</span>
-            <span class="ml-0.5 px-1.5 py-0.2 rounded-full bg-red-100 text-red-800 text-3xs font-medium">
-              {@expired_count}
-            </span>
-          </button>
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          phx-click="scan_expired"
+          id="scan-expired-certs"
+          class={[
+            "inline-flex items-center gap-1.5 text-xs font-light uppercase tracking-wider px-3 py-2 border transition-colors",
+            @expired_count > 0 &&
+              "border-red-300 text-red-700 bg-red-50 hover:bg-red-100 hover:border-red-400 cursor-pointer dark:bg-red-950/40 dark:text-red-300 dark:border-red-800",
+            @expired_count == 0 &&
+              "border-neutral-200 text-neutral-400 opacity-60 cursor-not-allowed dark:border-neutral-700"
+          ]}
+          disabled={@expired_count == 0}
+        >
+          <.icon name="hero-arrow-path" class="w-3.5 h-3.5" />
+          <span>Scan Expired</span>
+          <span class="ml-0.5 px-1.5 py-0.2 rounded-full bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200 text-3xs font-medium">
+            {@expired_count}
+          </span>
+        </button>
 
-          <button
-            phx-click="scan_expiring_30d"
-            id="scan-expiring-30d-certs"
-            class={[
-              "inline-flex items-center gap-1.5 text-xs font-light uppercase tracking-wider px-3 py-2 border transition-colors",
-              @expiring_30d_count > 0 &&
-                "border-amber-300 text-amber-800 bg-amber-50 hover:bg-amber-100 hover:border-amber-400 cursor-pointer",
-              @expiring_30d_count == 0 &&
-                "border-neutral-200 text-neutral-400 opacity-60 cursor-not-allowed"
-            ]}
-            disabled={@expiring_30d_count == 0}
-            title={
-              if @expiring_30d_count > 0,
-                do: "Queue SSL check for certificates expiring within 30 days",
-                else: "No certificates expiring within 30 days"
-            }
-          >
-            <.icon name="hero-arrow-path" class="w-3.5 h-3.5" />
-            <span>Scan Expiring ≤ 30d</span>
-            <span class="ml-0.5 px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 text-3xs font-medium">
-              {@expiring_30d_count}
-            </span>
-          </button>
-        </div>
+        <button
+          phx-click="scan_expiring_30d"
+          id="scan-expiring-30d-certs"
+          class={[
+            "inline-flex items-center gap-1.5 text-xs font-light uppercase tracking-wider px-3 py-2 border transition-colors",
+            @expiring_30d_count > 0 &&
+              "border-amber-300 text-amber-800 bg-amber-50 hover:bg-amber-100 hover:border-amber-400 cursor-pointer dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800",
+            @expiring_30d_count == 0 &&
+              "border-neutral-200 text-neutral-400 opacity-60 cursor-not-allowed dark:border-neutral-700"
+          ]}
+          disabled={@expiring_30d_count == 0}
+        >
+          <.icon name="hero-arrow-path" class="w-3.5 h-3.5" />
+          <span>Scan Expiring &le; 30d</span>
+          <span class="ml-0.5 px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200 text-3xs font-medium">
+            {@expiring_30d_count}
+          </span>
+        </button>
 
-        <div class="flex items-center gap-1">
-          <button
-            phx-click="bulk_scan"
-            phx-value-limit="10"
-            class="text-xs font-light uppercase tracking-wider px-3 py-2 border border-neutral-200 hover:border-neutral-900 hover:text-neutral-900 text-neutral-500 transition-colors"
-          >
-            Scan top 10
-          </button>
-          <button
-            phx-click="bulk_scan"
-            phx-value-limit="50"
-            class="text-xs font-light uppercase tracking-wider px-3 py-2 border border-neutral-200 hover:border-neutral-900 hover:text-neutral-900 text-neutral-500 transition-colors"
-          >
-            50
-          </button>
-          <button
-            phx-click="bulk_scan"
-            phx-value-limit="100"
-            class="text-xs font-light uppercase tracking-wider px-3 py-2 border border-neutral-200 hover:border-neutral-900 hover:text-neutral-900 text-neutral-500 transition-colors"
-          >
-            100
-          </button>
-        </div>
         <button
           phx-click="export_csv"
           phx-hook="CsvDownload"
           id="cert-csv-export"
-          class="text-xs font-light uppercase tracking-wider px-4 py-2 border border-neutral-200 hover:border-neutral-900 hover:text-neutral-900 text-neutral-500 transition-colors"
+          class="btn-line text-xs"
         >
-          Export CSV
+          <.icon name="hero-arrow-down-tray" class="w-3.5 h-3.5" /> Export CSV
         </button>
       </div>
     </div>
 
-    <div class="border border-neutral-200">
+    <%!-- Scope Tabs (Primary vs Subdomains vs All) --%>
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 dark:border-neutral-800 mb-5 pb-px">
+      <div class="flex items-center gap-6">
+        <button
+          type="button"
+          id="cert-scope-primary"
+          phx-click="set_scope"
+          phx-value-scope="primary"
+          class={[
+            "text-xs uppercase tracking-widest pb-3 border-b-2 transition-colors cursor-pointer flex items-center gap-2",
+            @scope_filter == "primary" &&
+              "border-neutral-900 text-neutral-900 font-medium dark:border-neutral-100 dark:text-neutral-100",
+            @scope_filter != "primary" &&
+              "border-transparent text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
+          ]}
+        >
+          <span>Primary (Apex &amp; www)</span>
+          <span class="text-3xs font-mono px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">
+            {@primary_count}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          id="cert-scope-subdomains"
+          phx-click="set_scope"
+          phx-value-scope="subdomains"
+          class={[
+            "text-xs uppercase tracking-widest pb-3 border-b-2 transition-colors cursor-pointer flex items-center gap-2",
+            @scope_filter == "subdomains" &&
+              "border-neutral-900 text-neutral-900 font-medium dark:border-neutral-100 dark:text-neutral-100",
+            @scope_filter != "subdomains" &&
+              "border-transparent text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
+          ]}
+        >
+          <span>Subdomains</span>
+          <span class="text-3xs font-mono px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">
+            {@subdomains_count}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          id="cert-scope-all"
+          phx-click="set_scope"
+          phx-value-scope="all"
+          class={[
+            "text-xs uppercase tracking-widest pb-3 border-b-2 transition-colors cursor-pointer flex items-center gap-2",
+            @scope_filter == "all" &&
+              "border-neutral-900 text-neutral-900 font-medium dark:border-neutral-100 dark:text-neutral-100",
+            @scope_filter != "all" &&
+              "border-transparent text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
+          ]}
+        >
+          <span>All</span>
+          <span class="text-3xs font-mono px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">
+            {@all_count}
+          </span>
+        </button>
+      </div>
+
+      <label class="inline-flex items-center gap-2 text-xs text-neutral-500 pb-3 cursor-pointer">
+        <input
+          type="checkbox"
+          id="cert-toggle-retired"
+          checked={@include_retired?}
+          phx-click="toggle_retired"
+          class="rounded border-neutral-300 text-neutral-900 dark:border-neutral-600 dark:bg-neutral-800"
+        />
+        <span>Include deprecated / abandoned</span>
+      </label>
+    </div>
+
+    <%!-- Filter Bar: Search + Status Pills --%>
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-6">
+      <form phx-change="search" phx-submit="search" class="relative flex-1 max-w-sm">
+        <input
+          type="text"
+          id="cert-search-input"
+          name="query"
+          value={@search_query}
+          phx-debounce="150"
+          placeholder="Search domain or issuer..."
+          class="w-full pl-9 pr-3 py-2 text-xs border border-neutral-200 dark:border-neutral-700 rounded bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100"
+        />
+        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-400">
+          <.icon name="hero-magnifying-glass" class="w-4 h-4" />
+        </div>
+      </form>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <%= for {id, label} <- [
+          {"all", "All"},
+          {"attention", "Attention (Expired / <= 14d)"},
+          {"expired", "Expired"},
+          {"expiring_14d", "<= 14d"},
+          {"expiring_30d", "<= 30d"},
+          {"healthy", "Healthy"}
+        ] do %>
+          <button
+            type="button"
+            id={"cert-status-#{id}"}
+            phx-click="set_status"
+            phx-value-status={id}
+            class={[
+              "text-3xs uppercase font-mono px-2.5 py-1.5 rounded border transition-colors cursor-pointer",
+              @status_filter == id &&
+                "bg-neutral-900 text-white border-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100",
+              @status_filter != id &&
+                "bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700 hover:border-neutral-400"
+            ]}
+          >
+            {label}
+          </button>
+        <% end %>
+      </div>
+    </div>
+
+    <%!-- Certificates Table --%>
+    <div class="border border-neutral-200 dark:border-neutral-700 overflow-x-auto">
       <%= if @certificates == [] do %>
         <div class="p-12 text-center text-sm font-light text-neutral-400">
-          No SSL certificates captured yet.
+          No SSL certificates match your current filter.
         </div>
       <% else %>
         <table class="w-full text-sm">
           <thead>
-            <tr class="border-b border-neutral-200 text-left text-3xs font-normal text-neutral-400 uppercase tracking-wider">
-              <th class="px-6 py-4">Domain</th>
-              <th class="px-6 py-4">Status</th>
-              <th class="px-6 py-4">Expires</th>
-              <th class="px-6 py-4">Issuer</th>
-              <th class="px-6 py-4">Valid From</th>
+            <tr class="border-b border-neutral-200 dark:border-neutral-700 text-left text-3xs font-normal text-neutral-400 uppercase tracking-wider">
+              <th class="px-5 py-3.5">Domain</th>
+              <th class="px-5 py-3.5">Cert Status</th>
+              <th class="px-5 py-3.5">Expires</th>
+              <th class="px-5 py-3.5">Issuer</th>
+              <th class="px-5 py-3.5">Lifecycle</th>
+              <th class="px-5 py-3.5 text-right">Quick Action</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-neutral-100">
+          <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800">
             <%= for cert <- @certificates do %>
               <% expiring_soon = cert.days_remaining != nil && cert.days_remaining <= 14 %>
               <% expired = cert.days_remaining != nil && cert.days_remaining < 0 %>
-              <tr class="hover:bg-neutral-50 transition-colors group dark:hover:bg-neutral-800">
-                <td class="px-6 py-4">
-                  <.link
-                    navigate={~p"/domains/#{cert.id}"}
-                    class="font-normal text-neutral-700 hover:underline"
-                  >
-                    {cert.name}
-                  </.link>
+              <% retired? = cert.lifecycle_state in [:deprecated, :decommissioned, :abandoned] %>
+              <tr
+                id={"cert-row-#{cert.id}"}
+                class="hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-800/50"
+              >
+                <td class="px-5 py-3.5">
+                  <div class="flex items-center gap-2">
+                    <.link
+                      navigate={~p"/domains/#{cert.id}"}
+                      class="font-normal text-neutral-800 dark:text-neutral-100 hover:underline"
+                    >
+                      {cert.name}
+                    </.link>
+                    <%= if !cert.primary? do %>
+                      <span class="text-4xs font-mono px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-500">
+                        sub
+                      </span>
+                    <% end %>
+                  </div>
                 </td>
-                <td class="px-6 py-4">
+                <td class="px-5 py-3.5 whitespace-nowrap">
                   <span class={[
                     "text-3xs font-normal px-2 py-0.5 border uppercase tracking-wider",
-                    expired && "text-red-700 bg-red-50 border-red-200",
-                    expiring_soon && !expired && "text-amber-700 bg-amber-50 border-amber-200",
-                    !expiring_soon && "text-green-700 bg-green-50 border-green-200"
+                    expired &&
+                      "text-red-700 bg-red-50 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-800",
+                    expiring_soon && !expired &&
+                      "text-amber-700 bg-amber-50 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800",
+                    !expiring_soon &&
+                      "text-green-700 bg-green-50 border-green-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800"
                   ]}>
                     <%= if expired do %>
-                      Expired
+                      Expired ({abs(cert.days_remaining)}d ago)
                     <% else %>
                       {cert.days_remaining} days
                     <% end %>
                   </span>
                 </td>
                 <td class={[
-                  "px-6 py-4 font-light whitespace-nowrap",
-                  expired && "text-red-600",
-                  expiring_soon && !expired && "text-amber-600",
+                  "px-5 py-3.5 font-light whitespace-nowrap text-xs",
+                  expired && "text-red-600 dark:text-red-400",
+                  expiring_soon && !expired && "text-amber-600 dark:text-amber-400",
                   !expiring_soon && "text-neutral-500"
                 ]}>
                   {if cert.valid_until,
@@ -146,15 +250,43 @@
                     else: "—"}
                 </td>
                 <td
-                  class="px-6 py-4 text-neutral-500 font-light truncate max-w-[250px]"
+                  class="px-5 py-3.5 text-neutral-500 font-light text-xs truncate max-w-[200px]"
                   title={cert.issuer}
                 >
                   {cert.issuer || "—"}
                 </td>
-                <td class="px-6 py-4 text-neutral-400 font-light whitespace-nowrap">
-                  {if cert.valid_from,
-                    do: Calendar.strftime(cert.valid_from, "%Y-%m-%d"),
-                    else: "—"}
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  <form id={"cert-lifecycle-form-#{cert.id}"} phx-change="change_lifecycle">
+                    <input type="hidden" name="domain_id" value={cert.id} />
+                    <select
+                      name="lifecycle_state"
+                      id={"cert-lifecycle-select-#{cert.id}"}
+                      class="text-2xs py-1 pl-2 pr-6 border border-neutral-200 dark:border-neutral-700 rounded bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-200"
+                    >
+                      <%= for {label, val} <- @lifecycle_options do %>
+                        <option value={val} selected={to_string(cert.lifecycle_state) == val}>
+                          {label}
+                        </option>
+                      <% end %>
+                    </select>
+                  </form>
+                </td>
+                <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                  <%= if !retired? do %>
+                    <button
+                      type="button"
+                      id={"btn-deprecate-cert-#{cert.id}"}
+                      phx-click="deprecate_domain"
+                      phx-value-id={cert.id}
+                      class="inline-flex items-center gap-1 text-2xs text-neutral-500 hover:text-red-600 dark:hover:text-red-400 border border-neutral-200 dark:border-neutral-700 hover:border-red-300 px-2 py-1 rounded transition-colors cursor-pointer"
+                      title="Mark domain as deprecated and stop monitoring its SSL certificate"
+                    >
+                      <.icon name="hero-archive-box-x-mark" class="w-3.5 h-3.5" />
+                      <span>Deprecate</span>
+                    </button>
+                  <% else %>
+                    <span class="text-3xs font-mono text-neutral-400 uppercase">Retired</span>
+                  <% end %>
                 </td>
               </tr>
             <% end %>
@@ -163,4 +295,4 @@
       <% end %>
     </div>
   </div>
-</Layouts.app>
+</Layouts.admin_shell>
