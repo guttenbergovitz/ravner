@@ -35,6 +35,10 @@ defmodule Ravner.Notifications.AudienceResolver do
           email_recipients: [String.t()],
           chatops_channels: [:slack | :teams | :discord | :telegram],
           sms_numbers: [String.t()],
+          teams_handles: [String.t()],
+          slack_handles: [String.t()],
+          telegram_handles: [String.t()],
+          owner_labels: [String.t()],
           business_escalation_pending?: boolean()
         }
 
@@ -97,6 +101,10 @@ defmodule Ravner.Notifications.AudienceResolver do
       email_recipients: email_recipients,
       chatops_channels: chatops_channels,
       sms_numbers: sms_numbers,
+      teams_handles: ownership.teams_handles,
+      slack_handles: ownership.slack_handles,
+      telegram_handles: ownership.telegram_handles,
+      owner_labels: ownership.owner_labels,
       business_escalation_pending?: business_escalation_pending?
     }
   end
@@ -145,13 +153,21 @@ defmodule Ravner.Notifications.AudienceResolver do
       end
 
     tech_contacts = technical_contacts_from_context(context)
+    all_functional_people = Enum.reject(base.functional_people ++ tech_contacts, &is_nil/1)
 
     %{
       base
       | functional_emails:
           normalize_emails(base.functional_emails ++ Enum.map(tech_contacts, &person_email/1)),
         functional_phones:
-          normalize_strings(base.functional_phones ++ Enum.map(tech_contacts, &person_phone/1))
+          normalize_strings(base.functional_phones ++ Enum.map(tech_contacts, &person_phone/1)),
+        teams_handles:
+          normalize_strings(Enum.map(all_functional_people, &Map.get(&1, :teams_handle))),
+        slack_handles:
+          normalize_strings(Enum.map(all_functional_people, &Map.get(&1, :slack_handle))),
+        telegram_handles:
+          normalize_strings(Enum.map(all_functional_people, &Map.get(&1, :telegram_handle))),
+        owner_labels: normalize_strings(Enum.map(all_functional_people, &person_display_name/1))
     }
   end
 
@@ -200,6 +216,7 @@ defmodule Ravner.Notifications.AudienceResolver do
     lvl3 = chain.level_3_brand
 
     %{
+      functional_people: Enum.reject([lvl1.pm_person, lvl1.po_person], &is_nil/1),
       functional_emails: normalize_emails([lvl1.pm_email, lvl1.po_email]),
       business_emails:
         normalize_emails([
@@ -215,18 +232,32 @@ defmodule Ravner.Notifications.AudienceResolver do
         normalize_strings([
           lvl2.manager && lvl2.manager.phone,
           lvl3.brand_manager && lvl3.brand_manager.phone
-        ])
+        ]),
+      teams_handles: [],
+      slack_handles: [],
+      telegram_handles: [],
+      owner_labels: []
     }
   end
 
   defp ownership_from_project(nil) do
-    %{functional_emails: [], business_emails: [], functional_phones: [], business_phones: []}
+    %{
+      functional_people: [],
+      functional_emails: [],
+      business_emails: [],
+      functional_phones: [],
+      business_phones: [],
+      teams_handles: [],
+      slack_handles: [],
+      telegram_handles: [],
+      owner_labels: []
+    }
   end
 
   defp ownership_from_project(project_id) do
     case Repo.get(Project, project_id) do
       nil ->
-        %{functional_emails: [], business_emails: [], functional_phones: [], business_phones: []}
+        ownership_from_project(nil)
 
       project ->
         project =
@@ -246,6 +277,8 @@ defmodule Ravner.Notifications.AudienceResolver do
         brand_manager = brand && brand.brand_manager
 
         %{
+          functional_people:
+            Enum.reject([project.project_manager, project.product_owner], &is_nil/1),
           functional_emails:
             normalize_emails([
               person_email(project.project_manager),
@@ -259,10 +292,21 @@ defmodule Ravner.Notifications.AudienceResolver do
               person_phone(project.product_owner)
             ]),
           business_phones:
-            normalize_strings([person_phone(org_manager), person_phone(brand_manager)])
+            normalize_strings([person_phone(org_manager), person_phone(brand_manager)]),
+          teams_handles: [],
+          slack_handles: [],
+          telegram_handles: [],
+          owner_labels: []
         }
     end
   end
+
+  defp person_display_name(%{first_name: first, last_name: last})
+       when is_binary(first) or is_binary(last) do
+    String.trim("#{first} #{last}")
+  end
+
+  defp person_display_name(_), do: nil
 
   defp person_email(%{email: email}), do: email
   defp person_email(_), do: nil

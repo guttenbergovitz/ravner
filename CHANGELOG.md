@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.30.0] - 2026-12-07
+
+### Added
+
+- **Native ChatOps Owner `@mention` Tagging (ADR 0020)**:
+  - Extended `Ravner.Notifications.AudienceResolver` and `Ravner.Notifications.Router` to collect and propagate deduplicated `teams_handles`, `slack_handles`, `telegram_handles`, and `owner_labels` from functional owners (`PM`, `PO`, `technical_owner`, `backup_contact`).
+  - Upgraded `WebhookDispatcher` (Slack `<@ID>`/`@handle` context blocks & Microsoft Teams Adaptive Card `msteams.entities` `<at>handle</at>` mentions) and `TelegramDispatcher` (`@handle` HTML-escaped footer) with graceful fallback when handles are absent.
+- **Unified Admin Triage (`/admin/domain-registrations` & `/admin/breach-findings`)**:
+  - Wrapped both LiveViews in `<Layouts.admin_shell>` and added them to *Operations & System* in the Admin sidebar.
+  - Added search, expiry status filters, *Include retired* toggle, and inline Ash-audited `Deprecate` / lifecycle controls to `/admin/domain-registrations`, plus search, status, and severity filters to `/admin/breach-findings`.
+- **Unified Renewal Calendar (`/admin/renewals`)**:
+  - Added `Ravner.Domains.Renewals` (`Domains.list_renewals/1`) and `RavnerWeb.AdminLive.Renewals` behind `:require_editor` combining Primary operational SSL certificates and WHOIS domain registrations chronologically with horizon (`Overdue`, `Next 30d/60d/90d`, `All`), type (`SSL`, `WHOIS`), search, KPI strip, and CSV export.
+
 ## [0.29.0] - 2026-12-07
 
 ### Added

@@ -51,13 +51,21 @@ defmodule Ravner.Notifications.Router do
     domain_id = extract_int(context, :domain_id) || extract_int(payload, :domain_id)
     project_id = extract_int(context, :project_id) || extract_int(payload, :project_id)
 
+    enriched_payload =
+      payload
+      |> stringify_keys()
+      |> maybe_put_non_empty("teams_handles", audience.teams_handles)
+      |> maybe_put_non_empty("slack_handles", audience.slack_handles)
+      |> maybe_put_non_empty("telegram_handles", audience.telegram_handles)
+      |> maybe_put_non_empty("owner_labels", audience.owner_labels)
+
     base_meta = %{
       "event_type" => event_str,
       "stage" => stage_str,
       "dedup_key" => dedup_key,
       "domain_id" => domain_id,
       "project_id" => project_id,
-      "payload" => stringify_keys(payload)
+      "payload" => enriched_payload
     }
 
     jobs =
@@ -145,6 +153,9 @@ defmodule Ravner.Notifications.Router do
       _ -> nil
     end
   end
+
+  defp maybe_put_non_empty(map, _key, []), do: map
+  defp maybe_put_non_empty(map, key, values) when is_list(values), do: Map.put(map, key, values)
 
   defp stringify_keys(map) when is_map(map) do
     Map.new(map, fn

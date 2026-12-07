@@ -168,6 +168,7 @@ defmodule Ravner.Domains.Query do
       select: %{
         id: d.id,
         name: d.name,
+        lifecycle_state: d.lifecycle_state,
         registrar: m.registrar,
         registration_date: m.registration_date,
         expiration_date: m.expiration_date

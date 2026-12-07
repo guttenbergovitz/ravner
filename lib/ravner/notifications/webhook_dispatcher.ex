@@ -156,6 +156,9 @@ defmodule Ravner.Notifications.WebhookDispatcher do
     ]
 
     blocks =
+      maybe_append_slack_mentions(blocks, data)
+
+    blocks =
       if ravner_url do
         blocks ++
           [
@@ -220,31 +223,43 @@ defmodule Ravner.Notifications.WebhookDispatcher do
         []
       end
 
+    {mention_blocks, msteams_entities} = build_teams_mentions(data)
+
+    card_content = %{
+      "$schema" => "http://adaptivecards.io/schemas/adaptive-card.json",
+      "type" => "AdaptiveCard",
+      "version" => "1.4",
+      "body" =>
+        [
+          %{
+            "type" => "TextBlock",
+            "size" => "Medium",
+            "weight" => "Bolder",
+            "text" => summary,
+            "color" => color
+          },
+          %{
+            "type" => "FactSet",
+            "facts" => facts
+          }
+        ] ++ mention_blocks,
+      "actions" => actions
+    }
+
+    card_content =
+      if msteams_entities != [] do
+        Map.put(card_content, "msteams", %{"entities" => msteams_entities})
+      else
+        card_content
+      end
+
     %{
       "type" => "message",
       "attachments" => [
         %{
           "contentType" => "application/vnd.microsoft.card.adaptive",
           "contentUrl" => nil,
-          "content" => %{
-            "$schema" => "http://adaptivecards.io/schemas/adaptive-card.json",
-            "type" => "AdaptiveCard",
-            "version" => "1.4",
-            "body" => [
-              %{
-                "type" => "TextBlock",
-                "size" => "Medium",
-                "weight" => "Bolder",
-                "text" => summary,
-                "color" => color
-              },
-              %{
-                "type" => "FactSet",
-                "facts" => facts
-              }
-            ],
-            "actions" => actions
-          }
+          "content" => card_content
         }
       ]
     }
@@ -628,4 +643,98 @@ defmodule Ravner.Notifications.WebhookDispatcher do
   end
 
   defp normalize_map_keys(other), do: other
+
+  defp maybe_append_slack_mentions(blocks, data) do
+    handles = fetch_string_list(data, :slack_handles)
+    labels = fetch_string_list(data, :owner_labels)
+
+    mention_text =
+      cond do
+        handles != [] ->
+          Enum.map_join(handles, " ", &format_slack_handle/1)
+
+        labels != [] ->
+          Enum.join(labels, ", ")
+
+        true ->
+          nil
+      end
+
+    if mention_text do
+      blocks ++
+        [
+          %{
+            "type" => "context",
+            "elements" => [
+              %{"type" => "mrkdwn", "text" => "*Assigned:* #{mention_text}"}
+            ]
+          }
+        ]
+    else
+      blocks
+    end
+  end
+
+  defp format_slack_handle(handle) do
+    trimmed = String.trim(handle)
+
+    cond do
+      String.starts_with?(trimmed, "<@") -> trimmed
+      Regex.match?(~r/^[UW][A-Z0-9]{6,}$/, trimmed) -> "<@#{trimmed}>"
+      String.starts_with?(trimmed, "@") -> trimmed
+      true -> "@#{trimmed}"
+    end
+  end
+
+  defp build_teams_mentions(data) do
+    handles = fetch_string_list(data, :teams_handles)
+    labels = fetch_string_list(data, :owner_labels)
+
+    cond do
+      handles != [] ->
+        entities =
+          Enum.map(handles, fn handle ->
+            %{
+              "type" => "mention",
+              "text" => "<at>#{handle}</at>",
+              "mentioned" => %{"id" => handle, "name" => handle}
+            }
+          end)
+
+        text = "Assigned: " <> Enum.map_join(handles, " ", &"<at>#{&1}</at>")
+
+        {[
+           %{
+             "type" => "TextBlock",
+             "text" => text,
+             "wrap" => true,
+             "isSubtle" => true,
+             "size" => "Small"
+           }
+         ], entities}
+
+      labels != [] ->
+        {[
+           %{
+             "type" => "TextBlock",
+             "text" => "Assigned: #{Enum.join(labels, ", ")}",
+             "wrap" => true,
+             "isSubtle" => true,
+             "size" => "Small"
+           }
+         ], []}
+
+      true ->
+        {[], []}
+    end
+  end
+
+  defp fetch_string_list(data, key) do
+    (Map.get(data, key) || Map.get(data, Atom.to_string(key)) || [])
+    |> List.wrap()
+    |> Enum.filter(&is_binary/1)
+    |> Enum.map(&String.trim/1)
+    |> Enum.reject(&(&1 == ""))
+    |> Enum.uniq()
+  end
 end

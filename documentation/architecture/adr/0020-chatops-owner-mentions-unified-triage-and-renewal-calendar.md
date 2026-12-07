@@ -3,7 +3,7 @@
 Date: 2026-12-07
 
 ## Status
-Accepted (Planned for `v0.30.0` — Beads: `ravner-base-ia2`, `ravner-base-d8y`, `ravner-base-7b2`)
+Accepted (Implemented in `v0.30.0`)
 
 ## Context
 Although `v0.27.0`–`v0.29.0` introduced `Person` ChatOps handles (`teams_handle`, `slack_handle`, `telegram_handle`), `technical_owner` / `backup_contact` on Applications and Repositories, and noise-free SSL triage (`/admin/certificates`), three immediate operational friction points remain:
