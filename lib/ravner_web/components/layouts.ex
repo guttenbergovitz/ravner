@@ -605,6 +605,13 @@ defmodule RavnerWeb.Layouts do
               />
               <.admin_nav_link
                 :if={@is_admin?}
+                to={~p"/admin/certificates"}
+                icon="hero-lock-closed"
+                label="SSL Certificates"
+                active={String.starts_with?(@resolved_path, "/admin/certificates")}
+              />
+              <.admin_nav_link
+                :if={@is_admin?}
                 to={~p"/admin/jobs"}
                 icon="hero-queue-list"
                 label="Background Jobs"

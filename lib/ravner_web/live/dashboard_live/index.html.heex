@@ -1,34 +1,208 @@
 <Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
   <div class="max-w-[1400px] mx-auto px-6 py-10">
     <%!-- Dashboard Header --%>
-    <div class="flex items-end justify-between mb-10 border-b border-neutral-100 pb-8 dark:border-neutral-800">
+    <% role = @current_scope && @current_scope.user && @current_scope.user.role %>
+    <% is_admin? = role == :admin %>
+    <% is_editor? = role in [:admin, :editor] %>
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8 border-b border-neutral-100 pb-6 dark:border-neutral-800">
       <div>
         <h1 class="text-3xl font-light tracking-tight text-neutral-900 dark:text-neutral-100">
           Portfolio Dashboard
         </h1>
         <p class="text-xs font-light text-neutral-500 mt-2 uppercase tracking-widest">
-          Risk Mitigation & Asset Lifecycle Command Center
+          Risk Mitigation &amp; Asset Lifecycle Command Center
         </p>
       </div>
-      <div class="flex gap-10">
-        <div class="text-right">
-          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
-            Total Assets
+      <div class="flex flex-wrap items-center gap-6">
+        <%= if is_editor? do %>
+          <div class="flex items-center gap-2">
+            <.link navigate={~p"/ownership/applications/new"} class="btn-line-filled text-xs">
+              <.icon name="hero-plus" class="w-3.5 h-3.5" /> Register Application
+            </.link>
+            <.link navigate={~p"/admin/triage"} class="btn-line text-xs">
+              <.icon name="hero-funnel" class="w-3.5 h-3.5" /> Asset Triage
+            </.link>
+            <%= if is_admin? do %>
+              <.link navigate={~p"/admin/certificates"} class="btn-line text-xs">
+                <.icon name="hero-lock-closed" class="w-3.5 h-3.5" /> SSL Certificates
+              </.link>
+            <% end %>
           </div>
-          <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
-            {if @dashboard.ok?, do: @dashboard.result.stats.total, else: "—"}
+        <% end %>
+        <div class="flex gap-8">
+          <div class="text-right">
+            <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
+              Total Assets
+            </div>
+            <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
+              {if @dashboard.ok?, do: @dashboard.result.stats.total, else: "—"}
+            </div>
           </div>
-        </div>
-        <div class="text-right border-l border-neutral-100 pl-10 dark:border-neutral-800">
-          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
-            Apex Domains
-          </div>
-          <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
-            {if @dashboard.ok?, do: @dashboard.result.stats.total_apex, else: "—"}
+          <div class="text-right border-l border-neutral-100 pl-8 dark:border-neutral-800">
+            <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
+              Apex Domains
+            </div>
+            <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
+              {if @dashboard.ok?, do: @dashboard.result.stats.total_apex, else: "—"}
+            </div>
           </div>
         </div>
       </div>
     </div>
+
+    <%!-- Needs Attention Action Center --%>
+    <%= if @dashboard.ok? do %>
+      <% ssl_attention =
+        (@dashboard.result.stats.ssl.expired || 0) +
+          Map.get(@dashboard.result.stats.ssl, :soon_14d, 0) %>
+      <% outages = @dashboard.result.active_outages_count %>
+      <% critical_threats =
+        if @security_summary.ok?, do: @security_summary.result.critical, else: 0 %>
+      <% orphans = @dashboard.result.triage_summary.total %>
+      <div
+        id="dashboard-action-center"
+        class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8"
+      >
+        <.link
+          navigate={~p"/uptime"}
+          id="action-card-outages"
+          class={[
+            "border p-4 rounded-lg transition-colors flex items-start justify-between gap-3",
+            outages > 0 &&
+              "border-red-200 bg-red-50/40 hover:border-red-400 dark:border-red-900/60 dark:bg-red-950/20",
+            outages == 0 &&
+              "border-neutral-200 bg-white hover:border-neutral-400 dark:border-neutral-800 dark:bg-neutral-900/50"
+          ]}
+        >
+          <div>
+            <div class="text-3xs uppercase tracking-widest text-neutral-400 font-medium">
+              Active Outages
+            </div>
+            <div class={[
+              "text-2xl font-light mt-1",
+              outages > 0 && "text-red-600 dark:text-red-400",
+              outages == 0 && "text-neutral-900 dark:text-neutral-100"
+            ]}>
+              {outages}
+            </div>
+            <div class="text-2xs text-neutral-500 mt-1">
+              {if outages > 0, do: "Inspect downtime monitors", else: "All monitors operational"}
+            </div>
+          </div>
+          <.icon
+            name="hero-signal"
+            class={[
+              "w-5 h-5 shrink-0",
+              outages > 0 && "text-red-500",
+              outages == 0 && "text-emerald-500"
+            ]}
+          />
+        </.link>
+
+        <.link
+          navigate={
+            if is_admin?, do: ~p"/admin/certificates?status=attention", else: ~p"/domains"
+          }
+          id="action-card-ssl"
+          class={[
+            "border p-4 rounded-lg transition-colors flex items-start justify-between gap-3",
+            ssl_attention > 0 &&
+              "border-amber-200 bg-amber-50/40 hover:border-amber-400 dark:border-amber-900/60 dark:bg-amber-950/20",
+            ssl_attention == 0 &&
+              "border-neutral-200 bg-white hover:border-neutral-400 dark:border-neutral-800 dark:bg-neutral-900/50"
+          ]}
+        >
+          <div>
+            <div class="text-3xs uppercase tracking-widest text-neutral-400 font-medium">
+              SSL Attention (Primary)
+            </div>
+            <div class={[
+              "text-2xl font-light mt-1",
+              ssl_attention > 0 && "text-amber-600 dark:text-amber-400",
+              ssl_attention == 0 && "text-neutral-900 dark:text-neutral-100"
+            ]}>
+              {ssl_attention}
+            </div>
+            <div class="text-2xs text-neutral-500 mt-1">
+              Expired or &le; 14d (Apex, www &amp; Priority)
+            </div>
+          </div>
+          <.icon
+            name="hero-lock-closed"
+            class={[
+              "w-5 h-5 shrink-0",
+              ssl_attention > 0 && "text-amber-500",
+              ssl_attention == 0 && "text-emerald-500"
+            ]}
+          />
+        </.link>
+
+        <button
+          type="button"
+          phx-click="select_tab"
+          phx-value-tab="security"
+          id="action-card-threats"
+          class={[
+            "text-left border p-4 rounded-lg transition-colors flex items-start justify-between gap-3 cursor-pointer",
+            critical_threats > 0 &&
+              "border-red-200 bg-red-50/40 hover:border-red-400 dark:border-red-900/60 dark:bg-red-950/20",
+            critical_threats == 0 &&
+              "border-neutral-200 bg-white hover:border-neutral-400 dark:border-neutral-800 dark:bg-neutral-900/50"
+          ]}
+        >
+          <div>
+            <div class="text-3xs uppercase tracking-widest text-neutral-400 font-medium">
+              Critical Threats
+            </div>
+            <div class={[
+              "text-2xl font-light mt-1",
+              critical_threats > 0 && "text-red-600 dark:text-red-400",
+              critical_threats == 0 && "text-neutral-900 dark:text-neutral-100"
+            ]}>
+              {critical_threats}
+            </div>
+            <div class="text-2xs text-neutral-500 mt-1">
+              {if critical_threats > 0,
+                do: "Review critical findings",
+                else: "No critical threats"}
+            </div>
+          </div>
+          <.icon
+            name="hero-shield-exclamation"
+            class={[
+              "w-5 h-5 shrink-0",
+              critical_threats > 0 && "text-red-500",
+              critical_threats == 0 && "text-emerald-500"
+            ]}
+          />
+        </button>
+
+        <.link
+          navigate={if is_editor?, do: ~p"/admin/triage", else: ~p"/ownership"}
+          id="action-card-orphans"
+          class={[
+            "border p-4 rounded-lg transition-colors flex items-start justify-between gap-3",
+            orphans > 0 &&
+              "border-neutral-300 bg-neutral-50/70 hover:border-neutral-500 dark:border-neutral-700 dark:bg-neutral-800/40",
+            orphans == 0 &&
+              "border-neutral-200 bg-white hover:border-neutral-400 dark:border-neutral-800 dark:bg-neutral-900/50"
+          ]}
+        >
+          <div>
+            <div class="text-3xs uppercase tracking-widest text-neutral-400 font-medium">
+              Unclassified Assets
+            </div>
+            <div class="text-2xl font-light mt-1 text-neutral-900 dark:text-neutral-100">
+              {orphans}
+            </div>
+            <div class="text-2xs text-neutral-500 mt-1">
+              {if orphans > 0, do: "Open Asset Triage workbench", else: "All assets classified"}
+            </div>
+          </div>
+          <.icon name="hero-funnel" class="w-5 h-5 shrink-0 text-neutral-400" />
+        </.link>
+      </div>
+    <% end %>
 
     <%!-- Sleek Minimal Tabs Navigation --%>
     <div class="flex items-center gap-6 border-b border-neutral-100 mb-10 pb-px dark:border-neutral-800">
@@ -208,6 +382,73 @@
                   </div>
                 <% end %>
 
+                <%!-- Critical Applications & Ownership Readiness --%>
+                <%= if dashboard.critical_apps != [] do %>
+                  <div
+                    id="dashboard-critical-apps"
+                    class="border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 p-6"
+                  >
+                    <div class="flex items-center justify-between mb-4 pb-3 border-b border-neutral-100 dark:border-neutral-700">
+                      <div>
+                        <h2 class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+                          Critical Applications &amp; Ownership Readiness
+                        </h2>
+                        <p class="text-xs font-light text-neutral-400 mt-0.5">
+                          Mission Critical &amp; Tier 1 workloads — missing technical owners highlighted first.
+                        </p>
+                      </div>
+                      <.link
+                        navigate={~p"/ownership/landscape"}
+                        class="text-2xs text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200 underline decoration-neutral-300"
+                      >
+                        View Landscape &rarr;
+                      </.link>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      <%= for app <- dashboard.critical_apps do %>
+                        <div class="border border-neutral-200 dark:border-neutral-700 rounded p-4 flex flex-col justify-between gap-3">
+                          <div>
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                              <span class="text-4xs uppercase font-mono px-1.5 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800">
+                                {app.criticality}
+                              </span>
+                              <span class="text-4xs uppercase font-mono text-neutral-400">
+                                {app.app_type}
+                              </span>
+                            </div>
+                            <.link
+                              navigate={~p"/ownership/applications/#{app.id}"}
+                              class="text-sm font-medium text-neutral-900 dark:text-neutral-100 hover:underline block truncate"
+                            >
+                              {app.name}
+                            </.link>
+                            <div class="text-2xs text-neutral-400 mt-1">
+                              Project: {if app.project, do: app.project.name, else: "Unassigned"}
+                            </div>
+                          </div>
+                          <div class="flex items-center justify-between gap-2 pt-2 border-t border-neutral-100 dark:border-neutral-700/60 text-2xs">
+                            <%= if app.technical_owner do %>
+                              <span class="text-emerald-700 dark:text-emerald-300 truncate">
+                                Owner: {app.technical_owner.first_name} {app.technical_owner.last_name}
+                              </span>
+                            <% else %>
+                              <span class="text-amber-700 dark:text-amber-300 font-medium">
+                                Missing Tech Owner
+                              </span>
+                            <% end %>
+                            <.link
+                              navigate={~p"/ownership/applications/#{app.id}?tab=topology"}
+                              class="text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200 shrink-0"
+                            >
+                              Topology &rarr;
+                            </.link>
+                          </div>
+                        </div>
+                      <% end %>
+                    </div>
+                  </div>
+                <% end %>
+
                 <%!-- Premium Donut Visualization Row --%>
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
                   <%!-- Donut Card 1: SSL Security Donut --%>
@@ -245,10 +486,24 @@
                     </div>
                     <div class="flex-1 w-full space-y-4">
                       <div class="flex items-center justify-between border-b border-neutral-50 dark:border-neutral-700 pb-2">
-                        <h2 class="text-sm font-normal text-neutral-800 dark:text-neutral-200">
-                          SSL / TLS Health
-                        </h2>
-                        <.icon name="hero-shield-check" class="w-4 h-4 text-neutral-400" />
+                        <div>
+                          <h2 class="text-sm font-normal text-neutral-800 dark:text-neutral-200">
+                            SSL / TLS Health (Primary)
+                          </h2>
+                          <p class="text-3xs text-neutral-400">
+                            Apex, www.* &amp; Priority operational domains
+                          </p>
+                        </div>
+                        <%= if is_admin? do %>
+                          <.link
+                            navigate={~p"/admin/certificates"}
+                            class="text-2xs text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200 underline decoration-neutral-300"
+                          >
+                            Triage &rarr;
+                          </.link>
+                        <% else %>
+                          <.icon name="hero-shield-check" class="w-4 h-4 text-neutral-400" />
+                        <% end %>
                       </div>
                       <div class="grid grid-cols-2 gap-x-6 gap-y-3 text-xs">
                         <div class="flex items-center gap-2">
