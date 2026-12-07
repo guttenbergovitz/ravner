@@ -372,9 +372,10 @@ defmodule Ravner.Scans.SecretsScanner do
     maybe_record_domain_secrets_scan(updated_repo, persisted_secrets)
 
     # Recalculate domain risk score if repo is attached to a domain
-    if updated_repo.domain_id do
-      Ravner.Governance.RiskScore.recalculate_for_domain(updated_repo.domain_id)
-    end
+    # Recalculate domain risk scores for all affected domains (direct + application-linked)
+    updated_repo
+    |> Ravner.Inventory.list_affected_domain_ids_for_repository()
+    |> Enum.each(&Ravner.Governance.RiskScore.recalculate_for_domain/1)
 
     # Emit synthetic telemetry
     duration_ms = System.monotonic_time(:millisecond) - scan_started_at
@@ -490,8 +491,10 @@ defmodule Ravner.Scans.SecretsScanner do
 
             repo = Repo.get(ProjectRepository, secret.project_repository_id)
 
-            if repo && repo.domain_id do
-              Ravner.Governance.RiskScore.recalculate_for_domain(repo.domain_id)
+            if repo do
+              repo
+              |> Ravner.Inventory.list_affected_domain_ids_for_repository()
+              |> Enum.each(&Ravner.Governance.RiskScore.recalculate_for_domain/1)
             end
 
             {:ok, updated_secret}

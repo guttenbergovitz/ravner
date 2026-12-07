@@ -179,6 +179,21 @@
         External Services ({length(@app.external_services || [])})
       </.link>
       <.link
+        id="app-tab-repositories"
+        patch={~p"/ownership/applications/#{@app.id}?tab=repositories"}
+        class={[
+          "text-xs font-normal uppercase tracking-widest pb-4 border-b-2 transition-all duration-200",
+          if(@current_tab == "repositories",
+            do:
+              "border-neutral-900 text-neutral-900 font-medium dark:border-neutral-100 dark:text-neutral-100",
+            else:
+              "border-transparent text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
+          )
+        ]}
+      >
+        Repositories ({length(@app.repositories || [])})
+      </.link>
+      <.link
         patch={~p"/ownership/applications/#{@app.id}?tab=constraints"}
         class={[
           "text-xs font-normal uppercase tracking-widest pb-4 border-b-2 transition-all duration-200",
@@ -232,6 +247,8 @@
         <ApplicationShowTabs.datastores_tab app={@app} can_manage?={@can_manage?} />
       <% @current_tab == "services" -> %>
         <ApplicationShowTabs.services_tab app={@app} can_manage?={@can_manage?} />
+      <% @current_tab == "repositories" -> %>
+        <ApplicationShowTabs.repositories_tab app={@app} can_manage?={@can_manage?} />
       <% @current_tab == "constraints" -> %>
         <ApplicationShowTabs.constraints_tab app={@app} can_manage?={@can_manage?} />
       <% @current_tab == "architecture" -> %>
@@ -268,6 +285,12 @@
     all_services={@all_services}
     app={@app}
     linking_service?={@linking_service?}
+  />
+
+  <ApplicationModals.link_repository_modal
+    all_repositories={@all_repositories}
+    app={@app}
+    linking_repository?={@linking_repository?}
   />
 
   <ApplicationModals.add_constraint_modal

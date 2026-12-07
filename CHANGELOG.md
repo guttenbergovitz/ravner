@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.22.0] - 2026-12-07
+
+### Added
+
+- **Canonical M:N `Application ↔ ProjectRepository` Wiring (ADR 0012)**:
+  - Added `application_repositories` join table (`20261207111247_create_application_repositories.exs`, including automatic backfill from `project_repositories.application_id`) and `Ravner.Inventory.ApplicationRepository` Ash resource with `Ash.Policy.Authorizer`.
+  - Added `many_to_many :repositories` on `Ravner.Inventory.Application` and `many_to_many :applications` on `Ravner.Inventory.ProjectRepository`, plus `Inventory.link_application_repository/3`, `unlink_application_repository/3`, `list_application_repositories/1`, and `list_affected_domain_ids_for_repository/1`.
+  - Added canonical `Inventory.resolve_repositories_for_domain/1` and `resolve_repositories_for_domain_with_source/1` (`:application` → `:domain` → `:project` fallback, deduplicated by `repo.id`).
+  - Added `documentation/architecture/adr/0012-canonical-repository-application-domain-wiring-and-scan-resolution.md` and `documentation/architecture/repository-application-wiring.md`.
+- **Application Repository Management UI**:
+  - Added a dedicated **Repositories** tab (`ApplicationShowTabs.repositories_tab/1`) and link modal (`ApplicationModals.link_repository_modal/1`) in `OwnershipLive.ApplicationShow`.
+  - Displayed linked `Application` badges in `AdminLive.Repositories` and `Application Repo` provenance badges in `DomainLive.VcsPanel`.
+
+### Changed
+
+- **Unified Scanner, RiskScore & SecurityReport Resolution (Zero CVE Inflation)**:
+  - Updated `RepoScanner.scan_domain_repositories/1`, `SecretsScanner`, and `Ravner.Governance.RiskScore` to resolve repositories via `Inventory.resolve_repositories_for_domain/1` and recalculate risk scores for all affected domains across shared Application repositories.
+  - Updated `DomainLive.SecurityReport` to render live `project_repository_vulnerabilities` and active `project_repository_secrets` directly from resolved repositories without duplicating `scan_findings` per domain.
+  - Updated `Inventory.list_project_repositories/1` (used by `SbomSerializer.generate_for_project/2`) to include repositories linked through a project's Applications, and stopped redundant writes to legacy `Domain.repository_url` when setting a primary repository.
+
 ## [0.21.0] - 2026-12-07
 
 ### Added
