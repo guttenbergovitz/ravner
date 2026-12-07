@@ -33,6 +33,7 @@ defmodule Ravner.Inventory.AshDomain do
     resource(Ravner.Inventory.ApplicationCapability)
     resource(Ravner.Inventory.ApplicationExternalService)
     resource(Ravner.Inventory.ApplicationRepository)
+    resource(Ravner.Inventory.ApplicationDomain)
   end
 
   tools do

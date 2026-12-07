@@ -251,8 +251,8 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
       app = socket.assigns.app
       domain = Domains.get_domain!(domain_id)
 
-      case Domains.update_domain(domain, %{application_id: app.id}, actor: actor) do
-        {:ok, _updated} ->
+      case Inventory.link_application_domain(app.id, domain.id, actor: actor) do
+        {:ok, _} ->
           refreshed = Inventory.get_application!(app.id)
 
           {:noreply,
@@ -276,8 +276,8 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
       app = socket.assigns.app
       domain = Domains.get_domain!(domain_id)
 
-      case Domains.update_domain(domain, %{application_id: nil}, actor: actor) do
-        {:ok, _updated} ->
+      case Inventory.unlink_application_domain(app.id, domain.id, actor: actor) do
+        :ok ->
           refreshed = Inventory.get_application!(app.id)
 
           {:noreply,

@@ -146,7 +146,14 @@ defmodule Ravner.Inventory.Application do
       define_attribute?: false,
       source_attribute: :network_access_id
 
-    has_many :domains, Ravner.Domains.Domain, destination_attribute: :application_id
+    has_many :application_domains, Ravner.Inventory.ApplicationDomain
+
+    many_to_many :domains, Ravner.Domains.Domain,
+      domain: Ravner.Domains.AshDomain,
+      through: Ravner.Inventory.ApplicationDomain,
+      join_relationship: :application_domains,
+      source_attribute_on_join_resource: :application_id,
+      destination_attribute_on_join_resource: :domain_id
 
     has_many :application_repositories, Ravner.Inventory.ApplicationRepository
 

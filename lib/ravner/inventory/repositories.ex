@@ -10,7 +10,14 @@ defmodule Ravner.Inventory.Repositories do
   require Ash.Query
 
   alias Ravner.Governance.AshRunner
-  alias Ravner.Inventory.{Application, ApplicationRepository, ProjectRepository}
+
+  alias Ravner.Inventory.{
+    Application,
+    ApplicationDomain,
+    ApplicationRepository,
+    ProjectRepository
+  }
+
   alias Ravner.Repo
 
   @type resolved_repository :: %{
@@ -108,7 +115,8 @@ defmodule Ravner.Inventory.Repositories do
   """
   @spec resolve_repositories_for_domain_with_source(map() | nil) :: [resolved_repository()]
   def resolve_repositories_for_domain_with_source(%{id: domain_id} = domain) do
-    app_repos = list_application_repositories_for_domain(Map.get(domain, :application_id))
+    app_ids = resolve_application_ids_for_domain(domain)
+    app_repos = list_application_repositories_for_domain_apps(app_ids)
     domain_repos = list_direct_domain_repositories_tagged(domain_id)
     project_repos = list_project_fallback_repositories_tagged(Map.get(domain, :project_id))
 
@@ -133,7 +141,8 @@ defmodule Ravner.Inventory.Repositories do
 
   @doc """
   Returns all unique domain IDs affected by a repository (direct `repo.domain_id`
-  plus every domain attached to any `Application` linked to `repo` via `application_repositories`).
+  plus every domain attached to any `Application` linked to `repo` via `application_repositories`,
+  traversing both M:N `application_domains` and legacy `domains.application_id`).
   """
   @spec list_affected_domain_ids_for_repository(ProjectRepository.t() | integer()) :: [integer()]
   def list_affected_domain_ids_for_repository(%ProjectRepository{
@@ -146,13 +155,19 @@ defmodule Ravner.Inventory.Repositories do
         select: ar.application_id
       )
 
-    app_domain_ids =
+    m2m_domain_ids =
+      ApplicationDomain
+      |> where([ad], ad.application_id in subquery(app_ids_query))
+      |> select([ad], ad.domain_id)
+      |> Repo.all()
+
+    legacy_domain_ids =
       Ravner.Domains.Domain
       |> where([d], d.application_id in subquery(app_ids_query))
       |> select([d], d.id)
       |> Repo.all()
 
-    ([direct_id] ++ app_domain_ids)
+    ([direct_id] ++ m2m_domain_ids ++ legacy_domain_ids)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
   end
@@ -161,6 +176,77 @@ defmodule Ravner.Inventory.Repositories do
     case Repo.get(ProjectRepository, repo_id) do
       nil -> []
       repo -> list_affected_domain_ids_for_repository(repo)
+    end
+  end
+
+  @spec list_domain_applications(integer() | String.t()) :: [ApplicationDomain.t()]
+  def list_domain_applications(domain_id) do
+    ApplicationDomain
+    |> where([ad], ad.domain_id == ^domain_id)
+    |> order_by([ad], desc: ad.role == "primary", asc: ad.mount_path, asc: ad.id)
+    |> Repo.all()
+    |> Ash.load!([:application], AshRunner.auth_opts())
+  end
+
+  @spec list_application_domains(integer() | String.t()) :: [ApplicationDomain.t()]
+  def list_application_domains(application_id) do
+    ApplicationDomain
+    |> where([ad], ad.application_id == ^application_id)
+    |> order_by([ad], desc: ad.role == "primary", asc: ad.mount_path, asc: ad.id)
+    |> Repo.all()
+    |> Ash.load!([:domain], AshRunner.auth_opts())
+  end
+
+  @spec link_application_domain(integer(), integer(), keyword()) ::
+          {:ok, ApplicationDomain.t()} | {:error, term()}
+  def link_application_domain(application_id, domain_id, opts \\ []) do
+    actor = Keyword.get(opts, :actor)
+    mount_path = normalize_mount_path(Keyword.get(opts, :mount_path, "/"))
+    role = Keyword.get(opts, :role, "primary")
+
+    ApplicationDomain
+    |> Ash.Changeset.for_create(
+      :create,
+      %{
+        application_id: application_id,
+        domain_id: domain_id,
+        mount_path: mount_path,
+        role: role
+      },
+      actor: actor
+    )
+    |> Ash.create()
+    |> normalize_join_result()
+  end
+
+  @spec unlink_application_domain(integer(), integer(), keyword()) :: :ok | {:error, term()}
+  def unlink_application_domain(application_id, domain_id, opts \\ []) do
+    actor = Keyword.get(opts, :actor)
+    mount_path = Keyword.get(opts, :mount_path)
+
+    query =
+      if mount_path do
+        Ash.Query.filter(
+          ApplicationDomain,
+          application_id == ^application_id and domain_id == ^domain_id and
+            mount_path == ^mount_path
+        )
+      else
+        Ash.Query.filter(
+          ApplicationDomain,
+          application_id == ^application_id and domain_id == ^domain_id
+        )
+      end
+
+    case Ash.read(query, AshRunner.auth_opts()) do
+      {:ok, []} ->
+        {:error, :not_found}
+
+      {:ok, joins} ->
+        destroy_application_domain_joins(joins, actor)
+
+      error ->
+        normalize_join_result(error)
     end
   end
 
@@ -222,13 +308,47 @@ defmodule Ravner.Inventory.Repositories do
 
   def get_primary_repository_for_domain(_), do: nil
 
-  defp list_application_repositories_for_domain(nil), do: []
+  defp resolve_application_ids_for_domain(%{id: domain_id} = domain) do
+    m2m_app_ids =
+      ApplicationDomain
+      |> where([ad], ad.domain_id == ^domain_id)
+      |> order_by([ad], desc: ad.role == "primary", asc: ad.mount_path, asc: ad.id)
+      |> select([ad], ad.application_id)
+      |> Repo.all()
 
-  defp list_application_repositories_for_domain(app_id) do
-    app_id
-    |> list_application_repositories()
+    (m2m_app_ids ++ [Map.get(domain, :application_id)])
+    |> Enum.reject(&is_nil/1)
+    |> Enum.uniq()
+  end
+
+  defp list_application_repositories_for_domain_apps([]), do: []
+
+  defp list_application_repositories_for_domain_apps(app_ids) do
+    ProjectRepository
+    |> join(:inner, [r], ar in ApplicationRepository, on: ar.project_repository_id == r.id)
+    |> where([_r, ar], ar.application_id in ^app_ids)
+    |> order_by([r, ar], desc: ar.role == "primary", desc: r.is_primary, asc: r.kind, asc: r.id)
+    |> Repo.all()
     |> Enum.map(&%{repository: &1, source: :application})
   end
+
+  defp destroy_application_domain_joins(joins, actor) do
+    Enum.reduce_while(joins, :ok, fn join, :ok ->
+      case join |> Ash.destroy(actor: actor) |> normalize_join_result() do
+        :ok -> {:cont, :ok}
+        error -> {:halt, error}
+      end
+    end)
+  end
+
+  defp normalize_mount_path(path) when is_binary(path) do
+    case String.trim(path) do
+      "" -> "/"
+      trimmed -> trimmed
+    end
+  end
+
+  defp normalize_mount_path(_), do: "/"
 
   defp list_direct_domain_repositories_tagged(domain_id) do
     domain_id

@@ -590,6 +590,23 @@ defmodule Ravner.Inventory do
   defdelegate unlink_application_repository(application_id, repository_id, opts \\ []),
     to: Repositories
 
+  @spec list_domain_applications(integer() | String.t()) :: [
+          Ravner.Inventory.ApplicationDomain.t()
+        ]
+  defdelegate list_domain_applications(domain_id), to: Repositories
+
+  @spec list_application_domains(integer() | String.t()) :: [
+          Ravner.Inventory.ApplicationDomain.t()
+        ]
+  defdelegate list_application_domains(application_id), to: Repositories
+
+  @spec link_application_domain(integer(), integer(), keyword()) ::
+          {:ok, Ravner.Inventory.ApplicationDomain.t()} | {:error, term()}
+  defdelegate link_application_domain(application_id, domain_id, opts \\ []), to: Repositories
+
+  @spec unlink_application_domain(integer(), integer(), keyword()) :: :ok | {:error, term()}
+  defdelegate unlink_application_domain(application_id, domain_id, opts \\ []), to: Repositories
+
   @doc "Resolves the primary repository for a domain."
   @spec get_primary_repository_for_domain(map()) :: ProjectRepository.t() | nil
   defdelegate get_primary_repository_for_domain(domain), to: Repositories
