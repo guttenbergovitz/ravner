@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.31.0] - 2026-12-07
+
+### Added
+
+- **Auditable Risk Acceptance Governance (`Ravner.Governance.RiskException`, ADR 0021)**:
+  - Added `Ravner.Governance.AshDomain`, `Ravner.Governance.RiskException` (`AshPaperTrail` + `VersionActor` + `Ash.Policy.Authorizer` with `:create`, `:revoke`, `:renew`, `:expire` actions), and `Ravner.Governance.RiskExceptions`.
+  - Added `/admin/risk-exceptions` (`RavnerWeb.AdminLive.RiskExceptions` behind `:require_editor`, inside `<Layouts.admin_shell>`) and integrated active risk exceptions into `/admin/renewals` (`kind: :risk_exception`).
+- **Historical Portfolio Risk Snapshots & 30-Day Trend Chart**:
+  - Added pure-Ecto `portfolio_risk_snapshots`, `Ravner.Governance.RiskSnapshots` (`capture_snapshot/1`, `list_recent_snapshots/1`, `compute_composite_risk_score/1`, `score_delta/1`), and daily Oban Cron worker `Ravner.Workers.PortfolioRiskSnapshotWorker`.
+  - Added the **30-Day Composite Risk Trend** panel (`#dashboard-risk-trend`) with delta badges to `/dashboard`.
+- **Weekly Executive Digest & Printable Readiness Report (`/admin/reports/executive`)**:
+  - Added `Ravner.Governance.ExecutiveReport` (`build/0`, `to_markdown/1`), `Ravner.Workers.WeeklyExecutiveDigestWorker` (Oban Cron, guarded by `weekly_digest_enabled`), and `/admin/reports/executive` with Print/PDF styling, Markdown export, and manual digest trigger.
+
 ## [0.30.0] - 2026-12-07
 
 ### Added

@@ -1,0 +1,189 @@
+<Layouts.admin_shell
+  flash={@flash}
+  current_scope={@current_scope}
+  current_path={assigns[:current_path]}
+>
+  <div class="max-w-5xl mx-auto px-6 py-8 space-y-8">
+    <%!-- Header --%>
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-neutral-200 dark:border-neutral-800">
+      <div>
+        <div class="text-3xs uppercase font-mono tracking-widest text-neutral-400">
+          Board &amp; Compliance Summary · {Calendar.strftime(
+            @report.generated_at,
+            "%Y-%m-%d %H:%M UTC"
+          )}
+        </div>
+        <h1 class="text-2xl font-light tracking-tight mt-1">Executive Readiness Report</h1>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 print:hidden">
+        <button
+          type="button"
+          id="btn-export-exec-md"
+          phx-click="export_markdown"
+          phx-hook="CsvDownload"
+          class="btn-line text-xs"
+        >
+          <.icon name="hero-arrow-down-tray" class="w-3.5 h-3.5" /> Export Markdown
+        </button>
+        <%= if @current_scope.user.role == :admin do %>
+          <button
+            type="button"
+            id="btn-send-exec-digest"
+            phx-click="send_digest_now"
+            class="btn-line text-xs"
+          >
+            <.icon name="hero-paper-airplane" class="w-3.5 h-3.5" /> Send Digest Now
+          </button>
+        <% end %>
+        <button
+          type="button"
+          onclick="window.print()"
+          class="btn-line-filled text-xs"
+        >
+          <.icon name="hero-printer" class="w-3.5 h-3.5" /> Print / PDF
+        </button>
+      </div>
+    </div>
+
+    <%!-- Executive KPIs --%>
+    <% ssl_attention =
+      (@report.stats.ssl.expired || 0) + Map.get(@report.stats.ssl, :soon_14d, 0) %>
+    <div id="exec-kpi-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      <div class="border border-neutral-200 dark:border-neutral-700 rounded-lg p-4">
+        <div class="text-4xs uppercase tracking-widest text-neutral-400">Risk Score</div>
+        <div class="text-2xl font-light mt-1">{@report.risk_score}/100</div>
+      </div>
+      <div class="border border-neutral-200 dark:border-neutral-700 rounded-lg p-4">
+        <div class="text-4xs uppercase tracking-widest text-neutral-400">Outages</div>
+        <div class="text-2xl font-light mt-1">{@report.active_outages}</div>
+      </div>
+      <div class="border border-neutral-200 dark:border-neutral-700 rounded-lg p-4">
+        <div class="text-4xs uppercase tracking-widest text-neutral-400">SSL Attention</div>
+        <div class="text-2xl font-light mt-1">{ssl_attention}</div>
+      </div>
+      <div class="border border-neutral-200 dark:border-neutral-700 rounded-lg p-4">
+        <div class="text-4xs uppercase tracking-widest text-neutral-400">Crit Threats</div>
+        <div class="text-2xl font-light mt-1">{@report.security.critical}</div>
+      </div>
+      <div class="border border-neutral-200 dark:border-neutral-700 rounded-lg p-4">
+        <div class="text-4xs uppercase tracking-widest text-neutral-400">Orphans</div>
+        <div class="text-2xl font-light mt-1">{@report.triage.total}</div>
+      </div>
+      <div class="border border-neutral-200 dark:border-neutral-700 rounded-lg p-4">
+        <div class="text-4xs uppercase tracking-widest text-neutral-400">Exceptions</div>
+        <div class="text-2xl font-light mt-1">{length(@report.active_risk_exceptions)}</div>
+      </div>
+    </div>
+
+    <%!-- Critical Applications Ownership --%>
+    <section class="space-y-3">
+      <h2 class="text-sm font-medium uppercase tracking-widest text-neutral-500">
+        Critical Applications &amp; Technical Ownership
+      </h2>
+      <div class="border border-neutral-200 dark:border-neutral-700 overflow-x-auto">
+        <%= if @report.critical_apps == [] do %>
+          <div class="p-6 text-xs text-neutral-400">
+            No Mission Critical or Tier 1 applications.
+          </div>
+        <% else %>
+          <table class="w-full text-xs">
+            <thead>
+              <tr class="border-b border-neutral-200 dark:border-neutral-700 text-left text-3xs uppercase text-neutral-400">
+                <th class="px-4 py-3">Application</th>
+                <th class="px-4 py-3">Criticality</th>
+                <th class="px-4 py-3">Project</th>
+                <th class="px-4 py-3">Technical Owner</th>
+                <th class="px-4 py-3">Code Custody</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800">
+              <%= for app <- @report.critical_apps do %>
+                <tr>
+                  <td class="px-4 py-3 font-medium">{app.name}</td>
+                  <td class="px-4 py-3 font-mono uppercase">{app.criticality}</td>
+                  <td class="px-4 py-3">
+                    {if app.project, do: app.project.name, else: "Unassigned"}
+                  </td>
+                  <td class="px-4 py-3">
+                    <%= if app.technical_owner do %>
+                      {app.technical_owner.first_name} {app.technical_owner.last_name}
+                    <% else %>
+                      <span class="text-amber-600 font-medium">Missing Tech Owner</span>
+                    <% end %>
+                  </td>
+                  <td class="px-4 py-3 font-mono uppercase">{app.code_custody}</td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        <% end %>
+      </div>
+    </section>
+
+    <%!-- Upcoming Renewals (<= 30d) --%>
+    <section class="space-y-3">
+      <h2 class="text-sm font-medium uppercase tracking-widest text-neutral-500">
+        Upcoming Renewals (&le; 30 Days)
+      </h2>
+      <div class="border border-neutral-200 dark:border-neutral-700 overflow-x-auto">
+        <%= if @report.upcoming_renewals_30d == [] do %>
+          <div class="p-6 text-xs text-neutral-400">No renewals due within 30 days.</div>
+        <% else %>
+          <table class="w-full text-xs">
+            <thead>
+              <tr class="border-b border-neutral-200 dark:border-neutral-700 text-left text-3xs uppercase text-neutral-400">
+                <th class="px-4 py-3">Type</th>
+                <th class="px-4 py-3">Asset</th>
+                <th class="px-4 py-3">Expires</th>
+                <th class="px-4 py-3">Days Remaining</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800">
+              <%= for item <- Enum.take(@report.upcoming_renewals_30d, 20) do %>
+                <tr>
+                  <td class="px-4 py-3 font-mono uppercase">{item.kind}</td>
+                  <td class="px-4 py-3 font-medium">{item.title}</td>
+                  <td class="px-4 py-3">{Calendar.strftime(item.expires_at, "%Y-%m-%d")}</td>
+                  <td class="px-4 py-3 font-mono">{item.days_remaining}d</td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        <% end %>
+      </div>
+    </section>
+
+    <%!-- Active Risk Exceptions --%>
+    <section class="space-y-3">
+      <h2 class="text-sm font-medium uppercase tracking-widest text-neutral-500">
+        Active Risk Exceptions ({length(@report.active_risk_exceptions)})
+      </h2>
+      <div class="border border-neutral-200 dark:border-neutral-700 overflow-x-auto">
+        <%= if @report.active_risk_exceptions == [] do %>
+          <div class="p-6 text-xs text-neutral-400">No active risk exceptions.</div>
+        <% else %>
+          <table class="w-full text-xs">
+            <thead>
+              <tr class="border-b border-neutral-200 dark:border-neutral-700 text-left text-3xs uppercase text-neutral-400">
+                <th class="px-4 py-3">Title</th>
+                <th class="px-4 py-3">Reference</th>
+                <th class="px-4 py-3">Expires</th>
+                <th class="px-4 py-3">Justification</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800">
+              <%= for ex <- @report.active_risk_exceptions do %>
+                <tr>
+                  <td class="px-4 py-3 font-medium">{ex.title}</td>
+                  <td class="px-4 py-3 font-mono">{ex.finding_ref}</td>
+                  <td class="px-4 py-3">{Calendar.strftime(ex.expires_at, "%Y-%m-%d")}</td>
+                  <td class="px-4 py-3 text-neutral-500">{ex.justification}</td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        <% end %>
+      </div>
+    </section>
+  </div>
+</Layouts.admin_shell>

@@ -105,7 +105,8 @@
           <%= for {id, label} <- [
             {"all", "All Types"},
             {"ssl", "SSL"},
-            {"whois", "WHOIS"}
+            {"whois", "WHOIS"},
+            {"risk_exception", "Risk Exceptions"}
           ] do %>
             <button
               type="button"
@@ -159,13 +160,27 @@
                     item.kind == :ssl &&
                       "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800",
                     item.kind == :whois &&
-                      "bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-800"
+                      "bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-800",
+                    item.kind == :risk_exception &&
+                      "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800"
                   ]}>
                     <.icon
-                      name={if item.kind == :ssl, do: "hero-lock-closed", else: "hero-globe-alt"}
+                      name={
+                        case item.kind do
+                          :ssl -> "hero-lock-closed"
+                          :whois -> "hero-globe-alt"
+                          :risk_exception -> "hero-shield-exclamation"
+                        end
+                      }
                       class="w-3 h-3"
                     />
-                    <span>{if item.kind == :ssl, do: "SSL", else: "WHOIS"}</span>
+                    <span>
+                      {case item.kind do
+                        :ssl -> "SSL"
+                        :whois -> "WHOIS"
+                        :risk_exception -> "RISK"
+                      end}
+                    </span>
                   </span>
                 </td>
                 <td class="px-5 py-3.5">
