@@ -162,14 +162,13 @@
 
           <div class="flex items-center gap-2 self-start sm:self-auto flex-wrap">
             <%= if @can_manage? do %>
-              <button
-                type="button"
-                phx-click="open_create_app"
+              <.link
+                navigate={~p"/ownership/applications/new"}
                 id="create-app-btn"
                 class="text-3xs uppercase tracking-widest text-emerald-600 hover:text-emerald-800 border border-emerald-200 px-2 py-1 transition-colors dark:border-emerald-800 dark:text-emerald-400 mr-2"
               >
                 + New Application
-              </button>
+              </.link>
             <% end %>
             <span class="text-3xs uppercase font-mono text-neutral-400 mr-1">Criticality:</span>
             <button
@@ -223,13 +222,12 @@
               Applications model functional digital systems (storefronts, APIs, integration hubs) binding domains, code repositories, datastores, and regulatory constraints under ArchiMate 3.1 governance.
             </p>
             <%= if @can_manage? do %>
-              <button
-                type="button"
-                phx-click="open_create_app"
+              <.link
+                navigate={~p"/ownership/applications/new"}
                 class="btn-line text-xs py-2 px-4 inline-flex items-center gap-2"
               >
                 <.icon name="hero-plus" class="w-4 h-4" /> Create First Application
-              </button>
+              </.link>
             <% end %>
           </div>
         <% else %>
@@ -276,6 +274,22 @@
                           class="font-medium text-neutral-800 dark:text-neutral-200 hover:underline"
                         >
                           {app.project.name}
+                        </.link>
+                      <% else %>
+                        <span class="italic text-neutral-400 font-light">—</span>
+                      <% end %>
+                    </div>
+
+                    <div class="flex items-center justify-between text-neutral-500">
+                      <span class="text-3xs uppercase font-mono text-neutral-400">
+                        Tech Owner
+                      </span>
+                      <%= if app.technical_owner do %>
+                        <.link
+                          navigate={~p"/ownership/people/#{app.technical_owner.id}"}
+                          class="font-light text-neutral-700 dark:text-neutral-300 hover:underline"
+                        >
+                          {app.technical_owner.first_name} {app.technical_owner.last_name}
                         </.link>
                       <% else %>
                         <span class="italic text-neutral-400 font-light">—</span>

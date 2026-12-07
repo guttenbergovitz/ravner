@@ -81,30 +81,35 @@ defmodule RavnerWeb.OwnershipLive.LandscapeTest do
     assert has_element?(view, "h3", "Global API")
   end
 
-  test "opens application creation modal and creates new application", %{
+  test "navigates to full-page application workbench and creates new application", %{
     conn: conn,
     project: project
   } do
     {:ok, view, _html} = live(conn, ~p"/ownership/landscape")
 
-    view
-    |> element("#create-app-btn")
-    |> render_click()
+    {:ok, form_view, _html} =
+      view
+      |> element("#create-app-btn")
+      |> render_click()
+      |> follow_redirect(conn, ~p"/ownership/applications/new")
 
-    assert has_element?(view, "#create-app-form")
+    assert has_element?(form_view, "#application-workbench-form")
 
-    view
-    |> form("#create-app-form", %{
-      "application" => %{
-        "name" => "Brand Web Portal",
-        "app_type" => "portal",
-        "criticality" => "tier_1",
-        "project_id" => project.id,
-        "description" => "Self-service customer portal"
-      }
-    })
-    |> render_submit()
+    form_view |> element("#crit-card-tier_1") |> render_click()
 
-    assert has_element?(view, "h3", "Brand Web Portal")
+    {:ok, show_view, _html} =
+      form_view
+      |> form("#application-workbench-form", %{
+        "application" => %{
+          "name" => "Brand Web Portal",
+          "app_type" => "portal",
+          "project_id" => project.id,
+          "description" => "Self-service customer portal"
+        }
+      })
+      |> render_submit()
+      |> follow_redirect(conn)
+
+    assert has_element?(show_view, "h1", "Brand Web Portal")
   end
 end

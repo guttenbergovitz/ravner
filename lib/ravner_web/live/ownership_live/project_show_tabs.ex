@@ -200,6 +200,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
   attr :can_manage?, :boolean, required: true
   attr :project, :map, required: true
   attr :repositories, :list, required: true
+  attr :people, :list, default: []
   attr :search_query, :string, required: true
 
   def repositories_tab(assigns) do
@@ -335,6 +336,48 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
                       <span class="text-4xs uppercase tracking-widest text-neutral-500 border border-neutral-200 px-1.5 py-0.5 dark:text-neutral-400 dark:border-neutral-700">
                         {repo.kind}
                       </span>
+
+                      <%= if @can_manage? do %>
+                        <form
+                          id={"repo-owner-form-#{repo.id}"}
+                          phx-change="set_repo_technical_owner"
+                          class="inline-flex items-center gap-1"
+                        >
+                          <input type="hidden" name="repo_id" value={repo.id} />
+                          <.icon
+                            name="hero-wrench-screwdriver"
+                            class="w-3 h-3 text-neutral-400 shrink-0"
+                          />
+                          <select
+                            name="technical_owner_id"
+                            id={"repo-owner-select-#{repo.id}"}
+                            class="text-3xs py-0.5 pl-1.5 pr-5 border border-neutral-200 dark:border-neutral-700 rounded bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-300"
+                            title="Assign Technical Owner / Maintainer"
+                          >
+                            <option value="">No tech owner</option>
+                            <%= for person <- @people do %>
+                              <option
+                                value={person.id}
+                                selected={repo.technical_owner_id == person.id}
+                              >
+                                {person.first_name} {person.last_name}
+                              </option>
+                            <% end %>
+                          </select>
+                        </form>
+                      <% else %>
+                        <%= if match?(%Ravner.Inventory.Person{}, repo.technical_owner) do %>
+                          <.link
+                            navigate={~p"/ownership/people/#{repo.technical_owner.id}"}
+                            class="text-4xs px-1.5 py-0.5 rounded border border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300 inline-flex items-center gap-1 hover:underline"
+                          >
+                            <.icon name="hero-wrench-screwdriver" class="w-3 h-3 text-neutral-400" />
+                            <span>
+                              {repo.technical_owner.first_name} {repo.technical_owner.last_name}
+                            </span>
+                          </.link>
+                        <% end %>
+                      <% end %>
 
                       <%= if repo.domain_id && match?(%Ravner.Domains.Domain{}, repo.domain) do %>
                         <.link
@@ -659,15 +702,14 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
         </div>
         <div class="flex items-center gap-3">
           <%= if @can_manage? do %>
-            <button
-              type="button"
-              phx-click="open_create_app"
+            <.link
+              navigate={~p"/ownership/applications/new?project_id=#{@project.id}"}
               id="project-add-app-btn"
               class="btn-line text-2xs py-1 px-3 inline-flex items-center gap-1.5 text-emerald-600 border-emerald-200 hover:bg-emerald-50 dark:border-emerald-800 dark:hover:bg-emerald-950/40 transition-colors"
             >
               <.icon name="hero-plus" class="w-3.5 h-3.5" />
               <span>Add Application</span>
-            </button>
+            </.link>
           <% end %>
           <a
             href={~p"/projects/#{@project.id}/export/archimate"}
@@ -693,13 +735,12 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
             Applications represent functional software workloads (storefronts, APIs, hubs) that bind repositories, datastores, and domains under continuous architecture governance.
           </p>
           <%= if @can_manage? do %>
-            <button
-              type="button"
-              phx-click="open_create_app"
+            <.link
+              navigate={~p"/ownership/applications/new?project_id=#{@project.id}"}
               class="btn-line text-xs py-2 px-4 inline-flex items-center gap-2"
             >
               <.icon name="hero-plus" class="w-4 h-4" /> Add First Application
-            </button>
+            </.link>
           <% end %>
         </div>
       <% else %>
