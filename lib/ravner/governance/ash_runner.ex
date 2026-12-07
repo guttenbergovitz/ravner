@@ -41,13 +41,17 @@ defmodule Ravner.Governance.AshRunner do
   @doc """
   Lists `AshPaperTrail` versions for `version_resource` matching `source_id`,
   ordered newest-first. Returns `[]` on query/authorization errors.
+
+  Pass `load: [relationship, ...]` to preload relationships on every version,
+  for example the `:actor` recorded by `Ravner.Governance.VersionActor`.
   """
-  @spec list_versions(module(), integer()) :: [map()]
-  def list_versions(version_resource, source_id) when is_integer(source_id) do
+  @spec list_versions(module(), integer(), keyword()) :: [map()]
+  def list_versions(version_resource, source_id, opts \\ []) when is_integer(source_id) do
     version_resource
     |> Ash.Query.filter(version_source_id == ^source_id)
     |> Ash.Query.sort(version_inserted_at: :desc)
     |> Ash.read!(auth_opts())
+    |> load_versions(Keyword.get(opts, :load, []))
   rescue
     _e in [
       Ash.Error.Invalid,
@@ -58,6 +62,9 @@ defmodule Ravner.Governance.AshRunner do
     ] ->
       []
   end
+
+  defp load_versions(versions, []), do: versions
+  defp load_versions(versions, load), do: Ash.load!(versions, load, auth_opts())
 
   @doc """
   Executes an Ash write action (`:create`, `:update`, named update action, or `:destroy`)

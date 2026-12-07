@@ -10,6 +10,8 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
   - `audit_tab/1`
   """
 
+  alias Ravner.Governance.VersionActor
+
   use RavnerWeb, :html
 
   @doc "Renders the application Overview tab."
@@ -22,7 +24,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
       <div class="border border-neutral-200 bg-white p-6 dark:border-neutral-700 dark:bg-neutral-800">
         <h3 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200 mb-4 border-b border-neutral-100 pb-2 dark:border-neutral-700 flex items-center justify-between">
           <span>Infrastructure & Hosting Environment</span>
-          <span class="text-[10px] font-mono text-neutral-400">Node</span>
+          <span class="text-3xs font-mono text-neutral-400">Node</span>
         </h3>
         <%= if @app.hosting_environment do %>
           <div class="space-y-3">
@@ -62,7 +64,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
       <div class="border border-neutral-200 bg-white p-6 dark:border-neutral-700 dark:bg-neutral-800">
         <h3 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200 mb-4 border-b border-neutral-100 pb-2 dark:border-neutral-700 flex items-center justify-between">
           <span>Network Boundary & Ingress</span>
-          <span class="text-[10px] font-mono text-neutral-400">Perimeter</span>
+          <span class="text-3xs font-mono text-neutral-400">Perimeter</span>
         </h3>
         <%= if @app.network_access do %>
           <div class="space-y-3">
@@ -132,7 +134,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
             type="button"
             phx-click="open_add_domain"
             id="btn-open-attach-domain"
-            class="btn-line text-[11px] py-1 px-3 inline-flex items-center gap-1.5"
+            class="btn-line text-2xs py-1 px-3 inline-flex items-center gap-1.5"
           >
             <.icon name="hero-plus" class="w-3.5 h-3.5" /> Attach Domain
           </button>
@@ -170,11 +172,11 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
                     {d.name}
                   </.link>
                   <div class="flex items-center gap-2 mt-0.5">
-                    <span class="text-[9px] uppercase font-mono px-1.5 py-0.2 rounded border bg-neutral-50 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">
+                    <span class="text-4xs uppercase font-mono px-1.5 py-0.2 rounded border bg-neutral-50 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">
                       {d.lifecycle_state || "active"}
                     </span>
                     <%= if d.technical_status do %>
-                      <span class="text-[9px] uppercase font-mono px-1.5 py-0.2 rounded border bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800">
+                      <span class="text-4xs uppercase font-mono px-1.5 py-0.2 rounded border bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800">
                         {d.technical_status}
                       </span>
                     <% end %>
@@ -231,7 +233,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
             type="button"
             phx-click="open_add_datastore"
             id="btn-open-add-datastore"
-            class="btn-line text-[11px] py-1 px-3 inline-flex items-center gap-1.5 text-emerald-600 border-emerald-200 hover:bg-emerald-50 dark:border-emerald-800 dark:hover:bg-emerald-950/40"
+            class="btn-line text-2xs py-1 px-3 inline-flex items-center gap-1.5 text-emerald-600 border-emerald-200 hover:bg-emerald-50 dark:border-emerald-800 dark:hover:bg-emerald-950/40"
           >
             <.icon name="hero-plus" class="w-3.5 h-3.5" /> Add Datastore
           </button>
@@ -261,7 +263,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
             <div class="border border-neutral-200 bg-white p-5 dark:border-neutral-700 dark:bg-neutral-800 flex flex-col justify-between">
               <div>
                 <div class="flex items-start justify-between gap-2 mb-2">
-                  <span class="text-[9px] uppercase font-mono px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800">
+                  <span class="text-4xs uppercase font-mono px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800">
                     {ds.store_type}
                   </span>
                   <%= if @can_manage? do %>
@@ -289,7 +291,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
                   </p>
                 <% end %>
               </div>
-              <div class="mt-4 pt-3 border-t border-neutral-100 dark:border-neutral-700 text-[10px] text-neutral-400 flex items-center justify-between font-mono">
+              <div class="mt-4 pt-3 border-t border-neutral-100 dark:border-neutral-700 text-3xs text-neutral-400 flex items-center justify-between font-mono">
                 <span>ID: #{ds.id}</span>
                 <span>{ds.slug}</span>
               </div>
@@ -322,7 +324,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
             type="button"
             phx-click="open_link_service"
             id="btn-open-link-service"
-            class="btn-line text-[11px] py-1 px-3 inline-flex items-center gap-1.5"
+            class="btn-line text-2xs py-1 px-3 inline-flex items-center gap-1.5"
           >
             <.icon name="hero-link" class="w-3.5 h-3.5" /> Link External Service
           </button>
@@ -357,7 +359,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
                   <h4 class="text-sm font-normal text-neutral-900 dark:text-neutral-100">
                     {svc.name}
                   </h4>
-                  <span class="text-[9px] uppercase font-mono px-1.5 py-0.2 rounded border bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
+                  <span class="text-4xs uppercase font-mono px-1.5 py-0.2 rounded border bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
                     {svc.service_type || "saas"}
                   </span>
                 </div>
@@ -408,7 +410,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
             type="button"
             phx-click="open_add_constraint"
             id="btn-open-add-constraint"
-            class="btn-line text-[11px] py-1 px-3 inline-flex items-center gap-1.5 text-emerald-600 border-emerald-200 hover:bg-emerald-50 dark:border-emerald-800 dark:hover:bg-emerald-950/40"
+            class="btn-line text-2xs py-1 px-3 inline-flex items-center gap-1.5 text-emerald-600 border-emerald-200 hover:bg-emerald-50 dark:border-emerald-800 dark:hover:bg-emerald-950/40"
           >
             <.icon name="hero-plus" class="w-3.5 h-3.5" /> Register Constraint
           </button>
@@ -443,11 +445,11 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
                   <h4 class="text-sm font-normal text-neutral-900 dark:text-neutral-100">
                     {c.name}
                   </h4>
-                  <span class="text-[9px] uppercase font-mono px-1.5 py-0.2 rounded border bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
+                  <span class="text-4xs uppercase font-mono px-1.5 py-0.2 rounded border bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
                     {c.category}
                   </span>
                   <span class={[
-                    "text-[9px] uppercase font-mono px-1.5 py-0.2 rounded border",
+                    "text-4xs uppercase font-mono px-1.5 py-0.2 rounded border",
                     case c.compliance_status do
                       "compliant" ->
                         "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800"
@@ -509,7 +511,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
               type="button"
               id="btn-open-link-value-stream"
               phx-click="open_link_value_stream"
-              class="btn-line text-[11px] py-1 px-3 inline-flex items-center gap-1.5"
+              class="btn-line text-2xs py-1 px-3 inline-flex items-center gap-1.5"
             >
               <.icon name="hero-link" class="w-3.5 h-3.5" /> Link Value Stream
             </button>
@@ -533,7 +535,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
                     <div class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
                       {vs.name}
                     </div>
-                    <div class="text-[10px] text-neutral-400 font-mono">
+                    <div class="text-3xs text-neutral-400 font-mono">
                       {vs.stage} · {vs.criticality}
                     </div>
                   </div>
@@ -572,7 +574,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
               type="button"
               id="btn-open-link-capability"
               phx-click="open_link_capability"
-              class="btn-line text-[11px] py-1 px-3 inline-flex items-center gap-1.5"
+              class="btn-line text-2xs py-1 px-3 inline-flex items-center gap-1.5"
             >
               <.icon name="hero-link" class="w-3.5 h-3.5" /> Link Capability
             </button>
@@ -596,7 +598,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
                     <div class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
                       {cap.name}
                     </div>
-                    <div class="text-[10px] text-neutral-400 font-mono">
+                    <div class="text-3xs text-neutral-400 font-mono">
                       {cap.category || "core"}
                     </div>
                   </div>
@@ -666,22 +668,20 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
           >
             <div>
               <div class="flex items-center gap-2">
-                <span class="text-[9px] uppercase font-mono px-1.5 py-0.2 rounded bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 font-bold">
+                <span class="text-4xs uppercase font-mono px-1.5 py-0.2 rounded bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 font-bold">
                   {v.version_action_name || "action"}
                 </span>
                 <span class="text-xs font-medium text-neutral-900 dark:text-neutral-100">
                   Revision #{v.version_source_id}
                 </span>
               </div>
-              <div class="text-[11px] text-neutral-500 font-light mt-1">
+              <div class="text-2xs text-neutral-500 font-light mt-1">
                 Recorded at: {v.version_inserted_at}
               </div>
             </div>
-            <div
-              :if={changed_fields(v) != ""}
-              class="text-right text-[11px] font-mono text-neutral-400"
-            >
-              changed: {changed_fields(v)}
+            <div class="text-right text-2xs font-mono text-neutral-400">
+              <div :if={changed_fields(v) != ""}>changed: {changed_fields(v)}</div>
+              <div class="mt-1">actor: {VersionActor.label(v)}</div>
             </div>
           </div>
         </div>
@@ -690,8 +690,8 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
     """
   end
 
-  # The paper trail of `Ravner.Inventory.Application` does not record the actor,
-  # so the audit row lists the attributes touched by the revision instead.
+  # Attributes touched by the revision; the actor itself comes from
+  # `Ravner.Governance.VersionActor.label/1`.
   defp changed_fields(%{changes: changes}) when is_map(changes) do
     changes
     |> Map.drop(["inserted_at", "updated_at"])

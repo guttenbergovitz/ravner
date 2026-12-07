@@ -158,7 +158,22 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTest do
     assert revisions > 0
     assert length(String.split(rows, "Revision #")) - 1 == revisions
     assert rows =~ "changed: name"
+    assert rows =~ "actor: #{admin.email}"
     assert render(view) =~ "#{revisions} revisions"
+
+    [latest | _rest] = Inventory.list_application_versions(app.id)
+    assert latest.actor_id == admin.id
+  end
+
+  test "audit tab labels versions written without a user as system", %{conn: conn, app: app} do
+    assert {:ok, _updated} =
+             Inventory.update_application(app, %{"name" => "Renamed by Automation"},
+               actor: Ravner.Governance.AshRunner.system_actor()
+             )
+
+    {:ok, view, _html} = live(conn, ~p"/ownership/applications/#{app.id}?tab=audit")
+
+    assert view |> element("#application-audit-versions") |> render() =~ "actor: System"
   end
 
   test "picker modals open and close from their tab actions", %{conn: conn, app: app} do
