@@ -7,6 +7,8 @@ defmodule Ravner.Notifications do
   import Ecto.Query
   require Logger
 
+  alias Ravner.DeliverySettings
+  alias Ravner.Notifications.{TelegramDispatcher, WebhookDispatcher}
   alias Ravner.Repo
   alias Ravner.Uptime.{NotificationPolicy, NotificationRecipient}
   alias Ravner.Workers.WebhookNotificationWorker
@@ -208,7 +210,60 @@ defmodule Ravner.Notifications do
       recipient_id: recipient.id
     }
 
-    Ravner.Notifications.WebhookDispatcher.deliver_event(recipient, "test", payload, opts)
+    WebhookDispatcher.deliver_event(recipient, "test", payload, opts)
+  end
+
+  @doc """
+  Sends a synchronous test alert to one of the globally configured encrypted ChatOps
+  channels (`:slack`, `:teams`, `:discord`, or `:telegram`).
+  """
+  @spec send_test_channel(atom() | String.t(), keyword()) ::
+          {:ok, Req.Response.t()} | {:error, term()}
+  def send_test_channel(channel, opts \\ []) do
+    payload = %{
+      event: "test",
+      message: "Test notification from Ravner Delivery Settings.",
+      sent_at: DateTime.utc_now(),
+      ravner_url: build_base_url()
+    }
+
+    case to_string(channel) do
+      ch when ch in ["slack", "teams", "discord"] ->
+        dispatch_test_webhook_channel(ch, payload, opts)
+
+      "telegram" ->
+        dispatch_test_telegram_channel(payload, opts)
+
+      _ ->
+        {:error, :unknown_channel}
+    end
+  end
+
+  defp dispatch_test_webhook_channel(channel, payload, opts) do
+    case DeliverySettings.get("chatops_#{channel}_webhook_url") do
+      url when is_binary(url) and url != "" ->
+        WebhookDispatcher.dispatch(url, channel, "test", payload, opts)
+
+      _ ->
+        {:error, :not_configured}
+    end
+  end
+
+  defp dispatch_test_telegram_channel(payload, opts) do
+    token = DeliverySettings.get("chatops_telegram_bot_token")
+    chat_id = DeliverySettings.get("chatops_telegram_chat_id")
+
+    cond do
+      is_nil(token) or token == "" -> {:error, :not_configured}
+      is_nil(chat_id) or chat_id == "" -> {:error, :missing_chat_id}
+      true -> TelegramDispatcher.dispatch(token, chat_id, "test", payload, opts)
+    end
+  end
+
+  defp build_base_url do
+    Ravner.endpoint_url()
+  rescue
+    _e in [ArgumentError, KeyError, UndefinedFunctionError] -> nil
   end
 
   # ── Recipient Resolution ───────────────────────────────────────────────────
