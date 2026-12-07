@@ -101,9 +101,9 @@ The oversized templates listed in ADR 0010 are split along the same seams:
   keeps a single `search` event that receives the query together with the filter values, and
   reuses it for `on_reset`. `/domains` keeps a custom search control: it needs typeahead
   suggestions and a Subdomains toggle inside the input, which do not fit the one-event contract.
-- **Known gaps** (tracked in Beads): the application audit trail records the acting user through
-  `Ravner.Governance.VersionActor` (`actor_id` column + loaded `:actor` relationship); other
-  paper-trailed resources still adopt it one by one.
+- **Audit trail actors**: all 18 paper-trailed governance resources record the acting user through
+  `Ravner.Governance.VersionActor` (`actor_id` column + loaded `:actor` relationship), rendered
+  consistently via `VersionActor.label/1` in `ApplicationShowTabs` and `DomainComponents.governance_audit_trail/1`.
 
 ### Overlay migration
 

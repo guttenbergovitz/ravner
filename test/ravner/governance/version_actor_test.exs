@@ -1,9 +1,51 @@
 defmodule Ravner.Governance.VersionActorTest do
   use Ravner.DataCase, async: true
 
-  alias Ravner.Accounts.User
+  alias Ravner.Accounts.{ApiToken, User, UserInviteResource, UserResource}
+  alias Ravner.Domains
+  alias Ravner.Domains.Domain
   alias Ravner.Governance.VersionActor
-  alias Ravner.Inventory.Application
+  alias Ravner.Inventory
+
+  alias Ravner.Inventory.{
+    Application,
+    ArchitectureConstraint,
+    Brand,
+    BusinessCapability,
+    Datastore,
+    ExternalService,
+    HostingEnvironment,
+    NetworkAccess,
+    Organization,
+    Person,
+    Project,
+    ProjectRole,
+    Registrar,
+    ValueStream
+  }
+
+  import Ravner.AccountsFixtures
+
+  @paper_trailed_version_resources [
+    UserResource.Version,
+    UserInviteResource.Version,
+    ApiToken.Version,
+    Domain.Version,
+    Brand.Version,
+    Organization.Version,
+    Project.Version,
+    Person.Version,
+    ProjectRole.Version,
+    Application.Version,
+    Registrar.Version,
+    HostingEnvironment.Version,
+    NetworkAccess.Version,
+    ExternalService.Version,
+    ValueStream.Version,
+    BusinessCapability.Version,
+    Datastore.Version,
+    ArchitectureConstraint.Version
+  ]
 
   # The global change is wired into the version resource by the mixin, so the
   # tests go through its real `:create` action.
@@ -62,6 +104,45 @@ defmodule Ravner.Governance.VersionActorTest do
 
     test "labels versions without an actor as system" do
       assert VersionActor.label(%{actor_id: nil, actor: nil}) == "System"
+    end
+  end
+
+  describe "rollout across all paper-trailed governance resources" do
+    test "every paper-trailed version resource records actor_id on create" do
+      actor = %User{id: 99, role: :admin}
+
+      for version_resource <- @paper_trailed_version_resources do
+        changeset = Ash.Changeset.for_create(version_resource, :create, %{}, actor: actor)
+
+        assert Ash.Changeset.get_attribute(changeset, :actor_id) == 99,
+               "Expected #{inspect(version_resource)} to record actor_id via VersionActor mixin"
+      end
+    end
+
+    test "persists and loads the acting user for Domain, Brand, and Organization versions" do
+      admin = user_fixture(%{role: :admin})
+
+      {:ok, brand} =
+        Inventory.create_brand(%{name: "Audit Brand", slug: "audit-brand"}, actor: admin)
+
+      assert [brand_version | _] = Inventory.list_brand_versions(brand.id)
+      assert brand_version.actor_id == admin.id
+      assert VersionActor.label(brand_version) == admin.email
+
+      {:ok, org} =
+        Inventory.create_organization(
+          %{name: "Audit Org", slug: "audit-org", brand_id: brand.id},
+          actor: admin
+        )
+
+      assert [org_version | _] = Inventory.list_organization_versions(org.id)
+      assert org_version.actor_id == admin.id
+      assert VersionActor.label(org_version) == admin.email
+
+      {:ok, domain} = Domains.create_domain(%{name: "audit-actor-test.example"}, actor: admin)
+      assert [domain_version | _] = Domains.list_domain_versions(domain.id)
+      assert domain_version.actor_id == admin.id
+      assert VersionActor.label(domain_version) == admin.email
     end
   end
 end

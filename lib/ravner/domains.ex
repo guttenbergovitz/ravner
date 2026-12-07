@@ -208,7 +208,7 @@ defmodule Ravner.Domains do
 
   def list_domain_versions(domain_id) when is_integer(domain_id) do
     _ = @domain_action_atoms
-    AshRunner.list_versions(Domain.Version, domain_id)
+    AshRunner.list_versions(Domain.Version, domain_id, load: [:actor])
   end
 
   @doc """

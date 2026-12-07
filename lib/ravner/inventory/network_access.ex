@@ -20,6 +20,7 @@ defmodule Ravner.Inventory.NetworkAccess do
     change_tracking_mode(:changes_only)
     store_action_name?(true)
     reference_source?(false)
+    mixin(Ravner.Governance.VersionActor)
   end
 
   policies do

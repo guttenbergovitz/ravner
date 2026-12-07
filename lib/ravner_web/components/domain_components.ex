@@ -7,6 +7,8 @@ defmodule RavnerWeb.DomainComponents do
 
   import RavnerWeb.CoreComponents, only: [icon: 1, status_indicator: 1]
 
+  alias Ravner.Governance.VersionActor
+
   # ── Faceted Search Components ─────────────────────────────────────────────────
 
   @doc """
@@ -764,6 +766,9 @@ defmodule RavnerWeb.DomainComponents do
 
                 <div class="mt-1 text-xs text-neutral-600 dark:text-neutral-300">
                   {render_version_summary(version, @brands, @orgs, @projects)}
+                </div>
+                <div class="mt-1 text-2xs font-mono text-neutral-400 dark:text-neutral-500">
+                  actor: {VersionActor.label(version)}
                 </div>
               </div>
             </div>

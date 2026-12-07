@@ -22,6 +22,7 @@ defmodule Ravner.Accounts.UserInviteResource do
     store_action_name?(true)
     sensitive_attributes(:ignore)
     reference_source?(false)
+    mixin(Ravner.Governance.VersionActor)
   end
 
   postgres do

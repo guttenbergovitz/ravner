@@ -447,7 +447,7 @@ defmodule Ravner.Inventory.Architecture do
     do: list_registrar_versions(String.to_integer(id))
 
   def list_registrar_versions(id) when is_integer(id),
-    do: AshRunner.list_versions(Registrar.Version, id)
+    do: AshRunner.list_versions(Registrar.Version, id, load: [:actor])
 
   @spec list_architecture_constraint_versions(ArchitectureConstraint.t() | integer() | String.t()) ::
           [map()]
@@ -458,7 +458,7 @@ defmodule Ravner.Inventory.Architecture do
     do: list_architecture_constraint_versions(String.to_integer(id))
 
   def list_architecture_constraint_versions(id) when is_integer(id),
-    do: AshRunner.list_versions(ArchitectureConstraint.Version, id)
+    do: AshRunner.list_versions(ArchitectureConstraint.Version, id, load: [:actor])
 
   defp execute(resource_or_record, action_type, attrs, opts, fallback_changeset) do
     AshRunner.execute(

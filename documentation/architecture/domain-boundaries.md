@@ -84,9 +84,9 @@ compiler (configured before `Mix.compilers()` in `mix.exs`, see ADR 0009):
 - **Paper trail actors (`Ravner.Governance.VersionActor`)**: an `AshPaperTrail`
   mixin plus `Ash.Resource.Change` that stores the acting user in an `actor_id`
   column on the version table (no foreign key, so audit history survives user
-  deletion) and renders a label through `VersionActor.label/1`. Adopted by
-  `Ravner.Inventory.Application`; every other paper-trailed resource needs the
-  mixin plus an `actor_id` migration before its history can show the actor.
+  deletion) and renders a label through `VersionActor.label/1`. Adopted across
+  all 18 paper-trailed governance resources (`Accounts`, `Domains`, and
+  `Inventory`) with `load: [:actor]` in `AshRunner.list_versions/3`.
 - **Modular context facades**: `Ravner.Domains` (`Query`, `BulkImport`),
   `Ravner.Inventory` (`Repositories`, `Architecture`), and `Ravner.Accounts`
   (`Invites`, `ApiTokens`) expose stable public facades via `defdelegate`, while

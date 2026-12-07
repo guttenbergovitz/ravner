@@ -153,7 +153,7 @@ defmodule Ravner.Inventory do
   def list_brand_versions(id) when is_integer(id) do
     _ = @inventory_action_atoms
 
-    AshRunner.list_versions(Brand.Version, id)
+    AshRunner.list_versions(Brand.Version, id, load: [:actor])
   end
 
   # ── Organizations ────────────────────────────────────────────────────────────
@@ -238,7 +238,7 @@ defmodule Ravner.Inventory do
   def list_organization_versions(id) when is_integer(id) do
     _ = @inventory_action_atoms
 
-    AshRunner.list_versions(Organization.Version, id)
+    AshRunner.list_versions(Organization.Version, id, load: [:actor])
   end
 
   # ── People ───────────────────────────────────────────────────────────────────
@@ -350,7 +350,7 @@ defmodule Ravner.Inventory do
   def list_person_versions(id) when is_integer(id) do
     _ = @inventory_action_atoms
 
-    AshRunner.list_versions(Person.Version, id)
+    AshRunner.list_versions(Person.Version, id, load: [:actor])
   end
 
   # ── Projects ─────────────────────────────────────────────────────────────────
@@ -461,7 +461,7 @@ defmodule Ravner.Inventory do
   def list_project_versions(id) when is_integer(id) do
     _ = @inventory_action_atoms
 
-    AshRunner.list_versions(Project.Version, id)
+    AshRunner.list_versions(Project.Version, id, load: [:actor])
   end
 
   # ── Project Roles ────────────────────────────────────────────────────────────
@@ -534,7 +534,7 @@ defmodule Ravner.Inventory do
   def list_project_role_versions(id) when is_integer(id) do
     _ = @inventory_action_atoms
 
-    AshRunner.list_versions(ProjectRole.Version, id)
+    AshRunner.list_versions(ProjectRole.Version, id, load: [:actor])
   end
 
   # ── Project Repositories (delegated to Ravner.Inventory.Repositories) ────────
