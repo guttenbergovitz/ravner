@@ -8,6 +8,7 @@ defmodule RavnerWeb.OwnershipLive.Delivery do
 
   alias Ravner.Accounts
   alias Ravner.Accounts.{DeliveryHierarchy, ScopeResolver}
+  alias RavnerWeb.Components.DeliveryModals
 
   @allowed_roles [:admin, :editor, :delivery_head, :pm_supervisor, :project_manager]
 

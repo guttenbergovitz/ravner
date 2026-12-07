@@ -42,7 +42,7 @@
             <div class="flex items-center justify-between mb-3">
               <div>
                 <span class="font-medium text-sm">{policy.name}</span>
-                <span class="ml-2 inline-flex px-1.5 py-0.5 text-[10px] uppercase tracking-wide rounded-sm font-medium bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">
+                <span class="ml-2 inline-flex px-1.5 py-0.5 text-3xs uppercase tracking-wide rounded-sm font-medium bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">
                   {policy.scope}
                 </span>
                 <%= if policy.domain do %>
@@ -71,7 +71,7 @@
                       <%= cond do %>
                         <% r.webhook_url -> %>
                           <span class="inline-flex items-center gap-1.5">
-                            <span class="inline-flex px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">
+                            <span class="inline-flex px-1.5 py-0.5 text-3xs font-semibold uppercase tracking-wider rounded bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">
                               Webhook: {r.webhook_type || "generic"}
                             </span>
                             <span
@@ -92,7 +92,7 @@
                         <% true -> %>
                           <span class="text-neutral-400">(unknown)</span>
                       <% end %>
-                      <span class="text-[11px] text-neutral-400">({r.channels})</span>
+                      <span class="text-2xs text-neutral-400">({r.channels})</span>
                     </div>
                     <div class="flex items-center gap-3">
                       <%= if r.webhook_url do %>
@@ -122,7 +122,7 @@
               <form phx-submit="add_recipient" class="flex flex-wrap gap-2 items-end">
                 <input type="hidden" name="policy_id" value={policy.id} />
                 <div>
-                  <label class="text-[10px] uppercase tracking-wide text-neutral-500">User</label>
+                  <label class="text-3xs uppercase tracking-wide text-neutral-500">User</label>
                   <select
                     name="user_id"
                     class="block text-xs border border-neutral-200 rounded px-2 py-1 dark:border-neutral-700 dark:bg-neutral-800"
@@ -132,7 +132,7 @@
                   </select>
                 </div>
                 <div>
-                  <label class="text-[10px] uppercase tracking-wide text-neutral-500">
+                  <label class="text-3xs uppercase tracking-wide text-neutral-500">
                     Email
                   </label>
                   <input
@@ -143,7 +143,7 @@
                   />
                 </div>
                 <div>
-                  <label class="text-[10px] uppercase tracking-wide text-neutral-500">
+                  <label class="text-3xs uppercase tracking-wide text-neutral-500">
                     Phone
                   </label>
                   <input
@@ -154,7 +154,7 @@
                   />
                 </div>
                 <div>
-                  <label class="text-[10px] uppercase tracking-wide text-neutral-500">
+                  <label class="text-3xs uppercase tracking-wide text-neutral-500">
                     Channels
                   </label>
                   <select
@@ -169,7 +169,7 @@
                   </select>
                 </div>
                 <div>
-                  <label class="text-[10px] uppercase tracking-wide text-neutral-500">
+                  <label class="text-3xs uppercase tracking-wide text-neutral-500">
                     Webhook URL
                   </label>
                   <input
@@ -180,7 +180,7 @@
                   />
                 </div>
                 <div>
-                  <label class="text-[10px] uppercase tracking-wide text-neutral-500">
+                  <label class="text-3xs uppercase tracking-wide text-neutral-500">
                     Webhook Type
                   </label>
                   <select
@@ -194,7 +194,7 @@
                   </select>
                 </div>
                 <div>
-                  <label class="text-[10px] uppercase tracking-wide text-neutral-500">
+                  <label class="text-3xs uppercase tracking-wide text-neutral-500">
                     Secret (opt)
                   </label>
                   <input
@@ -232,7 +232,7 @@
       <div class="space-y-6">
         <form phx-submit="create_group" class="card-line p-4 flex gap-3 items-end">
           <div class="flex-1">
-            <label class="text-[10px] uppercase tracking-wide text-neutral-500">Group Name</label>
+            <label class="text-3xs uppercase tracking-wide text-neutral-500">Group Name</label>
             <input
               type="text"
               name="name"
@@ -272,7 +272,7 @@
                   <%= cond do %>
                     <% r.webhook_url -> %>
                       <span class="inline-flex items-center gap-1.5">
-                        <span class="inline-flex px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">
+                        <span class="inline-flex px-1.5 py-0.5 text-3xs font-semibold uppercase tracking-wider rounded bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">
                           Webhook: {r.webhook_type || "generic"}
                         </span>
                         <span
@@ -293,7 +293,7 @@
                     <% true -> %>
                       <span class="text-neutral-400">(unknown)</span>
                   <% end %>
-                  <span class="text-[11px] text-neutral-400">({r.channels})</span>
+                  <span class="text-2xs text-neutral-400">({r.channels})</span>
                 </div>
                 <div class="flex items-center gap-3">
                   <%= if r.webhook_url do %>
@@ -323,7 +323,7 @@
           >
             <input type="hidden" name="group_id" value={group.id} />
             <div>
-              <label class="text-[10px] uppercase tracking-wide text-neutral-500">User</label>
+              <label class="text-3xs uppercase tracking-wide text-neutral-500">User</label>
               <select
                 name="user_id"
                 class="block text-xs border border-neutral-200 rounded px-2 py-1 dark:border-neutral-700 dark:bg-neutral-800"
@@ -333,7 +333,7 @@
               </select>
             </div>
             <div>
-              <label class="text-[10px] uppercase tracking-wide text-neutral-500">Email</label>
+              <label class="text-3xs uppercase tracking-wide text-neutral-500">Email</label>
               <input
                 type="email"
                 name="email"
@@ -342,7 +342,7 @@
               />
             </div>
             <div>
-              <label class="text-[10px] uppercase tracking-wide text-neutral-500">Phone</label>
+              <label class="text-3xs uppercase tracking-wide text-neutral-500">Phone</label>
               <input
                 type="tel"
                 name="phone"
@@ -351,7 +351,7 @@
               />
             </div>
             <div>
-              <label class="text-[10px] uppercase tracking-wide text-neutral-500">Channels</label>
+              <label class="text-3xs uppercase tracking-wide text-neutral-500">Channels</label>
               <select
                 name="channels"
                 class="block text-xs border border-neutral-200 rounded px-2 py-1 dark:border-neutral-700 dark:bg-neutral-800"
@@ -364,7 +364,7 @@
               </select>
             </div>
             <div>
-              <label class="text-[10px] uppercase tracking-wide text-neutral-500">
+              <label class="text-3xs uppercase tracking-wide text-neutral-500">
                 Webhook URL
               </label>
               <input
@@ -375,7 +375,7 @@
               />
             </div>
             <div>
-              <label class="text-[10px] uppercase tracking-wide text-neutral-500">
+              <label class="text-3xs uppercase tracking-wide text-neutral-500">
                 Webhook Type
               </label>
               <select
@@ -389,7 +389,7 @@
               </select>
             </div>
             <div>
-              <label class="text-[10px] uppercase tracking-wide text-neutral-500">
+              <label class="text-3xs uppercase tracking-wide text-neutral-500">
                 Secret (opt)
               </label>
               <input
@@ -448,7 +448,7 @@
                     class="hover:bg-neutral-50/50 dark:hover:bg-neutral-800/50"
                   >
                     <td class="py-3 px-3">
-                      <span class="inline-flex px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">
+                      <span class="inline-flex px-2 py-0.5 text-3xs font-semibold uppercase tracking-wider rounded bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">
                         {r.webhook_type || "generic"}
                       </span>
                     </td>
@@ -481,7 +481,7 @@
                       <button
                         phx-click="test_webhook"
                         phx-value-id={r.id}
-                        class="px-2.5 py-1 text-[11px] font-medium border border-neutral-200 rounded hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800 cursor-pointer"
+                        class="px-2.5 py-1 text-2xs font-medium border border-neutral-200 rounded hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800 cursor-pointer"
                       >
                         Send Test Ping
                       </button>

@@ -12,6 +12,8 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
   alias Ravner.Inventory
   alias Ravner.Inventory.ArchitectureConstraint
   alias Ravner.Inventory.Datastore
+  alias RavnerWeb.Components.ApplicationModals
+  alias RavnerWeb.OwnershipLive.ApplicationShowTabs
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -39,7 +41,8 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
      |> assign(:all_value_streams, all_value_streams)
      |> assign(:all_capabilities, all_capabilities)
      |> assign(:candidate_domains, candidate_domains)
-     |> assign(:versions, versions)
+     |> assign(:versions_count, length(versions))
+     |> stream(:versions, versions)
      |> assign(:current_tab, "overview")
      # Modals state
      |> assign(:editing_metadata?, false)
@@ -155,13 +158,15 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
       case Inventory.update_application(app, params, actor: actor) do
         {:ok, updated_app} ->
           refreshed = Inventory.get_application!(updated_app.id)
+          versions = Inventory.list_application_versions(refreshed.id)
 
           {:noreply,
            socket
            |> assign(:app, refreshed)
            |> assign(:editing_metadata?, false)
            |> assign_app_edit_form(refreshed)
-           |> assign(:versions, Inventory.list_application_versions(refreshed.id))
+           |> assign(:versions_count, length(versions))
+           |> stream(:versions, versions, reset: true)
            |> put_flash(:info, "Application details updated successfully.")}
 
         {:error, changeset} ->
@@ -548,16 +553,5 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
       |> to_form()
 
     assign(socket, :constraint_form, form)
-  end
-
-  def filter_candidate_domains(domains, query, current_app_id) do
-    q = String.downcase(String.trim(query || ""))
-
-    domains
-    |> Enum.reject(fn d -> d.application_id == current_app_id end)
-    |> Enum.filter(fn d ->
-      if q == "", do: true, else: String.contains?(String.downcase(d.name), q)
-    end)
-    |> Enum.take(8)
   end
 end

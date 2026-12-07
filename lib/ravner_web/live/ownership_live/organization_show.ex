@@ -5,6 +5,7 @@ defmodule RavnerWeb.OwnershipLive.OrganizationShow do
   alias Ravner.Accounts.ScopeResolver
   alias Ravner.Inventory
   alias Ravner.Inventory.OwnershipStats
+  alias RavnerWeb.Components.OrganizationModals
   import RavnerWeb.DomainComponents, only: [governance_audit_trail: 1]
 
   @impl true

@@ -39,7 +39,7 @@ defmodule RavnerWeb.DomainComponents do
         <.checkbox_indicator active={@active} />
         {render_slot(@inner_block)}
       </div>
-      <span class="text-[10px] opacity-60 shrink-0 ml-2">{@count}</span>
+      <span class="text-3xs opacity-60 shrink-0 ml-2">{@count}</span>
     </button>
     """
   end
@@ -104,15 +104,15 @@ defmodule RavnerWeb.DomainComponents do
       <%= case Map.get(@lighthouse_scores, @domain_id) do %>
         <% nil -> %>
         <% score when score >= 90 -> %>
-          <span title={"Performance: #{score}"} class="text-green-500 text-[10px] font-medium">
+          <span title={"Performance: #{score}"} class="text-green-500 text-3xs font-medium">
             {score}
           </span>
         <% score when score >= 50 -> %>
-          <span title={"Performance: #{score}"} class="text-amber-500 text-[10px] font-medium">
+          <span title={"Performance: #{score}"} class="text-amber-500 text-3xs font-medium">
             {score}
           </span>
         <% score -> %>
-          <span title={"Performance: #{score}"} class="text-red-500 text-[10px] font-medium">
+          <span title={"Performance: #{score}"} class="text-red-500 text-3xs font-medium">
             {score}
           </span>
       <% end %>
@@ -137,7 +137,7 @@ defmodule RavnerWeb.DomainComponents do
           ]}
         >
           <.icon name="hero-heart" class="w-3.5 h-3.5" />
-          <span class="text-[9px] font-medium">{@domain_metadata.heartbeat_interval_minutes}m</span>
+          <span class="text-4xs font-medium">{@domain_metadata.heartbeat_interval_minutes}m</span>
         </span>
       <% end %>
     </div>
@@ -177,7 +177,7 @@ defmodule RavnerWeb.DomainComponents do
           }
           class="w-3.5 h-3.5"
         />
-        <span class="text-[10px] whitespace-nowrap">
+        <span class="text-3xs whitespace-nowrap">
           {Calendar.strftime(@ssl_valid_until, "%d-%m-%Y")}
         </span>
       </span>
@@ -197,18 +197,18 @@ defmodule RavnerWeb.DomainComponents do
       <%= if @risk_grade != "N/A" and is_integer(@risk_score) do %>
         <span
           class={[
-            "inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold border shrink-0",
+            "inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-3xs font-mono font-semibold border shrink-0",
             Ravner.Governance.RiskScore.badge_classes(@risk_grade)
           ]}
           title={"Cyber Risk Posture: #{@risk_score}/100 (#{@risk_grade})"}
         >
           <.icon name="hero-shield-check" class="w-3 h-3 opacity-75" />
           <span>{@risk_grade}</span>
-          <span class="text-[9px] opacity-75">{@risk_score}</span>
+          <span class="text-4xs opacity-75">{@risk_score}</span>
         </span>
       <% else %>
         <span
-          class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold border shrink-0 bg-neutral-100 text-neutral-500 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700"
+          class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-3xs font-mono font-semibold border shrink-0 bg-neutral-100 text-neutral-500 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700"
           title="Cyber Risk Posture: Pending initial scans"
         >
           <.icon name="hero-shield-exclamation" class="w-3 h-3 opacity-50" />
@@ -347,7 +347,7 @@ defmodule RavnerWeb.DomainComponents do
     <div id="severity-badges" class="flex gap-1.5 items-center mt-3">
       <%= for {label, count, color} <- badge_data(@counts) do %>
         <span class={[
-          "text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded-sm font-medium",
+          "text-3xs uppercase tracking-wide px-1.5 py-0.5 rounded-sm font-medium",
           if(count > 0, do: color, else: "bg-neutral-50 text-neutral-300")
         ]}>
           {count} {label}
@@ -418,7 +418,7 @@ defmodule RavnerWeb.DomainComponents do
         "inline-flex items-center justify-center text-neutral-500 transition-colors hover:text-neutral-900",
         @variant == :icon && "size-4",
         @variant == :label &&
-          "gap-1.5 text-[10px] font-light uppercase tracking-[0.14em]",
+          "gap-1.5 text-3xs font-light uppercase tracking-[0.14em]",
         technical_status_tone(@status),
         @class
       ]}
@@ -463,7 +463,7 @@ defmodule RavnerWeb.DomainComponents do
           </.scan_button>
 
           <%= if @domain.technical_status == :redirect do %>
-            <p class="text-[10px] text-neutral-400 italic text-center py-2">
+            <p class="text-3xs text-neutral-400 italic text-center py-2">
               Deep scans unavailable — domain redirects externally
             </p>
           <% else %>
@@ -477,7 +477,7 @@ defmodule RavnerWeb.DomainComponents do
               <.icon name="hero-cpu-chip" class="w-3.5 h-3.5" /> Deep tech scan
             </.scan_button>
             <%= if @domain.domain_metadata && @domain.domain_metadata.deep_tech_scanned_at do %>
-              <p class="text-[10px] text-neutral-400 text-center -mt-1">
+              <p class="text-3xs text-neutral-400 text-center -mt-1">
                 Last deep tech: {Calendar.strftime(
                   @domain.domain_metadata.deep_tech_scanned_at,
                   "%Y-%m-%d %H:%M"
@@ -518,7 +518,7 @@ defmodule RavnerWeb.DomainComponents do
               <.icon name="hero-magnifying-glass" class="w-4 h-4" /> Discover subdomains
             </.scan_button>
             <%= if @domain.domain_metadata && @domain.domain_metadata.subdomains_scanned_at do %>
-              <p class="text-[10px] text-neutral-400 text-center -mt-1">
+              <p class="text-3xs text-neutral-400 text-center -mt-1">
                 Last: {Calendar.strftime(
                   @domain.domain_metadata.subdomains_scanned_at,
                   "%Y-%m-%d %H:%M"
@@ -535,7 +535,7 @@ defmodule RavnerWeb.DomainComponents do
               <.icon name="hero-globe-alt" class="w-4 h-4" /> HTTP scan
             </.scan_button>
             <%= if @domain.domain_metadata && @domain.domain_metadata.http_scanned_at do %>
-              <p class="text-[10px] text-neutral-400 text-center -mt-1">
+              <p class="text-3xs text-neutral-400 text-center -mt-1">
                 Last: {Calendar.strftime(@domain.domain_metadata.http_scanned_at, "%Y-%m-%d %H:%M")}
               </p>
             <% end %>
@@ -549,7 +549,7 @@ defmodule RavnerWeb.DomainComponents do
               <.icon name="hero-server-stack" class="w-4 h-4" /> DNS scan
             </.scan_button>
             <%= if @domain.domain_metadata && @domain.domain_metadata.dns_scanned_at do %>
-              <p class="text-[10px] text-neutral-400 text-center -mt-1">
+              <p class="text-3xs text-neutral-400 text-center -mt-1">
                 Last: {Calendar.strftime(@domain.domain_metadata.dns_scanned_at, "%Y-%m-%d %H:%M")}
               </p>
             <% end %>
@@ -563,7 +563,7 @@ defmodule RavnerWeb.DomainComponents do
               <.icon name="hero-identification" class="w-4 h-4" /> Registration scan
             </.scan_button>
             <%= if @domain.domain_metadata && @domain.domain_metadata.rdap_scanned_at do %>
-              <p class="text-[10px] text-neutral-400 text-center -mt-1">
+              <p class="text-3xs text-neutral-400 text-center -mt-1">
                 Last: {Calendar.strftime(@domain.domain_metadata.rdap_scanned_at, "%Y-%m-%d %H:%M")}
               </p>
             <% end %>
@@ -748,14 +748,14 @@ defmodule RavnerWeb.DomainComponents do
                       {version_title(version.version_action_name)}
                     </span>
                     <span class={[
-                      "text-[10px] font-mono uppercase px-1.5 py-0.5 rounded border",
+                      "text-3xs font-mono uppercase px-1.5 py-0.5 rounded border",
                       version_badge_class(version.version_action_name)
                     ]}>
                       {version.version_action_name}
                     </span>
                   </div>
                   <time
-                    class="text-[11px] font-light text-neutral-400 shrink-0"
+                    class="text-2xs font-light text-neutral-400 shrink-0"
                     title={format_full_timestamp(version.version_inserted_at)}
                   >
                     {format_relative_timestamp(version.version_inserted_at)}

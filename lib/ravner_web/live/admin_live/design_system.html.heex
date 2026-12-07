@@ -51,7 +51,7 @@
 
         <.synergy_section_card
           title="Typography & Micro-Scale (@theme)"
-          subtitle="Canonical Lato scale replacing arbitrary text-[9px] / text-[10px] / text-[11px] classes."
+          subtitle="Canonical Lato scale that replaced the arbitrary text-[8px] / text-[9px] / text-[10px] / text-[11px] classes."
         >
           <div class="space-y-4">
             <.synergy_key_value label="text-2xl font-light" value="Page Display Heading (24px)" />
@@ -64,6 +64,10 @@
             <.synergy_key_value
               label="text-3xs (token)"
               value="Uppercase eyebrows & micro-badges (10px)"
+            />
+            <.synergy_key_value
+              label="text-4xs (token)"
+              value="Mono status tags & inline counters (9px)"
             />
           </div>
         </.synergy_section_card>
@@ -165,6 +169,102 @@
               <.synergy_key_value label="Selected Subtab" value={@demo_subtab} mono={true} />
               <.synergy_key_value label="TLS Fingerprint" value="SHA256:9F:3B:A1:0C" mono={true} />
               <.synergy_key_value label="Governance Owner" value="Platform Security Team" />
+            </div>
+          </div>
+        </.synergy_section_card>
+
+        <.synergy_section_card
+          title="Filter Bar"
+          subtitle="Search + labelled selects pushed as one LiveView event (synergy_filter_bar/1), as a boxed toolbar or a compact inline row."
+        >
+          <div class="space-y-4">
+            <.synergy_filter_bar
+              id="synergy-demo-filter-bar"
+              query={@demo_filter.query}
+              label="Filter demo rows"
+              placeholder="Search demo rows by name or status..."
+              event="filter_demo_rows"
+              filters={[
+                %{
+                  name: "lifecycle",
+                  label: "Lifecycle",
+                  value: @demo_filter.lifecycle,
+                  options: [
+                    {"all", "All Lifecycles"},
+                    {"priority", "Priority"},
+                    {"deprecated", "Deprecated"},
+                    {"under_review", "Under Review"}
+                  ]
+                },
+                %{
+                  name: "tone",
+                  label: "Tone",
+                  value: @demo_filter.tone,
+                  options: [
+                    {"all", "All Tones"},
+                    {"success", "Success"},
+                    {"warning", "Warning"},
+                    {"danger", "Danger"}
+                  ]
+                }
+              ]}
+              on_reset="reset_demo_filter"
+            >
+              <:actions>
+                <.synergy_button
+                  id="btn-toggle-demo-findings"
+                  variant={if(@demo_findings_only, do: :filled, else: :line)}
+                  size={:xs}
+                  phx-click="toggle_demo_findings_only"
+                >
+                  Findings Only
+                </.synergy_button>
+              </:actions>
+            </.synergy_filter_bar>
+
+            <p
+              id="synergy-demo-filter-count"
+              class="text-xs text-neutral-500 dark:text-neutral-400"
+            >
+              {length(@demo_filtered_rows)} of {length(@sample_rows)} rows match
+            </p>
+            <div id="synergy-demo-filter-results" class="flex flex-wrap gap-2">
+              <.synergy_pill :for={row <- @demo_filtered_rows} tone={row.tone} dot={true}>
+                {row.name}
+              </.synergy_pill>
+              <span
+                :if={@demo_filtered_rows == []}
+                class="text-xs text-neutral-400 dark:text-neutral-500"
+              >
+                No demo rows match the current filter.
+              </span>
+            </div>
+
+            <div class="border-t border-neutral-200 pt-4 dark:border-neutral-700">
+              <p class="mb-3 text-xs text-neutral-500 dark:text-neutral-400">
+                Compact density for detail pages: a borderless inline row with per-keystroke search.
+                Its Clear button sends an empty query to the reset event. It shares the filter state
+                with the boxed bar above.
+              </p>
+              <.synergy_filter_bar
+                id="synergy-demo-compact-filter"
+                query={@demo_filter.query}
+                label="Filter demo rows (compact)"
+                placeholder="Search demo rows..."
+                event="filter_demo_rows"
+                debounce={nil}
+                on_reset="reset_demo_filter"
+                compact={true}
+              >
+                <:actions>
+                  <span
+                    id="synergy-demo-compact-count"
+                    class="text-xs font-light text-neutral-400 dark:text-neutral-500"
+                  >
+                    {length(@demo_filtered_rows)} of {length(@sample_rows)} rows match
+                  </span>
+                </:actions>
+              </.synergy_filter_bar>
             </div>
           </div>
         </.synergy_section_card>

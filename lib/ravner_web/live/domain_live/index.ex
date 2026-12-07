@@ -13,7 +13,6 @@ defmodule RavnerWeb.DomainLive.Index do
       selection_bar: 1
     ]
 
-  import RavnerWeb.DomainLive.IndexModals
   import RavnerWeb.DomainLive.IndexRow
   import RavnerWeb.DomainLive.IndexSidebar
 
@@ -22,6 +21,7 @@ defmodule RavnerWeb.DomainLive.Index do
   alias Ravner.Domains.Domain
   alias Ravner.Inventory
   alias Ravner.Lighthouse
+  alias RavnerWeb.Components.DomainModals
   alias RavnerWeb.DomainLive.SelectionCoordinator
   require Logger
 

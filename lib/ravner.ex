@@ -39,6 +39,7 @@ defmodule Ravner do
       Domains.Domain,
       Domains.DomainMetadata,
       Governance.RiskScore,
+      Governance.VersionActor,
       Integrations.VCS,
       Integrations.VcsIntegration,
       Inventory,

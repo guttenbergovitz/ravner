@@ -49,7 +49,7 @@ defmodule RavnerWeb.DomainLive.IndexSidebar do
       <div>
         <h1 class="text-2xl font-light tracking-tight mb-1">Domains</h1>
         <div class="space-y-2">
-          <p class="text-[10px] font-normal uppercase tracking-widest text-neutral-400">
+          <p class="text-3xs font-normal uppercase tracking-widest text-neutral-400">
             {if @total == 0 && @search == "" && @lifecycle_filter == [] &&
                   @technical_status_filter == [] && @brand_filter == [] && @org_filter == [] &&
                   @project_filter == [],
@@ -180,7 +180,7 @@ defmodule RavnerWeb.DomainLive.IndexSidebar do
               end) %>
             <div
               :if={visible_brands == []}
-              class="px-2 py-3 text-[10px] font-light text-neutral-400 italic"
+              class="px-2 py-3 text-3xs font-light text-neutral-400 italic"
             >
               None available
             </div>
@@ -209,7 +209,7 @@ defmodule RavnerWeb.DomainLive.IndexSidebar do
               end) %>
             <div
               :if={visible_orgs == []}
-              class="px-2 py-3 text-[10px] font-light text-neutral-400 italic"
+              class="px-2 py-3 text-3xs font-light text-neutral-400 italic"
             >
               None available
             </div>
@@ -238,7 +238,7 @@ defmodule RavnerWeb.DomainLive.IndexSidebar do
               end) %>
             <div
               :if={visible_projects == []}
-              class="px-2 py-3 text-[10px] font-light text-neutral-400 italic"
+              class="px-2 py-3 text-3xs font-light text-neutral-400 italic"
             >
               None available
             </div>
@@ -267,7 +267,7 @@ defmodule RavnerWeb.DomainLive.IndexSidebar do
               end) %>
             <div
               :if={visible_technologies == []}
-              class="px-2 py-3 text-[10px] font-light text-neutral-400 italic"
+              class="px-2 py-3 text-3xs font-light text-neutral-400 italic"
             >
               None detected
             </div>
@@ -298,7 +298,7 @@ defmodule RavnerWeb.DomainLive.IndexSidebar do
                     phx-value-type="technology"
                     phx-value-id={base}
                     class={[
-                      "flex-1 flex items-center justify-between gap-2 px-2 py-1.5 text-left text-[11px] font-light transition-all cursor-pointer rounded-sm",
+                      "flex-1 flex items-center justify-between gap-2 px-2 py-1.5 text-left text-2xs font-light transition-all cursor-pointer rounded-sm",
                       if(base_active,
                         do: "bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900",
                         else:
@@ -308,7 +308,7 @@ defmodule RavnerWeb.DomainLive.IndexSidebar do
                   >
                     <span class="truncate font-medium">{base}</span>
                     <span class={[
-                      "tabular-nums text-[10px] shrink-0",
+                      "tabular-nums text-3xs shrink-0",
                       if(base_active, do: "text-neutral-300", else: "text-neutral-400")
                     ]}>
                       {total}
@@ -328,7 +328,7 @@ defmodule RavnerWeb.DomainLive.IndexSidebar do
                       phx-value-type="technology"
                       phx-value-id={original}
                       class={[
-                        "w-full flex items-center justify-between gap-2 px-2 py-1 text-left text-[10px] font-light transition-all cursor-pointer rounded-sm",
+                        "w-full flex items-center justify-between gap-2 px-2 py-1 text-left text-3xs font-light transition-all cursor-pointer rounded-sm",
                         if(ver_active,
                           do: "bg-neutral-800 text-white dark:bg-neutral-200 dark:text-neutral-900",
                           else:
@@ -337,7 +337,7 @@ defmodule RavnerWeb.DomainLive.IndexSidebar do
                       ]}
                     >
                       <span class="truncate font-mono">{ver}</span>
-                      <span class="tabular-nums text-[9px] text-neutral-400">{count}</span>
+                      <span class="tabular-nums text-4xs text-neutral-400">{count}</span>
                     </button>
                   <% end %>
                 </div>

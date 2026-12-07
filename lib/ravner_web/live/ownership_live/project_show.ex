@@ -5,8 +5,9 @@ defmodule RavnerWeb.OwnershipLive.ProjectShow do
   alias Ravner.Inventory
   alias Ravner.Inventory.OwnershipStats
   alias Ravner.Integrations.VCS
+  alias RavnerWeb.Components.{ProjectModals, RepositoryModals}
+  alias RavnerWeb.OwnershipLive.ProjectShowTabs
   alias RavnerWeb.VcsCoordinator
-  import RavnerWeb.DomainComponents, only: [format_relative_timestamp: 1]
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do

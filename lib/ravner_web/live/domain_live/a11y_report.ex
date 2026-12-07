@@ -214,7 +214,7 @@ defmodule RavnerWeb.DomainLive.A11yReport do
           <div class="grid grid-cols-4 gap-4 mb-8">
             <div class="card-line text-center py-4">
               <div class="text-2xl font-light">{@scan.violations_count || 0}</div>
-              <div class="text-[10px] uppercase tracking-wide text-neutral-500 mt-1">
+              <div class="text-3xs uppercase tracking-wide text-neutral-500 mt-1">
                 Violations
               </div>
             </div>
@@ -228,7 +228,7 @@ defmodule RavnerWeb.DomainLive.A11yReport do
                 ]}>
                   {group.count}
                 </div>
-                <div class="text-[10px] uppercase tracking-wide text-neutral-500 mt-1">
+                <div class="text-3xs uppercase tracking-wide text-neutral-500 mt-1">
                   {group.number}. {group.name}
                 </div>
               </div>
@@ -281,7 +281,7 @@ defmodule RavnerWeb.DomainLive.A11yReport do
                     <%= for issue <- group.issues do %>
                       <div class="text-sm border-l-2 border-red-200 pl-3 py-1">
                         <p class="font-light text-neutral-800">{issue["message"]}</p>
-                        <div class="flex flex-wrap items-center gap-3 mt-1.5 text-[10px] text-neutral-400">
+                        <div class="flex flex-wrap items-center gap-3 mt-1.5 text-3xs text-neutral-400">
                           <span class="font-mono bg-neutral-50 px-1.5 py-0.5 border border-neutral-100">
                             {issue["code"]}
                           </span>
@@ -294,7 +294,7 @@ defmodule RavnerWeb.DomainLive.A11yReport do
                         </div>
                         <%= if issue["context"] do %>
                           <pre
-                            class="mt-1.5 text-[10px] font-mono text-neutral-500 bg-neutral-50 border border-neutral-100 p-2 overflow-x-auto max-h-16"
+                            class="mt-1.5 text-3xs font-mono text-neutral-500 bg-neutral-50 border border-neutral-100 p-2 overflow-x-auto max-h-16"
                             phx-no-curly-interpolation
                           >{issue["context"]}</pre>
                         <% end %>

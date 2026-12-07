@@ -218,23 +218,23 @@ defmodule RavnerWeb.DomainLive.LighthouseReport do
           <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-10">
             <div class="border border-neutral-200 p-4 text-center dark:border-neutral-700">
               <div class="text-lg font-light">{format_ms(@scan.fcp_ms)}</div>
-              <div class="text-[10px] uppercase tracking-wide text-neutral-400 mt-1">FCP</div>
+              <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1">FCP</div>
             </div>
             <div class="border border-neutral-200 p-4 text-center dark:border-neutral-700">
               <div class="text-lg font-light">{format_ms(@scan.lcp_ms)}</div>
-              <div class="text-[10px] uppercase tracking-wide text-neutral-400 mt-1">LCP</div>
+              <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1">LCP</div>
             </div>
             <div class="border border-neutral-200 p-4 text-center dark:border-neutral-700">
               <div class="text-lg font-light">{format_ms(@scan.tbt_ms)}</div>
-              <div class="text-[10px] uppercase tracking-wide text-neutral-400 mt-1">TBT</div>
+              <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1">TBT</div>
             </div>
             <div class="border border-neutral-200 p-4 text-center dark:border-neutral-700">
               <div class="text-lg font-light">{format_cls(@scan.cls)}</div>
-              <div class="text-[10px] uppercase tracking-wide text-neutral-400 mt-1">CLS</div>
+              <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1">CLS</div>
             </div>
             <div class="border border-neutral-200 p-4 text-center dark:border-neutral-700">
               <div class="text-lg font-light">{format_ms(@scan.speed_index_ms)}</div>
-              <div class="text-[10px] uppercase tracking-wide text-neutral-400 mt-1">Speed Index</div>
+              <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1">Speed Index</div>
             </div>
           </div>
 

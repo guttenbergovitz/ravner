@@ -65,7 +65,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
       <%!-- Clean 1-line Ownership & Escalation summary --%>
       <div class="mt-6 pt-4 border-t border-neutral-100 dark:border-neutral-800 flex flex-wrap items-center gap-y-2 gap-x-6 text-xs text-neutral-600 dark:text-neutral-400">
         <div class="flex items-center gap-1.5">
-          <span class="uppercase tracking-wider text-[10px] text-neutral-400">
+          <span class="uppercase tracking-wider text-3xs text-neutral-400">
             Brand:
           </span>
           <%= if @escalation_chain.level_3_brand.brand do %>
@@ -82,7 +82,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
         </div>
 
         <div class="flex items-center gap-1.5">
-          <span class="uppercase tracking-wider text-[10px] text-neutral-400">
+          <span class="uppercase tracking-wider text-3xs text-neutral-400">
             Organization:
           </span>
           <%= if @escalation_chain.level_2_organization.organization do %>
@@ -101,7 +101,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
         </div>
 
         <div class="flex items-center gap-1.5">
-          <span class="uppercase tracking-wider text-[10px] text-neutral-400">
+          <span class="uppercase tracking-wider text-3xs text-neutral-400">
             Project:
           </span>
           <%= if @escalation_chain.level_1_project.project do %>
@@ -114,7 +114,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
         </div>
 
         <div class="flex items-center gap-1.5">
-          <span class="uppercase tracking-wider text-[10px] text-neutral-400">Repo:</span>
+          <span class="uppercase tracking-wider text-3xs text-neutral-400">Repo:</span>
           <%= if @primary_repo do %>
             <a
               href={@primary_repo.url}
@@ -131,7 +131,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
               />
             </a>
             <%= if length(@domain_repos) > 1 do %>
-              <span class="text-[10px] text-neutral-400 font-normal">
+              <span class="text-3xs text-neutral-400 font-normal">
                 (+{length(@domain_repos) - 1})
               </span>
             <% end %>
@@ -154,7 +154,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
                 <button
                   type="button"
                   phx-click="open_link_repo"
-                  class="text-[11px] text-neutral-500 hover:text-neutral-900 underline dark:text-neutral-400 dark:hover:text-neutral-200"
+                  class="text-2xs text-neutral-500 hover:text-neutral-900 underline dark:text-neutral-400 dark:hover:text-neutral-200"
                 >
                   + Link
                 </button>
@@ -167,7 +167,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
 
         <%!-- Application Workload --%>
         <div class="flex items-center gap-1.5">
-          <span class="uppercase tracking-wider text-[10px] text-neutral-400">App:</span>
+          <span class="uppercase tracking-wider text-3xs text-neutral-400">App:</span>
           <%= if @domain.application do %>
             <.link
               navigate={
@@ -178,7 +178,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
               class="font-medium text-neutral-800 dark:text-neutral-200 hover:underline inline-flex items-center gap-1"
               title={"Criticality: #{@domain.application.criticality}"}
             >
-              <span class="text-[9px] uppercase tracking-wide px-1 rounded bg-amber-50 text-amber-700 border border-amber-200 font-mono dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800">
+              <span class="text-4xs uppercase tracking-wide px-1 rounded bg-amber-50 text-amber-700 border border-amber-200 font-mono dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800">
                 {@domain.application.app_type}
               </span>
               <span>{@domain.application.name}</span>
@@ -190,7 +190,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
 
         <%!-- Registrar --%>
         <div class="flex items-center gap-1.5">
-          <span class="uppercase tracking-wider text-[10px] text-neutral-400">
+          <span class="uppercase tracking-wider text-3xs text-neutral-400">
             Registrar:
           </span>
           <%= if @domain.registrar do %>
@@ -279,7 +279,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
                 <span class="text-xs font-light text-neutral-400">/ 100</span>
               </div>
               <div
-                class="text-[11px] font-medium uppercase tracking-wider text-neutral-500 mt-0.5 truncate"
+                class="text-2xs font-medium uppercase tracking-wider text-neutral-500 mt-0.5 truncate"
                 title={
                   cond do
                     is_nil(score) or grade == "N/A" ->
@@ -342,7 +342,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
           <%!-- Multi-factor Deductions Summary --%>
           <div class="lg:col-span-8 grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 text-xs min-w-0">
             <div class="p-2.5 rounded bg-white dark:bg-neutral-800/80 border border-neutral-100 dark:border-neutral-700/60">
-              <div class="text-[10px] uppercase tracking-wider text-neutral-400 mb-1">
+              <div class="text-3xs uppercase tracking-wider text-neutral-400 mb-1">
                 CVE Vulnerabilities
               </div>
               <div class={[
@@ -370,7 +370,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
             </div>
 
             <div class="p-2.5 rounded bg-white dark:bg-neutral-800/80 border border-neutral-100 dark:border-neutral-700/60">
-              <div class="text-[10px] uppercase tracking-wider text-neutral-400 mb-1">
+              <div class="text-3xs uppercase tracking-wider text-neutral-400 mb-1">
                 VCS Secret Leaks
               </div>
               <div class={[
@@ -396,7 +396,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
             </div>
 
             <div class="p-2.5 rounded bg-white dark:bg-neutral-800/80 border border-neutral-100 dark:border-neutral-700/60">
-              <div class="text-[10px] uppercase tracking-wider text-neutral-400 mb-1">
+              <div class="text-3xs uppercase tracking-wider text-neutral-400 mb-1">
                 TLS / SSL Hygiene
               </div>
               <div class={[
@@ -422,7 +422,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
             </div>
 
             <div class="p-2.5 rounded bg-white dark:bg-neutral-800/80 border border-neutral-100 dark:border-neutral-700/60">
-              <div class="text-[10px] uppercase tracking-wider text-neutral-400 mb-1">
+              <div class="text-3xs uppercase tracking-wider text-neutral-400 mb-1">
                 HTTP Headers
               </div>
               <div class={[
@@ -448,7 +448,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
             </div>
 
             <div class="p-2.5 rounded bg-white dark:bg-neutral-800/80 border border-neutral-100 dark:border-neutral-700/60">
-              <div class="text-[10px] uppercase tracking-wider text-neutral-400 mb-1">
+              <div class="text-3xs uppercase tracking-wider text-neutral-400 mb-1">
                 Uptime Availability
               </div>
               <div class={[
@@ -474,7 +474,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
             </div>
 
             <div class="p-2.5 rounded bg-white dark:bg-neutral-800/80 border border-neutral-100 dark:border-neutral-700/60">
-              <div class="text-[10px] uppercase tracking-wider text-neutral-400 mb-1">
+              <div class="text-3xs uppercase tracking-wider text-neutral-400 mb-1">
                 Open Admin Ports
               </div>
               <div class={[
@@ -514,7 +514,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
                     name="hero-exclamation-triangle"
                     class="w-4 h-4 text-amber-500 shrink-0 mt-0.5"
                   />
-                  <span class="text-neutral-700 dark:text-neutral-300 font-mono text-[11px]">
+                  <span class="text-neutral-700 dark:text-neutral-300 font-mono text-2xs">
                     {driver}
                   </span>
                 </div>
@@ -610,7 +610,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
                 <% is_last = idx == length(@domain.domain_metadata.redirect_chain) - 1 %>
                 <div class="flex items-center gap-3 text-sm font-light">
                   <span class={[
-                    "px-2 py-0.5 text-[10px] font-normal uppercase tracking-wide shrink-0",
+                    "px-2 py-0.5 text-3xs font-normal uppercase tracking-wide shrink-0",
                     if(hop["status"] >= 300 && hop["status"] < 400,
                       do: "text-yellow-700 bg-yellow-50 border border-yellow-200",
                       else:
@@ -669,7 +669,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
           :if={@domain.domain_metadata.http_scanned_at}
           class="mt-4 pt-4 border-t border-neutral-100"
         >
-          <span class="text-[10px] font-light text-neutral-400">
+          <span class="text-3xs font-light text-neutral-400">
             Scanned {DateTime.to_iso8601(@domain.domain_metadata.http_scanned_at)}
           </span>
         </div>
@@ -684,7 +684,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
             @domain.domain_metadata.ssl_days_remaining != nil &&
               @domain.domain_metadata.ssl_days_remaining < 0 %>
           <span class={[
-            "text-[10px] font-normal px-2 py-0.5 border uppercase tracking-wider",
+            "text-3xs font-normal px-2 py-0.5 border uppercase tracking-wider",
             expired && "text-red-700 bg-red-50 border-red-200",
             expiring_soon && !expired && "text-amber-700 bg-amber-50 border-amber-200",
             !expiring_soon && "text-green-700 bg-green-50 border-green-200"
@@ -780,11 +780,11 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
             <div class="divide-y divide-neutral-100">
               <%= for rec <- @domain.dns_records do %>
                 <div class="py-2 flex items-center gap-3 text-sm font-light">
-                  <span class="px-1.5 py-0.5 border border-neutral-200 text-[10px] font-normal uppercase w-12 text-center">
+                  <span class="px-1.5 py-0.5 border border-neutral-200 text-3xs font-normal uppercase w-12 text-center">
                     {rec.type}
                   </span>
                   <span class="truncate">{rec.value}</span>
-                  <span class="ml-auto text-[10px] text-neutral-400">TTL:{rec.ttl}</span>
+                  <span class="ml-auto text-3xs text-neutral-400">TTL:{rec.ttl}</span>
                 </div>
               <% end %>
             </div>
@@ -795,7 +795,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
           :if={@domain.domain_metadata.dns_scanned_at}
           class="mt-4 pt-4 border-t border-neutral-100"
         >
-          <span class="text-[10px] font-light text-neutral-400">
+          <span class="text-3xs font-light text-neutral-400">
             Scanned {DateTime.to_iso8601(@domain.domain_metadata.dns_scanned_at)}
           </span>
         </div>
@@ -867,18 +867,18 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
                     <span class="font-light text-neutral-900">{item.name}</span>
                     <span
                       :if={item.version}
-                      class="font-mono text-[10px] text-neutral-500 bg-neutral-100 px-1 py-0.5 rounded"
+                      class="font-mono text-3xs text-neutral-500 bg-neutral-100 px-1 py-0.5 rounded"
                     >
                       v{item.version}
                     </span>
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
                     <%= if item.source && String.contains?(item.source, "implied") do %>
-                      <span class="text-[9px] uppercase tracking-wider text-amber-700 bg-amber-50 border border-amber-200/60 px-1.5 py-0.5 rounded font-mono">
+                      <span class="text-4xs uppercase tracking-wider text-amber-700 bg-amber-50 border border-amber-200/60 px-1.5 py-0.5 rounded font-mono">
                         implied
                       </span>
                     <% else %>
-                      <span class="text-[9px] uppercase tracking-wider text-neutral-500 bg-neutral-100 px-1.5 py-0.5 rounded font-mono">
+                      <span class="text-4xs uppercase tracking-wider text-neutral-500 bg-neutral-100 px-1.5 py-0.5 rounded font-mono">
                         {if item.source && String.starts_with?(item.source, "wappalyzer:"),
                           do: "direct",
                           else: item.source || "direct"}
@@ -897,7 +897,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
               <span class="text-xs font-light tracking-wide uppercase text-neutral-500">
                 Crawled URLs
               </span>
-              <span class="text-[10px] text-neutral-400">
+              <span class="text-3xs text-neutral-400">
                 {length(@domain.discovered_urls)}
               </span>
             </div>
@@ -926,7 +926,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
               <span class="text-xs font-light tracking-wide uppercase text-neutral-500">
                 JavaScript Assets
               </span>
-              <span class="text-[10px] text-neutral-400">
+              <span class="text-3xs text-neutral-400">
                 {length(@domain.domain_metadata.js_assets)}
               </span>
             </div>
@@ -969,7 +969,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
             </span>
             <div class="flex flex-wrap gap-1">
               <%= for port <- @domain.domain_metadata.open_ports do %>
-                <span class="text-[11px] font-mono px-1.5 py-0.5 border border-neutral-200 text-neutral-600 rounded-sm">
+                <span class="text-2xs font-mono px-1.5 py-0.5 border border-neutral-200 text-neutral-600 rounded-sm">
                   {port}
                 </span>
               <% end %>
@@ -981,7 +981,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
           :if={@domain.domain_metadata.deep_tech_scanned_at}
           class="mt-4 pt-4 border-t border-neutral-100"
         >
-          <span class="text-[10px] font-light text-neutral-400">
+          <span class="text-3xs font-light text-neutral-400">
             Deep scanned {DateTime.to_iso8601(@domain.domain_metadata.deep_tech_scanned_at)}
           </span>
         </div>
@@ -1013,7 +1013,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
           <span
             :if={@domain.domain_metadata.expiration_date}
             class={[
-              "text-[10px] font-normal px-2 py-0.5 border uppercase tracking-wider",
+              "text-3xs font-normal px-2 py-0.5 border uppercase tracking-wider",
               expired && "text-red-700 bg-red-50 border-red-200",
               expiring_soon && "text-amber-700 bg-amber-50 border-amber-200",
               !expired && !expiring_soon && "text-green-700 bg-green-50 border-green-200"
@@ -1126,7 +1126,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
           :if={@domain.domain_metadata.rdap_scanned_at}
           class="mt-4 pt-4 border-t border-neutral-100"
         >
-          <span class="text-[10px] font-light text-neutral-400">
+          <span class="text-3xs font-light text-neutral-400">
             Scanned {DateTime.to_iso8601(@domain.domain_metadata.rdap_scanned_at)}
           </span>
         </div>

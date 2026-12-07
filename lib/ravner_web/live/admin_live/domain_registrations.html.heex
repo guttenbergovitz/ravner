@@ -50,7 +50,7 @@
       <% else %>
         <table class="w-full text-sm">
           <thead>
-            <tr class="border-b border-neutral-200 text-left text-[10px] font-normal text-neutral-400 uppercase tracking-wider">
+            <tr class="border-b border-neutral-200 text-left text-3xs font-normal text-neutral-400 uppercase tracking-wider">
               <th class="px-6 py-4">Domain</th>
               <th class="px-6 py-4">Status</th>
               <th class="px-6 py-4">Expires</th>
@@ -73,7 +73,7 @@
                 </td>
                 <td class="px-6 py-4">
                   <span class={[
-                    "text-[10px] font-normal px-2 py-0.5 border uppercase tracking-wider",
+                    "text-3xs font-normal px-2 py-0.5 border uppercase tracking-wider",
                     expired && "text-red-700 bg-red-50 border-red-200",
                     expiring_soon && !expired && "text-amber-700 bg-amber-50 border-amber-200",
                     !expiring_soon && "text-green-700 bg-green-50 border-green-200"

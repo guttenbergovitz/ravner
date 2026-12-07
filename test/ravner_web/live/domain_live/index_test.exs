@@ -187,7 +187,7 @@ defmodule RavnerWeb.DomainLive.IndexTest do
 
       # Cancel modal
       view
-      |> element("button[phx-click='bulk_action_cancel']")
+      |> element("#domain-bulk-action-modal-footer button[phx-click='bulk_action_cancel']")
       |> render_click()
 
       refute render(view) =~ "Run security scan on 1 domains?"

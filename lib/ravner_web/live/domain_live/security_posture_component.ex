@@ -6,6 +6,7 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
 
   alias Ravner.Domains.Domain
   alias Ravner.SecurityScans
+  alias RavnerWeb.Components.DomainModals
 
   @impl true
   def mount(socket) do
@@ -34,7 +35,7 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
               <% end %>
             </p>
             <%= if @domain.redirect_target_url do %>
-              <p class="text-[10px] text-neutral-400 mt-2 font-mono">
+              <p class="text-3xs text-neutral-400 mt-2 font-mono">
                 →
                 <%= if @domain.lifecycle_state == :redirect_internal && @domain.redirect_target_domain_id do %>
                   <.link
@@ -70,11 +71,11 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
           <div class="flex flex-col gap-3 mb-6">
             <%= cond do %>
               <% @domain.technical_status == :redirect -> %>
-                <p class="text-[10px] text-neutral-400 italic text-center py-1">
+                <p class="text-3xs text-neutral-400 italic text-center py-1">
                   Security scan unavailable — domain redirects externally
                 </p>
               <% not Ravner.Domains.Domain.scannable?(@domain) -> %>
-                <p class="text-[10px] text-neutral-400 italic text-center py-1">
+                <p class="text-3xs text-neutral-400 italic text-center py-1">
                   Security scan unavailable — domain is {@domain.lifecycle_state
                   |> Atom.to_string()
                   |> String.replace("_", " ")}
@@ -120,12 +121,12 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
                   <span class="text-xs font-medium text-neutral-900">
                     {scan_title(@running_security_scan)}
                   </span>
-                  <span class="text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded-sm bg-yellow-50 text-yellow-600 font-medium">
+                  <span class="text-3xs uppercase tracking-wide px-1.5 py-0.5 rounded-sm bg-yellow-50 text-yellow-600 font-medium">
                     running
                   </span>
                 </div>
                 <div class="space-y-3 py-2">
-                  <div class="flex justify-between text-[10px] text-neutral-500 font-light">
+                  <div class="flex justify-between text-3xs text-neutral-500 font-light">
                     <span>
                       Phase: {scan_phase_label(
                         @running_security_scan.progress,
@@ -157,12 +158,12 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
                     <span class="text-xs font-medium text-neutral-900">
                       {scan_title(@latest_security_scan)}
                     </span>
-                    <span class="text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded-sm bg-green-50 text-green-600 font-medium">
+                    <span class="text-3xs uppercase tracking-wide px-1.5 py-0.5 rounded-sm bg-green-50 text-green-600 font-medium">
                       completed
                     </span>
                   </div>
                   <div class="flex items-center gap-2">
-                    <span class="text-[10px] text-neutral-400 font-light">
+                    <span class="text-3xs text-neutral-400 font-light">
                       {Calendar.strftime(
                         @latest_security_scan.completed_at || @latest_security_scan.inserted_at,
                         "%Y-%m-%d %H:%M"
@@ -246,12 +247,12 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
                     <span class="text-xs font-medium text-neutral-900">
                       Dark Web Intelligence
                     </span>
-                    <span class="text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded-sm bg-green-50 text-green-600 font-medium">
+                    <span class="text-3xs uppercase tracking-wide px-1.5 py-0.5 rounded-sm bg-green-50 text-green-600 font-medium">
                       completed
                     </span>
                   </div>
                   <div class="flex items-center gap-2">
-                    <span class="text-[10px] text-neutral-400 font-light">
+                    <span class="text-3xs text-neutral-400 font-light">
                       {Calendar.strftime(
                         @latest_breach_scan.completed_at || @latest_breach_scan.inserted_at,
                         "%Y-%m-%d %H:%M"
@@ -286,7 +287,7 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
 
             <%!-- Failed Scan Notice --%>
             <%= if @latest_failed_security_scan && is_nil(@latest_security_scan) && is_nil(assigns[:latest_breach_scan]) do %>
-              <div class="p-3 bg-red-50 border border-red-100 rounded-md text-red-700 text-[11px] font-light">
+              <div class="p-3 bg-red-50 border border-red-100 rounded-md text-red-700 text-2xs font-light">
                 <div class="flex items-start justify-between gap-3">
                   <div class="min-w-0">
                     <p class="font-semibold mb-1">Last scan failed</p>
@@ -301,7 +302,7 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
                       phx-value-id={@latest_failed_security_scan.id}
                       phx-target={@myself}
                       data-confirm="Delete this failed scan?"
-                      class="shrink-0 inline-flex items-center gap-1 text-[10px] uppercase tracking-wide text-red-500 hover:text-red-700 transition-colors"
+                      class="shrink-0 inline-flex items-center gap-1 text-3xs uppercase tracking-wide text-red-500 hover:text-red-700 transition-colors"
                       aria-label="Delete failed scan"
                     >
                       <.icon name="hero-trash" class="w-3 h-3" /> Delete
@@ -326,210 +327,16 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
           </div>
         </div>
 
-        <%!-- Findings modal --%>
-        <%= if @show_findings_modal && @latest_security_scan do %>
-          <% findings =
-            if Ecto.assoc_loaded?(@latest_security_scan.findings),
+        <DomainModals.security_findings_modal
+          :if={@show_findings_modal && @latest_security_scan}
+          findings={
+            if(Ecto.assoc_loaded?(@latest_security_scan.findings),
               do: @latest_security_scan.findings,
-              else: [] %>
-          <div class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-            <div class="bg-white rounded-lg max-w-3xl w-full max-h-[80vh] overflow-hidden flex flex-col">
-              <div class="flex items-center justify-between p-6 border-b border-neutral-200">
-                <h2 class="text-lg font-light">Security Findings</h2>
-                <button
-                  phx-click="toggle_findings_modal"
-                  phx-target={@myself}
-                  class="text-neutral-400 hover:text-neutral-900 transition-colors"
-                  aria-label="Close"
-                >
-                  <.icon name="hero-x-mark" class="w-5 h-5" />
-                </button>
-              </div>
-              <div class="overflow-y-auto flex-1 p-6">
-                <%= if findings != [] do %>
-                  <div class="space-y-3">
-                    <%= for finding <- Enum.sort_by(findings, & &1.severity) do %>
-                      <div class="border border-neutral-100 rounded-lg p-4 hover:border-neutral-200 transition-colors">
-                        <div class="flex items-start gap-3">
-                          <span class={[
-                            "shrink-0 w-3 h-3 rounded-full mt-1",
-                            finding.severity == "critical" && "bg-red-500",
-                            finding.severity == "high" && "bg-orange-500",
-                            finding.severity == "medium" && "bg-yellow-500",
-                            finding.severity == "low" && "bg-blue-500",
-                            finding.severity not in ["critical", "high", "medium", "low"] &&
-                              "bg-neutral-300"
-                          ]}>
-                          </span>
-                          <div class="flex-1 min-w-0">
-                            <div class="flex items-center gap-2">
-                              <%= if finding.detail && (finding.detail["osv_id"] || (finding.detail["cve"] && (String.starts_with?(finding.detail["cve"], "CVE-") || String.starts_with?(finding.detail["cve"], "GHSA-") || String.starts_with?(finding.detail["cve"], "BIT-")))) do %>
-                                <% primary_url =
-                                  if finding.detail["cve"] &&
-                                       String.starts_with?(finding.detail["cve"], "CVE-") do
-                                    "https://nvd.nist.gov/vuln/detail/#{finding.detail["cve"]}"
-                                  else
-                                    "https://osv.dev/vulnerability/#{finding.detail["osv_id"] || finding.detail["cve"]}"
-                                  end %>
-                                <a
-                                  href={primary_url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  class="font-medium text-neutral-900 hover:text-blue-600 hover:underline inline-flex items-center gap-1.5"
-                                  title="Open advisory in new tab"
-                                >
-                                  {finding.title}
-                                  <.icon
-                                    name="hero-arrow-top-right-on-square"
-                                    class="w-3.5 h-3.5 text-neutral-400 shrink-0"
-                                  />
-                                </a>
-                              <% else %>
-                                <p class="font-medium text-neutral-900">{finding.title}</p>
-                              <% end %>
-                              <span class={[
-                                "text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded-sm font-medium",
-                                finding.severity == "critical" && "bg-red-50 text-red-600",
-                                finding.severity == "high" && "bg-orange-50 text-orange-600",
-                                finding.severity == "medium" && "bg-yellow-50 text-yellow-600",
-                                finding.severity == "low" && "bg-blue-50 text-blue-600"
-                              ]}>
-                                {finding.severity}
-                              </span>
-                            </div>
-                            <p class="text-sm text-neutral-500 mt-1 font-light break-all">
-                              {finding.target}
-                            </p>
-                            <%= if finding.detail && is_map(finding.detail) do %>
-                              <% detail = finding.detail %>
-                              <div class="mt-3 text-xs space-y-2">
-                                <%= if detail["description"] || detail["summary"] do %>
-                                  <p class="text-neutral-600 leading-relaxed font-light">
-                                    {detail["description"] || detail["summary"]}
-                                  </p>
-                                <% end %>
-
-                                <%= if detail["heat_label"] do %>
-                                  <div class="mt-2 flex items-center gap-1.5">
-                                    <span class={[
-                                      "inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded border",
-                                      detail["heat"] == "hot" &&
-                                        "bg-red-50 text-red-700 border-red-200",
-                                      detail["heat"] == "recent" &&
-                                        "bg-orange-50 text-orange-700 border-orange-200",
-                                      detail["heat"] == "historical" &&
-                                        "bg-neutral-100 text-neutral-700 border-neutral-200",
-                                      detail["heat"] == "clean" &&
-                                        "bg-green-50 text-green-700 border-green-200"
-                                    ]}>
-                                      <%= if detail["heat"] == "hot" do %>
-                                        <.icon name="hero-fire" class="w-3.5 h-3.5 text-red-600" />
-                                      <% end %>
-                                      {detail["heat_label"]}
-                                    </span>
-                                  </div>
-                                <% end %>
-
-                                <%= if detail["stealer_families"] && detail["stealer_families"] != [] do %>
-                                  <div class="flex flex-wrap items-center gap-1.5 mt-2">
-                                    <span class="text-neutral-400 font-medium text-[11px]">
-                                      Malware Families:
-                                    </span>
-                                    <%= for family <- detail["stealer_families"] do %>
-                                      <span class="bg-red-50 text-red-700 border border-red-100 px-1.5 py-0.5 rounded text-[11px] font-mono">
-                                        {family}
-                                      </span>
-                                    <% end %>
-                                  </div>
-                                <% end %>
-
-                                <%= if detail["targeted_urls"] && detail["targeted_urls"] != [] do %>
-                                  <div class="mt-2 pt-2 border-t border-neutral-100">
-                                    <span class="text-neutral-400 font-medium block mb-1 text-[11px]">
-                                      Compromised Corporate Portals:
-                                    </span>
-                                    <div class="flex flex-col gap-1">
-                                      <%= for url <- detail["targeted_urls"] do %>
-                                        <span class="font-mono text-[11px] text-neutral-700 truncate">
-                                          {url}
-                                        </span>
-                                      <% end %>
-                                    </div>
-                                  </div>
-                                <% end %>
-
-                                <%= if detail["aliases"] && detail["aliases"] != [] do %>
-                                  <div class="flex flex-wrap items-center gap-1.5">
-                                    <span class="text-neutral-400 font-medium">Aliases:</span>
-                                    <%= for alias_id <- detail["aliases"] do %>
-                                      <span class="bg-neutral-100 text-neutral-600 px-1.5 py-0.5 rounded text-[11px] font-mono">
-                                        {alias_id}
-                                      </span>
-                                    <% end %>
-                                  </div>
-                                <% end %>
-
-                                <%= if detail["references"] && detail["references"] != [] do %>
-                                  <div class="mt-2 pt-2 border-t border-neutral-100">
-                                    <span class="text-neutral-400 font-medium block mb-1">
-                                      References & Advisories:
-                                    </span>
-                                    <div class="flex flex-col gap-1">
-                                      <%= for ref <- detail["references"] do %>
-                                        <a
-                                          href={ref}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                          class="text-blue-600 hover:text-blue-800 hover:underline truncate flex items-center gap-1 font-mono text-[11px]"
-                                        >
-                                          <.icon
-                                            name="hero-arrow-top-right-on-square"
-                                            class="w-3 h-3 shrink-0"
-                                          />
-                                          {ref}
-                                        </a>
-                                      <% end %>
-                                    </div>
-                                  </div>
-                                <% end %>
-
-                                <%= if !detail["description"] && !detail["summary"] && (!detail["references"] || detail["references"] == []) do %>
-                                  <div class="text-neutral-400 space-y-0.5">
-                                    <%= for {key, value} <- Map.to_list(detail) |> Enum.take(3) do %>
-                                      <% display_value =
-                                        if is_binary(value),
-                                          do: String.slice(value, 0, 60),
-                                          else: inspect(value) %>
-                                      <p><span class="font-medium">{key}:</span> {display_value}</p>
-                                    <% end %>
-                                  </div>
-                                <% end %>
-                              </div>
-                            <% end %>
-                          </div>
-                        </div>
-                      </div>
-                    <% end %>
-                  </div>
-                <% else %>
-                  <div class="flex flex-col items-center justify-center py-8 text-neutral-400">
-                    <.icon name="hero-check-badge" class="w-8 h-8 mb-2" />
-                    <p class="text-sm font-light">No findings</p>
-                  </div>
-                <% end %>
-              </div>
-              <div class="flex items-center justify-end gap-2 p-6 border-t border-neutral-200">
-                <button
-                  phx-click="toggle_findings_modal"
-                  phx-target={@myself}
-                  class="btn-line text-xs"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        <% end %>
+              else: []
+            )
+          }
+          target={@myself}
+        />
       <% end %>
     </div>
     """

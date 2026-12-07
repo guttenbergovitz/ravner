@@ -18,7 +18,7 @@
           <h1 class="text-3xl font-light tracking-tight text-neutral-900 dark:text-neutral-100">
             Enterprise Digital Landscape
           </h1>
-          <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded border border-purple-200 bg-purple-50 text-purple-700 dark:border-purple-900 dark:bg-purple-950 dark:text-purple-300">
+          <span class="text-3xs font-mono uppercase px-2 py-0.5 rounded border border-purple-200 bg-purple-50 text-purple-700 dark:border-purple-900 dark:bg-purple-950 dark:text-purple-300">
             ArchiMate 3.1 (BDAT)
           </span>
         </div>
@@ -30,7 +30,7 @@
       <%!-- Stats Counters --%>
       <div class="flex gap-6 sm:gap-8 shrink-0">
         <div>
-          <div class="text-[10px] font-normal uppercase tracking-widest text-neutral-400 mb-1">
+          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
             Applications
           </div>
           <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
@@ -38,7 +38,7 @@
           </div>
         </div>
         <div class="border-l border-neutral-100 dark:border-neutral-800 pl-6 sm:pl-8">
-          <div class="text-[10px] font-normal uppercase tracking-widest text-neutral-400 mb-1">
+          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
             Value Streams
           </div>
           <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
@@ -46,7 +46,7 @@
           </div>
         </div>
         <div class="border-l border-neutral-100 dark:border-neutral-800 pl-6 sm:pl-8">
-          <div class="text-[10px] font-normal uppercase tracking-widest text-neutral-400 mb-1">
+          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
             Capabilities
           </div>
           <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
@@ -54,7 +54,7 @@
           </div>
         </div>
         <div class="border-l border-neutral-100 dark:border-neutral-800 pl-6 sm:pl-8">
-          <div class="text-[10px] font-normal uppercase tracking-widest text-neutral-400 mb-1">
+          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
             Environments
           </div>
           <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
@@ -166,19 +166,19 @@
                 type="button"
                 phx-click="open_create_app"
                 id="create-app-btn"
-                class="text-[10px] uppercase tracking-widest text-emerald-600 hover:text-emerald-800 border border-emerald-200 px-2 py-1 transition-colors dark:border-emerald-800 dark:text-emerald-400 mr-2"
+                class="text-3xs uppercase tracking-widest text-emerald-600 hover:text-emerald-800 border border-emerald-200 px-2 py-1 transition-colors dark:border-emerald-800 dark:text-emerald-400 mr-2"
               >
                 + New Application
               </button>
             <% end %>
-            <span class="text-[10px] uppercase font-mono text-neutral-400 mr-1">Type:</span>
+            <span class="text-3xs uppercase font-mono text-neutral-400 mr-1">Type:</span>
             <%= for type <- ["all", "website", "storefront", "api", "cms", "crm", "pim", "erp", "portal", "integration_hub"] do %>
               <button
                 type="button"
                 phx-click="filter_type"
                 phx-value-type={type}
                 class={[
-                  "text-[10px] uppercase font-mono px-2 py-1 rounded transition-colors",
+                  "text-3xs uppercase font-mono px-2 py-1 rounded transition-colors",
                   if(@filter_type == type,
                     do: "bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900",
                     else:
@@ -220,7 +220,7 @@
                 <div>
                   <div class="flex items-start justify-between gap-3 mb-3">
                     <div>
-                      <span class="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded border font-mono bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800">
+                      <span class="text-4xs uppercase tracking-wider px-1.5 py-0.5 rounded border font-mono bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800">
                         {app.app_type}
                       </span>
                       <h3 class="text-lg font-light text-neutral-900 mt-2 dark:text-neutral-100">
@@ -228,7 +228,7 @@
                       </h3>
                     </div>
                     <span class={[
-                      "text-[9px] uppercase font-mono px-1.5 py-0.5 border rounded",
+                      "text-4xs uppercase font-mono px-1.5 py-0.5 border rounded",
                       if(app.criticality in ["mission_critical", "tier_1"],
                         do:
                           "bg-red-50 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800",
@@ -248,7 +248,7 @@
 
                   <div class="space-y-2 text-xs border-t border-neutral-100 pt-4 dark:border-neutral-700/60">
                     <div class="flex items-center justify-between text-neutral-500">
-                      <span class="text-[10px] uppercase font-mono text-neutral-400">
+                      <span class="text-3xs uppercase font-mono text-neutral-400">
                         Project
                       </span>
                       <%= if app.project do %>
@@ -264,7 +264,7 @@
                     </div>
 
                     <div class="flex items-center justify-between text-neutral-500">
-                      <span class="text-[10px] uppercase font-mono text-neutral-400">
+                      <span class="text-3xs uppercase font-mono text-neutral-400">
                         Hosting
                       </span>
                       <span class="font-light text-neutral-700 dark:text-neutral-300">
@@ -276,7 +276,7 @@
                     </div>
 
                     <div class="flex items-center justify-between text-neutral-500">
-                      <span class="text-[10px] uppercase font-mono text-neutral-400">
+                      <span class="text-3xs uppercase font-mono text-neutral-400">
                         Datastores
                       </span>
                       <span class="font-mono text-neutral-700 dark:text-neutral-300">
@@ -285,7 +285,7 @@
                     </div>
 
                     <div class="flex items-center justify-between text-neutral-500">
-                      <span class="text-[10px] uppercase font-mono text-neutral-400">
+                      <span class="text-3xs uppercase font-mono text-neutral-400">
                         Domains
                       </span>
                       <span class="font-mono text-neutral-700 dark:text-neutral-300">
@@ -296,7 +296,7 @@
                 </div>
 
                 <div class="mt-6 pt-4 border-t border-neutral-100 dark:border-neutral-700/60 flex items-center justify-between">
-                  <span class="text-[10px] uppercase font-mono text-neutral-400">
+                  <span class="text-3xs uppercase font-mono text-neutral-400">
                     Status: {app.lifecycle_state}
                   </span>
                   <div class="flex items-center gap-3">
@@ -337,7 +337,7 @@
               <button
                 type="button"
                 phx-click="open_create_value_stream"
-                class="btn-line text-[11px] py-1 px-3 inline-flex items-center gap-1.5 text-emerald-600 border-emerald-200 hover:bg-emerald-50 dark:border-emerald-800 dark:hover:bg-emerald-950/40"
+                class="btn-line text-2xs py-1 px-3 inline-flex items-center gap-1.5 text-emerald-600 border-emerald-200 hover:bg-emerald-50 dark:border-emerald-800 dark:hover:bg-emerald-950/40"
               >
                 <.icon name="hero-plus" class="w-3.5 h-3.5" /> Add Value Stream
               </button>
@@ -370,17 +370,17 @@
                       <h4 class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
                         {vs.name}
                       </h4>
-                      <span class="text-[9px] uppercase font-mono px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800">
+                      <span class="text-4xs uppercase font-mono px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800">
                         {vs.stage}
                       </span>
-                      <span class="text-[9px] uppercase font-mono px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600 border border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700">
+                      <span class="text-4xs uppercase font-mono px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600 border border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700">
                         {vs.criticality}
                       </span>
                     </div>
                     <%= if vs.description do %>
                       <p class="text-xs text-neutral-500 font-light">{vs.description}</p>
                     <% end %>
-                    <div class="flex items-center gap-4 mt-2 text-[10px] text-neutral-400">
+                    <div class="flex items-center gap-4 mt-2 text-3xs text-neutral-400">
                       <span>
                         <span class="font-mono">{length(vs.applications || [])}</span>
                         applications
@@ -439,7 +439,7 @@
               <button
                 type="button"
                 phx-click="open_create_capability"
-                class="btn-line text-[11px] py-1 px-3 inline-flex items-center gap-1.5 text-emerald-600 border-emerald-200 hover:bg-emerald-50 dark:border-emerald-800 dark:hover:bg-emerald-950/40"
+                class="btn-line text-2xs py-1 px-3 inline-flex items-center gap-1.5 text-emerald-600 border-emerald-200 hover:bg-emerald-50 dark:border-emerald-800 dark:hover:bg-emerald-950/40"
               >
                 <.icon name="hero-plus" class="w-3.5 h-3.5" /> Add Capability
               </button>
@@ -469,7 +469,7 @@
                 <div class="border border-neutral-200 bg-white p-4 dark:border-neutral-700 dark:bg-neutral-800 hover:shadow-xs transition-shadow">
                   <div class="flex items-start justify-between gap-2 mb-2">
                     <div>
-                      <span class="text-[9px] uppercase font-mono px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800">
+                      <span class="text-4xs uppercase font-mono px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800">
                         {cap.category || "core"}
                       </span>
                     </div>
@@ -505,7 +505,7 @@
                       {cap.description}
                     </p>
                   <% end %>
-                  <div class="mt-3 pt-2 border-t border-neutral-100 dark:border-neutral-700 text-[10px] text-neutral-400 font-mono">
+                  <div class="mt-3 pt-2 border-t border-neutral-100 dark:border-neutral-700 text-3xs text-neutral-400 font-mono">
                     {length(cap.applications || [])} applications
                   </div>
                 </div>
@@ -543,8 +543,8 @@
                     </th>
                     <%= for cap <- @capabilities do %>
                       <th class="border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 p-2 text-center font-medium text-neutral-600 dark:text-neutral-300 min-w-[100px]">
-                        <div class="text-[10px] uppercase">{cap.name}</div>
-                        <div class="text-[9px] font-normal text-neutral-400">
+                        <div class="text-3xs uppercase">{cap.name}</div>
+                        <div class="text-4xs font-normal text-neutral-400">
                           {cap.category || "core"}
                         </div>
                       </th>
@@ -558,7 +558,7 @@
                         <div class="font-medium text-neutral-900 dark:text-neutral-100">
                           {vs.name}
                         </div>
-                        <div class="text-[9px] text-neutral-400">{vs.stage}</div>
+                        <div class="text-4xs text-neutral-400">{vs.stage}</div>
                       </td>
                       <%= for cap <- @capabilities do %>
                         <% apps_at = find_apps_at_intersection(vs, cap) %>
@@ -570,7 +570,7 @@
                               <%= for app <- apps_at do %>
                                 <.link
                                   navigate={~p"/ownership/applications/#{app.id}"}
-                                  class="text-[9px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800 dark:hover:bg-blue-900"
+                                  class="text-4xs px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800 dark:hover:bg-blue-900"
                                   title={app.name}
                                 >
                                   {String.slice(app.name, 0..12)}
@@ -595,430 +595,28 @@
     <% end %>
   </div>
 
-  <%!-- Modal: Create Application --%>
-  <%= if @creating_app? do %>
-    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-900/60 backdrop-blur-xs">
-      <div
-        class="relative w-full max-w-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-6 shadow-xl"
-        phx-click-stop
-      >
-        <div class="flex items-center justify-between mb-4 border-b border-neutral-100 pb-3 dark:border-neutral-800">
-          <h3 class="text-lg font-medium text-neutral-900 dark:text-neutral-100">
-            Register Application Workload
-          </h3>
-          <button
-            type="button"
-            phx-click="close_create_app"
-            class="text-neutral-400 hover:text-neutral-600"
-          >
-            <.icon name="hero-x-mark" class="w-5 h-5" />
-          </button>
-        </div>
+  <LandscapeModals.create_app_modal
+    creating_app?={@creating_app?}
+    form={@form}
+    hosting_environments={@hosting_environments}
+    projects={@projects}
+    value_streams={@value_streams}
+    capabilities={@capabilities}
+    selected_value_streams={@selected_value_streams}
+    selected_capabilities={@selected_capabilities}
+  />
 
-        <.form for={@form} phx-submit="save_app" id="create-app-form" class="space-y-4">
-          <div>
-            <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
-              Application Name
-            </label>
-            <.input
-              field={@form[:name]}
-              placeholder="e.g. B2C Storefront Web"
-              required
-              class="w-full text-sm"
-            />
-          </div>
+  <LandscapeModals.value_stream_modal
+    creating_value_stream?={@creating_value_stream?}
+    editing_value_stream={@editing_value_stream}
+    value_stream_form={@value_stream_form}
+    brands={@brands}
+    people={@people}
+  />
 
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
-                Application Type
-              </label>
-              <.input
-                field={@form[:app_type]}
-                type="select"
-                options={[
-                  {"Storefront", "storefront"},
-                  {"Website", "website"},
-                  {"API / Backend", "api"},
-                  {"CMS", "cms"},
-                  {"CRM", "crm"},
-                  {"PIM", "pim"},
-                  {"ERP", "erp"},
-                  {"Portal", "portal"},
-                  {"Integration Hub", "integration_hub"}
-                ]}
-                class="w-full text-sm"
-              />
-            </div>
-            <div>
-              <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
-                Criticality
-              </label>
-              <.input
-                field={@form[:criticality]}
-                type="select"
-                options={[
-                  {"Mission Critical", "mission_critical"},
-                  {"Tier 1", "tier_1"},
-                  {"Tier 2", "tier_2"},
-                  {"Operational", "operational"},
-                  {"Low", "low"}
-                ]}
-                class="w-full text-sm"
-              />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
-                Project
-              </label>
-              <.input
-                field={@form[:project_id]}
-                type="select"
-                prompt="Assign to Project..."
-                options={Enum.map(@projects, &{&1.name, &1.id})}
-                class="w-full text-sm"
-              />
-            </div>
-            <div>
-              <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
-                Hosting Environment
-              </label>
-              <.input
-                field={@form[:hosting_environment_id]}
-                type="select"
-                prompt="Select Hosting Node..."
-                options={
-                  Enum.map(
-                    @hosting_environments,
-                    &{"#{&1.name} (#{to_string(&1.provider)})", &1.id}
-                  )
-                }
-                class="w-full text-sm"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
-              Description
-            </label>
-            <.input
-              field={@form[:description]}
-              type="textarea"
-              placeholder="Brief architecture overview of workload..."
-              class="w-full text-sm"
-            />
-          </div>
-
-          <%!-- Value Streams Multi-Select --%>
-          <%= if @value_streams != [] do %>
-            <div>
-              <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-2">
-                Value Streams
-              </label>
-              <div class="flex flex-wrap gap-2 max-h-24 overflow-y-auto p-2 border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 rounded">
-                <%= for vs <- @value_streams do %>
-                  <button
-                    type="button"
-                    phx-click="toggle_app_value_stream"
-                    phx-value-id={vs.id}
-                    class={[
-                      "text-[10px] px-2 py-1 rounded border transition-colors",
-                      if(vs.id in @selected_value_streams,
-                        do:
-                          "bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-900 dark:text-blue-200 dark:border-blue-700",
-                        else:
-                          "bg-white text-neutral-600 border-neutral-200 hover:border-neutral-400 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-600"
-                      )
-                    ]}
-                  >
-                    {vs.name}
-                    <%= if vs.id in @selected_value_streams do %>
-                      <.icon name="hero-check" class="w-3 h-3 inline ml-0.5" />
-                    <% end %>
-                  </button>
-                <% end %>
-              </div>
-              <p class="text-[10px] text-neutral-400 mt-1">
-                {length(@selected_value_streams)} selected
-              </p>
-            </div>
-          <% end %>
-
-          <%!-- Capabilities Multi-Select --%>
-          <%= if @capabilities != [] do %>
-            <div>
-              <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-2">
-                Business Capabilities
-              </label>
-              <div class="flex flex-wrap gap-2 max-h-24 overflow-y-auto p-2 border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 rounded">
-                <%= for cap <- @capabilities do %>
-                  <button
-                    type="button"
-                    phx-click="toggle_app_capability"
-                    phx-value-id={cap.id}
-                    class={[
-                      "text-[10px] px-2 py-1 rounded border transition-colors",
-                      if(cap.id in @selected_capabilities,
-                        do:
-                          "bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-900 dark:text-emerald-200 dark:border-emerald-700",
-                        else:
-                          "bg-white text-neutral-600 border-neutral-200 hover:border-neutral-400 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-600"
-                      )
-                    ]}
-                  >
-                    {cap.name}
-                    <%= if cap.id in @selected_capabilities do %>
-                      <.icon name="hero-check" class="w-3 h-3 inline ml-0.5" />
-                    <% end %>
-                  </button>
-                <% end %>
-              </div>
-              <p class="text-[10px] text-neutral-400 mt-1">
-                {length(@selected_capabilities)} selected
-              </p>
-            </div>
-          <% end %>
-
-          <div class="flex items-center justify-end gap-3 pt-4 border-t border-neutral-100 dark:border-neutral-800">
-            <button
-              type="button"
-              phx-click="close_create_app"
-              class="px-4 py-2 text-xs text-neutral-600 hover:text-neutral-900"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              class="px-4 py-2 text-xs bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 font-medium"
-            >
-              Register Application
-            </button>
-          </div>
-        </.form>
-      </div>
-    </div>
-  <% end %>
-
-  <%!-- Modal: Create/Edit Value Stream --%>
-  <%= if @creating_value_stream? or @editing_value_stream do %>
-    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-900/60 backdrop-blur-xs">
-      <div
-        class="relative w-full max-w-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-6 shadow-xl"
-        phx-click-stop
-      >
-        <div class="flex items-center justify-between mb-4 border-b border-neutral-100 pb-3 dark:border-neutral-800">
-          <h3 class="text-lg font-medium text-neutral-900 dark:text-neutral-100">
-            {if @editing_value_stream, do: "Edit Value Stream", else: "Create Value Stream"}
-          </h3>
-          <button
-            type="button"
-            phx-click="close_value_stream_modal"
-            class="text-neutral-400 hover:text-neutral-600"
-          >
-            <.icon name="hero-x-mark" class="w-5 h-5" />
-          </button>
-        </div>
-
-        <.form
-          for={@value_stream_form}
-          phx-submit="save_value_stream"
-          id="value-stream-form"
-          class="space-y-4"
-        >
-          <div>
-            <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
-              Name *
-            </label>
-            <.input
-              field={@value_stream_form[:name]}
-              placeholder="e.g. Order to Cash"
-              required
-              class="w-full text-sm"
-            />
-          </div>
-
-          <div>
-            <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
-              Description
-            </label>
-            <.input
-              field={@value_stream_form[:description]}
-              type="textarea"
-              rows={2}
-              placeholder="End-to-end business process description..."
-              class="w-full text-sm"
-            />
-          </div>
-
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
-                Stage
-              </label>
-              <.input
-                field={@value_stream_form[:stage]}
-                type="select"
-                options={[
-                  {"Active", "active"},
-                  {"Planning", "planning"},
-                  {"Deprecated", "deprecated"}
-                ]}
-                class="w-full text-sm"
-              />
-            </div>
-            <div>
-              <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
-                Criticality
-              </label>
-              <.input
-                field={@value_stream_form[:criticality]}
-                type="select"
-                options={[
-                  {"Mission Critical", "mission_critical"},
-                  {"Operational", "operational"},
-                  {"Supporting", "supporting"}
-                ]}
-                class="w-full text-sm"
-              />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
-                Brand
-              </label>
-              <.input
-                field={@value_stream_form[:brand_id]}
-                type="select"
-                prompt="Select Brand..."
-                options={Enum.map(@brands, &{&1.name, &1.id})}
-                class="w-full text-sm"
-              />
-            </div>
-            <div>
-              <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
-                Business Owner
-              </label>
-              <.input
-                field={@value_stream_form[:business_owner_id]}
-                type="select"
-                prompt="Select Owner..."
-                options={Enum.map(@people, fn p -> {"#{p.first_name} #{p.last_name}", p.id} end)}
-                class="w-full text-sm"
-              />
-            </div>
-          </div>
-
-          <div class="flex items-center justify-end gap-3 pt-4 border-t border-neutral-100 dark:border-neutral-800">
-            <button
-              type="button"
-              phx-click="close_value_stream_modal"
-              class="px-4 py-2 text-xs text-neutral-600 hover:text-neutral-900"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              class="px-4 py-2 text-xs bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 font-medium"
-            >
-              {if @editing_value_stream, do: "Save Changes", else: "Create"}
-            </button>
-          </div>
-        </.form>
-      </div>
-    </div>
-  <% end %>
-
-  <%!-- Modal: Create/Edit Capability --%>
-  <%= if @creating_capability? or @editing_capability do %>
-    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-900/60 backdrop-blur-xs">
-      <div
-        class="relative w-full max-w-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-6 shadow-xl"
-        phx-click-stop
-      >
-        <div class="flex items-center justify-between mb-4 border-b border-neutral-100 pb-3 dark:border-neutral-800">
-          <h3 class="text-lg font-medium text-neutral-900 dark:text-neutral-100">
-            {if @editing_capability, do: "Edit Capability", else: "Create Capability"}
-          </h3>
-          <button
-            type="button"
-            phx-click="close_capability_modal"
-            class="text-neutral-400 hover:text-neutral-600"
-          >
-            <.icon name="hero-x-mark" class="w-5 h-5" />
-          </button>
-        </div>
-
-        <.form
-          for={@capability_form}
-          phx-submit="save_capability"
-          id="capability-form"
-          class="space-y-4"
-        >
-          <div>
-            <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
-              Name *
-            </label>
-            <.input
-              field={@capability_form[:name]}
-              placeholder="e.g. Payment Processing"
-              required
-              class="w-full text-sm"
-            />
-          </div>
-
-          <div>
-            <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
-              Category
-            </label>
-            <.input
-              field={@capability_form[:category]}
-              type="select"
-              options={[
-                {"Core", "core"},
-                {"Supporting", "supporting"},
-                {"Management", "management"},
-                {"Strategic", "strategic"}
-              ]}
-              class="w-full text-sm"
-            />
-          </div>
-
-          <div>
-            <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
-              Description
-            </label>
-            <.input
-              field={@capability_form[:description]}
-              type="textarea"
-              rows={2}
-              placeholder="What this capability enables..."
-              class="w-full text-sm"
-            />
-          </div>
-
-          <div class="flex items-center justify-end gap-3 pt-4 border-t border-neutral-100 dark:border-neutral-800">
-            <button
-              type="button"
-              phx-click="close_capability_modal"
-              class="px-4 py-2 text-xs text-neutral-600 hover:text-neutral-900"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              class="px-4 py-2 text-xs bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 font-medium"
-            >
-              {if @editing_capability, do: "Save Changes", else: "Create"}
-            </button>
-          </div>
-        </.form>
-      </div>
-    </div>
-  <% end %>
+  <LandscapeModals.capability_modal
+    creating_capability?={@creating_capability?}
+    editing_capability={@editing_capability}
+    capability_form={@capability_form}
+  />
 </Layouts.app>

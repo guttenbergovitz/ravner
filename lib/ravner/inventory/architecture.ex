@@ -438,7 +438,7 @@ defmodule Ravner.Inventory.Architecture do
     do: list_application_versions(String.to_integer(id))
 
   def list_application_versions(id) when is_integer(id),
-    do: AshRunner.list_versions(Application.Version, id)
+    do: AshRunner.list_versions(Application.Version, id, load: [:actor])
 
   @spec list_registrar_versions(Registrar.t() | integer() | String.t()) :: [map()]
   def list_registrar_versions(%Registrar{id: id}), do: list_registrar_versions(id)

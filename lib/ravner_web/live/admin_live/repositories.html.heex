@@ -11,7 +11,7 @@
             type="button"
             phx-click="open_link_repo"
             id="btn-link-repository-header"
-            class="text-[10px] uppercase tracking-widest text-neutral-900 border border-neutral-900 bg-neutral-50 px-2.5 py-1 hover:bg-neutral-900 hover:text-white transition-colors dark:border-neutral-100 dark:bg-neutral-800 dark:text-neutral-100 dark:hover:bg-neutral-100 dark:hover:text-neutral-900"
+            class="text-3xs uppercase tracking-widest text-neutral-900 border border-neutral-900 bg-neutral-50 px-2.5 py-1 hover:bg-neutral-900 hover:text-white transition-colors dark:border-neutral-100 dark:bg-neutral-800 dark:text-neutral-100 dark:hover:bg-neutral-100 dark:hover:text-neutral-900"
           >
             + Link Repository
           </button>
@@ -24,7 +24,7 @@
       <%!-- Stats counter badges --%>
       <div class="flex gap-6 sm:gap-8">
         <div class="text-right">
-          <div class="text-[10px] font-normal uppercase tracking-widest text-neutral-400 mb-1">
+          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
             Total Repos
           </div>
           <div
@@ -36,7 +36,7 @@
         </div>
 
         <div class="text-right border-l border-neutral-100 dark:border-neutral-800 pl-6 sm:pl-8">
-          <div class="text-[10px] font-normal uppercase tracking-widest text-neutral-400 mb-1">
+          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
             Vulnerable
           </div>
           <div
@@ -54,7 +54,7 @@
         </div>
 
         <div class="text-right border-l border-neutral-100 dark:border-neutral-800 pl-6 sm:pl-8">
-          <div class="text-[10px] font-normal uppercase tracking-widest text-neutral-400 mb-1">
+          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
             Known CVEs
           </div>
           <div
@@ -64,14 +64,14 @@
             {@stats.cve_count}
           </div>
           <%= if @stats.critical_count > 0 or @stats.high_count > 0 do %>
-            <div class="text-[9px] font-mono text-red-600 dark:text-red-400">
+            <div class="text-4xs font-mono text-red-600 dark:text-red-400">
               {@stats.critical_count} crit / {@stats.high_count} high
             </div>
           <% end %>
         </div>
 
         <div class="text-right border-l border-neutral-100 dark:border-neutral-800 pl-6 sm:pl-8">
-          <div class="text-[10px] font-normal uppercase tracking-widest text-neutral-400 mb-1">
+          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
             Secrets Leaks
           </div>
           <div
@@ -87,7 +87,7 @@
             {@stats[:secrets_count] || 0}
           </div>
           <%= if (@stats[:leaking_repos_count] || 0) > 0 do %>
-            <div class="text-[9px] font-mono text-red-600 dark:text-red-400">
+            <div class="text-4xs font-mono text-red-600 dark:text-red-400">
               {@stats[:leaking_repos_count]} repos exposed
             </div>
           <% end %>
@@ -121,7 +121,7 @@
               <span class="text-xs font-medium uppercase tracking-wider text-neutral-500">
                 VCS Integrations & Token Health
               </span>
-              <span class="text-[11px] text-neutral-400">
+              <span class="text-2xs text-neutral-400">
                 (Provides authentication for SCA manifests & OSV vulnerability scans)
               </span>
             </div>
@@ -158,17 +158,17 @@
                       {p.name}
                     </span>
                     <%= if p.active do %>
-                      <p class="text-[10px] text-emerald-700 dark:text-emerald-400 font-mono mt-0.5 truncate max-w-[140px]">
+                      <p class="text-3xs text-emerald-700 dark:text-emerald-400 font-mono mt-0.5 truncate max-w-[140px]">
                         {p.active.workspace || "Configured"}
                       </p>
                     <% else %>
-                      <p class="text-[10px] text-neutral-400 font-light mt-0.5">Not configured</p>
+                      <p class="text-3xs text-neutral-400 font-light mt-0.5">Not configured</p>
                     <% end %>
                   </div>
                 </div>
 
                 <%= if p.active do %>
-                  <span class="text-[10px] font-medium text-emerald-700 dark:text-emerald-300 uppercase px-2 py-0.5 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded">
+                  <span class="text-3xs font-medium text-emerald-700 dark:text-emerald-300 uppercase px-2 py-0.5 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded">
                     Active
                   </span>
                 <% else %>
@@ -177,7 +177,7 @@
                     id={"btn-connect-#{p.provider}"}
                     phx-click="open_connect_provider"
                     phx-value-provider={p.provider}
-                    class="text-[11px] font-medium text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-neutral-100 px-2 py-0.5 border border-neutral-300 dark:border-neutral-600 rounded hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors"
+                    class="text-2xs font-medium text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-neutral-100 px-2 py-0.5 border border-neutral-300 dark:border-neutral-600 rounded hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors"
                   >
                     + Connect
                   </button>
@@ -190,92 +190,54 @@
     </div>
 
     <%!-- Search & Filter Toolbar --%>
-    <div class="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-neutral-50/50 p-4 border border-neutral-200 dark:bg-neutral-800/40 dark:border-neutral-700">
-      <%!-- Search Input --%>
-      <form
-        id="repository-search-form"
-        phx-change="search"
-        phx-submit="search"
-        class="flex-1 max-w-md"
-      >
-        <input
-          type="text"
-          name="query"
-          id="repository-search-input"
-          value={@search_query}
-          placeholder="Search by repo name, URL, technology, project, or domain..."
-          phx-debounce="200"
-          class="w-full px-3 py-2 border border-neutral-200 bg-white text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 dark:placeholder-neutral-500"
-        />
-      </form>
-
-      <%!-- Filter Pills --%>
-      <div class="flex flex-wrap items-center gap-3 text-xs">
-        <%!-- Provider Filter --%>
-        <div class="flex items-center gap-1">
-          <span class="text-[11px] text-neutral-400 uppercase tracking-wider font-mono">
-            Provider:
-          </span>
-          <select
-            name="provider"
-            id="filter-provider-select"
-            phx-change="filter_provider"
-            class="text-xs py-1.5 px-2 border border-neutral-200 bg-white text-neutral-800 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 focus:outline-none"
-          >
-            <option value="all" selected={@filter_provider == "all"}>All Providers</option>
-            <option value="bitbucket" selected={@filter_provider == "bitbucket"}>
-              Bitbucket
-            </option>
-            <option value="github" selected={@filter_provider == "github"}>GitHub</option>
-            <option value="gitlab" selected={@filter_provider == "gitlab"}>GitLab</option>
-            <option value="other" selected={@filter_provider == "other"}>Other / Custom</option>
-          </select>
-        </div>
-
-        <%!-- Status Filter --%>
-        <div class="flex items-center gap-1">
-          <span class="text-[11px] text-neutral-400 uppercase tracking-wider font-mono">
-            Status:
-          </span>
-          <select
-            name="status"
-            id="filter-status-select"
-            phx-change="filter_status"
-            class="text-xs py-1.5 px-2 border border-neutral-200 bg-white text-neutral-800 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 focus:outline-none"
-          >
-            <option value="all" selected={@filter_status == "all"}>All Statuses</option>
-            <option value="vulnerable" selected={@filter_status == "vulnerable"}>
-              Vulnerable
-            </option>
-            <option value="clean" selected={@filter_status == "clean"}>Clean</option>
-            <option value="unscanned" selected={@filter_status == "unscanned"}>Unscanned</option>
-          </select>
-        </div>
-
-        <%!-- Kind Filter --%>
-        <div class="flex items-center gap-1">
-          <span class="text-[11px] text-neutral-400 uppercase tracking-wider font-mono">
-            Kind:
-          </span>
-          <select
-            name="kind"
-            id="filter-kind-select"
-            phx-change="filter_kind"
-            class="text-xs py-1.5 px-2 border border-neutral-200 bg-white text-neutral-800 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 focus:outline-none"
-          >
-            <option value="all" selected={@filter_kind == "all"}>All Kinds</option>
-            <option value="website" selected={@filter_kind == "website"}>Website</option>
-            <option value="api" selected={@filter_kind == "api"}>API</option>
-            <option value="worker" selected={@filter_kind == "worker"}>Worker</option>
-            <option value="library" selected={@filter_kind == "library"}>Library</option>
-            <option value="mobile" selected={@filter_kind == "mobile"}>Mobile</option>
-            <option value="infrastructure" selected={@filter_kind == "infrastructure"}>
-              Infrastructure
-            </option>
-          </select>
-        </div>
-      </div>
-    </div>
+    <.synergy_filter_bar
+      id="repository-filters"
+      query={@search_query}
+      label="Search repositories"
+      placeholder="Search by repo name, URL, technology, project, or domain..."
+      event="search"
+      filters={[
+        %{
+          name: "provider",
+          label: "Provider",
+          value: @filter_provider,
+          options: [
+            {"all", "All Providers"},
+            {"bitbucket", "Bitbucket"},
+            {"github", "GitHub"},
+            {"gitlab", "GitLab"},
+            {"other", "Other / Custom"}
+          ]
+        },
+        %{
+          name: "status",
+          label: "Status",
+          value: @filter_status,
+          options: [
+            {"all", "All Statuses"},
+            {"vulnerable", "Vulnerable"},
+            {"clean", "Clean"},
+            {"unscanned", "Unscanned"}
+          ]
+        },
+        %{
+          name: "kind",
+          label: "Kind",
+          value: @filter_kind,
+          options: [
+            {"all", "All Kinds"},
+            {"website", "Website"},
+            {"api", "API"},
+            {"worker", "Worker"},
+            {"library", "Library"},
+            {"mobile", "Mobile"},
+            {"infrastructure", "Infrastructure"}
+          ]
+        }
+      ]}
+      on_reset="reset_filters"
+      class="mb-6"
+    />
 
     <%!-- Repositories Table --%>
     <%= if @repositories_empty? do %>
@@ -334,7 +296,7 @@
               <%!-- Repo name, url, provider, kind --%>
               <td class="py-3.5 px-4">
                 <div class="flex items-center gap-2">
-                  <span class="font-medium text-neutral-900 dark:text-neutral-100 font-mono text-[13px]">
+                  <span class="font-medium text-neutral-900 dark:text-neutral-100 font-mono text-sm">
                     {repo.external_id || repo.url}
                   </span>
                   <a
@@ -363,14 +325,14 @@
                       _ ->
                         "bg-neutral-50 text-neutral-500 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700"
                     end %>
-                  <span class={"text-[9px] uppercase tracking-wider px-1.5 py-0.2 rounded border font-mono #{provider_badge_class}"}>
+                  <span class={"text-4xs uppercase tracking-wider px-1.5 py-0.2 rounded border font-mono #{provider_badge_class}"}>
                     {repo.provider || "other"}
                   </span>
-                  <span class="text-[9px] uppercase tracking-wider px-1.5 py-0.2 rounded border font-mono bg-neutral-50 text-neutral-600 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700">
+                  <span class="text-4xs uppercase tracking-wider px-1.5 py-0.2 rounded border font-mono bg-neutral-50 text-neutral-600 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700">
                     {repo.kind}
                   </span>
                   <%= if repo.default_branch do %>
-                    <span class="text-[10px] text-neutral-400 font-mono">
+                    <span class="text-3xs text-neutral-400 font-mono">
                       ({repo.default_branch})
                     </span>
                   <% end %>
@@ -391,7 +353,7 @@
                       </.link>
                     </div>
                   <% else %>
-                    <span class="text-[11px] text-neutral-400 italic">No project</span>
+                    <span class="text-2xs text-neutral-400 italic">No project</span>
                   <% end %>
 
                   <%= if repo.domain do %>
@@ -399,12 +361,12 @@
                       <.icon name="hero-globe-alt" class="w-3.5 h-3.5 text-neutral-400" />
                       <.link
                         navigate={~p"/domains/#{repo.domain.id}"}
-                        class="hover:underline font-mono text-[11px]"
+                        class="hover:underline font-mono text-2xs"
                       >
                         {repo.domain.name}
                       </.link>
                       <%= if repo.is_primary do %>
-                        <span class="text-[8px] uppercase tracking-wider px-1 py-0.2 rounded bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">
+                        <span class="text-4xs uppercase tracking-wider px-1 py-0.2 rounded bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">
                           Primary
                         </span>
                       <% end %>
@@ -417,20 +379,20 @@
               <td class="py-3.5 px-4">
                 <div class="space-y-1 max-w-[200px]">
                   <%= if repo.main_language do %>
-                    <div class="font-medium text-neutral-800 dark:text-neutral-200 font-mono text-[11px]">
+                    <div class="font-medium text-neutral-800 dark:text-neutral-200 font-mono text-2xs">
                       {repo.main_language}
                     </div>
                   <% end %>
                   <%= if repo.technology && repo.technology != "" do %>
                     <div class="flex flex-wrap gap-1">
                       <%= for tech <- String.split(repo.technology, ",", trim: true) |> Enum.take(3) do %>
-                        <span class="text-[9px] px-1.5 py-0.2 rounded bg-neutral-100 text-neutral-600 font-mono border border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700">
+                        <span class="text-4xs px-1.5 py-0.2 rounded bg-neutral-100 text-neutral-600 font-mono border border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700">
                           {String.trim(tech)}
                         </span>
                       <% end %>
                     </div>
                   <% else %>
-                    <span class="text-[11px] text-neutral-400 italic">Not detected</span>
+                    <span class="text-2xs text-neutral-400 italic">Not detected</span>
                   <% end %>
                 </div>
               </td>
@@ -440,31 +402,31 @@
                 <%= if repo.last_commit_hash do %>
                   <div class="space-y-0.5 max-w-[220px]">
                     <div class="flex items-center gap-1.5">
-                      <span class="font-mono text-[11px] font-medium text-neutral-700 dark:text-neutral-300">
+                      <span class="font-mono text-2xs font-medium text-neutral-700 dark:text-neutral-300">
                         {String.slice(repo.last_commit_hash, 0, 7)}
                       </span>
                       <%= if repo.last_commit_author do %>
-                        <span class="text-[10px] text-neutral-400 truncate">
+                        <span class="text-3xs text-neutral-400 truncate">
                           by {repo.last_commit_author}
                         </span>
                       <% end %>
                     </div>
                     <%= if repo.last_commit_message do %>
                       <p
-                        class="text-[11px] text-neutral-500 truncate dark:text-neutral-400"
+                        class="text-2xs text-neutral-500 truncate dark:text-neutral-400"
                         title={repo.last_commit_message}
                       >
                         {repo.last_commit_message}
                       </p>
                     <% end %>
                     <%= if repo.last_commit_at do %>
-                      <p class="text-[9px] text-neutral-400 font-mono">
+                      <p class="text-4xs text-neutral-400 font-mono">
                         {Calendar.strftime(repo.last_commit_at, "%Y-%m-%d %H:%M")}
                       </p>
                     <% end %>
                   </div>
                 <% else %>
-                  <span class="text-[11px] text-neutral-400 italic">No commits synced</span>
+                  <span class="text-2xs text-neutral-400 italic">No commits synced</span>
                 <% end %>
               </td>
 
@@ -485,18 +447,18 @@
                           class="w-3.5 h-3.5 text-red-600"
                         />
                         <span>{repo.vulnerability_count} CVEs</span>
-                        <span class="text-[9px] font-mono opacity-80">
+                        <span class="text-4xs font-mono opacity-80">
                           ({repo.critical_vuln_count}C / {repo.high_vuln_count}H)
                         </span>
                       </button>
                     <% else %>
-                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-green-200 bg-green-50 text-green-700 text-[11px] dark:border-green-800 dark:bg-green-950/60 dark:text-green-300">
+                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-green-200 bg-green-50 text-green-700 text-2xs dark:border-green-800 dark:bg-green-950/60 dark:text-green-300">
                         <.icon name="hero-check-circle" class="w-3.5 h-3.5 text-green-600" />
                         Clean (0 CVEs)
                       </span>
                     <% end %>
                   <% _ -> %>
-                    <span class="inline-flex items-center gap-1 text-[11px] text-neutral-400 font-mono">
+                    <span class="inline-flex items-center gap-1 text-2xs text-neutral-400 font-mono">
                       <.icon name="hero-clock" class="w-3.5 h-3.5" /> Unscanned
                     </span>
                 <% end %>
@@ -508,7 +470,7 @@
                       phx-click="view_secrets"
                       phx-value-id={repo.id}
                       id={"btn-view-secrets-#{repo.id}"}
-                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-amber-300 bg-amber-50 text-amber-800 text-[10px] font-mono hover:bg-amber-100 transition-colors dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-amber-300 bg-amber-50 text-amber-800 text-3xs font-mono hover:bg-amber-100 transition-colors dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
                       title="Leaked credentials detected! Click to view details."
                     >
                       <.icon name="hero-key" class="w-3 h-3 text-amber-600" />
@@ -527,7 +489,7 @@
                     phx-value-id={repo.id}
                     id={"btn-scan-repo-#{repo.id}"}
                     title="Run dependency vulnerability scan"
-                    class="btn-line text-[11px] py-1 px-2 flex items-center gap-1"
+                    class="btn-line text-2xs py-1 px-2 flex items-center gap-1"
                   >
                     <.icon name="hero-shield-check" class="w-3 h-3" /> Scan
                   </button>
@@ -538,7 +500,7 @@
                     phx-value-id={repo.id}
                     id={"btn-sync-repo-#{repo.id}"}
                     title="Fetch latest commit and detect tech stack"
-                    class="btn-line text-[11px] py-1 px-2 flex items-center gap-1"
+                    class="btn-line text-2xs py-1 px-2 flex items-center gap-1"
                   >
                     <.icon name="hero-arrow-path" class="w-3 h-3" /> Sync
                   </button>
@@ -547,7 +509,7 @@
                     href={~p"/admin/repositories/#{repo.id}/sbom.cdx.json"}
                     id={"btn-sbom-repo-#{repo.id}"}
                     title="Download CycloneDX 1.5 SBOM (JSON)"
-                    class="btn-line text-[11px] py-1 px-2 flex items-center gap-1 text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white"
+                    class="btn-line text-2xs py-1 px-2 flex items-center gap-1 text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white"
                   >
                     <.icon name="hero-arrow-down-tray" class="w-3 h-3" /> SBOM
                   </.link>
@@ -572,9 +534,9 @@
     <% end %>
   </div>
 
-  <RepositoriesModals.vulns_modal viewing_vulns={@viewing_vulns} />
-  <RepositoriesModals.secrets_modal viewing_secrets={@viewing_secrets} />
-  <RepositoriesModals.link_repo_modal
+  <RepositoryModals.vulns_modal viewing_vulns={@viewing_vulns} />
+  <RepositoryModals.secrets_modal viewing_secrets={@viewing_secrets} />
+  <RepositoryModals.link_repo_modal
     linking_repo?={@linking_repo?}
     modal_mode={@modal_mode}
     active_vcs_list={@active_vcs_list}

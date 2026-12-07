@@ -78,12 +78,20 @@ compiler (configured before `Mix.compilers()` in `mix.exs`, see ADR 0009):
 
 - **Governance execution (`Ravner.Governance.AshRunner`)**: all Ash writes and
   internal governance reads route through `AshRunner.execute/6`,
-  `AshRunner.auth_opts/1`, and `AshRunner.list_versions/2` with explicit actor
-  propagation (zero `authorize?: false` policy bypasses in `lib/`).
+  `AshRunner.auth_opts/1`, and `AshRunner.list_versions/3` (pass `load: [:actor]`
+  to resolve the acting user) with explicit actor propagation (zero
+  `authorize?: false` policy bypasses in `lib/`).
+- **Paper trail actors (`Ravner.Governance.VersionActor`)**: an `AshPaperTrail`
+  mixin plus `Ash.Resource.Change` that stores the acting user in an `actor_id`
+  column on the version table (no foreign key, so audit history survives user
+  deletion) and renders a label through `VersionActor.label/1`. Adopted by
+  `Ravner.Inventory.Application`; every other paper-trailed resource needs the
+  mixin plus an `actor_id` migration before its history can show the actor.
 - **Modular context facades**: `Ravner.Domains` (`Query`, `BulkImport`),
   `Ravner.Inventory` (`Repositories`, `Architecture`), and `Ravner.Accounts`
   (`Invites`, `ApiTokens`) expose stable public facades via `defdelegate`, while
   external vulnerability scanners implement `@behaviour Ravner.Scans.VulnerabilityScanner`.
 
-Remaining web-layer HEEx template modularization and LiveView `stream/3`
-adoption are tracked in `beads` (`ravner-base-fw1`).
+Remaining web-layer HEEx template modularization (hand-rolled overlays) and
+typography token adoption are tracked in `beads` (`ravner-base-059`,
+`ravner-base-pay`).

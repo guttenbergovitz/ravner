@@ -87,7 +87,7 @@ defmodule RavnerWeb.DomainLive.ScanScheduleQuality do
       </select>
     </div>
 
-    <p class="text-[10px] text-neutral-400 mt-2">
+    <p class="text-3xs text-neutral-400 mt-2">
       Background jobs are queued automatically by Oban dispatchers based on the selected intervals.
     </p>
 
