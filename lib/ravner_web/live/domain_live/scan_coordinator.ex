@@ -110,15 +110,8 @@ defmodule RavnerWeb.DomainLive.ScanCoordinator do
           topic = "subdomain_scans:domain:#{domain.id}"
 
           subdomains
-          |> Enum.map(
-            &Ravner.Workers.ScanWorker.new(%{
-              domain_id: &1.id,
-              scan_type: "quick",
-              notify_topic: topic,
-              user_id: user_id
-            })
-          )
-          |> Oban.insert_all()
+          |> Enum.map(& &1.id)
+          |> Scans.enqueue_domain_scans("quick", notify_topic: topic, user_id: user_id)
 
           socket =
             socket
@@ -240,9 +233,7 @@ defmodule RavnerWeb.DomainLive.ScanCoordinator do
       user_id = socket.assigns.current_scope.user.id
 
       if A11y.scannable?(domain) do
-        %{domain_id: domain.id, user_id: user_id}
-        |> Ravner.Workers.A11yScanWorker.new()
-        |> Oban.insert()
+        A11y.enqueue_scan(domain.id, user_id)
 
         {:noreply,
          socket
@@ -260,9 +251,7 @@ defmodule RavnerWeb.DomainLive.ScanCoordinator do
       user_id = socket.assigns.current_scope.user.id
 
       if Lighthouse.scannable?(domain) do
-        %{domain_id: domain.id, user_id: user_id}
-        |> Ravner.Workers.LighthouseScanWorker.new()
-        |> Oban.insert()
+        Lighthouse.enqueue_scan(domain.id, user_id)
 
         {:noreply,
          socket
@@ -485,10 +474,7 @@ defmodule RavnerWeb.DomainLive.ScanCoordinator do
   end
 
   def start_background_scan(user_id, fun) when is_function(fun, 0) do
-    Task.Supervisor.start_child(Ravner.ScanTaskSupervisor, fn ->
-      if user_id, do: Ravner.ActivityLog.set_user(user_id)
-      fun.()
-    end)
+    Scans.run_async(fun, user_id: user_id)
   end
 
   def finish_scan(socket) do

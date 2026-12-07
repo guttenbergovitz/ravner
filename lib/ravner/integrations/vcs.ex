@@ -49,6 +49,16 @@ defmodule Ravner.Integrations.VCS do
   end
 
   @doc """
+  Triggers repository metadata synchronization asynchronously under `Ravner.TaskSupervisor`.
+  """
+  @spec sync_repository_metadata_async(struct(), keyword()) :: DynamicSupervisor.on_start_child()
+  def sync_repository_metadata_async(repo, opts \\ []) do
+    Task.Supervisor.start_child(Ravner.TaskSupervisor, fn ->
+      sync_repository_metadata(repo, opts)
+    end)
+  end
+
+  @doc """
   Deletes a VCS integration.
   """
   @spec delete_integration(VcsIntegration.t()) ::
@@ -405,74 +415,78 @@ defmodule Ravner.Integrations.VCS do
     provider = repo.provider || detect_provider_from_url(repo.url)
     repo_slug = repo.external_id || extract_slug_from_url(repo.url)
 
-    if is_nil(repo_slug) do
-      {:error, "Unable to determine repository slug from URL '#{repo.url}'"}
+    with {:ok, slug} <- require_repo_slug(repo_slug, repo.url),
+         {:ok, creds} <- require_vcs_credentials(provider) do
+      do_sync_repository_metadata(repo, provider, slug, creds, opts)
+    end
+  end
+
+  defp require_repo_slug(nil, url),
+    do: {:error, "Unable to determine repository slug from URL '#{url}'"}
+
+  defp require_repo_slug(slug, _url), do: {:ok, slug}
+
+  defp require_vcs_credentials(provider) do
+    case resolve_credentials(provider) do
+      nil -> {:error, "No active integration credentials configured for #{provider}"}
+      creds -> {:ok, creds}
+    end
+  end
+
+  defp do_sync_repository_metadata(repo, provider, repo_slug, creds, opts) do
+    adapter = adapter_for(provider)
+    latest_commit = fetch_latest_commit(adapter, creds, repo_slug)
+
+    detected_techs =
+      fetch_detected_techs(adapter, creds, repo_slug, repo.default_branch || "main")
+
+    attrs = build_sync_attrs(repo, provider, repo_slug, detected_techs, latest_commit)
+    actor = Keyword.get(opts, :actor)
+
+    case Ravner.Inventory.update_project_repository(repo, attrs, actor: actor) do
+      {:ok, updated_repo} ->
+        enrich_domains_with_tech_stack(updated_repo, detected_techs, provider)
+        {:ok, updated_repo}
+
+      error ->
+        error
+    end
+  end
+
+  defp fetch_latest_commit(adapter, creds, repo_slug) do
+    case adapter.list_commits(creds, repo_slug, limit: 1) do
+      {:ok, [c | _]} -> c
+      _ -> nil
+    end
+  end
+
+  defp fetch_detected_techs(adapter, creds, repo_slug, default_branch) do
+    case adapter.detect_tech_stack(creds, repo_slug, default_branch) do
+      {:ok, techs} when is_list(techs) -> techs
+      _ -> []
+    end
+  end
+
+  defp build_sync_attrs(repo, provider, repo_slug, detected_techs, latest_commit) do
+    tech_str = if detected_techs != [], do: Enum.join(detected_techs, ", "), else: repo.technology
+    main_lang = List.first(detected_techs) || repo.main_language
+
+    base = %{
+      provider: to_string(provider),
+      external_id: repo_slug,
+      technology: tech_str,
+      main_language: main_lang
+    }
+
+    if latest_commit do
+      Map.merge(base, %{
+        last_commit_hash: latest_commit.hash,
+        last_commit_message: latest_commit.message,
+        last_commit_author: latest_commit.author_name,
+        last_commit_at: latest_commit.committed_at
+      })
     else
-      creds = resolve_credentials(provider)
-
-      if is_nil(creds) do
-        {:error, "No active integration credentials configured for #{provider}"}
-      else
-        adapter = adapter_for(provider)
-
-        # 1. Fetch latest commit
-        latest_commit =
-          case adapter.list_commits(creds, repo_slug, limit: 1) do
-            {:ok, [c | _]} -> c
-            _ -> nil
-          end
-
-        # 2. Detect tech stack
-        default_branch = repo.default_branch || "main"
-
-        detected_techs =
-          case adapter.detect_tech_stack(creds, repo_slug, default_branch) do
-            {:ok, techs} when is_list(techs) -> techs
-            _ -> []
-          end
-
-        tech_str =
-          if detected_techs != [] do
-            Enum.join(detected_techs, ", ")
-          else
-            repo.technology
-          end
-
-        main_lang =
-          case detected_techs do
-            [first | _] -> first
-            _ -> repo.main_language
-          end
-
-        attrs = %{
-          provider: to_string(provider),
-          external_id: repo_slug,
-          technology: tech_str,
-          main_language: main_lang || repo.main_language
-        }
-
-        attrs =
-          if latest_commit do
-            attrs
-            |> Map.put(:last_commit_hash, latest_commit.hash)
-            |> Map.put(:last_commit_message, latest_commit.message)
-            |> Map.put(:last_commit_author, latest_commit.author_name)
-            |> Map.put(:last_commit_at, latest_commit.committed_at)
-          else
-            attrs
-          end
-
-        actor = Keyword.get(opts, :actor)
-
-        case Ravner.Inventory.update_project_repository(repo, attrs, actor: actor) do
-          {:ok, updated_repo} ->
-            enrich_domains_with_tech_stack(updated_repo, detected_techs, provider)
-            {:ok, updated_repo}
-
-          error ->
-            error
-        end
-      end
+      base
     end
   end
 

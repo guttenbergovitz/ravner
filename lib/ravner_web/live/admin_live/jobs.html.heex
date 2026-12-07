@@ -1,4 +1,4 @@
-<Layouts.app flash={@flash} current_scope={@current_scope}>
+<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
   <div class="max-w-5xl mx-auto px-6 py-8">
     <div class="flex items-center justify-between mb-8">
       <div>
@@ -142,7 +142,7 @@
                 ]}>
                   <td class="px-4 py-3 font-mono text-xs">{job.id}</td>
                   <td class="px-4 py-3">{job.queue}</td>
-                  <td class="px-4 py-3 font-mono text-[10px]">{short_worker}</td>
+                  <td class="px-4 py-3 font-mono text-3xs">{short_worker}</td>
                   <td class="px-4 py-3 text-xs">
                     <%= if domain_name do %>
                       <.link
@@ -152,14 +152,14 @@
                         {domain_name}
                       </.link>
                     <% else %>
-                      <span class="font-mono text-[10px] text-neutral-400">
+                      <span class="font-mono text-3xs text-neutral-400">
                         {inspect(job.args)}
                       </span>
                     <% end %>
                   </td>
                   <td class="px-4 py-3">
                     <span class={[
-                      "inline-flex px-1.5 py-0.5 text-[10px] uppercase tracking-wide rounded-sm font-medium",
+                      "inline-flex px-1.5 py-0.5 text-3xs uppercase tracking-wide rounded-sm font-medium",
                       job.state == "completed" && "bg-green-50 text-green-700",
                       job.state == "executing" && "bg-blue-50 text-blue-700",
                       job.state in ["retryable", "discarded", "cancelled"] &&
@@ -236,7 +236,7 @@
                   </td>
                   <td class="px-4 py-3">
                     <%= if meta.heartbeat_interval_minutes do %>
-                      <span class="inline-flex px-1.5 py-0.5 text-[10px] uppercase tracking-wide rounded-sm font-medium bg-blue-50 text-blue-700">
+                      <span class="inline-flex px-1.5 py-0.5 text-3xs uppercase tracking-wide rounded-sm font-medium bg-blue-50 text-blue-700">
                         {meta.heartbeat_interval_minutes} min
                       </span>
                     <% else %>
@@ -245,7 +245,7 @@
                   </td>
                   <td class="px-4 py-3">
                     <%= if meta.http_scan_interval_days do %>
-                      <span class="inline-flex px-1.5 py-0.5 text-[10px] uppercase tracking-wide rounded-sm font-medium bg-emerald-50 text-emerald-700">
+                      <span class="inline-flex px-1.5 py-0.5 text-3xs uppercase tracking-wide rounded-sm font-medium bg-emerald-50 text-emerald-700">
                         {meta.http_scan_interval_days} d
                       </span>
                     <% else %>
@@ -254,7 +254,7 @@
                   </td>
                   <td class="px-4 py-3">
                     <%= if meta.dns_scan_interval_days do %>
-                      <span class="inline-flex px-1.5 py-0.5 text-[10px] uppercase tracking-wide rounded-sm font-medium bg-indigo-50 text-indigo-700">
+                      <span class="inline-flex px-1.5 py-0.5 text-3xs uppercase tracking-wide rounded-sm font-medium bg-indigo-50 text-indigo-700">
                         {meta.dns_scan_interval_days} d
                       </span>
                     <% else %>
@@ -263,7 +263,7 @@
                   </td>
                   <td class="px-4 py-3">
                     <%= if meta.scan_interval_days do %>
-                      <span class="inline-flex px-1.5 py-0.5 text-[10px] uppercase tracking-wide rounded-sm font-medium bg-purple-50 text-purple-700">
+                      <span class="inline-flex px-1.5 py-0.5 text-3xs uppercase tracking-wide rounded-sm font-medium bg-purple-50 text-purple-700">
                         {meta.scan_interval_days} d
                       </span>
                     <% else %>

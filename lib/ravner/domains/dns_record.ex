@@ -1,6 +1,11 @@
 defmodule Ravner.Domains.DnsRecord do
   @moduledoc """
-  Ecto schema representing a DNS record for a domain.
+  Ash read-projection resource for DNS records (`domain_dns_records`).
+
+  Exposed via `Ash.Resource` for `Ravner.Domains.Domain` associations,
+  tenant-scoped `ScopeReadCheck` reads, and the `:list_domain_dns_records`
+  MCP tool. Per the Stop Line mandate, high-volume ingestion writes bypass
+  Ash via `Repo.insert_all/3` in `Ravner.Domains.SyncCoordinator`.
   """
   use Ash.Resource,
     domain: Ravner.Domains.AshDomain,

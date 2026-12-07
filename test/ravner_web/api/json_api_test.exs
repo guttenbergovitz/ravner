@@ -208,6 +208,30 @@ defmodule RavnerWeb.Api.JsonApiTest do
       assert conn.status == 200
     end
 
+    test "authenticates a session token that starts with a whitespace byte", %{
+      conn: conn,
+      admin: admin
+    } do
+      # Session tokens are raw 32-byte binaries: a leading tab byte is part of the
+      # token and must not be trimmed while parsing the Authorization header.
+      token = <<0x09>> <> :crypto.strong_rand_bytes(31)
+
+      Ravner.Repo.insert!(%Ravner.Accounts.UserToken{
+        token: token,
+        context: "session",
+        user_id: admin.id,
+        authenticated_at: DateTime.utc_now(:second)
+      })
+
+      conn =
+        conn
+        |> put_req_header("authorization", "Bearer #{token}")
+        |> put_req_header("accept", "application/vnd.api+json")
+        |> get("/api/v1/applications")
+
+      assert conn.status == 200
+    end
+
     test "authenticates with system api key when configured", %{conn: conn} do
       Application.put_env(:ravner, :api_key, "secret-test-key-1234")
 

@@ -4,34 +4,21 @@ defmodule RavnerWeb.DashboardLive.Index do
   alias Ravner.Domains
   alias Ravner.SecurityScans
   alias Ravner.Uptime
+  alias RavnerWeb.DashboardLive.Tabs
 
   @impl true
   def mount(_params, _session, socket) do
-    stats = Domains.dashboard_stats()
-
-    http_chart = build_http_chart(stats.http)
-    scan_chart = build_scan_chart(stats.scan)
-
-    top_subs_max =
-      case stats.top_by_subs do
-        [{_, max} | _] -> max
-        _ -> 1
-      end
-
-    # Uptime summary
-    uptime_summary = build_uptime_summary()
-    security_summary = SecurityScans.portfolio_security_summary()
-
     {:ok,
      socket
      |> assign(:page_title, "Ravner")
-     |> assign(:stats, stats)
-     |> assign(:http_chart, http_chart)
-     |> assign(:scan_chart, scan_chart)
-     |> assign(:top_subs_max, top_subs_max)
-     |> assign(:uptime_summary, uptime_summary)
-     |> assign(:security_summary, security_summary)
-     |> assign(:current_tab, "risks")}
+     |> assign(:current_tab, "risks")
+     |> assign(:uptime_summary, nil)
+     |> assign_async(:dashboard, fn ->
+       {:ok, %{dashboard: build_dashboard_data()}}
+     end)
+     |> assign_async(:security_summary, fn ->
+       {:ok, %{security_summary: SecurityScans.portfolio_security_summary()}}
+     end)}
   end
 
   @impl true
@@ -41,7 +28,12 @@ defmodule RavnerWeb.DashboardLive.Index do
 
   @impl true
   def handle_event("select_tab", %{"tab" => tab}, socket) do
-    {:noreply, assign(socket, :current_tab, tab)}
+    socket =
+      socket
+      |> assign(:current_tab, tab)
+      |> maybe_load_uptime_summary(tab)
+
+    {:noreply, socket}
   end
 
   @impl true
@@ -52,6 +44,31 @@ defmodule RavnerWeb.DashboardLive.Index do
   @impl true
   def handle_event("close_detail", _, socket) do
     {:noreply, assign(socket, :detail_popup, nil)}
+  end
+
+  defp maybe_load_uptime_summary(socket, "uptime") when is_nil(socket.assigns.uptime_summary) do
+    assign_async(socket, :uptime_summary, fn ->
+      {:ok, %{uptime_summary: build_uptime_summary()}}
+    end)
+  end
+
+  defp maybe_load_uptime_summary(socket, _tab), do: socket
+
+  defp build_dashboard_data do
+    stats = Domains.dashboard_stats()
+
+    top_subs_max =
+      case stats.top_by_subs do
+        [{_, max} | _] -> max
+        _ -> 1
+      end
+
+    %{
+      stats: stats,
+      http_chart: build_http_chart(stats.http),
+      scan_chart: build_scan_chart(stats.scan),
+      top_subs_max: top_subs_max
+    }
   end
 
   defp build_http_chart(http) do

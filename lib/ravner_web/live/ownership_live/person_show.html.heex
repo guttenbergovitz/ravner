@@ -1,4 +1,4 @@
-<Layouts.app flash={@flash} current_scope={@current_scope}>
+<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
   <div class="max-w-[1400px] mx-auto px-6 py-10">
     <%!-- Breadcrumb --%>
     <nav class="text-xs font-light text-neutral-400 mb-6 flex items-center gap-2">
@@ -41,7 +41,7 @@
             <%= if @current_scope.user.role in [:admin, :editor] do %>
               <.link
                 href={~p"/admin/people/#{@person.id}/edit"}
-                class="text-[10px] uppercase tracking-widest text-neutral-400 hover:text-neutral-600 border border-neutral-200 px-2 py-1 transition-colors"
+                class="text-3xs uppercase tracking-widest text-neutral-400 hover:text-neutral-600 border border-neutral-200 px-2 py-1 transition-colors"
               >
                 Edit
               </.link>
@@ -93,7 +93,7 @@
       </div>
       <div class="flex gap-6 sm:gap-8 shrink-0">
         <div>
-          <div class="text-[10px] font-normal uppercase tracking-widest text-neutral-400 mb-1">
+          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
             Leadership
           </div>
           <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
@@ -101,7 +101,7 @@
           </div>
         </div>
         <div class="border-l border-neutral-100 dark:border-neutral-800 pl-6 sm:pl-8 text-right">
-          <div class="text-[10px] font-normal uppercase tracking-widest text-neutral-400 mb-1">
+          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
             Team Roles
           </div>
           <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
@@ -124,7 +124,7 @@
           <%= if @pm_projects != [] do %>
             <div class="border border-neutral-200 bg-white p-5 dark:border-neutral-700 dark:bg-neutral-800">
               <div class="flex items-center justify-between mb-3">
-                <span class="text-[10px] font-mono font-medium uppercase px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800">
+                <span class="text-3xs font-mono font-medium uppercase px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800">
                   Delivery Lead (Project Manager)
                 </span>
                 <span class="text-xs text-neutral-400 font-mono">
@@ -151,7 +151,7 @@
           <%= if @po_projects != [] do %>
             <div class="border border-neutral-200 bg-white p-5 dark:border-neutral-700 dark:bg-neutral-800">
               <div class="flex items-center justify-between mb-3">
-                <span class="text-[10px] font-mono font-medium uppercase px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800">
+                <span class="text-3xs font-mono font-medium uppercase px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800">
                   Client Lead (Product Owner)
                 </span>
                 <span class="text-xs text-neutral-400 font-mono">
@@ -178,7 +178,7 @@
           <%= if @managed_brands != [] do %>
             <div class="border border-neutral-200 bg-white p-5 dark:border-neutral-700 dark:bg-neutral-800">
               <div class="flex items-center justify-between mb-3">
-                <span class="text-[10px] font-mono font-medium uppercase px-2 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800">
+                <span class="text-3xs font-mono font-medium uppercase px-2 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800">
                   Brand Manager
                 </span>
                 <span class="text-xs text-neutral-400 font-mono">
@@ -205,7 +205,7 @@
           <%= if @managed_orgs != [] do %>
             <div class="border border-neutral-200 bg-white p-5 dark:border-neutral-700 dark:bg-neutral-800">
               <div class="flex items-center justify-between mb-3">
-                <span class="text-[10px] font-mono font-medium uppercase px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800">
+                <span class="text-3xs font-mono font-medium uppercase px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800">
                   Organization Manager
                 </span>
                 <span class="text-xs text-neutral-400 font-mono">
@@ -234,7 +234,7 @@
     <%!-- Notes --%>
     <%= if @person.notes do %>
       <div class="mb-8 p-4 bg-neutral-50 border border-neutral-100 dark:bg-neutral-800 dark:border-neutral-700">
-        <div class="text-[10px] font-normal uppercase tracking-widest text-neutral-400 mb-2">
+        <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-2">
           Notes
         </div>
         <p class="text-sm font-light text-neutral-600">{@person.notes}</p>
@@ -242,34 +242,27 @@
     <% end %>
 
     <%!-- Search & Filter --%>
-    <div class="flex items-center gap-4 mb-6">
-      <div class="relative flex-1 max-w-sm">
-        <.icon
-          name="hero-magnifying-glass"
-          class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
-        />
-        <input
-          type="text"
-          name="query"
-          value={@search_query}
-          placeholder="Search project assignments..."
-          phx-change="search"
-          class="w-full pl-10 pr-4 py-2.5 border border-neutral-200 bg-white text-sm font-light text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition-colors dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 dark:placeholder-neutral-500 dark:focus:border-neutral-300"
-        />
-      </div>
-      <%= if @search_query != "" do %>
-        <span class="text-xs font-light text-neutral-400">
+    <.synergy_filter_bar
+      id="person-search"
+      query={@search_query}
+      label="Search project assignments"
+      placeholder="Search project assignments..."
+      event="search"
+      debounce={nil}
+      on_reset="search"
+      compact={true}
+      class="mb-6"
+    >
+      <:actions>
+        <span
+          :if={@search_query != ""}
+          id="person-search-count"
+          class="text-xs font-light text-neutral-400"
+        >
           {length(@roles)} of {length(@all_roles)} results
         </span>
-        <button
-          phx-click="search"
-          phx-value-query=""
-          class="text-xs font-normal text-neutral-500 hover:text-neutral-900 transition-colors"
-        >
-          Clear
-        </button>
-      <% end %>
-    </div>
+      </:actions>
+    </.synergy_filter_bar>
 
     <%!-- Project Roles --%>
     <div class="space-y-6">
@@ -320,7 +313,7 @@
                 <div class="text-xs font-light text-neutral-400">{role.organization_name}</div>
               </div>
               <div class="flex items-center gap-4">
-                <span class="text-[10px] uppercase tracking-widest text-neutral-600 bg-neutral-100 px-2 py-1">
+                <span class="text-3xs uppercase tracking-widest text-neutral-600 bg-neutral-100 px-2 py-1">
                   {role.role}
                 </span>
                 <.icon

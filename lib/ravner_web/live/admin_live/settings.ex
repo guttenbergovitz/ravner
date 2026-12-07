@@ -1,12 +1,11 @@
 defmodule RavnerWeb.AdminLive.Settings do
   use RavnerWeb, :live_view
 
+  alias Ravner.Admin.SystemOps
   alias Ravner.ApiKeys
   alias Ravner.ApiKeys.ApiKey
   alias Ravner.Integrations.VCS
   alias Ravner.Integrations.VcsIntegration
-  alias Ravner.Repo
-  alias Ravner.SystemCommand
 
   @nuclei_template_update_timeout 120_000
 
@@ -228,7 +227,7 @@ defmodule RavnerWeb.AdminLive.Settings do
   def handle_event("update_nuclei_templates", _params, socket) do
     liveview_pid = self()
 
-    Task.Supervisor.start_child(Ravner.ScanTaskSupervisor, fn ->
+    Ravner.Scans.run_async(fn ->
       send(liveview_pid, {:nuclei_templates_updated, update_nuclei_templates()})
     end)
 
@@ -255,10 +254,7 @@ defmodule RavnerWeb.AdminLive.Settings do
   def handle_event("update_wappalyzer_technologies", _params, socket) do
     liveview_pid = self()
 
-    Task.Supervisor.start_child(Ravner.ScanTaskSupervisor, fn ->
-      result = Ravner.Workers.TechnologiesUpdateWorker.perform(%Oban.Job{})
-      send(liveview_pid, {:wappalyzer_technologies_updated, result})
-    end)
+    SystemOps.update_wappalyzer_technologies_async(liveview_pid)
 
     {:noreply, put_flash(socket, :info, "Technology definitions update started")}
   end
@@ -335,7 +331,7 @@ defmodule RavnerWeb.AdminLive.Settings do
 
     result =
       if status.active_integration && status.active_integration.id do
-        integration = Ravner.Repo.get!(VcsIntegration, status.active_integration.id)
+        integration = VCS.get_integration!(status.active_integration.id)
         VCS.update_integration(integration, attrs)
       else
         VCS.create_integration(attrs)
@@ -361,7 +357,7 @@ defmodule RavnerWeb.AdminLive.Settings do
     status = VCS.status(provider)
 
     if status.active_integration && status.active_integration.id do
-      integration = Ravner.Repo.get!(VcsIntegration, status.active_integration.id)
+      integration = VCS.get_integration!(status.active_integration.id)
       {:ok, _} = VCS.delete_integration(integration)
 
       {:noreply,
@@ -455,11 +451,7 @@ defmodule RavnerWeb.AdminLive.Settings do
   end
 
   defp update_nuclei_templates do
-    SystemCommand.run_with_timeout(
-      "nuclei",
-      ["-update-templates"],
-      @nuclei_template_update_timeout
-    )
+    SystemOps.update_nuclei_templates(@nuclei_template_update_timeout)
   end
 
   @nuclei_template_paths [
@@ -504,43 +496,15 @@ defmodule RavnerWeb.AdminLive.Settings do
   end
 
   defp check_lonkero_status do
-    available? = System.find_executable("lonkero") != nil
-
-    version =
-      if available? do
-        case SystemCommand.run_with_timeout("lonkero", ["version"], 5_000) do
-          {out, 0} ->
-            out |> String.trim() |> String.split("\n") |> List.first() || "unknown"
-
-          _ ->
-            "unknown"
-        end
-      else
-        nil
-      end
-
-    %{
-      available?: available?,
-      version: version
-    }
+    SystemOps.check_lonkero_status()
   end
 
   defp check_pa11y do
-    case System.find_executable("pa11y") do
-      nil ->
-        {false, nil}
-
-      _path ->
-        case SystemCommand.run_with_timeout("pa11y", ["--version"], 5_000) do
-          {version, 0} -> {true, String.trim(version)}
-          _ -> {true, "unknown"}
-        end
-    end
+    SystemOps.check_pa11y()
   end
 
   defp last_scan_time(table) do
-    import Ecto.Query
-    Repo.one(from(s in table, where: s.status == "completed", select: max(s.completed_at)))
+    SystemOps.last_completed_scan_at(table)
   end
 
   defp check_wappalyzer_status do

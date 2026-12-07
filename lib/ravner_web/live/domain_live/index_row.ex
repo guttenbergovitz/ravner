@@ -136,21 +136,21 @@ defmodule RavnerWeb.DomainLive.IndexRow do
             <% score when score >= 90 -> %>
               <span
                 title={"Performance: #{score}"}
-                class="text-green-500 shrink-0 text-[10px] font-medium"
+                class="text-green-500 shrink-0 text-3xs font-medium"
               >
                 {score}
               </span>
             <% score when score >= 50 -> %>
               <span
                 title={"Performance: #{score}"}
-                class="text-amber-500 shrink-0 text-[10px] font-medium"
+                class="text-amber-500 shrink-0 text-3xs font-medium"
               >
                 {score}
               </span>
             <% score -> %>
               <span
                 title={"Performance: #{score}"}
-                class="text-red-500 shrink-0 text-[10px] font-medium"
+                class="text-red-500 shrink-0 text-3xs font-medium"
               >
                 {score}
               </span>
@@ -180,7 +180,7 @@ defmodule RavnerWeb.DomainLive.IndexRow do
               ]}
             >
               <.icon name="hero-heart" class="w-3.5 h-3.5" />
-              <span class="text-[9px] font-medium">
+              <span class="text-4xs font-medium">
                 {@domain.domain_metadata.heartbeat_interval_minutes}m
               </span>
             </span>
@@ -253,7 +253,7 @@ defmodule RavnerWeb.DomainLive.IndexRow do
             <%!-- IP --%>
             <%= if meta.ip_v4 && meta.ip_v4 != [] do %>
               <span
-                class="hidden xl:inline text-neutral-400 font-mono text-[10px] tracking-tighter"
+                class="hidden xl:inline text-neutral-400 font-mono text-3xs tracking-tighter"
                 title={Enum.join(meta.ip_v4, ", ")}
               >
                 {List.first(meta.ip_v4)}
@@ -282,7 +282,7 @@ defmodule RavnerWeb.DomainLive.IndexRow do
                   }
                   class="w-3.5 h-3.5"
                 />
-                <span class="text-[10px] whitespace-nowrap">
+                <span class="text-3xs whitespace-nowrap">
                   {Calendar.strftime(meta.ssl_valid_until, "%d-%m-%Y")}
                 </span>
               </span>
@@ -293,18 +293,18 @@ defmodule RavnerWeb.DomainLive.IndexRow do
               <%= if meta.risk_grade != "N/A" and is_integer(meta.risk_score) do %>
                 <span
                   class={[
-                    "inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold border shrink-0",
+                    "inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-3xs font-mono font-semibold border shrink-0",
                     Ravner.Governance.RiskScore.badge_classes(meta.risk_grade)
                   ]}
                   title={"Cyber Risk Posture: #{meta.risk_score}/100 (#{meta.risk_grade})"}
                 >
                   <.icon name="hero-shield-check" class="w-3 h-3 opacity-75" />
                   <span>{meta.risk_grade}</span>
-                  <span class="text-[9px] opacity-75">{meta.risk_score}</span>
+                  <span class="text-4xs opacity-75">{meta.risk_score}</span>
                 </span>
               <% else %>
                 <span
-                  class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold border shrink-0 bg-neutral-100 text-neutral-500 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700"
+                  class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-3xs font-mono font-semibold border shrink-0 bg-neutral-100 text-neutral-500 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700"
                   title="Cyber Risk Posture: Pending initial scans"
                 >
                   <.icon name="hero-shield-exclamation" class="w-3 h-3 opacity-50" />
@@ -315,12 +315,12 @@ defmodule RavnerWeb.DomainLive.IndexRow do
 
             <%!-- Last scanned --%>
             <%= if meta.scanned_at do %>
-              <span class="hidden 2xl:inline text-neutral-300 text-[10px]">
+              <span class="hidden 2xl:inline text-neutral-300 text-3xs">
                 {Ravner.Formatting.time_ago(meta.scanned_at)}
               </span>
             <% end %>
           <% else %>
-            <span class="text-neutral-300 italic text-[10px]">never scanned</span>
+            <span class="text-neutral-300 italic text-3xs">never scanned</span>
           <% end %>
 
           <%!-- Row actions (always visible, hide when row selected for cleaner look) --%>
@@ -483,7 +483,7 @@ defmodule RavnerWeb.DomainLive.IndexRow do
                   <%!-- IP --%>
                   <%= if sub_meta.ip_v4 && sub_meta.ip_v4 != [] do %>
                     <span
-                      class="hidden xl:inline text-neutral-400 font-mono text-[10px] tracking-tighter"
+                      class="hidden xl:inline text-neutral-400 font-mono text-3xs tracking-tighter"
                       title={Enum.join(sub_meta.ip_v4, ", ")}
                     >
                       {List.first(sub_meta.ip_v4)}
@@ -515,7 +515,7 @@ defmodule RavnerWeb.DomainLive.IndexRow do
                         }
                         class="w-3 h-3"
                       />
-                      <span class="text-[10px] whitespace-nowrap">
+                      <span class="text-3xs whitespace-nowrap">
                         {Calendar.strftime(sub_meta.ssl_valid_until, "%d-%m-%Y")}
                       </span>
                     </span>
@@ -523,12 +523,12 @@ defmodule RavnerWeb.DomainLive.IndexRow do
 
                   <%!-- Last scanned --%>
                   <%= if sub_meta.scanned_at do %>
-                    <span class="hidden 2xl:inline text-neutral-300 text-[10px]">
+                    <span class="hidden 2xl:inline text-neutral-300 text-3xs">
                       {Ravner.Formatting.time_ago(sub_meta.scanned_at)}
                     </span>
                   <% end %>
                 <% else %>
-                  <span class="text-neutral-300 italic text-[10px]">never scanned</span>
+                  <span class="text-neutral-300 italic text-3xs">never scanned</span>
                 <% end %>
 
                 <a

@@ -10,20 +10,20 @@ defmodule Ravner.SecurityScans.SecurityScan do
 
   @type t :: %__MODULE__{
           id: integer() | nil,
-          tool: String.t(),
-          status: String.t(),
+          tool: String.t() | nil,
+          status: String.t() | nil,
           started_at: DateTime.t() | nil,
           completed_at: DateTime.t() | nil,
-          progress: integer(),
+          progress: integer() | nil,
           target: String.t() | nil,
           raw_output: String.t() | nil,
           summary: String.t() | nil,
           error_message: String.t() | nil,
-          domain_id: integer(),
-          domain: Domain.t() | Ecto.Association.NotLoaded.t(),
+          domain_id: integer() | nil,
+          domain: Domain.t() | Ecto.Association.NotLoaded.t() | nil,
           findings: [ScanFinding.t()] | Ecto.Association.NotLoaded.t(),
-          inserted_at: DateTime.t() | nil,
-          updated_at: DateTime.t() | nil
+          inserted_at: NaiveDateTime.t() | DateTime.t() | nil,
+          updated_at: NaiveDateTime.t() | DateTime.t() | nil
         }
 
   schema "security_scans" do

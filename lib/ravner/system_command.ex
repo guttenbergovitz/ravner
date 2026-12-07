@@ -3,6 +3,8 @@ defmodule Ravner.SystemCommand do
   Runs external commands with timeout and process-group cleanup.
   """
 
+  use Boundary, top_level?: true, deps: []
+
   @type result :: {String.t(), non_neg_integer()} | {:error, :timeout} | {:error, String.t()}
 
   @spec run_with_timeout(String.t(), [String.t()], non_neg_integer(), keyword()) :: result()

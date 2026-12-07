@@ -108,33 +108,19 @@ defmodule Ravner.Telemetry.PrometheusSerializer do
       ""
     else
       status_lines =
-        Enum.map(per_host, fn {host, ev} ->
-          is_up =
-            cond do
-              ev.metadata["is_up"] != nil ->
-                if(ev.metadata["is_up"], do: 1, else: 0)
-
-              ev.metadata["http.response.status_code"] ->
-                if(ev.metadata["http.response.status_code"] < 400, do: 1, else: 0)
-
-              true ->
-                1
-            end
-
-          ~s(ravner_domain_status{server_address="#{escape_label(host)}"} #{is_up})
+        Enum.map_join(per_host, "\n", fn {host, ev} ->
+          ~s(ravner_domain_status{server_address="#{escape_label(host)}"} #{event_up_value(ev)})
         end)
-        |> Enum.join("\n")
 
       latency_lines =
         per_host
         |> Enum.filter(fn {_host, ev} ->
           ev.measurements[:duration_ms] || ev.measurements[:response_time_ms]
         end)
-        |> Enum.map(fn {host, ev} ->
+        |> Enum.map_join("\n", fn {host, ev} ->
           latency = ev.measurements[:duration_ms] || ev.measurements[:response_time_ms]
           ~s(ravner_domain_latency_ms{server_address="#{escape_label(host)}"} #{latency})
         end)
-        |> Enum.join("\n")
 
       [
         """
@@ -198,7 +184,7 @@ defmodule Ravner.Telemetry.PrometheusSerializer do
       """
       |> String.trim()
     rescue
-      _ -> ""
+      _e in [DBConnection.ConnectionError, Postgrex.Error, Ecto.QueryError, RuntimeError] -> ""
     end
   end
 
@@ -272,7 +258,7 @@ defmodule Ravner.Telemetry.PrometheusSerializer do
       ]
       |> join_metric_blocks()
     rescue
-      _ -> ""
+      _e in [DBConnection.ConnectionError, Postgrex.Error, Ecto.QueryError, RuntimeError] -> ""
     end
   end
 
@@ -364,7 +350,7 @@ defmodule Ravner.Telemetry.PrometheusSerializer do
       ]
       |> join_metric_blocks()
     rescue
-      _ -> ""
+      _e in [DBConnection.ConnectionError, Postgrex.Error, Ecto.QueryError, RuntimeError] -> ""
     end
   end
 
@@ -425,7 +411,7 @@ defmodule Ravner.Telemetry.PrometheusSerializer do
       ]
       |> join_metric_blocks()
     rescue
-      _ -> ""
+      _e in [DBConnection.ConnectionError, Postgrex.Error, Ecto.QueryError, RuntimeError] -> ""
     end
   end
 
@@ -498,7 +484,7 @@ defmodule Ravner.Telemetry.PrometheusSerializer do
       ]
       |> join_metric_blocks()
     rescue
-      _ -> ""
+      _e in [DBConnection.ConnectionError, Postgrex.Error, Ecto.QueryError, RuntimeError] -> ""
     end
   end
 
@@ -551,6 +537,19 @@ defmodule Ravner.Telemetry.PrometheusSerializer do
   end
 
   # ── Label Escaping Helper ──────────────────────────────────────────────────
+
+  defp event_up_value(ev) do
+    cond do
+      ev.metadata["is_up"] != nil ->
+        if(ev.metadata["is_up"], do: 1, else: 0)
+
+      ev.metadata["http.response.status_code"] ->
+        if(ev.metadata["http.response.status_code"] < 400, do: 1, else: 0)
+
+      true ->
+        1
+    end
+  end
 
   defp escape_label(value) when is_binary(value) do
     value

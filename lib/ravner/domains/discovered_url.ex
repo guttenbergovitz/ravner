@@ -1,6 +1,11 @@
 defmodule Ravner.Domains.DiscoveredUrl do
   @moduledoc """
-  Ecto schema representing a URL discovered during crawling.
+  Ash read-projection resource for crawled URLs (`domain_discovered_urls`).
+
+  Exposed via `Ash.Resource` so `Ravner.Domains.Domain` associations and
+  tenant-scoped `ScopeReadCheck` reads work seamlessly. Per the Stop Line
+  mandate, high-volume ingestion writes bypass Ash via `Repo.insert_all/3`
+  in `Ravner.Domains.SyncCoordinator`.
   """
   use Ash.Resource,
     domain: Ravner.Domains.AshDomain,

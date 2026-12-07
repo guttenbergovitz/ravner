@@ -36,6 +36,14 @@ defmodule Ravner.SecurityScans do
   end
 
   @doc """
+  Gets a single security scan or returns `nil` if not found.
+  """
+  @spec get_scan(integer()) :: SecurityScan.t() | nil
+  def get_scan(id) do
+    Repo.get(SecurityScan, id)
+  end
+
+  @doc """
   Gets a single security scan, raising if not found.
   """
   @spec get_scan!(integer()) :: SecurityScan.t()
@@ -522,10 +530,7 @@ defmodule Ravner.SecurityScans do
         select: s.id
       )
 
-    sec_query =
-      if domain_filter,
-        do: where(sec_query, [s], s.domain_id in subquery(domain_filter)),
-        else: sec_query
+    sec_query = where(sec_query, [s], s.domain_id in subquery(domain_filter))
 
     latest_sec_scan_ids = Repo.all(sec_query)
 
@@ -537,10 +542,7 @@ defmodule Ravner.SecurityScans do
         select: s.id
       )
 
-    breach_query =
-      if domain_filter,
-        do: where(breach_query, [s], s.domain_id in subquery(domain_filter)),
-        else: breach_query
+    breach_query = where(breach_query, [s], s.domain_id in subquery(domain_filter))
 
     latest_breach_scan_ids = Repo.all(breach_query)
 
@@ -564,132 +566,135 @@ defmodule Ravner.SecurityScans do
     if all_active_scan_ids == [] do
       default_summary
     else
-      scanned_domains_count =
-        from(s in SecurityScan,
-          where: s.id in ^all_active_scan_ids,
-          select: count(s.domain_id, :distinct)
-        )
-        |> Repo.one() || 0
+      build_portfolio_summary(all_active_scan_ids, latest_breach_scan_ids)
+    end
+  end
 
-      severity_counts =
+  defp build_portfolio_summary(all_active_scan_ids, latest_breach_scan_ids) do
+    scanned_domains_count =
+      from(s in SecurityScan,
+        where: s.id in ^all_active_scan_ids,
+        select: count(s.domain_id, :distinct)
+      )
+      |> Repo.one() || 0
+
+    severity_counts =
+      from(f in ScanFinding,
+        where: f.security_scan_id in ^all_active_scan_ids,
+        group_by: f.severity,
+        select: {f.severity, count(f.id)}
+      )
+      |> Repo.all()
+      |> Map.new(fn {sev, cnt} -> {String.downcase(sev || "info"), cnt} end)
+
+    critical = Map.get(severity_counts, "critical", 0)
+    high = Map.get(severity_counts, "high", 0)
+    medium = Map.get(severity_counts, "medium", 0)
+    low = Map.get(severity_counts, "low", 0)
+    info = Map.get(severity_counts, "info", 0)
+    total_findings = critical + high + medium + low + info
+
+    domains_at_risk_count =
+      from(f in ScanFinding,
+        join: s in assoc(f, :security_scan),
+        where: f.security_scan_id in ^all_active_scan_ids and f.severity in ["critical", "high"],
+        select: count(s.domain_id, :distinct)
+      )
+      |> Repo.one() || 0
+
+    exposed_secrets_count =
+      from(f in ScanFinding,
+        where:
+          f.security_scan_id in ^all_active_scan_ids and
+            (ilike(f.title, ^"%exposed%") or ilike(f.title, ^"%secret%") or
+               ilike(f.title, ^"%.env%") or ilike(f.title, ^"%.git%")),
+        select: count(f.id)
+      )
+      |> Repo.one() || 0
+
+    breach_findings_count =
+      if latest_breach_scan_ids != [] do
         from(f in ScanFinding,
-          where: f.security_scan_id in ^all_active_scan_ids,
-          group_by: f.severity,
-          select: {f.severity, count(f.id)}
-        )
-        |> Repo.all()
-        |> Map.new(fn {sev, cnt} -> {String.downcase(sev || "info"), cnt} end)
-
-      critical = Map.get(severity_counts, "critical", 0)
-      high = Map.get(severity_counts, "high", 0)
-      medium = Map.get(severity_counts, "medium", 0)
-      low = Map.get(severity_counts, "low", 0)
-      info = Map.get(severity_counts, "info", 0)
-      total_findings = critical + high + medium + low + info
-
-      domains_at_risk_count =
-        from(f in ScanFinding,
-          join: s in assoc(f, :security_scan),
-          where:
-            f.security_scan_id in ^all_active_scan_ids and f.severity in ["critical", "high"],
-          select: count(s.domain_id, :distinct)
-        )
-        |> Repo.one() || 0
-
-      exposed_secrets_count =
-        from(f in ScanFinding,
-          where:
-            f.security_scan_id in ^all_active_scan_ids and
-              (ilike(f.title, ^"%exposed%") or ilike(f.title, ^"%secret%") or
-                 ilike(f.title, ^"%.env%") or ilike(f.title, ^"%.git%")),
+          where: f.security_scan_id in ^latest_breach_scan_ids,
           select: count(f.id)
         )
         |> Repo.one() || 0
+      else
+        0
+      end
 
-      breach_findings_count =
-        if latest_breach_scan_ids != [] do
-          from(f in ScanFinding,
-            where: f.security_scan_id in ^latest_breach_scan_ids,
-            select: count(f.id)
-          )
-          |> Repo.one() || 0
-        else
-          0
-        end
-
-      top_vulnerable_domains =
-        from(f in ScanFinding,
-          join: s in assoc(f, :security_scan),
-          join: d in assoc(s, :domain),
-          where:
-            f.security_scan_id in ^all_active_scan_ids and
-              f.severity in ["critical", "high", "medium"],
-          group_by: [d.id, d.name],
-          select: %{
-            domain_id: d.id,
-            domain_name: d.name,
-            critical_count: count(fragment("CASE WHEN ? = 'critical' THEN 1 END", f.severity)),
-            high_count: count(fragment("CASE WHEN ? = 'high' THEN 1 END", f.severity)),
-            medium_count: count(fragment("CASE WHEN ? = 'medium' THEN 1 END", f.severity)),
-            risk_weight:
-              sum(
-                fragment(
-                  "CASE WHEN ? = 'critical' THEN 10 WHEN ? = 'high' THEN 5 ELSE 1 END",
-                  f.severity,
-                  f.severity
-                )
+    top_vulnerable_domains =
+      from(f in ScanFinding,
+        join: s in assoc(f, :security_scan),
+        join: d in assoc(s, :domain),
+        where:
+          f.security_scan_id in ^all_active_scan_ids and
+            f.severity in ["critical", "high", "medium"],
+        group_by: [d.id, d.name],
+        select: %{
+          domain_id: d.id,
+          domain_name: d.name,
+          critical_count: count(fragment("CASE WHEN ? = 'critical' THEN 1 END", f.severity)),
+          high_count: count(fragment("CASE WHEN ? = 'high' THEN 1 END", f.severity)),
+          medium_count: count(fragment("CASE WHEN ? = 'medium' THEN 1 END", f.severity)),
+          risk_weight:
+            sum(
+              fragment(
+                "CASE WHEN ? = 'critical' THEN 10 WHEN ? = 'high' THEN 5 ELSE 1 END",
+                f.severity,
+                f.severity
               )
-          },
-          order_by: [
-            desc:
-              sum(
-                fragment(
-                  "CASE WHEN ? = 'critical' THEN 10 WHEN ? = 'high' THEN 5 ELSE 1 END",
-                  f.severity,
-                  f.severity
-                )
+            )
+        },
+        order_by: [
+          desc:
+            sum(
+              fragment(
+                "CASE WHEN ? = 'critical' THEN 10 WHEN ? = 'high' THEN 5 ELSE 1 END",
+                f.severity,
+                f.severity
               )
-          ],
-          limit: 10
-        )
-        |> Repo.all()
+            )
+        ],
+        limit: 10
+      )
+      |> Repo.all()
 
-      recent_critical_findings =
-        from(f in ScanFinding,
-          join: s in assoc(f, :security_scan),
-          join: d in assoc(s, :domain),
-          where:
-            f.security_scan_id in ^all_active_scan_ids and
-              f.severity in ["critical", "high"],
-          order_by: [desc: f.inserted_at, desc: f.id],
-          limit: 8,
-          select: %{
-            id: f.id,
-            title: f.title,
-            severity: f.severity,
-            target: f.target,
-            domain_id: d.id,
-            domain_name: d.name,
-            inserted_at: f.inserted_at
-          }
-        )
-        |> Repo.all()
+    recent_critical_findings =
+      from(f in ScanFinding,
+        join: s in assoc(f, :security_scan),
+        join: d in assoc(s, :domain),
+        where:
+          f.security_scan_id in ^all_active_scan_ids and
+            f.severity in ["critical", "high"],
+        order_by: [desc: f.inserted_at, desc: f.id],
+        limit: 8,
+        select: %{
+          id: f.id,
+          title: f.title,
+          severity: f.severity,
+          target: f.target,
+          domain_id: d.id,
+          domain_name: d.name,
+          inserted_at: f.inserted_at
+        }
+      )
+      |> Repo.all()
 
-      %{
-        scanned_domains_count: scanned_domains_count,
-        critical: critical,
-        high: high,
-        medium: medium,
-        low: low,
-        info: info,
-        total_findings: total_findings,
-        domains_at_risk_count: domains_at_risk_count,
-        exposed_secrets_count: exposed_secrets_count,
-        breach_findings_count: breach_findings_count,
-        top_vulnerable_domains: top_vulnerable_domains,
-        recent_critical_findings: recent_critical_findings
-      }
-    end
+    %{
+      scanned_domains_count: scanned_domains_count,
+      critical: critical,
+      high: high,
+      medium: medium,
+      low: low,
+      info: info,
+      total_findings: total_findings,
+      domains_at_risk_count: domains_at_risk_count,
+      exposed_secrets_count: exposed_secrets_count,
+      breach_findings_count: breach_findings_count,
+      top_vulnerable_domains: top_vulnerable_domains,
+      recent_critical_findings: recent_critical_findings
+    }
   end
 
   # ─── Repository Vulnerabilities (SCA) ────────────────────────────────────────
@@ -739,4 +744,20 @@ defmodule Ravner.SecurityScans do
     )
     |> Repo.all()
   end
+
+  @doc """
+  Starts an asynchronous security scan for a domain via `Ravner.Scans.SecurityRunner`.
+  """
+  @spec run_security_scan(integer(), pid() | nil, integer() | nil, :light | :heavy | nil) ::
+          {:ok, SecurityScan.t()} | {:error, String.t()}
+  defdelegate run_security_scan(domain_id, liveview_pid, user_id \\ nil, mode \\ nil),
+    to: Ravner.Scans.SecurityRunner
+
+  @doc """
+  Starts an asynchronous breach/infostealer scan for a domain via `Ravner.Scans.SecurityRunner`.
+  """
+  @spec run_breach_scan(integer(), pid() | nil, integer() | nil) ::
+          {:ok, SecurityScan.t()} | {:error, String.t()}
+  defdelegate run_breach_scan(domain_id, liveview_pid, user_id \\ nil),
+    to: Ravner.Scans.SecurityRunner
 end

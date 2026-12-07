@@ -5,6 +5,7 @@ defmodule RavnerWeb.OwnershipLive.BrandShow do
   alias Ravner.Accounts.ScopeResolver
   alias Ravner.Inventory
   alias Ravner.Inventory.OwnershipStats
+  alias RavnerWeb.Components.BrandModals
   import RavnerWeb.DomainComponents, only: [governance_audit_trail: 1]
 
   @impl true
@@ -150,37 +151,15 @@ defmodule RavnerWeb.OwnershipLive.BrandShow do
           invite_link =
             Phoenix.VerifiedRoutes.url(socket, ~p"/users/invite/#{invite.token}")
 
-          if org_id do
-            org = Inventory.get_organization!(org_id)
-
-            person_attrs = %{
-              first_name: if(name != "", do: name, else: email),
-              last_name: "(Invited Manager)",
-              email: email
-            }
-
-            case Inventory.create_person(person_attrs, actor: actor) do
-              {:ok, person} ->
-                Inventory.assign_organization_manager(org, person.id, actor: actor)
-
-              _ ->
-                :ok
-            end
-          end
+          maybe_create_invited_org_manager(org_id, name, email, actor)
 
           {:noreply,
            socket
            |> assign(:generated_invite_link, invite_link)
            |> put_flash(:info, "Invitation created for #{email}.")}
 
-        {:error, :forbidden} ->
-          {:noreply, put_flash(socket, :error, "You do not have permission to invite managers.")}
-
         {:error, %Ecto.Changeset{} = cs} ->
           {:noreply, assign(socket, :invite_form, to_form(cs, as: :invite))}
-
-        {:error, _} ->
-          {:noreply, put_flash(socket, :error, "Could not create invite.")}
       end
     else
       {:noreply, put_flash(socket, :error, "Authorization denied.")}
@@ -294,6 +273,23 @@ defmodule RavnerWeb.OwnershipLive.BrandShow do
         (p.title && String.contains?(String.downcase(p.title), term)) ||
         (p.email && String.contains?(String.downcase(p.email), term))
     end)
+  end
+
+  defp maybe_create_invited_org_manager(nil, _name, _email, _actor), do: :ok
+
+  defp maybe_create_invited_org_manager(org_id, name, email, actor) do
+    org = Inventory.get_organization!(org_id)
+
+    person_attrs = %{
+      first_name: if(name != "", do: name, else: email),
+      last_name: "(Invited Manager)",
+      email: email
+    }
+
+    case Inventory.create_person(person_attrs, actor: actor) do
+      {:ok, person} -> Inventory.assign_organization_manager(org, person.id, actor: actor)
+      _ -> :ok
+    end
   end
 
   defp filter_organizations(orgs, ""), do: orgs

@@ -53,5 +53,15 @@ npm-debug.log
 /.idea/
 /.vscode/
 
+# Dialyzer PLTs
+/priv/plts/
+
 # Downloaded Wappalyzer fingerprint database
 /priv/wappalyzer/
+
+# Beads / Dolt files (added by bd init)
+.dolt/
+*.db
+.beads-credential-key
+.beads/proxieddb/
+*.gate.lock*

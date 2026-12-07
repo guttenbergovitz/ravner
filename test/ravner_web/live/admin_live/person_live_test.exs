@@ -97,9 +97,9 @@ defmodule RavnerWeb.AdminLive.PersonLiveTest do
       assert has_element?(view, "#person-#{person1.id}")
       assert has_element?(view, "#person-#{person2.id}")
 
-      # Trigger search via form change
+      # Trigger search through the shared filter bar (one form event carrying every control value)
       view
-      |> form("form[phx-change='search']", %{"q" => "Champion"})
+      |> form("#people-filters-form", %{"query" => "Champion", "org_id" => ""})
       |> render_change()
 
       assert has_element?(view, "#person-#{person1.id}")
@@ -145,13 +145,33 @@ defmodule RavnerWeb.AdminLive.PersonLiveTest do
 
       {:ok, view, _html} = live(conn, ~p"/admin/people")
 
-      # Filter by org1
+      # Filter by org1 through the organization select of the filter bar
       view
-      |> form("form[phx-change='filter_org']", %{"org_id" => to_string(org1.id)})
+      |> form("#people-filters-form", %{"query" => "", "org_id" => to_string(org1.id)})
       |> render_change()
 
       assert has_element?(view, "#person-#{person1.id}")
       refute has_element?(view, "#person-#{person2.id}")
+      assert has_element?(view, "#people-filters-reset")
+
+      # The search keeps the organization filter, the reset button drops both
+      view
+      |> form("#people-filters-form", %{"query" => "Natasha", "org_id" => to_string(org1.id)})
+      |> render_change()
+
+      assert has_element?(view, "#person-#{person1.id}")
+
+      assert_patched(
+        view,
+        ~p"/admin/people?#{%{"org_id" => to_string(org1.id), "q" => "Natasha"}}"
+      )
+
+      view |> element("#people-filters-reset") |> render_click()
+
+      assert has_element?(view, "#person-#{person1.id}")
+      assert has_element?(view, "#person-#{person2.id}")
+      assert_patched(view, ~p"/admin/people")
+      refute has_element?(view, "#people-filters-reset")
     end
 
     test "displays linked user account badge and masquerade action", %{conn: conn, admin: admin} do

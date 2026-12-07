@@ -3,6 +3,8 @@ defmodule Ravner.Application do
   # for more information on OTP Applications
   @moduledoc false
 
+  use Boundary, top_level?: true, deps: [Ravner, Ravner.Repo, RavnerWeb]
+
   use Application
 
   @impl true
@@ -49,7 +51,7 @@ defmodule Ravner.Application do
   defp maybe_schedule_technologies_update do
     if Application.get_env(:ravner, :env) != :test &&
          Ravner.Scans.TechFingerprint.technologies_path() == nil do
-      Ravner.Workers.TechnologiesUpdateWorker.new(%{}) |> Oban.insert()
+      Ravner.Scans.enqueue_technologies_update()
     end
 
     :ok

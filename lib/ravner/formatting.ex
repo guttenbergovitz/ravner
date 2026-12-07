@@ -3,6 +3,8 @@ defmodule Ravner.Formatting do
   Formatting helpers for display purposes.
   """
 
+  use Boundary, top_level?: true, deps: []
+
   @doc """
   Returns a human-readable relative time string for a past datetime.
 

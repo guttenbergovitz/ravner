@@ -121,12 +121,10 @@ defmodule Ravner.Accounts.ScopeCheck do
       Ash.Changeset.get_attribute(changeset, :organization_id) ||
         (record && record.organization_id)
 
-    cond do
-      scope.role in [:brand_manager, :organization_manager] ->
-        is_integer(org_id) and org_id in scope.organization_ids
-
-      true ->
-        false
+    if scope.role in [:brand_manager, :organization_manager] do
+      is_integer(org_id) and org_id in scope.organization_ids
+    else
+      false
     end
   end
 

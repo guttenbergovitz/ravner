@@ -1,4 +1,4 @@
-<Layouts.app flash={@flash} current_scope={@current_scope}>
+<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
   <div class="max-w-6xl mx-auto px-6 py-8">
     <div class="mb-8">
       <%!-- Breadcrumb — for subdomains shows parent chain, for root domains simple back link --%>
@@ -88,7 +88,7 @@
           <.icon name="hero-clock" class="w-4 h-4" /> Audit Trail
           <%= if @versions != [] do %>
             <span class={[
-              "text-[10px] px-1.5 py-0.2 rounded-full",
+              "text-3xs px-1.5 py-0.2 rounded-full",
               @active_tab == :audit &&
                 "bg-neutral-900 text-white dark:bg-white dark:text-neutral-900",
               @active_tab != :audit &&
@@ -198,7 +198,7 @@
           <% else %>
             <div class="flex flex-wrap gap-2">
               <%= for tag <- @domain.domain_tags do %>
-                <span class="px-2 py-0.5 border border-neutral-200 text-neutral-500 text-[10px] uppercase tracking-wide">
+                <span class="px-2 py-0.5 border border-neutral-200 text-neutral-500 text-3xs uppercase tracking-wide">
                   {tag.tag}
                 </span>
               <% end %>
@@ -224,7 +224,7 @@
               :if={@domain.domain_metadata && @domain.domain_metadata.subdomains_scanned_at}
               class="mt-4 pt-4 border-t border-neutral-100"
             >
-              <span class="text-[10px] font-light text-neutral-400">
+              <span class="text-3xs font-light text-neutral-400">
                 Scanned {DateTime.to_iso8601(@domain.domain_metadata.subdomains_scanned_at)}
               </span>
             </div>

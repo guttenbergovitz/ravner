@@ -4,14 +4,19 @@ defmodule Ravner.MixProject do
   def project do
     [
       app: :ravner,
-      version: "0.18.3",
+      version: "0.21.0",
       elixir: "~> 1.16",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       aliases: aliases(),
       deps: deps(),
-      compilers: [:phoenix_live_view] ++ Mix.compilers(),
-      listeners: [Phoenix.CodeReloader]
+      compilers: [:boundary, :phoenix_live_view] ++ Mix.compilers(),
+      listeners: [Phoenix.CodeReloader],
+      dialyzer: [
+        plt_core_path: "priv/plts",
+        plt_local_path: "priv/plts",
+        plt_add_apps: [:ex_unit, :mix]
+      ]
     ]
   end
 
@@ -63,8 +68,8 @@ defmodule Ravner.MixProject do
        depth: 1},
       {:swoosh, "~> 1.16"},
       {:gen_smtp, "~> 1.2"},
-      {:ex_aws, "~> 2.4.1"},
-      {:ex_aws_ses, "~> 2.4.1"},
+      {:ex_aws, "~> 2.8"},
+      {:ex_aws_ses, "~> 2.5"},
       {:req, "~> 0.5"},
       {:telemetry_metrics, "~> 1.0"},
       {:telemetry_poller, "~> 1.0"},
@@ -72,13 +77,19 @@ defmodule Ravner.MixProject do
       {:jason, "~> 1.2"},
       {:dns_cluster, "~> 0.2.0"},
       {:bandit, "~> 1.5"},
+      # Agentic runtime MCP (dev only)
+      {:tidewave, "~> 0.9", only: :dev},
+      # Static analysis & security auditing
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
+      {:sobelow, "~> 0.19", only: [:dev, :test], runtime: false},
+      {:mix_audit, "~> 2.1", only: [:dev, :test], runtime: false},
+      {:boundary, "~> 0.10", runtime: false},
       {:oban, "~> 2.18"},
       {:ash, "~> 3.4"},
       {:ash_postgres, "~> 2.4"},
       {:ash_phoenix, "~> 2.1"},
-      {:ash_paper_trail, "~> 0.3.0"},
+      {:ash_paper_trail, "~> 0.8.1"},
       {:picosat_elixir, "~> 0.2.3"},
       {:ash_json_api, "~> 1.7"},
       {:open_api_spex, "~> 3.22"},
@@ -106,7 +117,14 @@ defmodule Ravner.MixProject do
         "esbuild ravner --minify",
         "phx.digest"
       ],
-      precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"]
+      precommit: [
+        "compile --warnings-as-errors",
+        "format --check-formatted",
+        "credo",
+        "sobelow --config",
+        "test",
+        "dialyzer"
+      ]
     ]
   end
 end

@@ -63,9 +63,7 @@ defmodule RavnerWeb.DomainLive.LighthouseReport do
       if Lighthouse.scannable?(domain) do
         user_id = socket.assigns.current_scope.user.id
 
-        %{domain_id: domain.id, user_id: user_id}
-        |> Ravner.Workers.LighthouseScanWorker.new()
-        |> Oban.insert()
+        Lighthouse.enqueue_scan(domain.id, user_id)
 
         {:noreply, put_flash(socket, :info, "Lighthouse scan queued.")}
       else
@@ -144,7 +142,7 @@ defmodule RavnerWeb.DomainLive.LighthouseReport do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope}>
+    <Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
       <div class="max-w-5xl mx-auto px-6 py-8">
         <%!-- Breadcrumb --%>
         <nav class="flex items-center gap-1 text-xs font-light text-neutral-500 mb-4">
@@ -220,23 +218,23 @@ defmodule RavnerWeb.DomainLive.LighthouseReport do
           <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-10">
             <div class="border border-neutral-200 p-4 text-center dark:border-neutral-700">
               <div class="text-lg font-light">{format_ms(@scan.fcp_ms)}</div>
-              <div class="text-[10px] uppercase tracking-wide text-neutral-400 mt-1">FCP</div>
+              <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1">FCP</div>
             </div>
             <div class="border border-neutral-200 p-4 text-center dark:border-neutral-700">
               <div class="text-lg font-light">{format_ms(@scan.lcp_ms)}</div>
-              <div class="text-[10px] uppercase tracking-wide text-neutral-400 mt-1">LCP</div>
+              <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1">LCP</div>
             </div>
             <div class="border border-neutral-200 p-4 text-center dark:border-neutral-700">
               <div class="text-lg font-light">{format_ms(@scan.tbt_ms)}</div>
-              <div class="text-[10px] uppercase tracking-wide text-neutral-400 mt-1">TBT</div>
+              <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1">TBT</div>
             </div>
             <div class="border border-neutral-200 p-4 text-center dark:border-neutral-700">
               <div class="text-lg font-light">{format_cls(@scan.cls)}</div>
-              <div class="text-[10px] uppercase tracking-wide text-neutral-400 mt-1">CLS</div>
+              <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1">CLS</div>
             </div>
             <div class="border border-neutral-200 p-4 text-center dark:border-neutral-700">
               <div class="text-lg font-light">{format_ms(@scan.speed_index_ms)}</div>
-              <div class="text-[10px] uppercase tracking-wide text-neutral-400 mt-1">Speed Index</div>
+              <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1">Speed Index</div>
             </div>
           </div>
 

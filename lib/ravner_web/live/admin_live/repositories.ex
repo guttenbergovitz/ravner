@@ -8,6 +8,7 @@ defmodule RavnerWeb.AdminLive.Repositories do
 
   alias Ravner.Integrations.VCS
   alias Ravner.Inventory
+  alias RavnerWeb.Components.RepositoryModals
   alias RavnerWeb.VcsCoordinator
 
   @impl true
@@ -24,7 +25,9 @@ defmodule RavnerWeb.AdminLive.Repositories do
        |> assign(:page_title, "Code Repositories")
        |> assign(:active_tab, :repositories)
        |> assign(:all_repositories, all_repositories)
-       |> assign(:repositories, all_repositories)
+       |> assign(:repositories_empty?, all_repositories == [])
+       |> stream_configure(:repositories, dom_id: &"repo-row-#{&1.id}")
+       |> stream(:repositories, all_repositories)
        |> assign(:stats, stats)
        |> assign(:projects, projects)
        |> assign(:active_vcs_list, active_list)
@@ -86,28 +89,28 @@ defmodule RavnerWeb.AdminLive.Repositories do
 
   # ── Filter & Search Events ──────────────────────────────────────────────────
 
+  # The Synergy filter bar submits every control (query + selects) in one event.
   @impl true
   def handle_event("search", params, socket) do
-    query = Map.get(params, "query") || Map.get(params, "value", "")
-    socket = assign(socket, :search_query, query)
+    socket =
+      socket
+      |> assign(:search_query, params["query"] || "")
+      |> assign(:filter_provider, params["provider"] || "all")
+      |> assign(:filter_status, params["status"] || "all")
+      |> assign(:filter_kind, params["kind"] || "all")
+
     {:noreply, apply_filters(socket)}
   end
 
   @impl true
-  def handle_event("filter_provider", %{"provider" => provider}, socket) do
-    socket = assign(socket, :filter_provider, provider)
-    {:noreply, apply_filters(socket)}
-  end
+  def handle_event("reset_filters", _params, socket) do
+    socket =
+      socket
+      |> assign(:search_query, "")
+      |> assign(:filter_provider, "all")
+      |> assign(:filter_status, "all")
+      |> assign(:filter_kind, "all")
 
-  @impl true
-  def handle_event("filter_status", %{"status" => status}, socket) do
-    socket = assign(socket, :filter_status, status)
-    {:noreply, apply_filters(socket)}
-  end
-
-  @impl true
-  def handle_event("filter_kind", %{"kind" => kind}, socket) do
-    socket = assign(socket, :filter_kind, kind)
     {:noreply, apply_filters(socket)}
   end
 
@@ -350,9 +353,7 @@ defmodule RavnerWeb.AdminLive.Repositories do
 
     case Inventory.create_project_repository(attrs, actor: actor) do
       {:ok, created} ->
-        Task.Supervisor.start_child(Ravner.TaskSupervisor, fn ->
-          VCS.sync_repository_metadata(created, actor: actor)
-        end)
+        VCS.sync_repository_metadata_async(created, actor: actor)
 
         all_repositories = Inventory.list_all_repositories()
         stats = Inventory.repository_stats()
@@ -399,11 +400,7 @@ defmodule RavnerWeb.AdminLive.Repositories do
 
       case Inventory.create_project_repository(attrs, actor: actor) do
         {:ok, created} ->
-          if provider in ["bitbucket", "github", "gitlab"] do
-            Task.Supervisor.start_child(Ravner.TaskSupervisor, fn ->
-              VCS.sync_repository_metadata(created, actor: actor)
-            end)
-          end
+          maybe_sync_vcs_async(provider, created, actor)
 
           all_repositories = Inventory.list_all_repositories()
           stats = Inventory.repository_stats()
@@ -457,27 +454,32 @@ defmodule RavnerWeb.AdminLive.Repositories do
           match_kind?(r, kind)
       end)
 
-    assign(socket, :repositories, filtered)
+    socket
+    |> assign(:repositories_empty?, filtered == [])
+    |> stream(:repositories, filtered, reset: true)
   end
+
+  defp maybe_sync_vcs_async(provider, created, actor)
+       when provider in ["bitbucket", "github", "gitlab"] do
+    VCS.sync_repository_metadata_async(created, actor: actor)
+  end
+
+  defp maybe_sync_vcs_async(_provider, _created, _actor), do: :ok
 
   defp match_query?(_r, ""), do: true
 
   defp match_query?(r, q) do
-    url = String.downcase(r.url || "")
-    name = String.downcase(r.external_id || "")
-    notes = String.downcase(r.notes || "")
-    tech = String.downcase(r.technology || "")
-    lang = String.downcase(r.main_language || "")
-    project_name = if r.project, do: String.downcase(r.project.name || ""), else: ""
-    domain_name = if r.domain, do: String.downcase(r.domain.name || ""), else: ""
+    fields = [
+      r.url,
+      r.external_id,
+      r.notes,
+      r.technology,
+      r.main_language,
+      r.project && r.project.name,
+      r.domain && r.domain.name
+    ]
 
-    String.contains?(url, q) or
-      String.contains?(name, q) or
-      String.contains?(notes, q) or
-      String.contains?(tech, q) or
-      String.contains?(lang, q) or
-      String.contains?(project_name, q) or
-      String.contains?(domain_name, q)
+    Enum.any?(fields, fn val -> val |> to_string() |> String.downcase() |> String.contains?(q) end)
   end
 
   defp match_provider?(_r, "all"), do: true

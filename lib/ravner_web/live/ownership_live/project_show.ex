@@ -5,8 +5,9 @@ defmodule RavnerWeb.OwnershipLive.ProjectShow do
   alias Ravner.Inventory
   alias Ravner.Inventory.OwnershipStats
   alias Ravner.Integrations.VCS
+  alias RavnerWeb.Components.{ProjectModals, RepositoryModals}
+  alias RavnerWeb.OwnershipLive.ProjectShowTabs
   alias RavnerWeb.VcsCoordinator
-  import RavnerWeb.DomainComponents, only: [format_relative_timestamp: 1]
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -321,9 +322,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShow do
     case Inventory.create_project_repository(attrs, actor: actor) do
       {:ok, created} ->
         # Trigger background metadata sync to fetch latest commits & tech stack
-        Task.Supervisor.start_child(Ravner.TaskSupervisor, fn ->
-          VCS.sync_repository_metadata(created, actor: actor)
-        end)
+        VCS.sync_repository_metadata_async(created, actor: actor)
 
         all_repositories = Inventory.list_project_repositories(socket.assigns.project.id)
         stats = OwnershipStats.project_stats(socket.assigns.project.id)
@@ -370,11 +369,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShow do
 
       case Inventory.create_project_repository(attrs, actor: actor) do
         {:ok, created} ->
-          if provider == "bitbucket" do
-            Task.Supervisor.start_child(Ravner.TaskSupervisor, fn ->
-              VCS.sync_repository_metadata(created, actor: actor)
-            end)
-          end
+          maybe_sync_bitbucket_async(provider, created, actor)
 
           all_repositories = Inventory.list_project_repositories(socket.assigns.project.id)
           stats = OwnershipStats.project_stats(socket.assigns.project.id)
@@ -567,6 +562,12 @@ defmodule RavnerWeb.OwnershipLive.ProjectShow do
     risk_posture = Ravner.Governance.RiskScore.calculate_for_project(socket.assigns.project.id)
     assign(socket, :risk_posture, risk_posture)
   end
+
+  defp maybe_sync_bitbucket_async("bitbucket", created, actor) do
+    VCS.sync_repository_metadata_async(created, actor: actor)
+  end
+
+  defp maybe_sync_bitbucket_async(_provider, _created, _actor), do: :ok
 
   defp format_errors(err), do: VcsCoordinator.format_errors(err)
 end

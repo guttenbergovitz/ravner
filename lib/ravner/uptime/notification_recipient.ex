@@ -2,6 +2,8 @@ defmodule Ravner.Uptime.NotificationRecipient do
   use Ecto.Schema
   import Ecto.Changeset
 
+  @type t :: %__MODULE__{}
+
   schema "uptime_notification_recipients" do
     field :email, :string
     field :phone, :string

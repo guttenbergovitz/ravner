@@ -1,4 +1,4 @@
-<Layouts.app flash={@flash} current_scope={@current_scope}>
+<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
   <div class="max-w-4xl mx-auto px-6 py-8">
     <div class="flex items-center justify-between mb-8">
       <div>
@@ -79,7 +79,7 @@
           <%!-- Common fields --%>
           <div class="grid grid-cols-2 gap-4 mb-6">
             <div>
-              <label class="text-[10px] uppercase tracking-wide text-neutral-500">
+              <label class="text-3xs uppercase tracking-wide text-neutral-500">
                 From Name
               </label>
               <input
@@ -90,7 +90,7 @@
               />
             </div>
             <div>
-              <label class="text-[10px] uppercase tracking-wide text-neutral-500">
+              <label class="text-3xs uppercase tracking-wide text-neutral-500">
                 From Address
               </label>
               <input
@@ -111,7 +111,7 @@
             <%= if current_email == "smtp" do %>
               <div class="grid grid-cols-2 gap-4">
                 <div>
-                  <label class="text-[10px] uppercase tracking-wide text-neutral-500">
+                  <label class="text-3xs uppercase tracking-wide text-neutral-500">
                     SMTP Host
                   </label>
                   <input
@@ -123,7 +123,7 @@
                   />
                 </div>
                 <div>
-                  <label class="text-[10px] uppercase tracking-wide text-neutral-500">
+                  <label class="text-3xs uppercase tracking-wide text-neutral-500">
                     SMTP Port
                   </label>
                   <input
@@ -135,7 +135,7 @@
                   />
                 </div>
                 <div>
-                  <label class="text-[10px] uppercase tracking-wide text-neutral-500">
+                  <label class="text-3xs uppercase tracking-wide text-neutral-500">
                     Username
                   </label>
                   <input
@@ -146,7 +146,7 @@
                   />
                 </div>
                 <div>
-                  <label class="text-[10px] uppercase tracking-wide text-neutral-500">
+                  <label class="text-3xs uppercase tracking-wide text-neutral-500">
                     Password
                   </label>
                   <input
@@ -163,7 +163,7 @@
             <%= if current_email == "aws_ses" do %>
               <div class="grid grid-cols-3 gap-4">
                 <div>
-                  <label class="text-[10px] uppercase tracking-wide text-neutral-500">
+                  <label class="text-3xs uppercase tracking-wide text-neutral-500">
                     Region
                   </label>
                   <input
@@ -175,7 +175,7 @@
                   />
                 </div>
                 <div>
-                  <label class="text-[10px] uppercase tracking-wide text-neutral-500">
+                  <label class="text-3xs uppercase tracking-wide text-neutral-500">
                     Access Key
                   </label>
                   <input
@@ -186,7 +186,7 @@
                   />
                 </div>
                 <div>
-                  <label class="text-[10px] uppercase tracking-wide text-neutral-500">
+                  <label class="text-3xs uppercase tracking-wide text-neutral-500">
                     Secret Key
                   </label>
                   <input
@@ -202,7 +202,7 @@
             <%!-- SendGrid --%>
             <%= if current_email == "sendgrid" do %>
               <div>
-                <label class="text-[10px] uppercase tracking-wide text-neutral-500">
+                <label class="text-3xs uppercase tracking-wide text-neutral-500">
                   API Key
                 </label>
                 <input
@@ -218,7 +218,7 @@
             <%= if current_email == "mailgun" do %>
               <div class="grid grid-cols-2 gap-4">
                 <div>
-                  <label class="text-[10px] uppercase tracking-wide text-neutral-500">
+                  <label class="text-3xs uppercase tracking-wide text-neutral-500">
                     API Key
                   </label>
                   <input
@@ -229,7 +229,7 @@
                   />
                 </div>
                 <div>
-                  <label class="text-[10px] uppercase tracking-wide text-neutral-500">
+                  <label class="text-3xs uppercase tracking-wide text-neutral-500">
                     Domain
                   </label>
                   <input
@@ -246,7 +246,7 @@
             <%!-- Postmark --%>
             <%= if current_email == "postmark" do %>
               <div>
-                <label class="text-[10px] uppercase tracking-wide text-neutral-500">
+                <label class="text-3xs uppercase tracking-wide text-neutral-500">
                   Server Token
                 </label>
                 <input
@@ -327,7 +327,7 @@
           <%= if current_sms == "aws_sns" do %>
             <div class="grid grid-cols-2 gap-4">
               <div>
-                <label class="text-[10px] uppercase tracking-wide text-neutral-500">Region</label>
+                <label class="text-3xs uppercase tracking-wide text-neutral-500">Region</label>
                 <input
                   type="text"
                   name="sns_region"
@@ -337,7 +337,7 @@
                 />
               </div>
               <div>
-                <label class="text-[10px] uppercase tracking-wide text-neutral-500">
+                <label class="text-3xs uppercase tracking-wide text-neutral-500">
                   Sender ID
                 </label>
                 <input
@@ -349,7 +349,7 @@
                 />
               </div>
               <div>
-                <label class="text-[10px] uppercase tracking-wide text-neutral-500">
+                <label class="text-3xs uppercase tracking-wide text-neutral-500">
                   Access Key
                 </label>
                 <input
@@ -360,7 +360,7 @@
                 />
               </div>
               <div>
-                <label class="text-[10px] uppercase tracking-wide text-neutral-500">
+                <label class="text-3xs uppercase tracking-wide text-neutral-500">
                   Secret Key
                 </label>
                 <input
@@ -377,7 +377,7 @@
           <%= if current_sms == "twilio" do %>
             <div class="grid grid-cols-3 gap-4">
               <div>
-                <label class="text-[10px] uppercase tracking-wide text-neutral-500">
+                <label class="text-3xs uppercase tracking-wide text-neutral-500">
                   Account SID
                 </label>
                 <input
@@ -388,7 +388,7 @@
                 />
               </div>
               <div>
-                <label class="text-[10px] uppercase tracking-wide text-neutral-500">
+                <label class="text-3xs uppercase tracking-wide text-neutral-500">
                   Auth Token
                 </label>
                 <input
@@ -399,7 +399,7 @@
                 />
               </div>
               <div>
-                <label class="text-[10px] uppercase tracking-wide text-neutral-500">
+                <label class="text-3xs uppercase tracking-wide text-neutral-500">
                   From Number
                 </label>
                 <input

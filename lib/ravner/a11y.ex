@@ -64,6 +64,17 @@ defmodule Ravner.A11y do
   # --- Eligibility ---
 
   @doc """
+  Enqueues an accessibility scan job for the given domain.
+  """
+  @spec enqueue_scan(integer(), integer() | nil) ::
+          {:ok, Oban.Job.t()} | {:error, Ecto.Changeset.t()}
+  def enqueue_scan(domain_id, user_id) do
+    %{domain_id: domain_id, user_id: user_id}
+    |> Ravner.Workers.A11yScanWorker.new()
+    |> Oban.insert()
+  end
+
+  @doc """
   Returns true if the domain has HTTP 200 and no external redirect.
   Requires domain_metadata to be preloaded.
   """
@@ -172,7 +183,7 @@ defmodule Ravner.A11y do
 
       {output, _code} ->
         # exit 1 or other = pa11y error
-        {:error, String.slice(output || "", 0, 2000)}
+        {:error, String.slice(output, 0, 2000)}
     end
   end
 
@@ -262,5 +273,4 @@ defmodule Ravner.A11y do
   end
 
   defp truncate_error(msg, _max_len) when is_binary(msg), do: msg
-  defp truncate_error(msg, _max_len), do: inspect(msg) |> String.slice(0, 500)
 end

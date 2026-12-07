@@ -61,6 +61,7 @@ defmodule RavnerWeb.AdminLive.PersonLive.Index do
     |> assign(:total_count, length(all_people))
     |> assign(:search_query, query)
     |> assign(:selected_org_id, org_id)
+    |> assign(:org_filters, org_filters(socket.assigns.orgs, org_id))
     |> assign(:form, nil)
     |> assign(:person, nil)
     |> assign(:stats, nil)
@@ -129,26 +130,32 @@ defmodule RavnerWeb.AdminLive.PersonLive.Index do
     )
   end
 
-  @impl true
-  def handle_event("search", %{"q" => query}, socket) do
-    params = %{"q" => query}
+  # Options for the organization filter of <.synergy_filter_bar>; the unfiltered option comes first.
+  defp org_filters(orgs, selected_org_id) do
+    selected = if selected_org_id in [nil, ""], do: "", else: to_string(selected_org_id)
 
-    params =
-      if socket.assigns.selected_org_id && socket.assigns.selected_org_id != "",
-        do: Map.put(params, "org_id", socket.assigns.selected_org_id),
-        else: params
-
-    {:noreply, push_patch(socket, to: ~p"/admin/people?#{params}")}
+    [
+      %{
+        name: "org_id",
+        label: "Organization",
+        value: selected,
+        options: [{"", "All Organizations"} | Enum.map(orgs, &{to_string(&1.id), &1.name})]
+      }
+    ]
   end
 
+  # The filter bar pushes one event carrying every control value. Its Reset button only sends an
+  # empty "query", which also drops the organization filter. The search is kept in the URL as "q".
   @impl true
-  def handle_event("filter_org", %{"org_id" => org_id}, socket) do
-    params = %{"org_id" => org_id}
-
+  def handle_event("search", params, socket) do
     params =
-      if socket.assigns.search_query != "",
-        do: Map.put(params, "q", socket.assigns.search_query),
-        else: params
+      params
+      |> Map.take(["query", "org_id"])
+      |> Map.new(fn
+        {"query", value} -> {"q", String.trim(value)}
+        {key, value} -> {key, String.trim(value)}
+      end)
+      |> Map.reject(fn {_key, value} -> value == "" end)
 
     {:noreply, push_patch(socket, to: ~p"/admin/people?#{params}")}
   end

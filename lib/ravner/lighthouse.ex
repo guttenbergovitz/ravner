@@ -78,6 +78,17 @@ defmodule Ravner.Lighthouse do
 
   # --- Eligibility (same as A11y) ---
 
+  @doc """
+  Enqueues a Lighthouse scan job for the given domain.
+  """
+  @spec enqueue_scan(integer(), integer() | nil) ::
+          {:ok, Oban.Job.t()} | {:error, Ecto.Changeset.t()}
+  def enqueue_scan(domain_id, user_id) do
+    %{domain_id: domain_id, user_id: user_id}
+    |> Ravner.Workers.LighthouseScanWorker.new()
+    |> Oban.insert()
+  end
+
   @spec scannable?(Ravner.Domains.Domain.t()) :: boolean()
   def scannable?(domain) do
     meta = domain.domain_metadata
@@ -148,7 +159,7 @@ defmodule Ravner.Lighthouse do
         # Lighthouse may exit non-zero but still produce JSON (e.g. page has errors)
         case parse_lighthouse_output(output) do
           {:ok, _} = ok -> ok
-          _ -> {:error, String.slice(output || "", 0, 2000)}
+          _ -> {:error, String.slice(output, 0, 2000)}
         end
     end
   end
@@ -336,5 +347,4 @@ defmodule Ravner.Lighthouse do
   end
 
   defp truncate_error(msg, _max_len) when is_binary(msg), do: msg
-  defp truncate_error(msg, _max_len), do: inspect(msg) |> String.slice(0, 500)
 end

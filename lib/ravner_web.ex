@@ -19,6 +19,16 @@ defmodule RavnerWeb do
 
   def static_paths, do: ~w(assets fonts images favicon.ico robots.txt)
 
+  use Boundary,
+    deps: [
+      Ravner,
+      Ravner.DeliverySettings,
+      Ravner.Formatting,
+      Ravner.Mailer,
+      Ravner.ScanConfig
+    ],
+    exports: [Endpoint, Telemetry]
+
   def router do
     quote do
       use Phoenix.Router, helpers: false
@@ -84,8 +94,11 @@ defmodule RavnerWeb do
 
       # HTML escaping functionality
       import Phoenix.HTML
-      # Core UI components
+      # Core UI components & Synergy Atomic Design System
       import RavnerWeb.CoreComponents
+      import RavnerWeb.Components.Synergy.Atoms
+      import RavnerWeb.Components.Synergy.Molecules
+      import RavnerWeb.Components.Synergy.Organisms
 
       # Common modules used in templates
       alias Phoenix.LiveView.JS

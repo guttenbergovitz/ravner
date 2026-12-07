@@ -162,27 +162,11 @@ defmodule Ravner.Domains.ContactResolver do
   def domain_escalation_chain(%Domain{} = domain) do
     project = resolve_project(domain, domain.project_id)
 
-    has_pm_email = is_binary(domain.pm_email) and domain.pm_email != ""
+    {pm_person, pm_email, pm_inherited?} =
+      resolve_contact_role(domain.pm_email, project && project.project_manager)
 
-    pm_person =
-      cond do
-        has_pm_email -> find_person_by_email(domain.pm_email)
-        project && project.project_manager -> project.project_manager
-        true -> nil
-      end
-
-    pm_email = if has_pm_email, do: domain.pm_email, else: pm_person && pm_person.email
-
-    has_po_email = is_binary(domain.po_email) and domain.po_email != ""
-
-    po_person =
-      cond do
-        has_po_email -> find_person_by_email(domain.po_email)
-        project && project.product_owner -> project.product_owner
-        true -> nil
-      end
-
-    po_email = if has_po_email, do: domain.po_email, else: po_person && po_person.email
+    {po_person, po_email, po_inherited?} =
+      resolve_contact_role(domain.po_email, project && project.product_owner)
 
     org = resolve_organization(domain)
     brand = resolve_brand(domain)
@@ -192,10 +176,10 @@ defmodule Ravner.Domains.ContactResolver do
         project: project,
         pm_email: pm_email,
         pm_person: pm_person,
-        pm_inherited?: not has_pm_email and pm_person != nil,
+        pm_inherited?: pm_inherited?,
         po_email: po_email,
         po_person: po_person,
-        po_inherited?: not has_po_email and po_person != nil
+        po_inherited?: po_inherited?
       },
       level_2_organization: %{
         organization: org,
@@ -237,6 +221,14 @@ defmodule Ravner.Domains.ContactResolver do
   end
 
   defp resolve_domain(_), do: nil
+
+  defp resolve_contact_role(explicit_email, inherited_person) do
+    if is_binary(explicit_email) and explicit_email != "" do
+      {find_person_by_email(explicit_email), explicit_email, false}
+    else
+      {inherited_person, inherited_person && inherited_person.email, inherited_person != nil}
+    end
+  end
 
   defp resolve_project(domain, project_id) do
     cond do

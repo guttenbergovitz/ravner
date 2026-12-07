@@ -1,4 +1,4 @@
-<Layouts.app flash={@flash} current_scope={@current_scope}>
+<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
   <div class="max-w-[1400px] mx-auto px-6 py-10">
     <%!-- Breadcrumb --%>
     <nav class="text-xs font-light text-neutral-400 mb-6 flex items-center gap-2">
@@ -18,14 +18,14 @@
           <h1 class="text-3xl font-light tracking-tight text-neutral-900 dark:text-neutral-100">
             {@brand.display_name || @brand.name}
           </h1>
-          <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded border border-neutral-200 bg-neutral-50 text-neutral-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-400">
+          <span class="text-3xs font-mono uppercase px-2 py-0.5 rounded border border-neutral-200 bg-neutral-50 text-neutral-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-400">
             {@brand.slug}
           </span>
           <%= if @can_manage? do %>
             <div class="flex items-center gap-2">
               <.link
                 href={~p"/admin/brands/#{@brand.id}/edit"}
-                class="text-[10px] uppercase tracking-widest text-neutral-500 hover:text-neutral-800 border border-neutral-200 px-2 py-1 transition-colors dark:border-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200"
+                class="text-3xs uppercase tracking-widest text-neutral-500 hover:text-neutral-800 border border-neutral-200 px-2 py-1 transition-colors dark:border-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200"
               >
                 Edit Brand
               </.link>
@@ -34,14 +34,14 @@
                   type="button"
                   phx-click="open_invite_manager"
                   id="invite-company-manager-btn"
-                  class="text-[10px] uppercase tracking-widest text-emerald-600 hover:text-emerald-800 border border-emerald-200 px-2 py-1 transition-colors dark:border-emerald-800 dark:text-emerald-400"
+                  class="text-3xs uppercase tracking-widest text-emerald-600 hover:text-emerald-800 border border-emerald-200 px-2 py-1 transition-colors dark:border-emerald-800 dark:text-emerald-400"
                 >
                   + Invite Company Manager
                 </button>
               <% end %>
               <.link
                 href={~p"/admin/organizations/new"}
-                class="text-[10px] uppercase tracking-widest text-neutral-500 hover:text-neutral-800 border border-neutral-200 px-2 py-1 transition-colors dark:border-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200"
+                class="text-3xs uppercase tracking-widest text-neutral-500 hover:text-neutral-800 border border-neutral-200 px-2 py-1 transition-colors dark:border-neutral-700 dark:text-neutral-400 dark:hover:text-neutral-200"
               >
                 + Add Organization
               </.link>
@@ -61,7 +61,7 @@
       <%!-- Stats counters --%>
       <div class="flex gap-6 sm:gap-8 shrink-0">
         <div>
-          <div class="text-[10px] font-normal uppercase tracking-widest text-neutral-400 mb-1">
+          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
             Organizations
           </div>
           <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
@@ -69,7 +69,7 @@
           </div>
         </div>
         <div class="border-l border-neutral-100 dark:border-neutral-800 pl-6 sm:pl-8">
-          <div class="text-[10px] font-normal uppercase tracking-widest text-neutral-400 mb-1">
+          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
             Projects
           </div>
           <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
@@ -77,7 +77,7 @@
           </div>
         </div>
         <div class="border-l border-neutral-100 dark:border-neutral-800 pl-6 sm:pl-8">
-          <div class="text-[10px] font-normal uppercase tracking-widest text-neutral-400 mb-1">
+          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
             People
           </div>
           <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
@@ -85,7 +85,7 @@
           </div>
         </div>
         <div class="border-l border-neutral-100 dark:border-neutral-800 pl-6 sm:pl-8">
-          <div class="text-[10px] font-normal uppercase tracking-widest text-neutral-400 mb-1">
+          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
             Domains
           </div>
           <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
@@ -93,7 +93,7 @@
           </div>
         </div>
         <div class="border-l border-neutral-100 dark:border-neutral-800 pl-6 sm:pl-8">
-          <div class="text-[10px] font-normal uppercase tracking-widest text-neutral-400 mb-1">
+          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
             Risk Posture
           </div>
           <div class="flex items-baseline gap-2">
@@ -107,12 +107,12 @@
               {@stats.domains_at_risk_count}
             </div>
             <%= if @stats.critical_count > 0 || @stats.high_count > 0 do %>
-              <span class="text-[10px] font-mono text-red-600 dark:text-red-400">
+              <span class="text-3xs font-mono text-red-600 dark:text-red-400">
                 ({@stats.critical_count}C / {@stats.high_count}H)
               </span>
             <% end %>
           </div>
-          <div class="text-[9px] uppercase tracking-tighter text-neutral-400 mt-0.5">
+          <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-0.5">
             {if @stats.domains_at_risk_count == 1, do: "Domain at risk", else: "Domains at risk"}
           </div>
         </div>
@@ -140,7 +140,7 @@
                   type="button"
                   phx-click="open_assign_manager"
                   id="assign-brand-manager-btn"
-                  class="btn-line text-[11px] py-1 px-2.5 inline-flex items-center gap-1"
+                  class="btn-line text-2xs py-1 px-2.5 inline-flex items-center gap-1"
                 >
                   <.icon name="hero-user-plus" class="w-3.5 h-3.5" />
                   {if @brand.brand_manager, do: "Change Manager", else: "Assign Manager"}
@@ -150,7 +150,7 @@
                     type="button"
                     phx-click="quick_unassign_brand_manager"
                     data-confirm="Are you sure you want to unassign this brand manager?"
-                    class="text-[11px] text-neutral-400 hover:text-red-600 transition-colors px-1"
+                    class="text-2xs text-neutral-400 hover:text-red-600 transition-colors px-1"
                     title="Unassign Manager"
                   >
                     Unassign
@@ -175,7 +175,7 @@
                   >
                     {@brand.brand_manager.first_name} {@brand.brand_manager.last_name}
                   </.link>
-                  <span class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800">
+                  <span class="text-3xs font-mono uppercase px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800">
                     Brand Manager
                   </span>
                 </div>
@@ -216,7 +216,7 @@
                       <button
                         type="button"
                         phx-click="open_assign_manager"
-                        class="btn-line text-[11px] py-1 px-2.5 inline-flex items-center gap-1 text-amber-900 border-amber-300 hover:bg-amber-100 dark:text-amber-200 dark:border-amber-700"
+                        class="btn-line text-2xs py-1 px-2.5 inline-flex items-center gap-1 text-amber-900 border-amber-300 hover:bg-amber-100 dark:text-amber-200 dark:border-amber-700"
                       >
                         <.icon name="hero-user-plus" class="w-3.5 h-3.5" /> Assign Now
                       </button>
@@ -243,14 +243,14 @@
           <div class="space-y-2.5 text-xs">
             <div class="p-2.5 rounded border border-neutral-100 bg-neutral-50/70 dark:border-neutral-800 dark:bg-neutral-800/40 flex items-center justify-between">
               <div class="flex items-center gap-2.5">
-                <span class="w-5 h-5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 text-[10px] font-mono flex items-center justify-center font-bold">
+                <span class="w-5 h-5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 text-3xs font-mono flex items-center justify-center font-bold">
                   1
                 </span>
                 <div>
                   <span class="font-medium text-neutral-800 dark:text-neutral-200">
                     Company Level (Frontline)
                   </span>
-                  <p class="text-[11px] text-neutral-400">
+                  <p class="text-2xs text-neutral-400">
                     {@stats.orgs_count} Organizations / Companies resolve day-to-day operations via Organization Managers
                   </p>
                 </div>
@@ -259,14 +259,14 @@
 
             <div class="p-2.5 rounded border border-purple-200 bg-purple-50/50 dark:border-purple-900/50 dark:bg-purple-950/20 flex items-center justify-between">
               <div class="flex items-center gap-2.5">
-                <span class="w-5 h-5 rounded-full bg-purple-600 text-white text-[10px] font-mono flex items-center justify-center font-bold">
+                <span class="w-5 h-5 rounded-full bg-purple-600 text-white text-3xs font-mono flex items-center justify-center font-bold">
                   2
                 </span>
                 <div>
                   <span class="font-medium text-purple-900 dark:text-purple-200">
                     Brand Level (Current Portfolio)
                   </span>
-                  <p class="text-[11px] text-purple-700/70 dark:text-purple-300/70">
+                  <p class="text-2xs text-purple-700/70 dark:text-purple-300/70">
                     Brand Manager provides cross-company governance, strategic direction & escalation oversight
                   </p>
                 </div>
@@ -275,14 +275,14 @@
 
             <div class="p-2.5 rounded border border-neutral-100 bg-neutral-50/70 dark:border-neutral-800 dark:bg-neutral-800/40 flex items-center justify-between">
               <div class="flex items-center gap-2.5">
-                <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 text-[10px] font-mono flex items-center justify-center font-bold">
+                <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 text-3xs font-mono flex items-center justify-center font-bold">
                   3
                 </span>
                 <div>
                   <span class="font-medium text-neutral-800 dark:text-neutral-200">
                     Execution & Technical Layer
                   </span>
-                  <p class="text-[11px] text-neutral-400">
+                  <p class="text-2xs text-neutral-400">
                     {@stats.domains_count} Domains & {@stats.projects_count} Projects managed by direct PM and PO contacts
                   </p>
                 </div>
@@ -293,35 +293,28 @@
       </div>
     </div>
 
-    <%!-- Search --%>
-    <div class="flex items-center gap-4 mb-6">
-      <div class="relative flex-1 max-w-sm">
-        <.icon
-          name="hero-magnifying-glass"
-          class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
-        />
-        <input
-          type="text"
-          name="query"
-          value={@search_query}
-          placeholder="Search organizations..."
-          phx-change="search"
-          class="w-full pl-10 pr-4 py-2.5 border border-neutral-200 bg-white text-sm font-light text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition-colors dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 dark:placeholder-neutral-500 dark:focus:border-neutral-300"
-        />
-      </div>
-      <%= if @search_query != "" do %>
-        <span class="text-xs font-light text-neutral-400">
+    <%!-- Search & Filter --%>
+    <.synergy_filter_bar
+      id="brand-detail-search"
+      query={@search_query}
+      label="Search organizations"
+      placeholder="Search organizations..."
+      event="search"
+      debounce={nil}
+      on_reset="search"
+      compact={true}
+      class="mb-6"
+    >
+      <:actions>
+        <span
+          :if={@search_query != ""}
+          id="brand-detail-search-count"
+          class="text-xs font-light text-neutral-400"
+        >
           {length(@organizations)} of {length(@all_organizations)} results
         </span>
-        <button
-          phx-click="search"
-          phx-value-query=""
-          class="text-xs font-normal text-neutral-500 hover:text-neutral-900 transition-colors"
-        >
-          Clear
-        </button>
-      <% end %>
-    </div>
+      </:actions>
+    </.synergy_filter_bar>
 
     <%!-- Tabs --%>
     <div class="flex items-center gap-6 border-b border-neutral-100 mb-8 pb-px dark:border-neutral-800">
@@ -457,7 +450,7 @@
                       </h3>
                       <div class="flex items-center gap-2 mt-1">
                         <span class={[
-                          "text-[9px] uppercase tracking-widest px-1.5 py-0.5 border",
+                          "text-4xs uppercase tracking-widest px-1.5 py-0.5 border",
                           case org.type do
                             :internal -> "text-blue-600 bg-blue-50 border-blue-100"
                             :client -> "text-emerald-600 bg-emerald-50 border-emerald-100"
@@ -469,7 +462,7 @@
                           {org.type}
                         </span>
                         <%= if org.country do %>
-                          <span class="text-[10px] text-neutral-400">{org.country}</span>
+                          <span class="text-3xs text-neutral-400">{org.country}</span>
                         <% end %>
                       </div>
                     </div>
@@ -483,7 +476,7 @@
                       <div class="text-lg font-light text-neutral-900 dark:text-neutral-100">
                         {org.projects_count}
                       </div>
-                      <div class="text-[9px] uppercase tracking-tighter text-neutral-400 mt-0.5">
+                      <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-0.5">
                         Projects
                       </div>
                     </div>
@@ -491,7 +484,7 @@
                       <div class="text-lg font-light text-neutral-900 dark:text-neutral-100">
                         {org.people_count}
                       </div>
-                      <div class="text-[9px] uppercase tracking-tighter text-neutral-400 mt-0.5">
+                      <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-0.5">
                         People
                       </div>
                     </div>
@@ -499,7 +492,7 @@
                       <div class="text-lg font-light text-neutral-900 dark:text-neutral-100">
                         {org.domains_count}
                       </div>
-                      <div class="text-[9px] uppercase tracking-tighter text-neutral-400 mt-0.5">
+                      <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-0.5">
                         Domains
                       </div>
                     </div>
@@ -655,7 +648,7 @@
                       />
                     <% end %>
                     <%= if domain.lifecycle_state do %>
-                      <span class="text-[9px] uppercase tracking-widest text-neutral-500 border border-neutral-200 px-2 py-0.5 dark:text-neutral-400 dark:border-neutral-700">
+                      <span class="text-4xs uppercase tracking-widest text-neutral-500 border border-neutral-200 px-2 py-0.5 dark:text-neutral-400 dark:border-neutral-700">
                         {domain.lifecycle_state}
                       </span>
                     <% end %>
@@ -684,274 +677,19 @@
         </div>
     <% end %>
 
-    <%!-- Manager Assignment Modal --%>
-    <%= if @assigning_manager? do %>
-      <div
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-900/60 backdrop-blur-xs"
-        id="assign-brand-manager-modal"
-      >
-        <div class="fixed inset-0" phx-click="close_assign_manager"></div>
-        <div class="relative w-full max-w-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-6 shadow-xl z-10">
-          <div class="flex items-center justify-between mb-4 border-b border-neutral-100 pb-3 dark:border-neutral-800">
-            <div>
-              <h3 class="text-lg font-medium text-neutral-900 dark:text-neutral-100">
-                Assign Brand Manager
-              </h3>
-              <p class="text-xs text-neutral-500 mt-0.5">
-                Designate the central authority for oversight and escalations for {@brand.display_name ||
-                  @brand.name}.
-              </p>
-            </div>
-            <button
-              type="button"
-              phx-click="close_assign_manager"
-              class="text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200 p-1"
-            >
-              <.icon name="hero-x-mark" class="w-5 h-5" />
-            </button>
-          </div>
+    <BrandModals.assign_manager_modal
+      assigning_manager?={@assigning_manager?}
+      brand={@brand}
+      filtered_people={@filtered_people}
+      people_options={@people_options}
+      people_search_query={@people_search_query}
+    />
 
-          <div class="space-y-4">
-            <%!-- Quick Search --%>
-            <div>
-              <label class="block text-xs font-medium uppercase tracking-wider text-neutral-500 mb-1.5">
-                Find Candidate
-              </label>
-              <div class="relative">
-                <.icon
-                  name="hero-magnifying-glass"
-                  class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
-                />
-                <input
-                  type="text"
-                  name="query"
-                  value={@people_search_query}
-                  placeholder="Search by name, title, or email..."
-                  phx-change="search_people"
-                  phx-keyup="search_people"
-                  class="w-full pl-9 pr-3 py-2 border border-neutral-200 bg-white text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 dark:placeholder-neutral-500"
-                />
-              </div>
-            </div>
-
-            <%!-- Quick Pick List --%>
-            <div class="max-h-48 overflow-y-auto border border-neutral-100 divide-y divide-neutral-100 dark:border-neutral-800 dark:divide-neutral-800 rounded">
-              <%= if @filtered_people == [] do %>
-                <div class="py-6 text-center text-xs text-neutral-400">
-                  No matching candidates found.
-                </div>
-              <% else %>
-                <%= for person <- @filtered_people do %>
-                  <div class={[
-                    "flex items-center justify-between p-2.5 transition-colors",
-                    if(@brand.brand_manager_id == person.id,
-                      do: "bg-purple-50/50 dark:bg-purple-950/20",
-                      else: "hover:bg-neutral-50 dark:hover:bg-neutral-800/60"
-                    )
-                  ]}>
-                    <div class="flex items-center gap-2.5 min-w-0">
-                      <div class="w-7 h-7 rounded-full bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300 text-[10px] font-medium flex items-center justify-center shrink-0">
-                        {String.first(person.first_name || "")}{String.first(
-                          person.last_name || ""
-                        )}
-                      </div>
-                      <div class="min-w-0">
-                        <div class="text-xs font-medium text-neutral-900 dark:text-neutral-100 truncate">
-                          {person.first_name} {person.last_name}
-                          <%= if @brand.brand_manager_id == person.id do %>
-                            <span class="text-[9px] text-purple-600 dark:text-purple-400 font-normal ml-1">
-                              (Current)
-                            </span>
-                          <% end %>
-                        </div>
-                        <div class="text-[11px] text-neutral-400 truncate">
-                          {person.title || person.email || "No details"}
-                        </div>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      phx-click="assign_brand_manager"
-                      phx-value-manager_id={person.id}
-                      class={[
-                        "text-[10px] px-2.5 py-1 rounded border transition-colors shrink-0",
-                        if(@brand.brand_manager_id == person.id,
-                          do:
-                            "border-purple-300 text-purple-700 bg-purple-100 dark:border-purple-700 dark:bg-purple-900 dark:text-purple-200",
-                          else:
-                            "border-neutral-200 hover:border-neutral-900 text-neutral-700 dark:border-neutral-700 dark:text-neutral-300 dark:hover:border-neutral-400"
-                        )
-                      ]}
-                    >
-                      {if @brand.brand_manager_id == person.id, do: "Selected", else: "Select"}
-                    </button>
-                  </div>
-                <% end %>
-              <% end %>
-            </div>
-
-            <%!-- Fallback standard form with select (supports testing & unassigning) --%>
-            <form
-              phx-submit="assign_brand_manager"
-              class="space-y-4 pt-2 border-t border-neutral-100 dark:border-neutral-800"
-            >
-              <div>
-                <label class="block text-xs font-medium uppercase tracking-wider text-neutral-500 mb-1.5">
-                  Or select from dropdown
-                </label>
-                <select
-                  name="manager_id"
-                  id="brand-manager-select"
-                  class="w-full px-3 py-2 border border-neutral-200 bg-white text-sm text-neutral-900 focus:outline-none focus:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100"
-                >
-                  <option value="">-- None (Unassign Manager) --</option>
-                  <%= for person <- @people_options do %>
-                    <option
-                      value={person.id}
-                      selected={@brand.brand_manager_id == person.id}
-                    >
-                      {person.first_name} {person.last_name} ({person.email || "no email"})
-                    </option>
-                  <% end %>
-                </select>
-                <p class="text-[11px] text-neutral-400 mt-1.5 flex items-center justify-between">
-                  <span>Need someone not in the list?</span>
-                  <.link
-                    navigate={~p"/admin/people/new"}
-                    class="text-neutral-700 dark:text-neutral-300 underline hover:text-black"
-                  >
-                    + Create new person
-                  </.link>
-                </p>
-              </div>
-
-              <div class="flex items-center justify-end gap-3 pt-3 border-t border-neutral-100 dark:border-neutral-800">
-                <button
-                  type="button"
-                  phx-click="close_assign_manager"
-                  class="btn-line text-xs py-2 px-4"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  id="save-brand-manager-btn"
-                  class="btn-line-filled text-xs py-2 px-4"
-                >
-                  Save Brand Manager
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      </div>
-    <% end %>
-
-    <%= if @inviting_manager? do %>
-      <div
-        class="fixed inset-0 bg-black/40 z-50 backdrop-blur-xs flex items-center justify-center p-4"
-        phx-click="close_invite_manager"
-        id="invite-company-manager-modal"
-      >
-        <div
-          class="bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 max-w-lg w-full p-6 shadow-xl"
-          phx-click-stop
-        >
-          <div class="flex items-start justify-between mb-4">
-            <div class="flex items-center gap-2">
-              <span class="w-8 h-8 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-                <.icon name="hero-envelope" class="w-4 h-4" />
-              </span>
-              <div>
-                <h3 class="text-base font-medium text-neutral-900 dark:text-neutral-100">
-                  Invite Company Manager
-                </h3>
-                <p class="text-xs text-neutral-500">
-                  Send an invitation to appoint an Organization Manager for a company in this brand.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              phx-click="close_invite_manager"
-              class="text-neutral-400 hover:text-neutral-600"
-            >
-              <.icon name="hero-x-mark" class="w-5 h-5" />
-            </button>
-          </div>
-
-          <%= if @generated_invite_link do %>
-            <div class="mb-4 p-4 border border-emerald-200 bg-emerald-50/50 dark:border-emerald-800 dark:bg-emerald-950/30">
-              <p class="text-xs font-medium text-emerald-900 dark:text-emerald-200 mb-2">
-                Invitation link created successfully!
-              </p>
-              <input
-                type="text"
-                id="generated-invite-url"
-                value={@generated_invite_link}
-                readonly
-                class="w-full text-xs font-mono px-3 py-2 border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-neutral-900 rounded select-all"
-              />
-            </div>
-            <div class="flex justify-end pt-2">
-              <button
-                type="button"
-                phx-click="close_invite_manager"
-                class="btn-line text-xs py-2 px-4"
-              >
-                Done
-              </button>
-            </div>
-          <% else %>
-            <.form
-              for={@invite_form}
-              id="invite-manager-form"
-              phx-submit="send_manager_invite"
-              class="space-y-4"
-            >
-              <.input
-                field={@invite_form[:email]}
-                type="email"
-                label="Email Address"
-                required
-                placeholder="manager@company.com"
-              />
-              <.input
-                field={@invite_form[:name]}
-                type="text"
-                label="Full Name (Optional)"
-                placeholder="Jane Doe"
-              />
-              <.input
-                field={@invite_form[:organization_id]}
-                type="select"
-                label="Assign to Company / Organization"
-                prompt="Select organization"
-                options={
-                  Enum.map(@all_organizations, fn org ->
-                    {org.display_name || org.name, org.id}
-                  end)
-                }
-              />
-              <div class="flex justify-end gap-3 pt-4 border-t border-neutral-100 dark:border-neutral-700">
-                <button
-                  type="button"
-                  phx-click="close_invite_manager"
-                  class="btn-line text-xs py-2 px-4"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  class="btn-line-filled text-xs py-2 px-4 bg-emerald-600 hover:bg-emerald-700 text-white"
-                >
-                  Send Invitation
-                </button>
-              </div>
-            </.form>
-          <% end %>
-        </div>
-      </div>
-    <% end %>
+    <BrandModals.invite_manager_modal
+      inviting_manager?={@inviting_manager?}
+      generated_invite_link={@generated_invite_link}
+      invite_form={@invite_form}
+      all_organizations={@all_organizations}
+    />
   </div>
 </Layouts.app>

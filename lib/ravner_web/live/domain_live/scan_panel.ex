@@ -98,7 +98,7 @@ defmodule RavnerWeb.DomainLive.ScanPanel do
           <h2 class="text-sm font-normal tracking-wide uppercase">Discovery</h2>
           <span
             :if={!@scannable?}
-            class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400"
+            class="text-3xs uppercase tracking-wider px-2 py-0.5 rounded bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400"
             title={"Scanning is disabled for #{@domain.lifecycle_state} domains"}
           >
             {@domain.lifecycle_state |> Atom.to_string() |> String.replace("_", " ")}
@@ -131,7 +131,7 @@ defmodule RavnerWeb.DomainLive.ScanPanel do
             </button>
 
             <%= if @domain.technical_status == :redirect do %>
-              <p class="text-[10px] text-neutral-400 italic text-center py-2">
+              <p class="text-3xs text-neutral-400 italic text-center py-2">
                 Deep scans unavailable — domain redirects externally
               </p>
             <% else %>
@@ -163,7 +163,7 @@ defmodule RavnerWeb.DomainLive.ScanPanel do
 
           <%!-- Individual Scans --%>
           <div class="pt-4 border-t border-neutral-100 dark:border-neutral-800 space-y-1">
-            <span class="text-[10px] font-medium tracking-wider uppercase text-neutral-400 block mb-2">
+            <span class="text-3xs font-medium tracking-wider uppercase text-neutral-400 block mb-2">
               Individual probes
             </span>
 
@@ -182,7 +182,7 @@ defmodule RavnerWeb.DomainLive.ScanPanel do
                 <span class="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin">
                 </span>
               <% else %>
-                <span class="text-[10px] text-neutral-400 font-mono">dnsx</span>
+                <span class="text-3xs text-neutral-400 font-mono">dnsx</span>
               <% end %>
             </button>
 
@@ -201,7 +201,7 @@ defmodule RavnerWeb.DomainLive.ScanPanel do
                 <span class="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin">
                 </span>
               <% else %>
-                <span class="text-[10px] text-neutral-400 font-mono">httpx</span>
+                <span class="text-3xs text-neutral-400 font-mono">httpx</span>
               <% end %>
             </button>
 
@@ -220,7 +220,7 @@ defmodule RavnerWeb.DomainLive.ScanPanel do
                 <span class="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin">
                 </span>
               <% else %>
-                <span class="text-[10px] text-neutral-400 font-mono">whois</span>
+                <span class="text-3xs text-neutral-400 font-mono">whois</span>
               <% end %>
             </button>
 
@@ -239,7 +239,7 @@ defmodule RavnerWeb.DomainLive.ScanPanel do
                 <span class="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin">
                 </span>
               <% else %>
-                <span class="text-[10px] text-neutral-400 font-mono">crt.sh</span>
+                <span class="text-3xs text-neutral-400 font-mono">crt.sh</span>
               <% end %>
             </button>
           </div>

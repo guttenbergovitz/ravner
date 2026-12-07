@@ -4,10 +4,8 @@ defmodule RavnerWeb.AdminLive.Certificates do
   """
   use RavnerWeb, :live_view
 
-  alias Ravner.Repo
+  alias Ravner.Domains
   alias Ravner.Domains.Domain
-  alias Ravner.Domains.DomainMetadata
-  import Ecto.Query
 
   @operational_states Domain.operational_states()
 
@@ -82,12 +80,7 @@ defmodule RavnerWeb.AdminLive.Certificates do
     if ids == [] do
       {:noreply, put_flash(socket, :info, "No expired certificates to scan")}
     else
-      jobs =
-        Enum.map(ids, fn id ->
-          Ravner.Workers.ScanWorker.new(%{domain_id: id, scan_type: "ssl"}, queue: :ssl_checks)
-        end)
-
-      Oban.insert_all(jobs)
+      Ravner.Scans.enqueue_domain_scans(ids, "ssl", queue: :ssl_checks)
 
       {:noreply,
        put_flash(
@@ -110,12 +103,7 @@ defmodule RavnerWeb.AdminLive.Certificates do
     if ids == [] do
       {:noreply, put_flash(socket, :info, "No certificates expiring within 30 days to scan")}
     else
-      jobs =
-        Enum.map(ids, fn id ->
-          Ravner.Workers.ScanWorker.new(%{domain_id: id, scan_type: "ssl"}, queue: :ssl_checks)
-        end)
-
-      Oban.insert_all(jobs)
+      Ravner.Scans.enqueue_domain_scans(ids, "ssl", queue: :ssl_checks)
 
       {:noreply,
        put_flash(
@@ -135,12 +123,7 @@ defmodule RavnerWeb.AdminLive.Certificates do
       |> Enum.take(limit)
       |> Enum.map(& &1.id)
 
-    jobs =
-      Enum.map(ids, fn id ->
-        Ravner.Workers.ScanWorker.new(%{domain_id: id, scan_type: "ssl"}, queue: :ssl_checks)
-      end)
-
-    Oban.insert_all(jobs)
+    Ravner.Scans.enqueue_domain_scans(ids, "ssl", queue: :ssl_checks)
 
     socket =
       put_flash(
@@ -155,25 +138,8 @@ defmodule RavnerWeb.AdminLive.Certificates do
   defp fetch_certificates(socket) do
     now = DateTime.utc_now()
 
-    query =
-      from(m in DomainMetadata,
-        join: d in Domain,
-        on: m.domain_id == d.id,
-        where: d.lifecycle_state in ^@operational_states,
-        where: not is_nil(m.ssl_valid_until),
-        order_by: [asc: m.ssl_valid_until],
-        select: %{
-          id: d.id,
-          name: d.name,
-          issuer: m.ssl_issuer,
-          valid_from: m.ssl_valid_from,
-          valid_until: m.ssl_valid_until,
-          days_remaining: m.ssl_days_remaining
-        }
-      )
-
     certs =
-      Repo.all(query)
+      Domains.list_ssl_certificates(@operational_states)
       |> Enum.map(fn cert ->
         days =
           if cert.valid_until do

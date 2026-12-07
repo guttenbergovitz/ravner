@@ -92,73 +92,7 @@ defmodule Ravner.Scans.TlsHeaderAudit do
   """
   @spec audit_headers(String.t(), map()) :: [finding()]
   def audit_headers(target_url, headers) when is_map(headers) do
-    findings = []
-
-    # Check HSTS (Strict-Transport-Security)
-    findings =
-      case Map.get(headers, "strict-transport-security") do
-        nil ->
-          if String.starts_with?(target_url, "https://") do
-            [
-              %{
-                severity: "medium",
-                title: "Missing HTTP Strict Transport Security (HSTS)",
-                target: target_url,
-                detail: %{
-                  "source" => "headers_audit",
-                  "header" => "Strict-Transport-Security",
-                  "description" =>
-                    "HSTS is not configured. Browsers may establish unencrypted HTTP connections, allowing SSL stripping and man-in-the-middle attacks.",
-                  "remediation" =>
-                    "Add 'Strict-Transport-Security: max-age=31536000; includeSubDomains; preload' to all HTTPS responses.",
-                  "references" => [
-                    "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security",
-                    "https://hstspreload.org/"
-                  ]
-                }
-              }
-              | findings
-            ]
-          else
-            findings
-          end
-
-        hsts_val ->
-          hsts_str = to_string(hsts_val)
-
-          case Regex.run(~r/max-age\s*=\s*(\d+)/i, hsts_str) do
-            [_, max_age_str] ->
-              max_age = String.to_integer(max_age_str)
-
-              if max_age < 15_552_000 do
-                [
-                  %{
-                    severity: "low",
-                    title: "Short HSTS max-age Duration (< 180 days)",
-                    target: target_url,
-                    detail: %{
-                      "source" => "headers_audit",
-                      "header" => "Strict-Transport-Security",
-                      "value" => hsts_str,
-                      "description" =>
-                        "The HSTS max-age duration is #{max_age} seconds (less than 180 days), which provides insufficient protection against downgrade attacks.",
-                      "remediation" =>
-                        "Increase max-age to at least 31536000 (1 year) to meet modern security standards.",
-                      "references" => [
-                        "https://hstspreload.org/"
-                      ]
-                    }
-                  }
-                  | findings
-                ]
-              else
-                findings
-              end
-
-            _ ->
-              findings
-          end
-      end
+    findings = audit_hsts(target_url, Map.get(headers, "strict-transport-security"))
 
     # Check Content-Security-Policy (CSP)
     findings =
@@ -377,6 +311,66 @@ defmodule Ravner.Scans.TlsHeaderAudit do
     _e in [Req.TransportError, Mint.TransportError, ArgumentError] -> %{}
   end
 
+  defp audit_hsts(target_url, nil) do
+    if String.starts_with?(target_url, "https://") do
+      [
+        %{
+          severity: "medium",
+          title: "Missing HTTP Strict Transport Security (HSTS)",
+          target: target_url,
+          detail: %{
+            "source" => "headers_audit",
+            "header" => "Strict-Transport-Security",
+            "description" =>
+              "HSTS is not configured. Browsers may establish unencrypted HTTP connections, allowing SSL stripping and man-in-the-middle attacks.",
+            "remediation" =>
+              "Add 'Strict-Transport-Security: max-age=31536000; includeSubDomains; preload' to all HTTPS responses.",
+            "references" => [
+              "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security",
+              "https://hstspreload.org/"
+            ]
+          }
+        }
+      ]
+    else
+      []
+    end
+  end
+
+  defp audit_hsts(target_url, hsts_val) do
+    hsts_str = to_string(hsts_val)
+
+    case Regex.run(~r/max-age\s*=\s*(\d+)/i, hsts_str) do
+      [_, max_age_str] ->
+        max_age = String.to_integer(max_age_str)
+
+        if max_age < 15_552_000 do
+          [
+            %{
+              severity: "low",
+              title: "Short HSTS max-age Duration (< 180 days)",
+              target: target_url,
+              detail: %{
+                "source" => "headers_audit",
+                "header" => "Strict-Transport-Security",
+                "value" => hsts_str,
+                "description" =>
+                  "The HSTS max-age duration is #{max_age} seconds (less than 180 days), which provides insufficient protection against downgrade attacks.",
+                "remediation" =>
+                  "Increase max-age to at least 31536000 (1 year) to meet modern security standards.",
+                "references" => ["https://hstspreload.org/"]
+              }
+            }
+          ]
+        else
+          []
+        end
+
+      _ ->
+        []
+    end
+  end
+
   defp normalize_headers(headers) when is_map(headers) do
     Map.new(headers, fn {k, v} ->
       val_str =
@@ -389,6 +383,4 @@ defmodule Ravner.Scans.TlsHeaderAudit do
       {String.downcase(to_string(k)), val_str}
     end)
   end
-
-  defp normalize_headers(_), do: %{}
 end

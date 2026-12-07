@@ -5,6 +5,138 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.21.0] - 2026-12-07
+
+### Added
+
+- **Complete Governance Audit Trail Actor Attribution (18/18 Resources)**:
+  - Adopted `Ravner.Governance.VersionActor` across all 17 remaining `AshPaperTrail` governance resources (`UserResource`, `UserInviteResource`, `ApiToken`, `Domain`, `Brand`, `Organization`, `Project`, `Person`, `ProjectRole`, `Registrar`, `HostingEnvironment`, `NetworkAccess`, `ExternalService`, `ValueStream`, `BusinessCapability`, `Datastore`, `ArchitectureConstraint`) with migration `20261207073151_add_actor_id_to_remaining_governance_versions.exs` (`actor_id :bigint`, no FK).
+  - Updated all `AshRunner.list_versions/3` callers to pass `load: [:actor]` and rendered `actor: {VersionActor.label(version)}` in `RavnerWeb.DomainComponents.governance_audit_trail/1` (Domain, Brand, Organization timelines), backed by expanded unit and integration tests.
+- **ADR 0011 & Frontend Performance Architecture Guide**:
+  - Added `documentation/architecture/adr/0011-frontend-responsiveness-live-navigation-and-async-loading.md` and `documentation/architecture/frontend-performance.md`.
+  - Added `test/ravner_web/live/navigation_test.exs` regression coverage for LiveView `navigate=` transitions and active path highlighting.
+
+### Changed
+
+- **Frontend Responsiveness & Performance Overhaul (ADR 0011 P1–P4)**:
+  - **P1 — LiveView SPA Navigation**: Moved the top navigation bar and `.ThemeToggle`/`.Dropdown` hooks from `root.html.heex` into `Layouts.app`, tracked `@current_path` in `UserAuth` (plug + router-mounted `handle_params` hook), switched all LiveView nav links to `navigate=` (keeping `href=` only for controller/external endpoints), and added `destroyed()` listener cleanup to `.Dropdown`.
+  - **P2 — Non-Blocking Async Data & Lazy Tabs**: Switched `DashboardLive.Index` to parallel `assign_async/3` (`:dashboard`, `:security_summary`) with Synergy loading skeletons (`Tabs.loading_skeleton/1`), lazy-loaded `:uptime_summary` on first `"uptime"` tab activation, and eliminated redundant static-phase inventory queries in `DomainLive.Index`.
+  - **P3 — Self-Hosted Fonts**: Replaced the render-blocking Google Fonts `@import` (10 variants) in `assets/css/app.css` with self-hosted Lato `.woff2` (`300`, `400`, `700` — `latin` + `latin-ext`, ~51 KB total) in `priv/static/fonts/` with `font-display: swap` and `<link rel="preload">` in `root.html.heex`.
+  - **P4 — Instant JS Modal Dismiss & PubSub Coalescing**: Upgraded `synergy_modal/1` with `JS.hide` + `JS.push` for 0 ms client-side dismiss transitions across all 44 modals, and coalesced rapid PubSub scan broadcasts in `DomainLive.Index` (350 ms) and `DomainLive.Show` (250 ms).
+
+## [0.20.0] - 2026-12-07
+
+### Added
+
+- **Synergy Atomic Design System & Live Showcase (ADR 0010)**:
+  - Defined `@theme` tokens in `assets/css/app.css` (`--text-4xs`, `--text-3xs`, `--text-2xs`, `--synergy-*`) while preserving Ravner's existing minimalist hairline look and feel.
+  - Added atomic component layers in `RavnerWeb.Components.Synergy.{Atoms,Molecules,Organisms}` (`synergy_badge/1`, `synergy_status_pill/1`, `synergy_card/1`, `synergy_modal/1`, `synergy_filter_bar/1`, etc.), auto-imported via `RavnerWeb.html_helpers/0`.
+  - Added live interactive `/admin/design-system` component showcase (`AdminLive.DesignSystem` + `test/ravner_web/live/admin_live/design_system_test.exs`) and architecture documentation (`documentation/architecture/adr/0010-atomic-design-system-synergy-and-live-component-showcase.md`, `documentation/architecture/design-system.md`).
+- **Governance Audit Trail Actor Attribution (`Ravner.Governance.VersionActor`)**:
+  - Added `Ravner.Governance.VersionActor` mixin for `AshPaperTrail` resources storing `actor_id` without a foreign key so audit history survives user deletion, with `belongs_to :actor` and human-readable `label/1` formatting (loaded user, deleted `"User #id"`, virtual `"API / MCP service"`, `"System"`).
+  - Wired `VersionActor` into `Ravner.Inventory.Application` (migration `20261206224520_add_actor_id_to_application_versions.exs`), `AshRunner.list_versions/3` (`load: [:actor]`), and `ApplicationShowTabs`, backed by unit and LiveView tests.
+
+### Changed
+
+- **Full UI Modularization & Synergy Adoption**:
+  - Eliminated all 16 hand-rolled `fixed inset-0` modal overlays in favor of 44 `<.synergy_modal>` usages extracted into 11 dedicated modal component modules (`api_token_modals`, `application_modals`, `brand_modals`, `delivery_modals`, `domain_modals`, `invite_modals`, `landscape_modals`, `organization_modals`, `project_modals`, `repository_modals`, `user_modals`).
+  - Replaced all 829 arbitrary `text-[*px]` micro-font classes under `lib/ravner_web` with Synergy typography tokens and standard Tailwind scale classes.
+  - Adopted `<.synergy_filter_bar>` across 10 inventory and ownership views.
+  - Modularized oversized HEEx templates into focused tab and modal components (`project_show`: 1,854 → 274 LOC, `application_show`: 1,514 → 289 LOC, `repositories`: 1,311 → 553 LOC, `dashboard_live/index`: 1,253 → 727 LOC) and migrated admin repositories and application audit trail to LiveView `stream/3`.
+
+### Fixed
+
+- **Bearer Session Token Whitespace Handling (`RavnerWeb.Plugs.RequireApiAuth`)**:
+  - Preserved raw 32-byte binary session tokens containing leading/trailing whitespace bytes (`0x09..0x0D`, `0x20`) before falling back to `String.trim/1`, matching `RequireMcpAuth` and preventing ~5% random session token auth failures; added regression test in `test/ravner_web/api/json_api_test.exs`.
+
+## [0.19.3] - 2026-12-06
+
+### Added
+
+- **Shared Governance Execution (`Ravner.Governance.AshRunner`)**:
+  - Added `Ravner.Governance.AshRunner` (`system_actor/0`, `auth_opts/1`, `execute/6`, `list_versions/2`) and unit tests (`test/ravner/governance/ash_runner_test.exs`) to centralize Ash write execution, `:forbidden` mapping, changeset fallback, and audit version listing.
+- **Pluggable Scanner Contract (`Ravner.Scans.VulnerabilityScanner`)**:
+  - Introduced `@behaviour Ravner.Scans.VulnerabilityScanner` with `Ravner.Scans.Scanners.NucleiAdapter` (declarative `@tech_tag_rules`) and `Ravner.Scans.Scanners.LonkeroAdapter`, backed by unit tests (`test/ravner/scans/vulnerability_scanner_test.exs`).
+- **Shared VCS & Error Utilities**:
+  - Added `Ravner.Integrations.VCS.Http` for shared credential, timestamp, path resolution, and JSON error parsing across GitHub, GitLab, and Bitbucket adapters.
+  - Added `Ravner.ChangesetErrors` (exported in `Ravner` Boundary, with unit tests in `test/ravner/changeset_errors_test.exs`) for safe changeset formatting without `String.to_existing_atom/1`.
+
+### Changed
+
+- **Eliminated All `authorize?: false` Policy Bypasses**:
+  - Replaced all 71 `authorize?: false` calls across `Ravner.Inventory`, `Ravner.Domains`, and `Ravner.Accounts` with explicit `AshRunner.auth_opts/1` actor propagation so every governance read/preload evaluates `Ash.Policy.Authorizer`.
+- **Modular Domain Decomposition Behind Stable `defdelegate` Facades**:
+  - Decomposed `Ravner.Domains` (1,532 → 708 LOC) into `Ravner.Domains.Query` and `Ravner.Domains.BulkImport`.
+  - Decomposed `Ravner.Inventory` (1,348 → 825 LOC) into `Ravner.Inventory.Repositories` and `Ravner.Inventory.Architecture`.
+  - Decomposed `Ravner.Accounts` (1,153 → 867 LOC) into `Ravner.Accounts.Invites` and `Ravner.Accounts.ApiTokens`.
+  - Decomposed `Ravner.Scans.SecurityRunner` (1,039 → 769 LOC) via `VulnerabilityScanner.adapter_for/1`.
+- **Error Handling & Documentation Alignment**:
+  - Narrowed 17 broad `rescue _ ->` blocks across `Inventory`, `Domains`, `Notifications`, and `PrometheusSerializer` to explicit exception classes.
+  - Updated ADR 0009 and `documentation/architecture/domain-boundaries.md` to reflect Phase 2 backend completion (637 tests, 0 failures, 0 Credo/Dialyzer/Boundary issues).
+
+## [0.19.2] - 2026-12-06
+
+### Added
+
+- **ADR 0009 & Architectural Governance Documentation**:
+  - Added `documentation/architecture/adr/0009-dx-quality-gates-compile-time-boundaries-and-modular-consolidation.md` formalizing DX quality gates, explicit compile-time `Boundary` exports, Stop Line consolidation, and facade-based modular decomposition.
+
+### Changed
+
+- **Explicit `Ravner` Boundary Exports & Runtime Facades**:
+  - Replaced `exports: :all` on `Ravner` with an explicit compile-time export list, encapsulating `Ravner.Workers.*`, `Ravner.Scans.SecurityRunner`, `Ravner.TaskSupervisor`, and `Ravner.ScanTaskSupervisor`.
+  - Routed all 12 `RavnerWeb` LiveViews/components and `Ravner.Application` through domain facades (`Ravner.Scans`, `Ravner.SecurityScans`, `Ravner.A11y`, `Ravner.Lighthouse`, `Ravner.Integrations.VCS`, `Ravner.Admin.SystemOps`).
+- **Stop Line Consolidation (`Accounts` & `Domains`)**:
+  - Consolidated `Ravner.Accounts` invitations onto `Ravner.Accounts.UserInviteResource` (removed duplicate `UserInvite` Ecto schema and 2 redundant DB round-trips) and removed unused `UserTokenResource` Ash wrapper so auth session tokens (`UserToken`) stay on pure Ecto.
+  - Documented the hybrid Ash read-projection / Ecto bulk-write pattern for `DomainMetadata`, `DnsRecord`, `TechEvidence`, and `DiscoveredUrl`.
+
+### Security
+
+- **Safe User-Param Allowlists**:
+  - Replaced all 5 `String.to_existing_atom/1` calls on user-supplied params (`AdminLive.UptimeNotifications`, `AdminLive.DeliverySettings`, `AdminLive.Jobs`, `AdminLive.ApiTokens`, `DomainExportController`) with explicit allowlist maps and added 6 regression tests (628 tests, 0 failures).
+
+## [0.19.1] - 2026-12-06
+
+### Changed
+
+- **Strict Credo Complexity, Nesting & Arity Enforcement (`15 / 3 / 8`)**:
+  - Tightened `.credo.exs` thresholds to `CyclomaticComplexity: 15`, `Nesting: 3`, and `FunctionArity: 8`.
+  - Decomposed 42 high-complexity or deeply nested functions across 27 modules in `lib/ravner/` and `lib/ravner_web/` into focused private helpers (net -80 LOC) with zero behavioral changes and full `mix precommit` verification (622 tests, 0 Credo issues, 0 Dialyzer errors, 0 Boundary violations).
+
+## [0.19.0] - 2026-12-06
+
+### Added
+
+- **Unified Developer Experience, Static Analysis & CI Pipeline**:
+  - Added `.credo.exs`, `.sobelow-conf`, `.dialyzer_ignore.exs`, `.tool-versions` (`erlang 28.3.2`, `elixir 1.19.3-otp-28`, `nodejs 24.13.0`), and `mix_audit` (`mix hex.audit` / `mix deps.audit`).
+  - Added `Tidewave` MCP server (`:dev` only) mounted at `/tidewave/mcp` in `RavnerWeb.Endpoint`.
+  - Extended `mix precommit` and `Taskfile.yml` to enforce the full 6-step quality gate: `compile --warnings-as-errors`, `format --check-formatted`, `credo`, `sobelow --config`, `test`, and `dialyzer`.
+  - Added GitHub Actions CI workflow (`.github/workflows/ci.yml`) running all quality, security, dependency audit, ExUnit, and Dialyzer gates against PostgreSQL 16.
+  - Added `Ash` and `Oban` packages to `.formatter.exs` `import_deps`.
+- **Compile-Time Domain Boundaries (`Boundary`)**:
+  - Enabled `:boundary` compiler tracer before `Mix.compilers()` to enforce architectural boundaries across `RavnerWeb`, `Ravner`, `Ravner.Repo`, `Ravner.SystemCommand`, `Ravner.Formatting`, `Ravner.ScanConfig`, `Ravner.DeliverySettings`, `Ravner.Mailer`, `Ravner.Application`, and `Ravner.Release`.
+  - Extracted dedicated domain facades (`Ravner.Admin.SystemOps`, `Ravner.Accounts.DeliveryHierarchy`, `Ravner.Uptime.NotificationsAdmin`) so `RavnerWeb` is compiler-forbidden from accessing `Ravner.Repo` or `Ravner.SystemCommand` directly.
+- **Fail-Closed Test Database Isolation**:
+  - Restricted `.env` loading in `config/config.exs` to `:dev` only and updated `config/test.exs` to read `TEST_DATABASE_URL` with an explicit localhost guard (requiring `ALLOW_REMOTE_TEST_DB=1` for non-local hosts).
+
+### Security
+
+- **Patched All Hex Security Advisories**:
+  - Upgraded vulnerable dependencies (`ash` 3.39.2, `ash_paper_trail` 0.8.1, `ash_postgres` 2.16.0, `phoenix` 1.8.17, `phoenix_live_view` 1.1.34, `bandit` 1.15.0, `plug` 1.20.4, `postgrex` 0.23.0, `req` 0.7.5, `req_llm` 1.32.0, `ex_aws` 2.8.3, `ex_aws_ses` 2.5.0, `swoosh` 1.31.0, `decimal` 3.2.0, `yaml_elixir` 2.13.0, `ymlr` 5.1.6); `mix hex.audit` and `mix deps.audit` report zero advisories.
+  - Configured `config :ash, default_string_length_count: :codepoints` per Ash 3.39 security guidance.
+- **DeliverySettings Authenticated Encryption (`AES-256-GCM`)**:
+  - Replaced unauthenticated `:aes_256_ctr` with static zero IV in `Ravner.DeliverySettings` with versioned `RVN1` AES-256-GCM envelopes (12-byte random nonce, 16-byte authentication tag, AAD, domain-separated SHA-256 key) while retaining backward-compatible decryption for legacy CTR rows, backed by regression tests in `test/ravner/delivery_settings_test.exs`.
+- **Web Hardening (Sobelow)**:
+  - Added explicit `Content-Security-Policy` headers on `:browser` and `:admin_api_docs` pipelines and `:protect_from_forgery` on `:admin_api_docs` in `RavnerWeb.Router`.
+  - Replaced raw `send_resp/3` with `Phoenix.Controller.send_download/3` in `RavnerWeb.SbomController`.
+
+### Fixed
+
+- **Static Type Safety (109 → 0 Dialyzer Warnings, 0 Ignores)**:
+  - Fixed invalid `Ravner.ActivityLog.emit(:info, ...)` call in `Ravner.BreachFindingCtx.set_status/2` (changed to `:done` to prevent runtime `FunctionClauseError`).
+  - Corrected `@type t` definitions on Ecto schemas (`SecurityScan`, `ScanFinding`, `BreachFinding`, `A11yScan`, `ApiKey`, `DeliverySettings.Setting`, `LighthouseScan`, `NotificationPolicy`, `NotificationGroup`, `NotificationRecipient`) and aligned context `@spec` contracts (`Scans.Http`, `Scans.CveCache`, `Domains`, `Inventory`).
+  - Broke the `Ravner -> RavnerWeb.Endpoint` compile-time dependency cycle via `config :ravner, :endpoint`.
+
 ## [0.18.3] - 2026-11-17
 
 ### Fixed

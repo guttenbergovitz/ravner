@@ -1,4 +1,4 @@
-<Layouts.app flash={@flash} current_scope={@current_scope}>
+<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
   <div class="max-w-[1400px] mx-auto px-6 py-10">
     <%!-- Header --%>
     <div class="flex items-end justify-between mb-10 border-b border-neutral-100 pb-8 dark:border-neutral-800">
@@ -10,7 +10,7 @@
           <%= if @current_scope && @current_scope.user.role in [:admin, :editor] do %>
             <.link
               href={~p"/admin/brands/new"}
-              class="text-[10px] uppercase tracking-widest text-neutral-400 hover:text-neutral-600 border border-neutral-200 px-2 py-1 transition-colors dark:border-neutral-700 dark:hover:text-neutral-300"
+              class="text-3xs uppercase tracking-widest text-neutral-400 hover:text-neutral-600 border border-neutral-200 px-2 py-1 transition-colors dark:border-neutral-700 dark:hover:text-neutral-300"
             >
               + New Brand
             </.link>
@@ -22,7 +22,7 @@
       </div>
       <div class="flex gap-8">
         <div class="text-right">
-          <div class="text-[10px] font-normal uppercase tracking-widest text-neutral-400 mb-1">
+          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
             Brands
           </div>
           <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
@@ -30,7 +30,7 @@
           </div>
         </div>
         <div class="text-right border-l border-neutral-100 dark:border-neutral-700 pl-8 dark:border-neutral-800">
-          <div class="text-[10px] font-normal uppercase tracking-widest text-neutral-400 mb-1">
+          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
             Organizations
           </div>
           <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
@@ -38,7 +38,7 @@
           </div>
         </div>
         <div class="text-right border-l border-neutral-100 dark:border-neutral-700 pl-8 dark:border-neutral-800">
-          <div class="text-[10px] font-normal uppercase tracking-widest text-neutral-400 mb-1">
+          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
             Projects
           </div>
           <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
@@ -46,7 +46,7 @@
           </div>
         </div>
         <div class="text-right border-l border-neutral-100 dark:border-neutral-700 pl-8 dark:border-neutral-800">
-          <div class="text-[10px] font-normal uppercase tracking-widest text-neutral-400 mb-1">
+          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
             People
           </div>
           <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
@@ -98,7 +98,7 @@
               <div class="text-xs font-medium text-neutral-700 dark:text-neutral-300">
                 Brand / Company Group
               </div>
-              <p class="text-[11px] font-light text-neutral-400 leading-relaxed">
+              <p class="text-2xs font-light text-neutral-400 leading-relaxed">
                 The top-level entity — typically a corporate brand, holding company, or product family (e.g. <em>Acme Corp</em>).
               </p>
             </div>
@@ -106,7 +106,7 @@
               <div class="text-xs font-medium text-neutral-700 dark:text-neutral-300">
                 Organization / Department
               </div>
-              <p class="text-[11px] font-light text-neutral-400 leading-relaxed">
+              <p class="text-2xs font-light text-neutral-400 leading-relaxed">
                 A legal entity, regional office, client, or internal department under a brand (e.g. <em>Acme Germany GmbH</em>).
               </p>
             </div>
@@ -114,7 +114,7 @@
               <div class="text-xs font-medium text-neutral-700 dark:text-neutral-300">
                 Project / Initiative
               </div>
-              <p class="text-[11px] font-light text-neutral-400 leading-relaxed">
+              <p class="text-2xs font-light text-neutral-400 leading-relaxed">
                 A specific work effort with a defined team and deliverables (e.g. <em>Website Relaunch 2025</em>).
               </p>
             </div>
@@ -122,12 +122,12 @@
               <div class="text-xs font-medium text-neutral-700 dark:text-neutral-300">
                 Person / Team Member
               </div>
-              <p class="text-[11px] font-light text-neutral-400 leading-relaxed">
+              <p class="text-2xs font-light text-neutral-400 leading-relaxed">
                 An individual assigned to one or more projects, with a specific role like Owner, Manager, or Developer.
               </p>
             </div>
           </div>
-          <p class="text-[11px] font-light text-neutral-400 leading-relaxed mt-4 max-w-2xl">
+          <p class="text-2xs font-light text-neutral-400 leading-relaxed mt-4 max-w-2xl">
             <span class="text-neutral-600">Tip:</span>
             Start by creating a Brand, then add Organizations under it.
             Assign Projects to Organizations, and add People to those Projects with specific roles.
@@ -142,34 +142,27 @@
       <%!-- Main Content --%>
       <div class="min-w-0">
         <%!-- Search & Filter --%>
-        <div class="flex items-center gap-4 mb-6">
-          <div class="relative flex-1 max-w-sm">
-            <.icon
-              name="hero-magnifying-glass"
-              class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
-            />
-            <input
-              type="text"
-              name="query"
-              value={@search_query}
-              placeholder="Search brands..."
-              phx-change="search"
-              class="w-full pl-10 pr-4 py-2.5 border border-neutral-200 bg-white text-sm font-light text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition-colors dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 dark:placeholder-neutral-500 dark:focus:border-neutral-300"
-            />
-          </div>
-          <%= if @search_query != "" do %>
-            <span class="text-xs font-light text-neutral-400">
+        <.synergy_filter_bar
+          id="brand-search"
+          query={@search_query}
+          label="Search brands"
+          placeholder="Search brands..."
+          event="search"
+          debounce={nil}
+          on_reset="search"
+          compact={true}
+          class="mb-6"
+        >
+          <:actions>
+            <span
+              :if={@search_query != ""}
+              id="brand-search-count"
+              class="text-xs font-light text-neutral-400"
+            >
               {length(@brands)} of {length(@all_brands)} results
             </span>
-            <button
-              phx-click="search"
-              phx-value-query=""
-              class="text-xs font-normal text-neutral-500 hover:text-neutral-900 transition-colors"
-            >
-              Clear
-            </button>
-          <% end %>
-        </div>
+          </:actions>
+        </.synergy_filter_bar>
 
         <%!-- Brands Grid --%>
         <div class="space-y-6">
@@ -230,19 +223,19 @@
                         {brand.display_name || brand.name}
                       </h3>
                       <%= if brand.display_name && brand.display_name != brand.name do %>
-                        <div class="text-[10px] text-neutral-400 mt-0.5">{brand.name}</div>
+                        <div class="text-3xs text-neutral-400 mt-0.5">{brand.name}</div>
                       <% end %>
                       <%= if Map.get(brand, :brand_manager_name) && brand.brand_manager_name != "" do %>
-                        <div class="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1 flex items-center gap-1">
-                          <span class="text-[9px] uppercase tracking-wider text-neutral-400">
+                        <div class="text-2xs text-neutral-500 dark:text-neutral-400 mt-1 flex items-center gap-1">
+                          <span class="text-4xs uppercase tracking-wider text-neutral-400">
                             Manager:
                           </span>
                           <span class="font-normal truncate">{brand.brand_manager_name}</span>
                         </div>
                       <% else %>
-                        <div class="text-[11px] text-amber-600 dark:text-amber-400 mt-1 flex items-center gap-1.5">
+                        <div class="text-2xs text-amber-600 dark:text-amber-400 mt-1 flex items-center gap-1.5">
                           <span class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
-                          <span class="text-[10px] font-normal">No manager designated</span>
+                          <span class="text-3xs font-normal">No manager designated</span>
                         </div>
                       <% end %>
                     </div>
@@ -257,7 +250,7 @@
                       <div class="text-lg font-light text-neutral-900 dark:text-neutral-100">
                         {brand.orgs_count}
                       </div>
-                      <div class="text-[9px] uppercase tracking-tighter text-neutral-400 mt-0.5">
+                      <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-0.5">
                         Orgs
                       </div>
                     </div>
@@ -265,7 +258,7 @@
                       <div class="text-lg font-light text-neutral-900 dark:text-neutral-100">
                         {brand.projects_count}
                       </div>
-                      <div class="text-[9px] uppercase tracking-tighter text-neutral-400 mt-0.5">
+                      <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-0.5">
                         Projects
                       </div>
                     </div>
@@ -273,7 +266,7 @@
                       <div class="text-lg font-light text-neutral-900 dark:text-neutral-100">
                         {brand.people_count}
                       </div>
-                      <div class="text-[9px] uppercase tracking-tighter text-neutral-400 mt-0.5">
+                      <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-0.5">
                         People
                       </div>
                     </div>
@@ -281,7 +274,7 @@
                       <div class="text-lg font-light text-neutral-900 dark:text-neutral-100">
                         {brand.domains_count}
                       </div>
-                      <div class="text-[9px] uppercase tracking-tighter text-neutral-400 mt-0.5">
+                      <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-0.5">
                         Domains
                       </div>
                     </div>

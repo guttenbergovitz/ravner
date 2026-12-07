@@ -254,23 +254,21 @@ defmodule Ravner.Scans.SecretsScanner do
     repo_slug = repo.external_id || VCS.extract_slug_from_url(repo.url)
     branch = repo.default_branch || "main"
 
-    cond do
-      is_nil(repo_slug) ->
-        {:error, "Unable to determine repository slug from URL"}
+    if is_nil(repo_slug) do
+      {:error, "Unable to determine repository slug from URL"}
+    else
+      case VCS.resolve_credentials(provider) do
+        nil ->
+          # Support mock files passed via opts for test environments
+          if Keyword.has_key?(opts, :files) do
+            scan_repository_files_with_map(repo, Keyword.get(opts, :files, %{}), opts)
+          else
+            {:error, "No active integration credentials configured for #{provider}"}
+          end
 
-      true ->
-        case VCS.resolve_credentials(provider) do
-          nil ->
-            # Support mock files passed via opts for test environments
-            if Keyword.has_key?(opts, :files) do
-              scan_repository_files_with_map(repo, Keyword.get(opts, :files, %{}), opts)
-            else
-              {:error, "No active integration credentials configured for #{provider}"}
-            end
-
-          creds ->
-            scan_repository_files(repo, provider, repo_slug, branch, creds, opts)
-        end
+        creds ->
+          scan_repository_files(repo, provider, repo_slug, branch, creds, opts)
+      end
     end
   end
 

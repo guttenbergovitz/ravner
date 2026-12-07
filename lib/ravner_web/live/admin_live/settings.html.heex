@@ -1,4 +1,4 @@
-<Layouts.app flash={@flash} current_scope={@current_scope}>
+<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
   <div class="max-w-4xl mx-auto px-6 py-8">
     <h1 class="text-2xl font-light tracking-tight mb-8">Settings</h1>
 
@@ -324,7 +324,7 @@
                       Repository Access Token (single repo)
                     </option>
                   </select>
-                  <p class="text-[11px] text-neutral-400 mt-1">
+                  <p class="text-2xs text-neutral-400 mt-1">
                     Workspace tokens access all repos. Repository tokens are limited to one repo.
                   </p>
                 </div>
@@ -343,7 +343,7 @@
                     required
                     class="w-full px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-transparent text-sm font-light text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 focus:outline-none focus:border-neutral-500 transition-colors font-mono"
                   />
-                  <p class="text-[11px] text-neutral-400 mt-1">
+                  <p class="text-2xs text-neutral-400 mt-1">
                     The repository slug from the URL: bitbucket.org/workspace/<strong>repo-slug</strong>
                   </p>
                   <%= if @vcs_form[:repo_slug].errors != [] do %>
@@ -371,7 +371,7 @@
                   autocomplete="new-password"
                   class="w-full px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-transparent text-sm font-light text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 focus:outline-none focus:border-neutral-500 transition-colors font-mono"
                 />
-                <p class="text-[11px] text-neutral-400 mt-1 leading-relaxed">
+                <p class="text-2xs text-neutral-400 mt-1 leading-relaxed">
                   Generate token at Bitbucket → Repository settings → Access tokens (or Workspace settings for workspace tokens). Bearer auth is used automatically.
                 </p>
                 <%= if @vcs_form[:token].errors != [] do %>
@@ -424,7 +424,7 @@
       </p>
 
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs mb-6 pb-6 border-b border-neutral-100">
-        <span class="text-neutral-400 uppercase tracking-wider text-[10px]">Status:</span>
+        <span class="text-neutral-400 uppercase tracking-wider text-3xs">Status:</span>
         <span class={[
           "flex items-center gap-1.5",
           if(@nuclei_status.available?, do: "text-green-600", else: "text-red-500")
@@ -594,14 +594,14 @@
             <div class="flex gap-2">
               <button
                 phx-click="select_all_severities"
-                class="text-[10px] text-neutral-400 hover:text-neutral-900 transition-colors"
+                class="text-3xs text-neutral-400 hover:text-neutral-900 transition-colors"
               >
                 Select all
               </button>
               <span class="text-neutral-300">·</span>
               <button
                 phx-click="deselect_all_severities"
-                class="text-[10px] text-neutral-400 hover:text-neutral-900 transition-colors"
+                class="text-3xs text-neutral-400 hover:text-neutral-900 transition-colors"
               >
                 Min only
               </button>
@@ -637,7 +637,7 @@
             <span class="text-xs font-normal uppercase tracking-wide text-neutral-500">
               Exclude Categories
             </span>
-            <span class="text-[10px] text-neutral-400">click to exclude from scans</span>
+            <span class="text-3xs text-neutral-400">click to exclude from scans</span>
           </div>
           <div class="flex flex-wrap gap-2">
             <%= for tag <- Ravner.ScanConfig.valid_tags() do %>
@@ -666,7 +666,7 @@
             <span class="text-xs font-normal uppercase tracking-wide text-neutral-500">
               Fallback Scan Categories
             </span>
-            <span class="text-[10px] text-neutral-400">
+            <span class="text-3xs text-neutral-400">
               used when site technologies are unknown (default: cves, misconfig, exposure)
             </span>
           </div>
@@ -703,7 +703,7 @@
       <% end %>
 
       <%= if @last_security_scan do %>
-        <p class="text-[10px] text-neutral-400 mt-3">
+        <p class="text-3xs text-neutral-400 mt-3">
           Last completed scan: {Calendar.strftime(@last_security_scan, "%Y-%m-%d %H:%M UTC")}
         </p>
       <% end %>
@@ -760,7 +760,7 @@
               <.icon name="hero-shield-check" class="w-4 h-4 text-green-600" />
               OSV.dev Open Source Vulnerability DB
             </div>
-            <p class="text-neutral-500 text-[11px]">
+            <p class="text-neutral-500 text-2xs">
               Direct API query for CVEs affecting detected technologies and packages. Zero local storage required.
             </p>
           </div>
@@ -770,7 +770,7 @@
               <.icon name="hero-globe-alt" class="w-4 h-4 text-green-600" />
               Hudson Rock Cavalier Infostealer OSINT
             </div>
-            <p class="text-neutral-500 text-[11px]">
+            <p class="text-neutral-500 text-2xs">
               Real-time dark web credential exposure intelligence for employee and customer identities.
             </p>
           </div>
@@ -800,7 +800,7 @@
         <span class="text-neutral-500">Dispatch: daily 05:00 UTC</span>
       </div>
       <%= if @last_a11y_scan do %>
-        <p class="text-[10px] text-neutral-400 mt-3">
+        <p class="text-3xs text-neutral-400 mt-3">
           Last completed scan: {Calendar.strftime(@last_a11y_scan, "%Y-%m-%d %H:%M UTC")}
         </p>
       <% end %>
@@ -825,7 +825,7 @@
         <span class="text-neutral-500">Dispatch: daily 06:00 UTC</span>
       </div>
       <%= if @last_lighthouse_scan do %>
-        <p class="text-[10px] text-neutral-400 mt-3">
+        <p class="text-3xs text-neutral-400 mt-3">
           Last completed scan: {Calendar.strftime(@last_lighthouse_scan, "%Y-%m-%d %H:%M UTC")}
         </p>
       <% end %>

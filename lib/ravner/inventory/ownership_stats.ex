@@ -35,20 +35,18 @@ defmodule Ravner.Inventory.OwnershipStats do
       end
 
     domains_count =
-      cond do
-        org_ids == [] and project_ids == [] and brand_ids == [] ->
-          0
-
-        true ->
-          Repo.aggregate(
-            from(d in Domain,
-              where:
-                d.organization_id in ^org_ids or d.project_id in ^project_ids or
-                  d.brand_id in ^brand_ids
-            ),
-            :count,
-            :id
-          )
+      if org_ids == [] and project_ids == [] and brand_ids == [] do
+        0
+      else
+        Repo.aggregate(
+          from(d in Domain,
+            where:
+              d.organization_id in ^org_ids or d.project_id in ^project_ids or
+                d.brand_id in ^brand_ids
+          ),
+          :count,
+          :id
+        )
       end
 
     %{
@@ -768,128 +766,10 @@ defmodule Ravner.Inventory.OwnershipStats do
     org_ids = scope[:organization_ids] || []
     project_ids = scope[:project_ids] || []
 
-    domains_without_project =
-      if org_ids == [] and brand_ids == [] do
-        0
-      else
-        Repo.aggregate(
-          from(d in Domain,
-            where:
-              is_nil(d.project_id) and
-                (d.organization_id in ^org_ids or d.brand_id in ^brand_ids)
-          ),
-          :count,
-          :id
-        )
-      end
-
-    domains_without_brand =
-      if org_ids == [] and project_ids == [] do
-        0
-      else
-        Repo.aggregate(
-          from(d in Domain,
-            where:
-              is_nil(d.brand_id) and
-                (d.organization_id in ^org_ids or d.project_id in ^project_ids)
-          ),
-          :count,
-          :id
-        )
-      end
-
-    empty_organizations =
-      if org_ids == [] do
-        0
-      else
-        Repo.aggregate(
-          from(o in Organization,
-            left_join: p in Project,
-            on: p.organization_id == o.id,
-            left_join: pe in Person,
-            on: pe.organization_id == o.id,
-            where: o.id in ^org_ids and is_nil(p.id) and is_nil(pe.id)
-          ),
-          :count,
-          :id
-        )
-      end
-
-    projects_without_team =
-      if project_ids == [] do
-        0
-      else
-        Repo.aggregate(
-          from(p in Project,
-            left_join: pr in ProjectRole,
-            on: pr.project_id == p.id,
-            where:
-              p.id in ^project_ids and is_nil(pr.id) and
-                is_nil(p.project_manager_id) and is_nil(p.product_owner_id)
-          ),
-          :count,
-          :id
-        )
-      end
-
-    projects_without_pm =
-      if project_ids == [] do
-        0
-      else
-        Repo.aggregate(
-          from(p in Project,
-            where: p.id in ^project_ids and is_nil(p.project_manager_id)
-          ),
-          :count,
-          :id
-        )
-      end
-
-    projects_without_po =
-      if project_ids == [] do
-        0
-      else
-        Repo.aggregate(
-          from(p in Project,
-            where: p.id in ^project_ids and is_nil(p.product_owner_id)
-          ),
-          :count,
-          :id
-        )
-      end
-
-    brands_without_manager =
-      if brand_ids == [] do
-        0
-      else
-        Repo.aggregate(
-          from(b in Brand, where: b.id in ^brand_ids and is_nil(b.brand_manager_id)),
-          :count,
-          :id
-        )
-      end
-
-    organizations_without_manager =
-      if org_ids == [] do
-        0
-      else
-        Repo.aggregate(
-          from(o in Organization, where: o.id in ^org_ids and is_nil(o.manager_id)),
-          :count,
-          :id
-        )
-      end
-
-    %{
-      domains_without_project: domains_without_project,
-      domains_without_brand: domains_without_brand,
-      empty_organizations: empty_organizations,
-      projects_without_team: projects_without_team,
-      projects_without_pm: projects_without_pm,
-      projects_without_po: projects_without_po,
-      brands_without_manager: brands_without_manager,
-      organizations_without_manager: organizations_without_manager
-    }
+    Map.merge(
+      orphaned_domain_counts(brand_ids, org_ids, project_ids),
+      orphaned_entity_counts(brand_ids, org_ids, project_ids)
+    )
   end
 
   def orphaned_stats(_scope) do
@@ -930,4 +810,68 @@ defmodule Ravner.Inventory.OwnershipStats do
         Repo.aggregate(from(o in Organization, where: is_nil(o.manager_id)), :count, :id)
     }
   end
+
+  defp orphaned_domain_counts(brand_ids, org_ids, project_ids) do
+    %{
+      domains_without_project:
+        count_when(org_ids != [] or brand_ids != [], fn ->
+          from(d in Domain,
+            where:
+              is_nil(d.project_id) and (d.organization_id in ^org_ids or d.brand_id in ^brand_ids)
+          )
+        end),
+      domains_without_brand:
+        count_when(org_ids != [] or project_ids != [], fn ->
+          from(d in Domain,
+            where:
+              is_nil(d.brand_id) and
+                (d.organization_id in ^org_ids or d.project_id in ^project_ids)
+          )
+        end)
+    }
+  end
+
+  defp orphaned_entity_counts(brand_ids, org_ids, project_ids) do
+    %{
+      empty_organizations:
+        count_when(org_ids != [], fn ->
+          from(o in Organization,
+            left_join: p in Project,
+            on: p.organization_id == o.id,
+            left_join: pe in Person,
+            on: pe.organization_id == o.id,
+            where: o.id in ^org_ids and is_nil(p.id) and is_nil(pe.id)
+          )
+        end),
+      projects_without_team:
+        count_when(project_ids != [], fn ->
+          from(p in Project,
+            left_join: pr in ProjectRole,
+            on: pr.project_id == p.id,
+            where:
+              p.id in ^project_ids and is_nil(pr.id) and
+                is_nil(p.project_manager_id) and is_nil(p.product_owner_id)
+          )
+        end),
+      projects_without_pm:
+        count_when(project_ids != [], fn ->
+          from(p in Project, where: p.id in ^project_ids and is_nil(p.project_manager_id))
+        end),
+      projects_without_po:
+        count_when(project_ids != [], fn ->
+          from(p in Project, where: p.id in ^project_ids and is_nil(p.product_owner_id))
+        end),
+      brands_without_manager:
+        count_when(brand_ids != [], fn ->
+          from(b in Brand, where: b.id in ^brand_ids and is_nil(b.brand_manager_id))
+        end),
+      organizations_without_manager:
+        count_when(org_ids != [], fn ->
+          from(o in Organization, where: o.id in ^org_ids and is_nil(o.manager_id))
+        end)
+    }
+  end
+
+  defp count_when(false, _query_fn), do: 0
+  defp count_when(true, query_fn), do: Repo.aggregate(query_fn.(), :count, :id)
 end

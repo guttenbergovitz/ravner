@@ -45,51 +45,44 @@ defmodule Ravner.Scans.SbomSerializer do
   def purl(nil, name, version), do: purl("generic", name, version)
   def purl(_eco, nil, _version), do: "pkg:generic/unknown"
 
+  @purl_ecosystems %{
+    "hex" => "hex",
+    "npm" => "npm",
+    "pypi" => "pypi",
+    "packagist" => "composer",
+    "composer" => "composer",
+    "go" => "golang",
+    "golang" => "golang",
+    "crates.io" => "cargo",
+    "cargo" => "cargo",
+    "rubygems" => "gem",
+    "gem" => "gem",
+    "maven" => "maven",
+    "nuget" => "nuget"
+  }
+
   def purl(ecosystem, name, version) when is_binary(ecosystem) and is_binary(name) do
-    type =
-      case String.downcase(String.trim(ecosystem)) do
-        "hex" -> "hex"
-        "npm" -> "npm"
-        "pypi" -> "pypi"
-        "packagist" -> "composer"
-        "composer" -> "composer"
-        "go" -> "golang"
-        "golang" -> "golang"
-        "crates.io" -> "cargo"
-        "cargo" -> "cargo"
-        "rubygems" -> "gem"
-        "gem" -> "gem"
-        "maven" -> "maven"
-        "nuget" -> "nuget"
-        other -> other
-      end
-
-    formatted_name =
-      case type do
-        "npm" ->
-          trimmed = String.trim(name)
-
-          if String.starts_with?(trimmed, "@") do
-            "%40" <> String.slice(trimmed, 1..-1//1)
-          else
-            trimmed
-          end
-
-        "pypi" ->
-          name |> String.trim() |> String.downcase() |> String.replace("_", "-")
-
-        _ ->
-          String.trim(name)
-      end
-
+    key = ecosystem |> String.trim() |> String.downcase()
+    type = Map.get(@purl_ecosystems, key, key)
+    formatted_name = format_purl_name(type, name)
     v = if is_binary(version) and String.trim(version) != "", do: String.trim(version), else: nil
 
-    if v do
-      "pkg:#{type}/#{formatted_name}@#{v}"
-    else
-      "pkg:#{type}/#{formatted_name}"
-    end
+    if v, do: "pkg:#{type}/#{formatted_name}@#{v}", else: "pkg:#{type}/#{formatted_name}"
   end
+
+  defp format_purl_name("npm", name) do
+    trimmed = String.trim(name)
+
+    if String.starts_with?(trimmed, "@"),
+      do: "%40" <> String.slice(trimmed, 1..-1//1),
+      else: trimmed
+  end
+
+  defp format_purl_name("pypi", name) do
+    name |> String.trim() |> String.downcase() |> String.replace("_", "-")
+  end
+
+  defp format_purl_name(_type, name), do: String.trim(name)
 
   @doc """
   Generates a CycloneDX 1.5 SBOM document map from given component metadata,
@@ -436,18 +429,18 @@ defmodule Ravner.Scans.SbomSerializer do
 
   defp normalize_vulnerability(map) when is_map(map) do
     id =
-      map[:cve_id] || map["cve_id"] ||
-        map[:cve] || map["cve"] ||
-        map[:osv_id] || map["osv_id"] ||
-        map[:id] || map["id"] ||
+      first_present(
+        map,
+        [:cve_id, "cve_id", :cve, "cve", :osv_id, "osv_id", :id, "id"],
         "VULN-UNKNOWN"
+      )
 
-    pkg = map[:package_name] || map["package_name"] || map[:tech] || map["tech"] || ""
-    ver = map[:package_version] || map["package_version"] || map[:version] || map["version"] || ""
-    eco = map[:ecosystem] || map["ecosystem"] || "generic"
-    sev = normalize_severity(map[:severity] || map["severity"])
-    desc = map[:summary] || map["summary"] || map[:description] || map["description"] || ""
-    fixed = map[:fixed_version] || map["fixed_version"]
+    pkg = first_present(map, [:package_name, "package_name", :tech, "tech"], "")
+    ver = first_present(map, [:package_version, "package_version", :version, "version"], "")
+    eco = first_present(map, [:ecosystem, "ecosystem"], "generic")
+    sev = normalize_severity(first_present(map, [:severity, "severity"], nil))
+    desc = first_present(map, [:summary, "summary", :description, "description"], "")
+    fixed = first_present(map, [:fixed_version, "fixed_version"], nil)
 
     purl = purl(to_string(eco), to_string(pkg), to_string(ver))
 
@@ -464,6 +457,10 @@ defmodule Ravner.Scans.SbomSerializer do
   end
 
   defp normalize_vulnerability(_), do: nil
+
+  defp first_present(map, keys, default) do
+    Enum.find_value(keys, default, fn k -> map[k] end)
+  end
 
   defp normalize_severity(sev) when is_binary(sev) do
     lower = String.downcase(String.trim(sev))

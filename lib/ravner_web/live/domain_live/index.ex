@@ -13,7 +13,6 @@ defmodule RavnerWeb.DomainLive.Index do
       selection_bar: 1
     ]
 
-  import RavnerWeb.DomainLive.IndexModals
   import RavnerWeb.DomainLive.IndexRow
   import RavnerWeb.DomainLive.IndexSidebar
 
@@ -22,6 +21,7 @@ defmodule RavnerWeb.DomainLive.Index do
   alias Ravner.Domains.Domain
   alias Ravner.Inventory
   alias Ravner.Lighthouse
+  alias RavnerWeb.Components.DomainModals
   alias RavnerWeb.DomainLive.SelectionCoordinator
   require Logger
 
@@ -54,12 +54,25 @@ defmodule RavnerWeb.DomainLive.Index do
       )
     end
 
+    {brands, orgs, projects} =
+      if connected?(socket) do
+        scope = socket.assigns[:current_scope]
+
+        {
+          Inventory.list_brands(scope: scope),
+          Inventory.list_organizations(scope: scope),
+          Inventory.list_projects(scope: scope)
+        }
+      else
+        {[], [], []}
+      end
+
     {:ok,
      socket
      |> assign_initial_state()
-     |> assign(:brands, Inventory.list_brands(scope: socket.assigns[:current_scope]))
-     |> assign(:orgs, Inventory.list_organizations(scope: socket.assigns[:current_scope]))
-     |> assign(:projects, Inventory.list_projects(scope: socket.assigns[:current_scope]))
+     |> assign(:brands, brands)
+     |> assign(:orgs, orgs)
+     |> assign(:projects, projects)
      |> allow_upload(:domains_file,
        accept: ~w(.txt),
        max_entries: 1,
@@ -254,21 +267,7 @@ defmodule RavnerWeb.DomainLive.Index do
 
     socket =
       if MapSet.member?(new_expanded, id) do
-        domain_id = String.to_integer(id)
-        domain = Enum.find(socket.assigns.domains, &(&1.id == domain_id))
-
-        if domain && domain.subdomains != [] do
-          updated_domain = Domains.preload_subdomain_metadata(domain)
-
-          updated_domains =
-            Enum.map(socket.assigns.domains, fn d ->
-              if d.id == domain_id, do: updated_domain, else: d
-            end)
-
-          assign(socket, :domains, updated_domains)
-        else
-          socket
-        end
+        maybe_preload_expanded_domain(socket, String.to_integer(id))
       else
         socket
       end
@@ -453,25 +452,40 @@ defmodule RavnerWeb.DomainLive.Index do
     {:noreply, push_patch(socket, to: ~p"/domains")}
   end
 
+  @scan_refresh_debounce_ms 350
+
   @impl true
   def handle_info({:quick_scan_done, domain_id}, socket) do
-    SelectionCoordinator.handle_scan_done(socket, domain_id, fn s ->
-      push_patch(s, to: ~p"/domains?#{build_params(s)}")
-    end)
+    SelectionCoordinator.handle_scan_done(socket, domain_id, &schedule_scan_refresh/1)
   end
 
   @impl true
   def handle_info({:security_scan_done, domain_id}, socket) do
-    SelectionCoordinator.handle_scan_done(socket, domain_id, fn s ->
-      push_patch(s, to: ~p"/domains?#{build_params(s)}")
-    end)
+    SelectionCoordinator.handle_scan_done(socket, domain_id, &schedule_scan_refresh/1)
   end
 
   @impl true
   def handle_info({:bulk_scan_done, domain_id, _scan_type, _status}, socket) do
-    SelectionCoordinator.handle_scan_done(socket, domain_id, fn s ->
-      push_patch(s, to: ~p"/domains?#{build_params(s)}")
-    end)
+    SelectionCoordinator.handle_scan_done(socket, domain_id, &schedule_scan_refresh/1)
+  end
+
+  @impl true
+  def handle_info(:flush_scan_refresh, socket) do
+    socket =
+      socket
+      |> assign(:pending_scan_refresh_ref, nil)
+      |> push_patch(to: ~p"/domains?#{build_params(socket)}")
+
+    {:noreply, socket}
+  end
+
+  defp schedule_scan_refresh(socket) do
+    if socket.assigns[:pending_scan_refresh_ref] do
+      socket
+    else
+      ref = Process.send_after(self(), :flush_scan_refresh, @scan_refresh_debounce_ms)
+      assign(socket, :pending_scan_refresh_ref, ref)
+    end
   end
 
   defp refresh_after_bulk(socket) do
@@ -550,13 +564,28 @@ defmodule RavnerWeb.DomainLive.Index do
   defp apply_action(socket, :new, _params) do
     changeset = Domains.change_domain(%Domain{})
 
+    scope = socket.assigns[:current_scope]
+
     socket
     |> assign(:page_title, "New Domain")
     |> assign(:domain, %Domain{})
     |> assign(:form, to_form(changeset))
-    |> assign(:projects, Inventory.list_projects())
-    |> assign(:orgs, Inventory.list_organizations())
-    |> assign(:brands, Inventory.list_brands())
+    |> assign(
+      :projects,
+      maybe_load_inventory(socket.assigns[:projects], fn ->
+        Inventory.list_projects(scope: scope)
+      end)
+    )
+    |> assign(
+      :orgs,
+      maybe_load_inventory(socket.assigns[:orgs], fn ->
+        Inventory.list_organizations(scope: scope)
+      end)
+    )
+    |> assign(
+      :brands,
+      maybe_load_inventory(socket.assigns[:brands], fn -> Inventory.list_brands(scope: scope) end)
+    )
   end
 
   defp apply_action(socket, :import, _params) do
@@ -878,7 +907,27 @@ defmodule RavnerWeb.DomainLive.Index do
     end
   end
 
+  defp maybe_preload_expanded_domain(socket, domain_id) do
+    case Enum.find(socket.assigns.domains, &(&1.id == domain_id)) do
+      %{subdomains: [_ | _]} = domain ->
+        updated_domain = Domains.preload_subdomain_metadata(domain)
+
+        updated_domains =
+          Enum.map(socket.assigns.domains, fn d ->
+            if d.id == domain_id, do: updated_domain, else: d
+          end)
+
+        assign(socket, :domains, updated_domains)
+
+      _ ->
+        socket
+    end
+  end
+
   defp toggle_mapset(set, item) do
     if MapSet.member?(set, item), do: MapSet.delete(set, item), else: MapSet.put(set, item)
   end
+
+  defp maybe_load_inventory([_ | _] = existing, _loader), do: existing
+  defp maybe_load_inventory(_empty, loader), do: loader.()
 end

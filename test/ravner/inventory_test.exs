@@ -243,7 +243,7 @@ defmodule Ravner.InventoryTest do
         )
 
       role_versions = Inventory.list_project_role_versions(role.id)
-      assert length(role_versions) >= 1
+      assert role_versions != []
       assert Enum.any?(role_versions, &(&1.version_action_name == :create))
     end
   end

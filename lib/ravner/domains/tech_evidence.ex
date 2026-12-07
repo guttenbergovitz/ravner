@@ -1,6 +1,11 @@
 defmodule Ravner.Domains.TechEvidence do
   @moduledoc """
-  Ecto schema representing technology evidence discovered for a domain.
+  Ash read-projection resource for detected technology evidence (`domain_tech_evidence`).
+
+  Exposed via `Ash.Resource` for `Ravner.Domains.Domain` associations,
+  tenant-scoped `ScopeReadCheck` reads, and the `:list_domain_tech_evidence`
+  MCP tool. Per the Stop Line mandate, high-volume ingestion writes bypass
+  Ash via `Repo.insert_all/3` in `Ravner.Domains.SyncCoordinator`.
   """
   use Ash.Resource,
     domain: Ravner.Domains.AshDomain,

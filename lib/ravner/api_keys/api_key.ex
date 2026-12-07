@@ -28,6 +28,8 @@ defmodule Ravner.ApiKeys.ApiKey do
   @kdf_iterations 10_000
   @v1_prefix "v1$"
 
+  @type t :: %__MODULE__{}
+
   schema "api_keys" do
     field(:name, :string)
     field(:key_encrypted, :string)
@@ -115,10 +117,6 @@ defmodule Ravner.ApiKeys.ApiKey do
         Logger.warning("ApiKey decrypt: malformed base64 ciphertext")
         nil
 
-      {:error, reason} ->
-        Logger.warning("ApiKey decrypt failed: #{inspect(reason)}")
-        nil
-
       _other ->
         Logger.warning("ApiKey decrypt failed: ciphertext truncated or auth tag mismatch")
         nil
@@ -148,7 +146,6 @@ defmodule Ravner.ApiKeys.ApiKey do
   end
 
   defp secret_key_base do
-    Application.get_env(:ravner, RavnerWeb.Endpoint)[:secret_key_base] ||
-      raise "secret_key_base is not configured for RavnerWeb.Endpoint"
+    Ravner.secret_key_base()
   end
 end

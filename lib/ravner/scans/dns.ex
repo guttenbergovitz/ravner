@@ -27,20 +27,7 @@ defmodule Ravner.Scans.Dns do
         ip_v6 = data["aaaa"] || []
 
         records =
-          Enum.flat_map(~w(a aaaa mx ns txt cname), fn type ->
-            case data[type] do
-              vals when is_list(vals) ->
-                Enum.map(vals, fn val ->
-                  %{type: String.upcase(type), value: to_string(val), ttl: data["ttl"]}
-                end)
-
-              nil ->
-                []
-
-              val ->
-                [%{type: String.upcase(type), value: to_string(val), ttl: data["ttl"]}]
-            end
-          end)
+          Enum.flat_map(~w(a aaaa mx ns txt cname), &extract_dns_records_for_type(data, &1))
 
         meta = %{
           ip_v4: ip_v4,
@@ -95,6 +82,21 @@ defmodule Ravner.Scans.Dns do
         Logger.warning("DNS error for #{domain.name}: #{inspect(reason)}")
         Ravner.ActivityLog.emit(:error, "DNS — error for #{domain.name}: #{inspect(reason)}")
         {:error, {:network, reason}}
+    end
+  end
+
+  defp extract_dns_records_for_type(data, type) do
+    case data[type] do
+      vals when is_list(vals) ->
+        Enum.map(vals, fn val ->
+          %{type: String.upcase(type), value: to_string(val), ttl: data["ttl"]}
+        end)
+
+      nil ->
+        []
+
+      val ->
+        [%{type: String.upcase(type), value: to_string(val), ttl: data["ttl"]}]
     end
   end
 

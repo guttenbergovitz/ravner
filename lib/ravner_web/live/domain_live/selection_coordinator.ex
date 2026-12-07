@@ -189,9 +189,6 @@ defmodule RavnerWeb.DomainLive.SelectionCoordinator do
 
       {:error, :actor_required} ->
         {:noreply, put_flash(socket, :error, "Bulk delete requires an authenticated user.")}
-
-      {:error, reason} ->
-        {:noreply, put_flash(socket, :error, "Bulk delete failed: #{inspect(reason)}")}
     end
   end
 
@@ -200,16 +197,7 @@ defmodule RavnerWeb.DomainLive.SelectionCoordinator do
     user_id = socket.assigns.current_scope.user.id
     topic = "bulk_scans:user:#{user_id}"
 
-    ids
-    |> Enum.map(
-      &Ravner.Workers.ScanWorker.new(%{
-        domain_id: &1,
-        scan_type: "quick",
-        notify_topic: topic,
-        user_id: user_id
-      })
-    )
-    |> Oban.insert_all()
+    Ravner.Scans.enqueue_domain_scans(ids, "quick", notify_topic: topic, user_id: user_id)
 
     scanning_ids = ids |> Enum.map(&to_string/1) |> MapSet.new()
 
@@ -225,16 +213,7 @@ defmodule RavnerWeb.DomainLive.SelectionCoordinator do
     user_id = socket.assigns.current_scope.user.id
     topic = "bulk_scans:user:#{user_id}"
 
-    ids
-    |> Enum.map(
-      &Ravner.Workers.ScanWorker.new(%{
-        domain_id: &1,
-        scan_type: "security_scan",
-        notify_topic: topic,
-        user_id: user_id
-      })
-    )
-    |> Oban.insert_all()
+    Ravner.Scans.enqueue_domain_scans(ids, "security_scan", notify_topic: topic, user_id: user_id)
 
     scanning_ids = ids |> Enum.map(&to_string/1) |> MapSet.new()
 
@@ -326,9 +305,10 @@ defmodule RavnerWeb.DomainLive.SelectionCoordinator do
         user_id = scope.user.id
         topic = "bulk_scans:user:#{user_id}"
 
-        %{domain_id: domain_id, scan_type: "quick", notify_topic: topic, user_id: user_id}
-        |> Ravner.Workers.ScanWorker.new()
-        |> Oban.insert()
+        Ravner.Scans.enqueue_domain_scan(domain_id, "quick",
+          notify_topic: topic,
+          user_id: user_id
+        )
 
         {:noreply,
          assign(socket, :scanning_ids, MapSet.put(socket.assigns.scanning_ids, domain_id_str))}
@@ -359,12 +339,10 @@ defmodule RavnerWeb.DomainLive.SelectionCoordinator do
       Enum.filter(target_ids, &Ravner.Accounts.ScopeResolver.can_scan_domain?(scope, &1))
 
     if permitted_ids != [] do
-      permitted_ids
-      |> Enum.map(fn id ->
-        %{domain_id: id, scan_type: "quick", notify_topic: topic, user_id: user_id}
-        |> Ravner.Workers.ScanWorker.new()
-      end)
-      |> Oban.insert_all()
+      Ravner.Scans.enqueue_domain_scans(permitted_ids, "quick",
+        notify_topic: topic,
+        user_id: user_id
+      )
 
       scanning_ids = permitted_ids |> Enum.map(&to_string/1) |> MapSet.new()
 

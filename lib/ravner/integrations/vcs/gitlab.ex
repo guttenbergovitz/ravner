@@ -8,6 +8,7 @@ defmodule Ravner.Integrations.VCS.GitLab do
   @behaviour Ravner.Integrations.VCS.Adapter
 
   alias Ravner.Integrations.VCS.Commit
+  alias Ravner.Integrations.VCS.Http
   alias Ravner.Integrations.VCS.Repository
   alias Ravner.Integrations.VCS.TechDetector
 
@@ -18,62 +19,54 @@ defmodule Ravner.Integrations.VCS.GitLab do
     workspace = get_workspace(credentials)
     client = build_client(credentials)
 
-    cond do
-      is_binary(workspace) and workspace != "" ->
-        encoded_group = URI.encode_www_form(workspace)
-
-        case Req.get(client, url: "/groups/#{encoded_group}") do
-          {:ok, %Req.Response{status: 200}} ->
-            :ok
-
-          {:ok, %Req.Response{status: 404}} ->
-            # Fallback check against user endpoint
-            case Req.get(client, url: "/users", params: [username: workspace]) do
-              {:ok, %Req.Response{status: 200, body: [_ | _]}} ->
-                :ok
-
-              {:ok, %Req.Response{status: 200, body: []}} ->
-                {:error, "GitLab group or user '#{workspace}' not found"}
-
-              {:ok, %Req.Response{status: status, body: body}} ->
-                msg = extract_error_message(body) || "GitLab API error (HTTP #{status})"
-                {:error, msg}
-
-              {:error, reason} ->
-                {:error, "Failed to connect to GitLab: #{inspect(reason)}"}
-            end
-
-          {:ok, %Req.Response{status: 401}} ->
-            {:error, "Authentication failed: invalid GitLab Access Token"}
-
-          {:ok, %Req.Response{status: 403}} ->
-            {:error, "Access denied: check token permissions (read_api, read_repository)"}
-
-          {:ok, %Req.Response{status: status, body: body}} ->
-            msg = extract_error_message(body) || "GitLab API error (HTTP #{status})"
-            {:error, msg}
-
-          {:error, reason} ->
-            {:error, "Failed to connect to GitLab: #{inspect(reason)}"}
-        end
-
-      true ->
-        case Req.get(client, url: "/user") do
-          {:ok, %Req.Response{status: 200}} ->
-            :ok
-
-          {:ok, %Req.Response{status: 401}} ->
-            {:error, "Authentication failed: invalid GitLab Access Token"}
-
-          {:ok, %Req.Response{status: status, body: body}} ->
-            msg = extract_error_message(body) || "GitLab API error (HTTP #{status})"
-            {:error, msg}
-
-          {:error, reason} ->
-            {:error, "Failed to connect to GitLab: #{inspect(reason)}"}
-        end
+    if is_binary(workspace) and workspace != "" do
+      test_gitlab_workspace(client, workspace)
+    else
+      test_gitlab_user(client)
     end
   end
+
+  defp test_gitlab_workspace(client, workspace) do
+    encoded_group = URI.encode_www_form(workspace)
+
+    case Req.get(client, url: "/groups/#{encoded_group}") do
+      {:ok, %Req.Response{status: 200}} -> :ok
+      {:ok, %Req.Response{status: 404}} -> test_gitlab_fallback_user(client, workspace)
+      other -> handle_gitlab_error(other)
+    end
+  end
+
+  defp test_gitlab_fallback_user(client, workspace) do
+    case Req.get(client, url: "/users", params: [username: workspace]) do
+      {:ok, %Req.Response{status: 200, body: [_ | _]}} ->
+        :ok
+
+      {:ok, %Req.Response{status: 200, body: []}} ->
+        {:error, "GitLab group or user '#{workspace}' not found"}
+
+      other ->
+        handle_gitlab_error(other)
+    end
+  end
+
+  defp test_gitlab_user(client) do
+    case Req.get(client, url: "/user") do
+      {:ok, %Req.Response{status: 200}} -> :ok
+      other -> handle_gitlab_error(other)
+    end
+  end
+
+  defp handle_gitlab_error({:ok, %Req.Response{status: 401}}),
+    do: {:error, "Authentication failed: invalid GitLab Access Token"}
+
+  defp handle_gitlab_error({:ok, %Req.Response{status: 403}}),
+    do: {:error, "Access denied: check token permissions (read_api, read_repository)"}
+
+  defp handle_gitlab_error({:ok, %Req.Response{status: status, body: body}}),
+    do: {:error, Http.extract_error_message(body) || "GitLab API error (HTTP #{status})"}
+
+  defp handle_gitlab_error({:error, reason}),
+    do: {:error, "Failed to connect to GitLab: #{inspect(reason)}"}
 
   @impl true
   def list_repositories(credentials, opts \\ []) do
@@ -83,13 +76,11 @@ defmodule Ravner.Integrations.VCS.GitLab do
     search = Keyword.get(opts, :search)
 
     {url, base_params} =
-      cond do
-        is_binary(workspace) and workspace != "" ->
-          encoded = URI.encode_www_form(workspace)
-          {"/groups/#{encoded}/projects", [include_subgroups: true]}
-
-        true ->
-          {"/projects", [membership: true]}
+      if is_binary(workspace) and workspace != "" do
+        encoded = URI.encode_www_form(workspace)
+        {"/groups/#{encoded}/projects", [include_subgroups: true]}
+      else
+        {"/projects", [membership: true]}
       end
 
     params =
@@ -112,7 +103,7 @@ defmodule Ravner.Integrations.VCS.GitLab do
         {:ok, Enum.map(items, &map_repository/1)}
 
       {:ok, %Req.Response{status: status, body: body}} ->
-        msg = extract_error_message(body) || "Failed to list repositories (HTTP #{status})"
+        msg = Http.extract_error_message(body) || "Failed to list repositories (HTTP #{status})"
         {:error, msg}
 
       {:error, reason} ->
@@ -135,7 +126,7 @@ defmodule Ravner.Integrations.VCS.GitLab do
         {:error, "Repository '#{project_path}' not found on GitLab"}
 
       {:ok, %Req.Response{status: status, body: body}} ->
-        msg = extract_error_message(body) || "Failed to fetch repository (HTTP #{status})"
+        msg = Http.extract_error_message(body) || "Failed to fetch repository (HTTP #{status})"
         {:error, msg}
 
       {:error, reason} ->
@@ -161,7 +152,7 @@ defmodule Ravner.Integrations.VCS.GitLab do
         {:error, "Repository '#{project_path}' not found on GitLab"}
 
       {:ok, %Req.Response{status: status, body: body}} ->
-        msg = extract_error_message(body) || "Failed to fetch commits (HTTP #{status})"
+        msg = Http.extract_error_message(body) || "Failed to fetch commits (HTTP #{status})"
         {:error, msg}
 
       {:error, reason} ->
@@ -221,7 +212,7 @@ defmodule Ravner.Integrations.VCS.GitLab do
 
     # 3. If package.json is present, parse dependencies
     package_json =
-      if MapSet.member?(discovered_files, "package.json") do
+      if "package.json" in discovered_files do
         case fetch_file(credentials, repo_slug, "package.json", default_branch) do
           {:ok, content} -> content
           _ -> nil
@@ -258,7 +249,7 @@ defmodule Ravner.Integrations.VCS.GitLab do
         {:error, "File '#{path}' not found on branch '#{branch}'"}
 
       {:ok, %Req.Response{status: status, body: body}} ->
-        msg = extract_error_message(body) || "Failed to fetch file (HTTP #{status})"
+        msg = Http.extract_error_message(body) || "Failed to fetch file (HTTP #{status})"
         {:error, msg}
 
       {:error, reason} ->
@@ -276,11 +267,11 @@ defmodule Ravner.Integrations.VCS.GitLab do
   def build_client(credentials) when is_list(credentials), do: build_client(Map.new(credentials))
 
   def build_client(credentials) when is_map(credentials) do
-    token = normalize_param(Map.get(credentials, :token) || Map.get(credentials, "token"))
+    token = Http.fetch_cred(credentials, :token)
     settings = Map.get(credentials, :settings) || Map.get(credentials, "settings") || %{}
 
     base_url =
-      normalize_param(settings[:base_url] || settings["base_url"]) || @default_base_url
+      Http.normalize_param(settings[:base_url] || settings["base_url"]) || @default_base_url
 
     headers = [
       {"accept", "application/json"},
@@ -297,17 +288,10 @@ defmodule Ravner.Integrations.VCS.GitLab do
     Req.new(base_url: base_url, headers: headers)
   end
 
-  defp get_workspace(credentials) do
-    normalize_param(Map.get(credentials, :workspace) || Map.get(credentials, "workspace"))
-  end
+  defp get_workspace(credentials), do: Http.fetch_cred(credentials, :workspace)
 
-  defp resolve_project_path(workspace, repo_slug) do
-    if String.contains?(repo_slug, "/") do
-      repo_slug
-    else
-      "#{workspace}/#{repo_slug}"
-    end
-  end
+  defp resolve_project_path(workspace, repo_slug),
+    do: Http.resolve_repo_path(workspace, repo_slug)
 
   defp map_repository(item) do
     %Repository{
@@ -320,7 +304,7 @@ defmodule Ravner.Integrations.VCS.GitLab do
       main_language: nil,
       default_branch: item["default_branch"] || "main",
       is_private: item["visibility"] == "private",
-      updated_at: parse_datetime(item["last_activity_at"])
+      updated_at: Http.parse_datetime(item["last_activity_at"])
     }
   end
 
@@ -333,32 +317,8 @@ defmodule Ravner.Integrations.VCS.GitLab do
       message: String.trim(item["message"] || item["title"] || ""),
       author_name: item["author_name"],
       author_email: item["author_email"],
-      committed_at: parse_datetime(item["committed_date"]),
+      committed_at: Http.parse_datetime(item["committed_date"]),
       url: item["web_url"]
     }
   end
-
-  defp normalize_param(nil), do: nil
-
-  defp normalize_param(val) when is_binary(val) do
-    case String.trim(val) do
-      "" -> nil
-      trimmed -> trimmed
-    end
-  end
-
-  defp normalize_param(val), do: val
-
-  defp parse_datetime(nil), do: nil
-
-  defp parse_datetime(str) when is_binary(str) do
-    case DateTime.from_iso8601(str) do
-      {:ok, dt, _} -> dt
-      _ -> nil
-    end
-  end
-
-  defp extract_error_message(%{"message" => msg}) when is_binary(msg), do: msg
-  defp extract_error_message(%{"error" => msg}) when is_binary(msg), do: msg
-  defp extract_error_message(_), do: nil
 end

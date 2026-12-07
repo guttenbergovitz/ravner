@@ -5,6 +5,7 @@ defmodule RavnerWeb.OwnershipLive.OrganizationShow do
   alias Ravner.Accounts.ScopeResolver
   alias Ravner.Inventory
   alias Ravner.Inventory.OwnershipStats
+  alias RavnerWeb.Components.OrganizationModals
   import RavnerWeb.DomainComponents, only: [governance_audit_trail: 1]
 
   @impl true
@@ -137,45 +138,15 @@ defmodule RavnerWeb.OwnershipLive.OrganizationShow do
           invite_link =
             Phoenix.VerifiedRoutes.url(socket, ~p"/users/invite/#{invite.token}")
 
-          if project_id do
-            project = Inventory.get_project!(project_id)
-
-            person_attrs = %{
-              first_name: if(name != "", do: name, else: email),
-              last_name: "(Invited Product Owner)",
-              email: email
-            }
-
-            case Inventory.create_person(person_attrs, actor: actor) do
-              {:ok, person} ->
-                Inventory.create_project_role(
-                  %{
-                    project_id: project.id,
-                    person_id: person.id,
-                    role: :product_owner
-                  },
-                  actor: actor
-                )
-
-              _ ->
-                :ok
-            end
-          end
+          maybe_create_invited_product_owner(project_id, name, email, actor)
 
           {:noreply,
            socket
            |> assign(:generated_invite_link, invite_link)
            |> put_flash(:info, "Invitation created for Product Owner #{email}.")}
 
-        {:error, :forbidden} ->
-          {:noreply,
-           put_flash(socket, :error, "You do not have permission to invite product owners.")}
-
         {:error, %Ecto.Changeset{} = cs} ->
           {:noreply, assign(socket, :invite_form, to_form(cs, as: :invite))}
-
-        {:error, _} ->
-          {:noreply, put_flash(socket, :error, "Could not create invite.")}
       end
     else
       {:noreply, put_flash(socket, :error, "Authorization denied.")}
@@ -298,6 +269,29 @@ defmodule RavnerWeb.OwnershipLive.OrganizationShow do
         (p.title && String.contains?(String.downcase(p.title), term)) ||
         (p.email && String.contains?(String.downcase(p.email), term))
     end)
+  end
+
+  defp maybe_create_invited_product_owner(nil, _name, _email, _actor), do: :ok
+
+  defp maybe_create_invited_product_owner(project_id, name, email, actor) do
+    project = Inventory.get_project!(project_id)
+
+    person_attrs = %{
+      first_name: if(name != "", do: name, else: email),
+      last_name: "(Invited Product Owner)",
+      email: email
+    }
+
+    case Inventory.create_person(person_attrs, actor: actor) do
+      {:ok, person} ->
+        Inventory.create_project_role(
+          %{project_id: project.id, person_id: person.id, role: :product_owner},
+          actor: actor
+        )
+
+      _ ->
+        :ok
+    end
   end
 
   defp filter_domains(domains, ""), do: domains

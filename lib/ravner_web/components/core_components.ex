@@ -405,7 +405,7 @@ defmodule RavnerWeb.CoreComponents do
     <button
       phx-click="toggle_facet_group"
       phx-value-group={@group}
-      class="w-full flex items-center justify-between text-[10px] font-normal uppercase tracking-widest text-neutral-400 mb-2 border-b border-neutral-100 pb-2 hover:text-neutral-900 transition-colors group dark:text-neutral-500 dark:border-neutral-800 dark:hover:text-neutral-100"
+      class="w-full flex items-center justify-between text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-2 border-b border-neutral-100 pb-2 hover:text-neutral-900 transition-colors group dark:text-neutral-500 dark:border-neutral-800 dark:hover:text-neutral-100"
     >
       <span>{@title}</span>
       <.icon
@@ -463,7 +463,7 @@ defmodule RavnerWeb.CoreComponents do
     ~H"""
     <span
       class={[
-        "inline-flex items-center gap-1.5 text-[9px] uppercase tracking-tighter transition-colors px-1.5 py-0.5 border",
+        "inline-flex items-center gap-1.5 text-4xs uppercase tracking-tighter transition-colors px-1.5 py-0.5 border",
         severity_badge_class(@severity),
         @class
       ]}
@@ -580,7 +580,7 @@ defmodule RavnerWeb.CoreComponents do
     ~H"""
     <button
       class={[
-        "inline-flex items-center gap-1.5 text-[9px] uppercase tracking-tighter transition-colors px-1.5 py-0.5 border",
+        "inline-flex items-center gap-1.5 text-4xs uppercase tracking-tighter transition-colors px-1.5 py-0.5 border",
         @active &&
           "bg-neutral-900 text-white border-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100",
         !@active &&
@@ -620,7 +620,7 @@ defmodule RavnerWeb.CoreComponents do
       {render_slot(@inner_block)}
       <%= if @count && @count > 0 do %>
         <span class={[
-          "text-[10px] px-1.5 py-0.5 rounded-full",
+          "text-3xs px-1.5 py-0.5 rounded-full",
           @active && "bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900",
           !@active && "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
         ]}>

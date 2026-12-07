@@ -7,6 +7,8 @@ defmodule Ravner.A11y.A11yScan do
 
   alias Ravner.Domains.Domain
 
+  @type t :: %__MODULE__{}
+
   schema "a11y_scans" do
     field :url, :string
     field :standard, :string, default: "WCAG2AA"

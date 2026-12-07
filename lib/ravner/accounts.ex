@@ -19,18 +19,20 @@ defmodule Ravner.Accounts do
   """
 
   import Ecto.Query, warn: false
+  alias Ravner.Governance.AshRunner
   alias Ravner.Repo
 
   alias Ravner.Accounts.{
     ApiToken,
+    ApiTokens,
+    Invites,
     Scope,
     ScopeResolver,
     User,
     UserInviteResource,
     UserNotifier,
     UserResource,
-    UserToken,
-    UserTokenResource
+    UserToken
   }
 
   ## Database getters
@@ -85,8 +87,21 @@ defmodule Ravner.Accounts do
       ** (Ecto.NoResultsError)
 
   """
+  @spec get_user(integer() | String.t()) :: User.t() | nil
+  def get_user(id), do: Repo.get(User, id)
+
   @spec get_user!(integer() | String.t()) :: User.t()
   def get_user!(id), do: Repo.get!(User, id)
+
+  @doc """
+  Confirms a user immediately (used during initial root account setup).
+  """
+  @spec confirm_user!(User.t()) :: User.t()
+  def confirm_user!(%User{} = user) do
+    user
+    |> User.confirm_changeset()
+    |> Repo.update!()
+  end
 
   @doc """
   Returns true if any user exists in the database.
@@ -422,17 +437,7 @@ defmodule Ravner.Accounts do
   ## Token helper
 
   defp insert_user_token!(%UserToken{} = user_token) do
-    attrs =
-      user_token
-      |> Map.from_struct()
-      |> Map.take([:token, :context, :sent_to, :user_id, :authenticated_at])
-
-    {:ok, created} =
-      UserTokenResource
-      |> Ash.Changeset.for_create(:create, attrs, actor: system_actor())
-      |> Ash.create()
-
-    Repo.get!(UserToken, created.id)
+    Repo.insert!(user_token)
   end
 
   defp update_user_and_delete_all_tokens(changeset) do
@@ -450,8 +455,6 @@ defmodule Ravner.Accounts do
   # ---------------------------------------------------------------------------
   # Admin: user management
   # ---------------------------------------------------------------------------
-
-  alias Ravner.Accounts.UserInvite
 
   @doc """
   Gets the user with the given reset password token.
@@ -563,22 +566,22 @@ defmodule Ravner.Accounts do
       |> Repo.preload(ecto_preload)
 
     if :person in ecto_preload do
-      people = users |> Enum.map(& &1.person) |> Enum.reject(&is_nil/1)
+      preload_user_people_organizations(users)
+    else
+      users
+    end
+  end
 
-      if people != [] do
-        loaded_people = Ash.load!(people, [:organization], authorize?: false)
-        people_by_id = Map.new(loaded_people, &{&1.id, &1})
+  defp preload_user_people_organizations(users) do
+    people = users |> Enum.map(& &1.person) |> Enum.reject(&is_nil/1)
 
-        Enum.map(users, fn u ->
-          if u.person do
-            %{u | person: Map.get(people_by_id, u.person.id, u.person)}
-          else
-            u
-          end
-        end)
-      else
-        users
-      end
+    if people != [] do
+      loaded_people = Ash.load!(people, [:organization], AshRunner.auth_opts())
+      people_by_id = Map.new(loaded_people, &{&1.id, &1})
+
+      Enum.map(users, fn u ->
+        if u.person, do: %{u | person: Map.get(people_by_id, u.person.id, u.person)}, else: u
+      end)
     else
       users
     end
@@ -761,223 +764,25 @@ defmodule Ravner.Accounts do
   end
 
   # ---------------------------------------------------------------------------
-  # Invite flow
+  # Invite flow (delegated to Ravner.Accounts.Invites)
   # ---------------------------------------------------------------------------
 
-  @invite_ttl_hours 48
-
   @doc "Creates an invite token for a given email and role."
-  @spec create_invite(map(), integer(), keyword()) :: {:ok, UserInvite.t()} | {:error, term()}
-  def create_invite(attrs, invited_by_id, opts \\ []) do
-    actor = Keyword.get(opts, :actor, %{role: :admin})
-    token = :crypto.strong_rand_bytes(32) |> Base.url_encode64(padding: false)
-    expires_at = DateTime.add(DateTime.utc_now(:second), @invite_ttl_hours * 3600, :second)
-
-    changeset =
-      %UserInvite{}
-      |> UserInvite.changeset(
-        Map.merge(attrs, %{
-          "token" => token,
-          "invited_by_id" => invited_by_id,
-          "expires_at" => expires_at
-        })
-      )
-      |> Ecto.Changeset.put_change(:token, token)
-
-    if changeset.valid? do
-      invite = Ecto.Changeset.apply_changes(changeset)
-
-      ash_attrs = %{
-        token: invite.token,
-        email: invite.email,
-        role: invite.role,
-        name: invite.name,
-        invited_by_id: invite.invited_by_id,
-        target_brand_id: invite.target_brand_id,
-        target_organization_id: invite.target_organization_id,
-        target_project_id: invite.target_project_id,
-        supervisor_id: invite.supervisor_id,
-        expires_at: invite.expires_at
-      }
-
-      case UserInviteResource
-           |> Ash.Changeset.for_create(:create, ash_attrs, actor: actor)
-           |> Ash.create() do
-        {:ok, created} -> {:ok, Repo.get!(UserInvite, created.id)}
-        {:error, _} -> {:error, changeset}
-      end
-    else
-      {:error, changeset}
-    end
-  end
+  @spec create_invite(map(), integer(), keyword()) ::
+          {:ok, UserInviteResource.t()} | {:error, term()}
+  defdelegate create_invite(attrs, invited_by_id, opts \\ []), to: Invites
 
   @doc "Gets a valid (unexpired, unaccepted) invite by token."
-  @spec get_valid_invite(String.t()) :: UserInvite.t() | nil
-  def get_valid_invite(token) when is_binary(token) do
-    trimmed = String.trim(token)
-    now = DateTime.utc_now(:second)
-
-    Repo.one(
-      from i in UserInvite,
-        where: i.token == ^trimmed and is_nil(i.accepted_at) and i.expires_at > ^now
-    )
-  end
-
-  def get_valid_invite(_), do: nil
+  @spec get_valid_invite(String.t()) :: UserInviteResource.t() | nil
+  defdelegate get_valid_invite(token), to: Invites
 
   @doc "Accepts an invite: creates the user account and marks the invite used."
-  @spec accept_invite(UserInvite.t(), String.t()) :: {:ok, User.t()} | {:error, term()}
-  def accept_invite(%UserInvite{} = invite, password) do
-    Repo.transaction(fn ->
-      changeset =
-        %User{}
-        |> User.admin_changeset(
-          %{
-            "email" => invite.email,
-            "name" => invite.name,
-            "role" => Atom.to_string(invite.role),
-            "supervisor_id" => invite.supervisor_id
-          },
-          validate_unique: true
-        )
-        |> User.password_changeset(%{"password" => password, "password_confirmation" => password})
-        |> User.confirm_changeset()
-
-      if not changeset.valid? do
-        Repo.rollback(changeset)
-      end
-
-      user = Ecto.Changeset.apply_changes(changeset)
-
-      case create_user_via_ash(
-             %{
-               email: user.email,
-               hashed_password: user.hashed_password,
-               confirmed_at: user.confirmed_at,
-               role: user.role,
-               name: user.name,
-               active: user.active,
-               supervisor_id: user.supervisor_id
-             },
-             changeset,
-             system_actor()
-           ) do
-        {:ok, created_user} ->
-          link_or_create_person_for_invited_user(created_user, invite)
-
-          accepted_at =
-            invite
-            |> UserInvite.accept_changeset()
-            |> Ecto.Changeset.get_change(:accepted_at)
-
-          {:ok, _invite} = accept_invite_via_ash(invite, accepted_at, system_actor())
-
-          created_user
-
-        {:error, reason} ->
-          Repo.rollback(reason)
-      end
-    end)
-  end
-
-  defp link_or_create_person_for_invited_user(created_user, invite) do
-    alias Ravner.Inventory.{Brand, Organization, Project, ProjectRole}
-
-    extra_attrs =
-      if invite.target_organization_id,
-        do: %{organization_id: invite.target_organization_id},
-        else: %{}
-
-    admin_actor = %User{role: :admin}
-
-    case sync_person_for_user(created_user, extra_attrs) do
-      {:ok, person} ->
-        if invite.target_brand_id && invite.role == :brand_manager do
-          case Repo.get(Brand, invite.target_brand_id) do
-            %Brand{brand_manager_id: nil} = b ->
-              Ravner.Inventory.assign_brand_manager(b, person.id, actor: admin_actor)
-
-            _ ->
-              :ok
-          end
-        end
-
-        if invite.target_organization_id && invite.role == :organization_manager do
-          case Repo.get(Organization, invite.target_organization_id) do
-            %Organization{manager_id: nil} = o ->
-              Ravner.Inventory.assign_organization_manager(o, person.id, actor: admin_actor)
-
-            _ ->
-              :ok
-          end
-        end
-
-        if invite.target_project_id do
-          case invite.role do
-            :project_manager ->
-              case Repo.get(Project, invite.target_project_id) do
-                %Project{project_manager_id: nil} = p ->
-                  Ravner.Inventory.update_project(p, %{project_manager_id: person.id},
-                    actor: admin_actor
-                  )
-
-                _ ->
-                  :ok
-              end
-
-            :product_owner ->
-              case Repo.get(Project, invite.target_project_id) do
-                %Project{product_owner_id: nil} = p ->
-                  Ravner.Inventory.update_project(p, %{product_owner_id: person.id},
-                    actor: admin_actor
-                  )
-
-                _ ->
-                  :ok
-              end
-
-            _ ->
-              :ok
-          end
-
-          if invite.role in [:project_manager, :product_owner] do
-            role_str = if invite.role == :project_manager, do: "pm", else: "po"
-
-            existing_role =
-              Repo.one(
-                from pr in ProjectRole,
-                  where:
-                    pr.project_id == ^invite.target_project_id and pr.person_id == ^person.id and
-                      pr.role == ^role_str
-              )
-
-            if is_nil(existing_role) do
-              Ravner.Inventory.create_project_role(
-                %{
-                  project_id: invite.target_project_id,
-                  person_id: person.id,
-                  role: role_str
-                },
-                actor: admin_actor
-              )
-            end
-          end
-        end
-
-        :ok
-
-      _ ->
-        :ok
-    end
-  rescue
-    _ -> :ok
-  end
+  @spec accept_invite(UserInviteResource.t(), String.t()) :: {:ok, User.t()} | {:error, term()}
+  defdelegate accept_invite(invite, password), to: Invites
 
   @doc "Lists all invites ordered by newest first."
-  @spec list_invites() :: [UserInvite.t()]
-  def list_invites do
-    Repo.all(from i in UserInvite, order_by: [desc: i.inserted_at], preload: [:invited_by])
-  end
+  @spec list_invites() :: [UserInviteResource.t()]
+  defdelegate list_invites(), to: Invites
 
   defp create_user_via_ash(attrs, fallback_changeset, actor) do
     require Logger
@@ -1016,71 +821,33 @@ defmodule Ravner.Accounts do
     end
   end
 
-  defp accept_invite_via_ash(%UserInvite{} = invite, accepted_at, actor) do
-    with {:ok, resource} <- Ash.get(UserInviteResource, invite.id, actor: actor) do
-      resource
-      |> Ash.Changeset.for_update(:accept, %{accepted_at: accepted_at}, actor: actor)
-      |> Ash.update()
-    end
-  end
-
-  # ── API Tokens ─────────────────────────────────────────────────────────────
+  # ── API Tokens (delegated to Ravner.Accounts.ApiTokens) ────────────────────
 
   @doc """
   Lists all API tokens ordered by creation date descending.
   Requires an `:admin` actor for authorization.
   """
   @spec list_api_tokens(keyword()) :: [ApiToken.t()]
-  def list_api_tokens(opts \\ []) do
-    actor = Keyword.get(opts, :actor, system_actor())
-
-    ApiToken
-    |> Ash.Query.sort(inserted_at: :desc)
-    |> Ash.read!(actor: actor)
-  end
+  defdelegate list_api_tokens(opts \\ []), to: ApiTokens
 
   @doc """
   Gets an API token by ID.
   """
   @spec get_api_token(integer(), keyword()) :: {:ok, ApiToken.t()} | {:error, term()}
-  def get_api_token(id, opts \\ []) do
-    actor = Keyword.get(opts, :actor, system_actor())
-    Ash.get(ApiToken, id, actor: actor)
-  end
+  defdelegate get_api_token(id, opts \\ []), to: ApiTokens
 
   @doc """
   Creates a new API token. Returns `{:ok, token, raw_secret}` on success.
   Requires `:admin` actor.
   """
   @spec create_api_token(map(), keyword()) :: {:ok, ApiToken.t(), String.t()} | {:error, term()}
-  def create_api_token(attrs, opts \\ []) do
-    actor = Keyword.get(opts, :actor)
-    raw_secret = "rav_live_" <> Base.url_encode64(:crypto.strong_rand_bytes(24), padding: false)
-
-    changeset =
-      ApiToken
-      |> Ash.Changeset.for_create(:create, Map.put(attrs, :token_raw, raw_secret), actor: actor)
-
-    case Ash.create(changeset) do
-      {:ok, token} ->
-        {:ok, token, raw_secret}
-
-      {:error, error} ->
-        {:error, error}
-    end
-  end
+  defdelegate create_api_token(attrs, opts \\ []), to: ApiTokens
 
   @doc """
   Revokes an API token immediately.
   """
   @spec revoke_api_token(ApiToken.t(), keyword()) :: {:ok, ApiToken.t()} | {:error, term()}
-  def revoke_api_token(%ApiToken{} = token, opts \\ []) do
-    actor = Keyword.get(opts, :actor)
-
-    token
-    |> Ash.Changeset.for_update(:revoke, %{}, actor: actor)
-    |> Ash.update()
-  end
+  defdelegate revoke_api_token(token, opts \\ []), to: ApiTokens
 
   @doc """
   Verifies a raw API token string against database digests and active status.
@@ -1088,43 +855,13 @@ defmodule Ravner.Accounts do
   """
   @spec verify_api_token(String.t()) ::
           {:ok, ApiToken.t()} | {:error, :invalid | :expired | :revoked}
-  def verify_api_token(raw_token) when is_binary(raw_token) do
-    token_hash = Base.encode16(:crypto.hash(:sha256, raw_token), case: :lower)
-
-    case Repo.get_by(ApiToken, token_hash: token_hash) do
-      nil ->
-        {:error, :invalid}
-
-      %ApiToken{revoked_at: revoked_at} when not is_nil(revoked_at) ->
-        {:error, :revoked}
-
-      %ApiToken{expires_at: expires_at} = token when not is_nil(expires_at) ->
-        if DateTime.compare(expires_at, DateTime.utc_now()) == :lt do
-          {:error, :expired}
-        else
-          {:ok, token}
-        end
-
-      %ApiToken{} = token ->
-        {:ok, token}
-    end
-  end
-
-  def verify_api_token(_), do: {:error, :invalid}
+  defdelegate verify_api_token(raw_token), to: ApiTokens
 
   @doc """
   Asynchronously or synchronously records API token usage timestamp and remote IP.
   """
   @spec touch_api_token_usage(ApiToken.t(), String.t() | nil) :: :ok
-  def touch_api_token_usage(%ApiToken{} = token, remote_ip) do
-    # We update directly via Repo to be lightweight and bypass actor enforcement for runtime telemetry
-    now = DateTime.utc_now() |> DateTime.truncate(:second)
+  defdelegate touch_api_token_usage(token, remote_ip), to: ApiTokens
 
-    from(t in ApiToken, where: t.id == ^token.id)
-    |> Repo.update_all(set: [last_used_at: now, last_used_ip: remote_ip])
-
-    :ok
-  end
-
-  defp system_actor, do: %{role: :admin}
+  defp system_actor, do: AshRunner.system_actor()
 end

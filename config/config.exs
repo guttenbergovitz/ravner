@@ -20,8 +20,8 @@ config :ravner, :scopes,
     test_setup_helper: :register_and_log_in_user
   ]
 
-# Load .env file in dev and test
-if config_env() in [:dev, :test] do
+# Load .env file in dev only (never in :test so a remote DB cannot leak into tests)
+if config_env() == :dev do
   env_path = Path.expand("../.env", __DIR__)
 
   if File.exists?(env_path) do
@@ -39,6 +39,7 @@ end
 
 config :ravner,
   environment: config_env(),
+  endpoint: RavnerWeb.Endpoint,
   ecto_repos: [Ravner.Repo],
   generators: [timestamp_type: :utc_datetime],
   scan_max_concurrency: 5
@@ -234,7 +235,9 @@ config :ravner, :heuristics,
     {"x-wix-request-id", "Wix"}
   ]
 
-config :ash, :missed_notifications, :ignore
+config :ash,
+  missed_notifications: :ignore,
+  default_string_length_count: :codepoints
 
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.

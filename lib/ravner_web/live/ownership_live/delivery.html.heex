@@ -1,4 +1,4 @@
-<Layouts.app flash={@flash} current_scope={@current_scope}>
+<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
   <div class="max-w-[1400px] mx-auto px-6 py-10">
     <%!-- Breadcrumbs --%>
     <nav class="text-xs font-light text-neutral-400 mb-6 flex items-center gap-2">
@@ -18,7 +18,7 @@
           <h1 class="text-3xl font-light tracking-tight text-neutral-900 dark:text-neutral-100">
             Delivery Management
           </h1>
-          <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded border border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-300">
+          <span class="text-3xs font-mono uppercase px-2 py-0.5 rounded border border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-300">
             Internal Tree
           </span>
           <%= if @can_delegate_delivery? do %>
@@ -26,7 +26,7 @@
               type="button"
               phx-click="open_invite_delivery"
               id="invite-delivery-btn"
-              class="text-[10px] uppercase tracking-widest text-emerald-600 hover:text-emerald-800 border border-emerald-200 px-2 py-1 transition-colors dark:border-emerald-800 dark:text-emerald-400"
+              class="text-3xs uppercase tracking-widest text-emerald-600 hover:text-emerald-800 border border-emerald-200 px-2 py-1 transition-colors dark:border-emerald-800 dark:text-emerald-400"
             >
               + Invite PM / Supervisor
             </button>
@@ -40,7 +40,7 @@
       <%!-- Stats Counters --%>
       <div class="flex gap-6 sm:gap-8 shrink-0">
         <div>
-          <div class="text-[10px] font-normal uppercase tracking-widest text-neutral-400 mb-1">
+          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
             Delivery Heads
           </div>
           <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
@@ -48,7 +48,7 @@
           </div>
         </div>
         <div class="border-l border-neutral-100 dark:border-neutral-800 pl-6 sm:pl-8">
-          <div class="text-[10px] font-normal uppercase tracking-widest text-neutral-400 mb-1">
+          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
             Supervisors
           </div>
           <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
@@ -56,7 +56,7 @@
           </div>
         </div>
         <div class="border-l border-neutral-100 dark:border-neutral-800 pl-6 sm:pl-8">
-          <div class="text-[10px] font-normal uppercase tracking-widest text-neutral-400 mb-1">
+          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
             Project Managers
           </div>
           <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
@@ -123,7 +123,7 @@
                   </h3>
                   <p class="text-xs text-neutral-400 font-light mt-0.5">{head.email}</p>
                 </div>
-                <span class="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800">
+                <span class="text-4xs font-mono uppercase px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800">
                   Head
                 </span>
               </div>
@@ -133,7 +133,7 @@
                     type="button"
                     phx-click="generate_one_time_login"
                     phx-value-user_id={head.id}
-                    class="text-[11px] text-amber-600 hover:text-amber-800 inline-flex items-center gap-1 transition-colors"
+                    class="text-2xs text-amber-600 hover:text-amber-800 inline-flex items-center gap-1 transition-colors"
                   >
                     <.icon name="hero-key" class="w-3.5 h-3.5" /> Login Link (48h)
                   </button>
@@ -170,7 +170,7 @@
                     <span class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
                       {supervisor.name || supervisor.email}
                     </span>
-                    <span class="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800">
+                    <span class="text-4xs font-mono uppercase px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800">
                       Supervisor
                     </span>
                   </div>
@@ -189,7 +189,7 @@
                     type="button"
                     phx-click="generate_one_time_login"
                     phx-value-user_id={supervisor.id}
-                    class="btn-line text-[11px] py-1 px-2.5 inline-flex items-center gap-1 text-amber-700 dark:text-amber-400"
+                    class="btn-line text-2xs py-1 px-2.5 inline-flex items-center gap-1 text-amber-700 dark:text-amber-400"
                   >
                     <.icon name="hero-key" class="w-3.5 h-3.5" /> Login Link (48h)
                   </button>
@@ -213,20 +213,20 @@
                           <h4 class="text-xs font-medium text-neutral-900 dark:text-neutral-100">
                             {pm.name || pm.email}
                           </h4>
-                          <p class="text-[11px] text-neutral-400 font-light">{pm.email}</p>
+                          <p class="text-2xs text-neutral-400 font-light">{pm.email}</p>
                         </div>
-                        <span class="text-[9px] font-mono uppercase px-1.5 py-0.2 rounded bg-neutral-100 text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300">
+                        <span class="text-4xs font-mono uppercase px-1.5 py-0.2 rounded bg-neutral-100 text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300">
                           PM
                         </span>
                       </div>
 
                       <%!-- Assigned Projects --%>
                       <div class="mt-3 pt-3 border-t border-neutral-100 dark:border-neutral-800">
-                        <span class="text-[10px] font-normal uppercase tracking-wider text-neutral-400 block mb-1.5">
+                        <span class="text-3xs font-normal uppercase tracking-wider text-neutral-400 block mb-1.5">
                           Assigned Projects ({length(projects)})
                         </span>
                         <%= if projects == [] do %>
-                          <span class="text-[11px] text-neutral-400 font-light italic">
+                          <span class="text-2xs text-neutral-400 font-light italic">
                             No projects linked
                           </span>
                         <% else %>
@@ -234,7 +234,7 @@
                             <%= for proj <- projects do %>
                               <.link
                                 navigate={~p"/ownership/projects/#{proj.id}"}
-                                class="text-[10px] px-2 py-0.5 rounded border border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 transition-colors"
+                                class="text-3xs px-2 py-0.5 rounded border border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 transition-colors"
                               >
                                 {proj.display_name || proj.name}
                               </.link>
@@ -249,7 +249,7 @@
                           type="button"
                           phx-click="generate_one_time_login"
                           phx-value-user_id={pm.id}
-                          class="text-[10px] text-amber-600 hover:text-amber-800 inline-flex items-center gap-1 transition-colors"
+                          class="text-3xs text-amber-600 hover:text-amber-800 inline-flex items-center gap-1 transition-colors"
                         >
                           <.icon name="hero-key" class="w-3 h-3" /> Login Link
                         </button>
@@ -259,7 +259,7 @@
                             <input type="hidden" name="pm_id" value={pm.id} />
                             <select
                               name="supervisor_id"
-                              class="text-[10px] border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-1.5 py-0.5 rounded"
+                              class="text-3xs border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-1.5 py-0.5 rounded"
                             >
                               <option value="none">Reassign Supervisor</option>
                               <%= for s <- @supervisors do %>
@@ -296,9 +296,9 @@
                   <h4 class="text-xs font-medium text-neutral-900 dark:text-neutral-100">
                     {pm.name || pm.email}
                   </h4>
-                  <p class="text-[11px] text-neutral-400 font-light">{pm.email}</p>
+                  <p class="text-2xs text-neutral-400 font-light">{pm.email}</p>
                 </div>
-                <span class="text-[9px] font-mono uppercase px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200">
+                <span class="text-4xs font-mono uppercase px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200">
                   Unassigned
                 </span>
               </div>
@@ -307,7 +307,7 @@
                   type="button"
                   phx-click="generate_one_time_login"
                   phx-value-user_id={pm.id}
-                  class="text-[10px] text-amber-600 hover:text-amber-800 inline-flex items-center gap-1"
+                  class="text-3xs text-amber-600 hover:text-amber-800 inline-flex items-center gap-1"
                 >
                   <.icon name="hero-key" class="w-3 h-3" /> Login Link
                 </button>
@@ -316,7 +316,7 @@
                     <input type="hidden" name="pm_id" value={pm.id} />
                     <select
                       name="supervisor_id"
-                      class="text-[10px] border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-1.5 py-0.5 rounded"
+                      class="text-3xs border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-1.5 py-0.5 rounded"
                     >
                       <option value="none">Assign to Supervisor...</option>
                       <%= for s <- @supervisors do %>
@@ -332,174 +332,16 @@
       </div>
     <% end %>
 
-    <%!-- Invite Delivery Modal --%>
-    <%= if @inviting_delivery? do %>
-      <div
-        class="fixed inset-0 bg-black/40 z-50 backdrop-blur-xs flex items-center justify-center p-4"
-        phx-click="close_invite_delivery"
-        id="invite-delivery-modal"
-      >
-        <div
-          class="bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 max-w-lg w-full p-6 shadow-xl"
-          phx-click-stop
-        >
-          <div class="flex items-start justify-between mb-4">
-            <div class="flex items-center gap-2">
-              <span class="w-8 h-8 rounded-full bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-                <.icon name="hero-user-plus" class="w-4 h-4" />
-              </span>
-              <div>
-                <h3 class="text-base font-medium text-neutral-900 dark:text-neutral-100">
-                  Invite to Delivery Team
-                </h3>
-                <p class="text-xs text-neutral-500">
-                  Invite a new Project Manager or PM Supervisor to the internal delivery organization.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              phx-click="close_invite_delivery"
-              class="text-neutral-400 hover:text-neutral-600"
-            >
-              <.icon name="hero-x-mark" class="w-5 h-5" />
-            </button>
-          </div>
+    <DeliveryModals.invite_delivery_modal
+      inviting_delivery?={@inviting_delivery?}
+      can_manage_delivery?={@can_manage_delivery?}
+      delivery_invite_form={@delivery_invite_form}
+      generated_invite_link={@generated_invite_link}
+    />
 
-          <%= if @generated_invite_link do %>
-            <div class="mb-4 p-4 border border-blue-200 bg-blue-50/50 dark:border-blue-800 dark:bg-blue-950/30">
-              <p class="text-xs font-medium text-blue-900 dark:text-blue-200 mb-2">
-                Invitation link created successfully!
-              </p>
-              <input
-                type="text"
-                id="generated-delivery-invite-url"
-                value={@generated_invite_link}
-                readonly
-                class="w-full text-xs font-mono px-3 py-2 border border-blue-300 dark:border-blue-700 bg-white dark:bg-neutral-900 rounded select-all"
-              />
-            </div>
-            <div class="flex justify-end pt-2">
-              <button
-                type="button"
-                phx-click="close_invite_delivery"
-                class="btn-line text-xs py-2 px-4"
-              >
-                Done
-              </button>
-            </div>
-          <% else %>
-            <.form
-              for={@delivery_invite_form}
-              id="delivery-invite-form"
-              phx-submit="send_delivery_invite"
-              class="space-y-4"
-            >
-              <.input
-                field={@delivery_invite_form[:email]}
-                type="email"
-                label="Email Address"
-                required
-                placeholder="pm@company.com"
-              />
-              <.input
-                field={@delivery_invite_form[:name]}
-                type="text"
-                label="Full Name (Optional)"
-                placeholder="Alex PM"
-              />
-              <%= if @can_manage_delivery? do %>
-                <.input
-                  field={@delivery_invite_form[:role]}
-                  type="select"
-                  label="Role"
-                  options={[
-                    {"Project Manager", "project_manager"},
-                    {"PM Supervisor", "pm_supervisor"}
-                  ]}
-                />
-              <% else %>
-                <input type="hidden" name="invite[role]" value="project_manager" />
-              <% end %>
-              <div class="flex justify-end gap-3 pt-4 border-t border-neutral-100 dark:border-neutral-700">
-                <button
-                  type="button"
-                  phx-click="close_invite_delivery"
-                  class="btn-line text-xs py-2 px-4"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  class="btn-line-filled text-xs py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white"
-                >
-                  Send Invitation
-                </button>
-              </div>
-            </.form>
-          <% end %>
-        </div>
-      </div>
-    <% end %>
-
-    <%!-- One-Time Login Link Modal --%>
-    <%= if @one_time_login_link do %>
-      <div
-        class="fixed inset-0 bg-black/40 z-50 backdrop-blur-xs flex items-center justify-center p-4"
-        phx-click="close_one_time_login"
-        id="one-time-login-modal"
-      >
-        <div
-          class="bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 max-w-lg w-full p-6 shadow-xl"
-          phx-click-stop
-        >
-          <div class="flex items-start justify-between mb-4">
-            <div class="flex items-center gap-2">
-              <span class="w-8 h-8 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-                <.icon name="hero-key" class="w-4 h-4" />
-              </span>
-              <div>
-                <h3 class="text-base font-medium text-neutral-900 dark:text-neutral-100">
-                  One-Time Login Link Generated
-                </h3>
-                <p class="text-xs text-neutral-500">
-                  Valid for 48 hours. Allows single login to update password.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              phx-click="close_one_time_login"
-              class="text-neutral-400 hover:text-neutral-600"
-            >
-              <.icon name="hero-x-mark" class="w-5 h-5" />
-            </button>
-          </div>
-
-          <div class="mb-4">
-            <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1.5 font-mono">
-              Login URL for {@one_time_login_user.email}
-            </label>
-            <input
-              type="text"
-              id="one-time-login-url-input"
-              value={@one_time_login_link}
-              readonly
-              class="w-full text-xs font-mono px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 rounded select-all"
-            />
-          </div>
-
-          <div class="flex justify-end gap-3 pt-2">
-            <button
-              type="button"
-              phx-click="close_one_time_login"
-              class="btn-line text-xs py-2 px-4"
-            >
-              Done
-            </button>
-          </div>
-        </div>
-      </div>
-    <% end %>
+    <DeliveryModals.one_time_login_modal
+      one_time_login_link={@one_time_login_link}
+      one_time_login_user={@one_time_login_user}
+    />
   </div>
 </Layouts.app>

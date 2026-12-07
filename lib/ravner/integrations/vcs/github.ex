@@ -8,6 +8,7 @@ defmodule Ravner.Integrations.VCS.GitHub do
   @behaviour Ravner.Integrations.VCS.Adapter
 
   alias Ravner.Integrations.VCS.Commit
+  alias Ravner.Integrations.VCS.Http
   alias Ravner.Integrations.VCS.Repository
   alias Ravner.Integrations.VCS.TechDetector
 
@@ -18,61 +19,52 @@ defmodule Ravner.Integrations.VCS.GitHub do
     workspace = get_workspace(credentials)
     client = build_client(credentials)
 
-    cond do
-      is_binary(workspace) and workspace != "" ->
-        # Try org endpoint first, fallback to user endpoint if 404
-        case Req.get(client, url: "/orgs/#{workspace}") do
-          {:ok, %Req.Response{status: 200}} ->
-            :ok
-
-          {:ok, %Req.Response{status: 404}} ->
-            case Req.get(client, url: "/users/#{workspace}") do
-              {:ok, %Req.Response{status: 200}} ->
-                :ok
-
-              {:ok, %Req.Response{status: 404}} ->
-                {:error, "GitHub organization or user '#{workspace}' not found"}
-
-              {:ok, %Req.Response{status: status, body: body}} ->
-                msg = extract_error_message(body) || "GitHub API error (HTTP #{status})"
-                {:error, msg}
-
-              {:error, reason} ->
-                {:error, "Failed to connect to GitHub: #{inspect(reason)}"}
-            end
-
-          {:ok, %Req.Response{status: 401}} ->
-            {:error, "Authentication failed: invalid GitHub Personal Access Token"}
-
-          {:ok, %Req.Response{status: 403}} ->
-            {:error, "Access denied: check repository read permissions on your GitHub token"}
-
-          {:ok, %Req.Response{status: status, body: body}} ->
-            msg = extract_error_message(body) || "GitHub API error (HTTP #{status})"
-            {:error, msg}
-
-          {:error, reason} ->
-            {:error, "Failed to connect to GitHub: #{inspect(reason)}"}
-        end
-
-      true ->
-        # No workspace specified, test token against authenticated user endpoint
-        case Req.get(client, url: "/user") do
-          {:ok, %Req.Response{status: 200}} ->
-            :ok
-
-          {:ok, %Req.Response{status: 401}} ->
-            {:error, "Authentication failed: invalid GitHub Personal Access Token"}
-
-          {:ok, %Req.Response{status: status, body: body}} ->
-            msg = extract_error_message(body) || "GitHub API error (HTTP #{status})"
-            {:error, msg}
-
-          {:error, reason} ->
-            {:error, "Failed to connect to GitHub: #{inspect(reason)}"}
-        end
+    if is_binary(workspace) and workspace != "" do
+      test_github_workspace(client, workspace)
+    else
+      test_github_user(client)
     end
   end
+
+  defp test_github_workspace(client, workspace) do
+    case Req.get(client, url: "/orgs/#{workspace}") do
+      {:ok, %Req.Response{status: 200}} -> :ok
+      {:ok, %Req.Response{status: 404}} -> test_github_fallback_user(client, workspace)
+      other -> handle_github_error(other)
+    end
+  end
+
+  defp test_github_fallback_user(client, workspace) do
+    case Req.get(client, url: "/users/#{workspace}") do
+      {:ok, %Req.Response{status: 200}} ->
+        :ok
+
+      {:ok, %Req.Response{status: 404}} ->
+        {:error, "GitHub organization or user '#{workspace}' not found"}
+
+      other ->
+        handle_github_error(other)
+    end
+  end
+
+  defp test_github_user(client) do
+    case Req.get(client, url: "/user") do
+      {:ok, %Req.Response{status: 200}} -> :ok
+      other -> handle_github_error(other)
+    end
+  end
+
+  defp handle_github_error({:ok, %Req.Response{status: 401}}),
+    do: {:error, "Authentication failed: invalid GitHub Personal Access Token"}
+
+  defp handle_github_error({:ok, %Req.Response{status: 403}}),
+    do: {:error, "Access denied: check repository read permissions on your GitHub token"}
+
+  defp handle_github_error({:ok, %Req.Response{status: status, body: body}}),
+    do: {:error, Http.extract_error_message(body) || "GitHub API error (HTTP #{status})"}
+
+  defp handle_github_error({:error, reason}),
+    do: {:error, "Failed to connect to GitHub: #{inspect(reason)}"}
 
   @impl true
   def list_repositories(credentials, opts \\ []) do
@@ -82,12 +74,10 @@ defmodule Ravner.Integrations.VCS.GitHub do
     search = Keyword.get(opts, :search)
 
     url =
-      cond do
-        is_binary(workspace) and workspace != "" ->
-          "/orgs/#{workspace}/repos"
-
-        true ->
-          "/user/repos"
+      if is_binary(workspace) and workspace != "" do
+        "/orgs/#{workspace}/repos"
+      else
+        "/user/repos"
       end
 
     params = [
@@ -119,7 +109,9 @@ defmodule Ravner.Integrations.VCS.GitHub do
             {:ok, repos}
 
           {:ok, %Req.Response{status: status, body: body}} ->
-            msg = extract_error_message(body) || "Failed to list repositories (HTTP #{status})"
+            msg =
+              Http.extract_error_message(body) || "Failed to list repositories (HTTP #{status})"
+
             {:error, msg}
 
           {:error, reason} ->
@@ -127,7 +119,7 @@ defmodule Ravner.Integrations.VCS.GitHub do
         end
 
       {:ok, %Req.Response{status: status, body: body}} ->
-        msg = extract_error_message(body) || "Failed to list repositories (HTTP #{status})"
+        msg = Http.extract_error_message(body) || "Failed to list repositories (HTTP #{status})"
         {:error, msg}
 
       {:error, reason} ->
@@ -149,7 +141,7 @@ defmodule Ravner.Integrations.VCS.GitHub do
         {:error, "Repository '#{repo_path}' not found on GitHub"}
 
       {:ok, %Req.Response{status: status, body: body}} ->
-        msg = extract_error_message(body) || "Failed to fetch repository (HTTP #{status})"
+        msg = Http.extract_error_message(body) || "Failed to fetch repository (HTTP #{status})"
         {:error, msg}
 
       {:error, reason} ->
@@ -174,7 +166,7 @@ defmodule Ravner.Integrations.VCS.GitHub do
         {:error, "Repository '#{repo_path}' not found on GitHub"}
 
       {:ok, %Req.Response{status: status, body: body}} ->
-        msg = extract_error_message(body) || "Failed to fetch commits (HTTP #{status})"
+        msg = Http.extract_error_message(body) || "Failed to fetch commits (HTTP #{status})"
         {:error, msg}
 
       {:error, reason} ->
@@ -229,7 +221,7 @@ defmodule Ravner.Integrations.VCS.GitHub do
 
     # 3. If package.json is present, inspect framework dependencies
     package_json =
-      if MapSet.member?(discovered_files, "package.json") do
+      if "package.json" in discovered_files do
         case fetch_file(credentials, repo_slug, "package.json", default_branch) do
           {:ok, content} -> content
           _ -> nil
@@ -265,7 +257,7 @@ defmodule Ravner.Integrations.VCS.GitHub do
         {:error, "File '#{path}' not found on branch '#{branch}'"}
 
       {:ok, %Req.Response{status: status, body: body}} ->
-        msg = extract_error_message(body) || "Failed to fetch file (HTTP #{status})"
+        msg = Http.extract_error_message(body) || "Failed to fetch file (HTTP #{status})"
         {:error, msg}
 
       {:error, reason} ->
@@ -283,7 +275,7 @@ defmodule Ravner.Integrations.VCS.GitHub do
   def build_client(credentials) when is_list(credentials), do: build_client(Map.new(credentials))
 
   def build_client(credentials) when is_map(credentials) do
-    token = normalize_param(Map.get(credentials, :token) || Map.get(credentials, "token"))
+    token = Http.fetch_cred(credentials, :token)
 
     headers = [
       {"accept", "application/vnd.github+json"},
@@ -301,17 +293,9 @@ defmodule Ravner.Integrations.VCS.GitHub do
     Req.new(base_url: @base_url, headers: headers)
   end
 
-  defp get_workspace(credentials) do
-    normalize_param(Map.get(credentials, :workspace) || Map.get(credentials, "workspace"))
-  end
+  defp get_workspace(credentials), do: Http.fetch_cred(credentials, :workspace)
 
-  defp resolve_repo_path(workspace, repo_slug) do
-    if String.contains?(repo_slug, "/") do
-      repo_slug
-    else
-      "#{workspace}/#{repo_slug}"
-    end
-  end
+  defp resolve_repo_path(workspace, repo_slug), do: Http.resolve_repo_path(workspace, repo_slug)
 
   defp map_repository(item) do
     %Repository{
@@ -324,7 +308,7 @@ defmodule Ravner.Integrations.VCS.GitHub do
       main_language: item["language"],
       default_branch: item["default_branch"] || "main",
       is_private: Map.get(item, "private", true),
-      updated_at: parse_datetime(item["updated_at"])
+      updated_at: Http.parse_datetime(item["updated_at"])
     }
   end
 
@@ -339,7 +323,7 @@ defmodule Ravner.Integrations.VCS.GitHub do
       message: String.trim(commit_data["message"] || ""),
       author_name: author_data["name"],
       author_email: author_data["email"],
-      committed_at: parse_datetime(author_data["date"]),
+      committed_at: Http.parse_datetime(author_data["date"]),
       url: item["html_url"]
     }
   end
@@ -356,27 +340,4 @@ defmodule Ravner.Integrations.VCS.GitHub do
         (r.main_language && String.contains?(String.downcase(r.main_language), q))
     end)
   end
-
-  defp normalize_param(nil), do: nil
-
-  defp normalize_param(val) when is_binary(val) do
-    case String.trim(val) do
-      "" -> nil
-      trimmed -> trimmed
-    end
-  end
-
-  defp normalize_param(val), do: val
-
-  defp parse_datetime(nil), do: nil
-
-  defp parse_datetime(str) when is_binary(str) do
-    case DateTime.from_iso8601(str) do
-      {:ok, dt, _} -> dt
-      _ -> nil
-    end
-  end
-
-  defp extract_error_message(%{"message" => msg}) when is_binary(msg), do: msg
-  defp extract_error_message(_), do: nil
 end

@@ -48,5 +48,32 @@ defmodule RavnerWeb.OwnershipLive.OwnershipIndexTest do
       assert html =~ "Projects without Project Manager"
       assert html =~ "Projects without Product Owner"
     end
+
+    test "compact filter bar searches on every change and clears through the search event", %{
+      conn: conn,
+      brand: brand
+    } do
+      {:ok, view, _html} = live(conn, ~p"/ownership")
+
+      brand_link = "a[href='/ownership/brands/#{brand.id}']"
+      assert has_element?(view, "#brand-search-form")
+      assert has_element?(view, brand_link)
+      refute has_element?(view, "#brand-search-reset")
+
+      view
+      |> form("#brand-search-form", %{"query" => "Zeta"})
+      |> render_change()
+
+      refute has_element?(view, brand_link)
+      assert has_element?(view, "#brand-search-count", "0 of 1 results")
+      assert has_element?(view, "#brand-search-reset", "Clear")
+
+      view
+      |> element("#brand-search-reset")
+      |> render_click()
+
+      assert has_element?(view, brand_link)
+      refute has_element?(view, "#brand-search-reset")
+    end
   end
 end
