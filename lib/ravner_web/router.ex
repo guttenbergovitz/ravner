@@ -207,6 +207,8 @@ defmodule RavnerWeb.Router do
       live("/repositories", AdminLive.Repositories, :index)
       live("/triage", AdminLive.AssetTriage, :index)
       live("/renewals", AdminLive.Renewals, :index)
+      live("/risk-exceptions", AdminLive.RiskExceptions, :index)
+      live("/reports/executive", AdminLive.ExecutiveReport, :index)
       live("/telemetry", AdminLive.TelemetryLive, :index)
     end
 

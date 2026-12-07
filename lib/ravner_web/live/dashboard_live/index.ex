@@ -2,6 +2,7 @@ defmodule RavnerWeb.DashboardLive.Index do
   use RavnerWeb, :live_view
 
   alias Ravner.Domains
+  alias Ravner.Governance.RiskSnapshots
   alias Ravner.Inventory
   alias Ravner.SecurityScans
   alias Ravner.Uptime
@@ -72,6 +73,9 @@ defmodule RavnerWeb.DashboardLive.Index do
       end)
       |> Enum.take(6)
 
+    snapshots = RiskSnapshots.list_recent_snapshots(30)
+    score_delta = RiskSnapshots.score_delta(snapshots)
+
     top_subs_max =
       case stats.top_by_subs do
         [{_, max} | _] -> max
@@ -83,6 +87,8 @@ defmodule RavnerWeb.DashboardLive.Index do
       triage_summary: triage_summary,
       active_outages_count: active_outages_count,
       critical_apps: critical_apps,
+      risk_snapshots: snapshots,
+      risk_score_delta: score_delta,
       http_chart: build_http_chart(stats.http),
       scan_chart: build_scan_chart(stats.scan),
       top_subs_max: top_subs_max

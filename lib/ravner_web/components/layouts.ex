@@ -610,6 +610,18 @@ defmodule RavnerWeb.Layouts do
                 active={String.starts_with?(@resolved_path, "/admin/renewals")}
               />
               <.admin_nav_link
+                to={~p"/admin/risk-exceptions"}
+                icon="hero-document-check"
+                label="Risk Exceptions"
+                active={String.starts_with?(@resolved_path, "/admin/risk-exceptions")}
+              />
+              <.admin_nav_link
+                to={~p"/admin/reports/executive"}
+                icon="hero-document-chart-bar"
+                label="Executive Report"
+                active={String.starts_with?(@resolved_path, "/admin/reports/executive")}
+              />
+              <.admin_nav_link
                 :if={@is_admin?}
                 to={~p"/admin/certificates"}
                 icon="hero-lock-closed"

@@ -8,7 +8,7 @@ defmodule RavnerWeb.AdminLive.Renewals do
   alias Ravner.Domains
 
   @valid_horizons ~w(overdue 30d 60d 90d all)
-  @valid_kinds ~w(all ssl whois)
+  @valid_kinds ~w(all ssl whois risk_exception)
 
   @impl true
   def mount(_params, _session, socket) do
@@ -105,6 +105,7 @@ defmodule RavnerWeb.AdminLive.Renewals do
   defp matches_kind?(_, "all"), do: true
   defp matches_kind?(%{kind: :ssl}, "ssl"), do: true
   defp matches_kind?(%{kind: :whois}, "whois"), do: true
+  defp matches_kind?(%{kind: :risk_exception}, "risk_exception"), do: true
   defp matches_kind?(_, _), do: false
 
   defp matches_query?(_, ""), do: true

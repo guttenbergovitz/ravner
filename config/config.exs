@@ -73,6 +73,8 @@ config :ravner, Oban,
        {"* * * * *", Ravner.Workers.HeartbeatDispatcher},
        {"0 * * * *", Ravner.Workers.SecurityScanDispatcher},
        {"0 3 * * *", Ravner.Workers.SslCheckDispatcher},
+       {"15 3 * * *", Ravner.Workers.PortfolioRiskSnapshotWorker},
+       {"30 7 * * 1", Ravner.Workers.WeeklyExecutiveDigestWorker},
        {"30 * * * *", Ravner.Workers.HttpxScanDispatcher},
        {"45 * * * *", Ravner.Workers.DnsxScanDispatcher},
        {"0 5 * * *", Ravner.Workers.A11yScanDispatcher},
@@ -109,7 +111,8 @@ config :ravner,
     Ravner.Accounts.AshDomain,
     Ravner.Inventory.AshDomain,
     Ravner.Domains.AshDomain,
-    Ravner.Notifications.AshDomain
+    Ravner.Notifications.AshDomain,
+    Ravner.Governance.AshDomain
   ]
 
 # Configure esbuild (the version is required)
