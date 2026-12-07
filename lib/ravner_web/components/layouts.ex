@@ -356,126 +356,312 @@ defmodule RavnerWeb.Layouts do
       </button>
       <div
         id="admin-dropdown-menu"
-        class="absolute top-full left-0 mt-1 w-48 border border-neutral-200 bg-white opacity-0 invisible transition-all duration-150 z-50 dark:border-neutral-700 dark:bg-neutral-800 shadow-md"
+        class="absolute top-full left-0 mt-1 w-60 border border-neutral-200 bg-white opacity-0 invisible transition-all duration-150 z-50 dark:border-neutral-700 dark:bg-neutral-800 shadow-md py-2"
         role="menu"
       >
-        <.link
-          navigate={~p"/admin/breach-findings"}
-          role="menuitem"
-          tabindex="-1"
-          class="block px-4 py-2 text-xs hover:bg-neutral-50 transition-colors border-b border-neutral-100 dark:hover:bg-neutral-700 dark:border-neutral-700"
-        >
-          Breach Findings
-        </.link>
-        <.link
-          navigate={~p"/admin/certificates"}
-          role="menuitem"
-          tabindex="-1"
-          class="block px-4 py-2 text-xs hover:bg-neutral-50 transition-colors border-b border-neutral-100 dark:hover:bg-neutral-700 dark:border-neutral-700"
-        >
-          SSL Certificates
-        </.link>
-        <.link
-          navigate={~p"/admin/domain-registrations"}
-          role="menuitem"
-          tabindex="-1"
-          class="block px-4 py-2 text-xs hover:bg-neutral-50 transition-colors border-b border-neutral-100 dark:hover:bg-neutral-700 dark:border-neutral-700"
-        >
-          Domain Registrations
-        </.link>
-        <.link
-          navigate={~p"/admin/repositories"}
-          role="menuitem"
-          tabindex="-1"
-          class="block px-4 py-2 text-xs hover:bg-neutral-50 transition-colors border-b border-neutral-100 dark:hover:bg-neutral-700 dark:border-neutral-700"
-        >
-          Repositories
-        </.link>
+        <div class="px-3.5 py-1 text-4xs uppercase font-mono tracking-widest text-neutral-400">
+          People &amp; Access
+        </div>
         <.link
           navigate={~p"/admin/users"}
           role="menuitem"
           tabindex="-1"
-          class="block px-4 py-2 text-xs hover:bg-neutral-50 transition-colors border-b border-neutral-100 dark:hover:bg-neutral-700 dark:border-neutral-700"
+          class="flex items-center gap-2 px-3.5 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
         >
-          Users
+          <.icon name="hero-users" class="w-3.5 h-3.5 text-neutral-400" /> Users &amp; Logins
         </.link>
         <.link
           navigate={~p"/admin/people"}
           role="menuitem"
           tabindex="-1"
-          class="block px-4 py-2 text-xs hover:bg-neutral-50 transition-colors border-b border-neutral-100 dark:hover:bg-neutral-700 dark:border-neutral-700"
+          class="flex items-center gap-2 px-3.5 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
         >
-          People (Governance)
+          <.icon name="hero-identification" class="w-3.5 h-3.5 text-neutral-400" /> People Directory
         </.link>
         <.link
           navigate={~p"/admin/invites"}
           role="menuitem"
           tabindex="-1"
-          class="block px-4 py-2 text-xs hover:bg-neutral-50 transition-colors border-b border-neutral-100 dark:hover:bg-neutral-700 dark:border-neutral-700"
+          class="flex items-center gap-2 px-3.5 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
         >
-          Invites
+          <.icon name="hero-envelope-open" class="w-3.5 h-3.5 text-neutral-400" /> Invites
         </.link>
+
+        <div class="my-1.5 border-t border-neutral-100 dark:border-neutral-700"></div>
+        <div class="px-3.5 py-1 text-4xs uppercase font-mono tracking-widest text-neutral-400">
+          Notifications &amp; Delivery
+        </div>
         <.link
-          navigate={~p"/admin/users#masquerade"}
+          navigate={~p"/admin/settings/delivery"}
           role="menuitem"
           tabindex="-1"
-          class="flex items-center justify-between px-4 py-2 text-xs hover:bg-neutral-50 transition-colors border-b border-neutral-100 dark:hover:bg-neutral-700 dark:border-neutral-700 text-amber-600 dark:text-amber-400 font-medium"
+          class="flex items-center gap-2 px-3.5 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
         >
-          <span class="flex items-center gap-1.5">
-            <.icon name="hero-identification" class="w-3.5 h-3.5" /> Masquerade...
-          </span>
-          <span class="text-3xs uppercase font-mono px-1 py-0.5 rounded bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300">
-            Switch
-          </span>
+          <.icon name="hero-paper-airplane" class="w-3.5 h-3.5 text-neutral-400" /> Delivery Channels
         </.link>
         <.link
-          navigate={~p"/admin/jobs"}
+          navigate={~p"/admin/settings/notifications"}
           role="menuitem"
           tabindex="-1"
-          class="block px-4 py-2 text-xs hover:bg-neutral-50 transition-colors border-b border-neutral-100 dark:hover:bg-neutral-700 dark:border-neutral-700"
+          class="flex items-center gap-2 px-3.5 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
         >
-          Jobs
+          <.icon name="hero-bell-alert" class="w-3.5 h-3.5 text-neutral-400" />
+          Routing Rules &amp; Logs
+        </.link>
+
+        <div class="my-1.5 border-t border-neutral-100 dark:border-neutral-700"></div>
+        <div class="px-3.5 py-1 text-4xs uppercase font-mono tracking-widest text-neutral-400">
+          Integrations &amp; API
+        </div>
+        <.link
+          navigate={~p"/admin/settings"}
+          role="menuitem"
+          tabindex="-1"
+          class="flex items-center gap-2 px-3.5 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
+        >
+          <.icon name="hero-wrench-screwdriver" class="w-3.5 h-3.5 text-neutral-400" />
+          Integrations &amp; Keys
         </.link>
         <.link
-          navigate={~p"/admin/telemetry"}
+          navigate={~p"/admin/api-tokens"}
           role="menuitem"
           tabindex="-1"
-          class="block px-4 py-2 text-xs hover:bg-neutral-50 transition-colors border-b border-neutral-100 dark:hover:bg-neutral-700 dark:border-neutral-700"
+          class="flex items-center gap-2 px-3.5 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
         >
-          Telemetry & OTel
+          <.icon name="hero-key" class="w-3.5 h-3.5 text-neutral-400" /> API Tokens
         </.link>
         <.link
           href={~p"/api/swagger-ui"}
           target="_blank"
           role="menuitem"
           tabindex="-1"
-          class="flex items-center justify-between px-4 py-2 text-xs hover:bg-neutral-50 transition-colors border-b border-neutral-100 dark:hover:bg-neutral-700 dark:border-neutral-700 text-blue-600 dark:text-blue-400 font-medium"
+          class="flex items-center justify-between px-3.5 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700 text-blue-600 dark:text-blue-400"
         >
-          <span class="flex items-center gap-1.5">
-            <.icon name="hero-code-bracket-square" class="w-3.5 h-3.5" /> REST API (Swagger)
+          <span class="flex items-center gap-2">
+            <.icon name="hero-code-bracket-square" class="w-3.5 h-3.5" /> REST API
           </span>
-          <span class="text-4xs uppercase font-mono px-1 py-0.5 rounded bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300">
+          <span class="text-4xs uppercase font-mono px-1 py-0.5 bg-blue-50 dark:bg-blue-900/50">
             OpenAPI
           </span>
         </.link>
+
+        <div class="my-1.5 border-t border-neutral-100 dark:border-neutral-700"></div>
+        <div class="px-3.5 py-1 text-4xs uppercase font-mono tracking-widest text-neutral-400">
+          Operations &amp; Security
+        </div>
         <.link
-          navigate={~p"/admin/api-tokens"}
+          navigate={~p"/admin/triage"}
           role="menuitem"
           tabindex="-1"
-          class="block px-4 py-2 text-xs hover:bg-neutral-50 transition-colors border-b border-neutral-100 dark:hover:bg-neutral-700 dark:border-neutral-700"
+          class="flex items-center gap-2 px-3.5 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
         >
-          <.icon name="hero-key" class="w-3.5 h-3.5 inline mr-1 text-neutral-400" /> API Tokens
+          <.icon name="hero-funnel" class="w-3.5 h-3.5 text-neutral-400" /> Asset Triage
         </.link>
         <.link
-          navigate={~p"/admin/settings"}
+          navigate={~p"/admin/jobs"}
           role="menuitem"
           tabindex="-1"
-          class="block px-4 py-2 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
+          class="flex items-center gap-2 px-3.5 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
         >
-          Settings
+          <.icon name="hero-queue-list" class="w-3.5 h-3.5 text-neutral-400" /> Jobs &amp; System
+        </.link>
+        <.link
+          navigate={~p"/admin/breach-findings"}
+          role="menuitem"
+          tabindex="-1"
+          class="flex items-center gap-2 px-3.5 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
+        >
+          <.icon name="hero-shield-exclamation" class="w-3.5 h-3.5 text-neutral-400" />
+          Breach Findings
+        </.link>
+        <.link
+          navigate={~p"/admin/certificates"}
+          role="menuitem"
+          tabindex="-1"
+          class="flex items-center gap-2 px-3.5 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
+        >
+          <.icon name="hero-lock-closed" class="w-3.5 h-3.5 text-neutral-400" />
+          SSL &amp; Registrations
         </.link>
       </div>
     </li>
+    """
+  end
+
+  @doc """
+  Unified Admin Shell wrapping `/admin/*` configuration and directory pages
+  with a structured 4-section left sidebar (ADR 0017).
+  """
+  attr(:flash, :map, required: true)
+  attr(:current_scope, :map, default: nil)
+  attr(:current_path, :string, default: nil)
+  slot(:inner_block, required: true)
+
+  def admin_shell(assigns) do
+    path = assigns[:current_path] || ""
+    is_admin? = assigns[:current_scope] && assigns.current_scope.user.role == :admin
+
+    assigns =
+      assigns
+      |> assign(:resolved_path, path)
+      |> assign(:is_admin?, is_admin?)
+
+    ~H"""
+    <.app flash={@flash} current_scope={@current_scope} current_path={@current_path}>
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col lg:flex-row gap-8">
+        <aside
+          id="admin-sidebar"
+          class="w-full lg:w-56 shrink-0 border-b lg:border-b-0 lg:border-r border-neutral-200 dark:border-neutral-800 pb-6 lg:pb-0 lg:pr-6 space-y-6"
+        >
+          <%!-- 1. People & Access --%>
+          <div>
+            <div class="text-4xs uppercase font-mono tracking-widest text-neutral-400 mb-2 px-2">
+              People &amp; Access
+            </div>
+            <nav class="space-y-0.5">
+              <.admin_nav_link
+                :if={@is_admin?}
+                to={~p"/admin/users"}
+                icon="hero-users"
+                label="Users & Logins"
+                active={String.starts_with?(@resolved_path, "/admin/users")}
+              />
+              <.admin_nav_link
+                to={~p"/admin/people"}
+                icon="hero-identification"
+                label="People Directory"
+                active={String.starts_with?(@resolved_path, "/admin/people")}
+              />
+              <.admin_nav_link
+                :if={@is_admin?}
+                to={~p"/admin/invites"}
+                icon="hero-envelope-open"
+                label="Invites"
+                active={String.starts_with?(@resolved_path, "/admin/invites")}
+              />
+              <.admin_nav_link
+                :if={@is_admin?}
+                to={~p"/admin/api-tokens"}
+                icon="hero-key"
+                label="API Tokens"
+                active={String.starts_with?(@resolved_path, "/admin/api-tokens")}
+              />
+            </nav>
+          </div>
+
+          <%!-- 2. Notifications & Delivery --%>
+          <div :if={@is_admin?}>
+            <div class="text-4xs uppercase font-mono tracking-widest text-neutral-400 mb-2 px-2">
+              Notifications &amp; Delivery
+            </div>
+            <nav class="space-y-0.5">
+              <.admin_nav_link
+                to={~p"/admin/settings/delivery"}
+                icon="hero-paper-airplane"
+                label="Delivery Channels"
+                active={String.starts_with?(@resolved_path, "/admin/settings/delivery")}
+              />
+              <.admin_nav_link
+                to={~p"/admin/settings/notifications"}
+                icon="hero-bell-alert"
+                label="Routing Rules & Logs"
+                active={String.starts_with?(@resolved_path, "/admin/settings/notifications")}
+              />
+              <.admin_nav_link
+                to={~p"/admin/uptime/notifications"}
+                icon="hero-clock"
+                label="Legacy Uptime Policies"
+                active={String.starts_with?(@resolved_path, "/admin/uptime/notifications")}
+              />
+            </nav>
+          </div>
+
+          <%!-- 3. Integrations & API Keys --%>
+          <div :if={@is_admin?}>
+            <div class="text-4xs uppercase font-mono tracking-widest text-neutral-400 mb-2 px-2">
+              Integrations &amp; Keys
+            </div>
+            <nav class="space-y-0.5">
+              <.admin_nav_link
+                to={~p"/admin/settings"}
+                icon="hero-wrench-screwdriver"
+                label="Scanners & VCS Keys"
+                active={@resolved_path == "/admin/settings"}
+              />
+            </nav>
+          </div>
+
+          <%!-- 4. Operations & System --%>
+          <div>
+            <div class="text-4xs uppercase font-mono tracking-widest text-neutral-400 mb-2 px-2">
+              Operations &amp; System
+            </div>
+            <nav class="space-y-0.5">
+              <.admin_nav_link
+                to={~p"/admin/triage"}
+                icon="hero-funnel"
+                label="Asset Triage"
+                active={String.starts_with?(@resolved_path, "/admin/triage")}
+              />
+              <.admin_nav_link
+                :if={@is_admin?}
+                to={~p"/admin/jobs"}
+                icon="hero-queue-list"
+                label="Background Jobs"
+                active={String.starts_with?(@resolved_path, "/admin/jobs")}
+              />
+              <.admin_nav_link
+                to={~p"/admin/telemetry"}
+                icon="hero-chart-bar-square"
+                label="Telemetry & OTel"
+                active={String.starts_with?(@resolved_path, "/admin/telemetry")}
+              />
+              <.admin_nav_link
+                :if={@is_admin?}
+                to={~p"/admin/settings/system"}
+                icon="hero-cpu-chip"
+                label="System Status"
+                active={String.starts_with?(@resolved_path, "/admin/settings/system")}
+              />
+              <.admin_nav_link
+                :if={@is_admin?}
+                to={~p"/admin/settings/backup"}
+                icon="hero-archive-box"
+                label="Backup & Restore"
+                active={String.starts_with?(@resolved_path, "/admin/settings/backup")}
+              />
+            </nav>
+          </div>
+        </aside>
+
+        <div class="flex-1 min-w-0">
+          {render_slot(@inner_block)}
+        </div>
+      </div>
+    </.app>
+    """
+  end
+
+  attr(:to, :string, required: true)
+  attr(:icon, :string, required: true)
+  attr(:label, :string, required: true)
+  attr(:active, :boolean, default: false)
+
+  defp admin_nav_link(assigns) do
+    ~H"""
+    <.link
+      navigate={@to}
+      class={[
+        "flex items-center gap-2 px-2.5 py-1.5 text-xs rounded-md transition-colors",
+        @active &&
+          "bg-neutral-900 text-white font-medium dark:bg-neutral-100 dark:text-neutral-900",
+        !@active &&
+          "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
+      ]}
+    >
+      <.icon name={@icon} class="w-3.5 h-3.5 shrink-0 opacity-80" />
+      <span class="truncate">{@label}</span>
+    </.link>
     """
   end
 

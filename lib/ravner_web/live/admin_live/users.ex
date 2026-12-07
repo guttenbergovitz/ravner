@@ -8,13 +8,9 @@ defmodule RavnerWeb.AdminLive.Users do
 
   @impl true
   def mount(_params, _session, socket) do
-    users = list_users()
-    supervisors = Enum.filter(users, &(&1.role in [:delivery_head, :pm_supervisor]))
-
     {:ok,
      socket
-     |> assign(:users, users)
-     |> assign(:supervisors, supervisors)
+     |> assign_users()
      |> assign(:active_tab, :users)
      |> assign(:masquerade_query, "")
      |> assign(:masquerade_matches, [])
@@ -104,7 +100,7 @@ defmodule RavnerWeb.AdminLive.Users do
         {:noreply,
          socket
          |> put_flash(:info, "User deactivated.")
-         |> assign(:users, list_users())}
+         |> assign_users()}
 
       {:error, _} ->
         {:noreply, put_flash(socket, :error, "Could not deactivate user.")}
@@ -122,7 +118,7 @@ defmodule RavnerWeb.AdminLive.Users do
         {:noreply,
          socket
          |> put_flash(:info, "User activated.")
-         |> assign(:users, list_users())}
+         |> assign_users()}
 
       {:error, _} ->
         {:noreply, put_flash(socket, :error, "Could not activate user.")}
@@ -142,7 +138,7 @@ defmodule RavnerWeb.AdminLive.Users do
         {:noreply,
          socket
          |> put_flash(:info, "Password reset link sent to #{user.email}.")
-         |> assign(:users, list_users())}
+         |> assign_users()}
 
       {:error, _} ->
         {:noreply, put_flash(socket, :error, "Could not send password reset link.")}
@@ -158,7 +154,7 @@ defmodule RavnerWeb.AdminLive.Users do
         {:noreply,
          socket
          |> put_flash(:info, "New random password sent to #{user.email}.")
-         |> assign(:users, list_users())}
+         |> assign_users()}
 
       {:error, _} ->
         {:noreply, put_flash(socket, :error, "Could not reset password.")}
@@ -172,7 +168,7 @@ defmodule RavnerWeb.AdminLive.Users do
         {:noreply,
          socket
          |> put_flash(:info, "Password updated successfully.")
-         |> assign(:users, list_users())
+         |> assign_users()
          |> assign(
            :manual_password_form,
            to_form(User.password_changeset(socket.assigns.user, %{}))
@@ -193,7 +189,7 @@ defmodule RavnerWeb.AdminLive.Users do
         {:noreply,
          socket
          |> put_flash(:info, "User deleted.")
-         |> assign(:users, list_users())
+         |> assign_users()
          |> push_patch(to: ~p"/admin/users")}
 
       {:error, message} when is_binary(message) ->
@@ -278,6 +274,51 @@ defmodule RavnerWeb.AdminLive.Users do
   end
 
   @impl true
+  def handle_event("ensure_person", %{"id" => id}, socket) do
+    user = Enum.find(socket.assigns.users, &(&1.id == String.to_integer(id)))
+    actor = socket.assigns.current_scope.user
+
+    if is_nil(user) do
+      {:noreply, put_flash(socket, :error, "User not found.")}
+    else
+      case Accounts.ensure_person_for_user(user, actor: actor) do
+        {:ok, person} ->
+          {:noreply,
+           socket
+           |> put_flash(
+             :info,
+             "Linked governance profile for #{person.first_name} #{person.last_name}."
+           )
+           |> assign_users()}
+
+        {:error, _reason} ->
+          {:noreply, put_flash(socket, :error, "Could not link governance profile.")}
+      end
+    end
+  end
+
+  @impl true
+  def handle_event("auto_link_people", _params, socket) do
+    actor = socket.assigns.current_scope.user
+
+    case Accounts.auto_link_matching_people(actor: actor) do
+      {:ok, 0} ->
+        {:noreply, put_flash(socket, :info, "All matching profiles are already linked.")}
+
+      {:ok, count} ->
+        noun = if count == 1, do: "profile", else: "profiles"
+
+        {:noreply,
+         socket
+         |> put_flash(:info, "Linked #{count} matching #{noun} by email.")
+         |> assign_users()}
+
+      {:error, _reason} ->
+        {:noreply, put_flash(socket, :error, "Could not auto-link profiles.")}
+    end
+  end
+
+  @impl true
   def handle_event("cancel", _params, socket) do
     {:noreply, push_patch(socket, to: ~p"/admin/users")}
   end
@@ -288,7 +329,7 @@ defmodule RavnerWeb.AdminLive.Users do
         {:noreply,
          socket
          |> put_flash(:info, "User created successfully.")
-         |> assign(:users, list_users())
+         |> assign_users()
          |> push_patch(to: ~p"/admin/users")}
 
       {:error, :forbidden} ->
@@ -308,12 +349,23 @@ defmodule RavnerWeb.AdminLive.Users do
         {:noreply,
          socket
          |> put_flash(:info, "User updated.")
-         |> assign(:users, list_users())
+         |> assign_users()
          |> push_patch(to: ~p"/admin/users")}
 
       {:error, form} ->
         {:noreply, assign(socket, :form, form)}
     end
+  end
+
+  defp assign_users(socket) do
+    users = list_users()
+    supervisors = Enum.filter(users, &(&1.role in [:delivery_head, :pm_supervisor]))
+    scope_previews = Map.new(users, &{&1.id, Accounts.user_scope_preview(&1)})
+
+    socket
+    |> assign(:users, users)
+    |> assign(:supervisors, supervisors)
+    |> assign(:scope_previews, scope_previews)
   end
 
   defp list_users do

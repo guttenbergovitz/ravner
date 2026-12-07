@@ -780,6 +780,18 @@ defmodule Ravner.Accounts do
   @spec accept_invite(UserInviteResource.t(), String.t()) :: {:ok, User.t()} | {:error, term()}
   defdelegate accept_invite(invite, password), to: Invites
 
+  # ── Directory Sync (User <-> Person) ────────────────────────────────────────
+
+  @spec ensure_person_for_user(User.t(), keyword()) ::
+          {:ok, Ravner.Inventory.Person.t()} | {:error, term()}
+  defdelegate ensure_person_for_user(user, opts \\ []), to: Ravner.Accounts.DirectorySync
+
+  @spec auto_link_matching_people(keyword()) :: {:ok, non_neg_integer()} | {:error, term()}
+  defdelegate auto_link_matching_people(opts \\ []), to: Ravner.Accounts.DirectorySync
+
+  @spec user_scope_preview(User.t()) :: Ravner.Accounts.DirectorySync.scope_preview()
+  defdelegate user_scope_preview(user), to: Ravner.Accounts.DirectorySync
+
   @doc "Lists all invites ordered by newest first."
   @spec list_invites() :: [UserInviteResource.t()]
   defdelegate list_invites(), to: Invites

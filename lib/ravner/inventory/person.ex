@@ -48,6 +48,9 @@ defmodule Ravner.Inventory.Person do
         :email,
         :phone,
         :mobile,
+        :teams_handle,
+        :slack_handle,
+        :telegram_handle,
         :default_role,
         :notes,
         :organization_id,
@@ -65,6 +68,9 @@ defmodule Ravner.Inventory.Person do
         :email,
         :phone,
         :mobile,
+        :teams_handle,
+        :slack_handle,
+        :telegram_handle,
         :default_role,
         :notes,
         :organization_id,
@@ -88,6 +94,9 @@ defmodule Ravner.Inventory.Person do
     attribute(:email, :string)
     attribute(:phone, :string)
     attribute(:mobile, :string)
+    attribute(:teams_handle, :string)
+    attribute(:slack_handle, :string)
+    attribute(:telegram_handle, :string)
     attribute(:default_role, :string)
     attribute(:notes, :string)
     attribute(:user_id, :integer)
