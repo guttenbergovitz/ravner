@@ -37,6 +37,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShow do
        |> assign(:all_team, all_team)
        |> assign(:all_domains, all_domains)
        |> assign(:all_repositories, all_repositories)
+       |> assign(:people, Inventory.list_people(scope: scope))
        |> assign(:team, all_team)
        |> assign(:domains, all_domains)
        |> assign(:repositories, all_repositories)
@@ -342,6 +343,38 @@ defmodule RavnerWeb.OwnershipLive.ProjectShow do
       {:error, changeset} ->
         err = format_errors(changeset)
         {:noreply, put_flash(socket, :error, "Failed to link repository: #{err}")}
+    end
+  end
+
+  @impl true
+  def handle_event(
+        "set_repo_technical_owner",
+        %{"repo_id" => repo_id, "technical_owner_id" => owner_id},
+        socket
+      ) do
+    actor = socket.assigns.current_scope.user
+    repo = Inventory.get_project_repository!(repo_id)
+
+    parsed_owner_id =
+      case Integer.parse(String.trim(owner_id || "")) do
+        {int, ""} -> int
+        _ -> nil
+      end
+
+    case Inventory.update_project_repository(repo, %{technical_owner_id: parsed_owner_id},
+           actor: actor
+         ) do
+      {:ok, _updated} ->
+        all_repositories = Inventory.list_project_repositories(socket.assigns.project.id)
+
+        {:noreply,
+         socket
+         |> assign(:all_repositories, all_repositories)
+         |> assign(:repositories, all_repositories)
+         |> put_flash(:info, "Repository technical owner updated.")}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Could not update repository technical owner.")}
     end
   end
 

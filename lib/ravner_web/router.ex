@@ -141,6 +141,17 @@ defmodule RavnerWeb.Router do
     end
   end
 
+  # Editor ownership workbench routes — declared before /ownership/applications/:id
+  # so /ownership/applications/new matches here and enforces :require_editor.
+  scope "/ownership", RavnerWeb do
+    pipe_through([:browser, :require_authenticated_user, :require_editor])
+
+    live_session :ownership_editor, on_mount: [{RavnerWeb.UserAuth, :ensure_editor}] do
+      live("/applications/new", OwnershipLive.ApplicationForm, :new)
+      live("/applications/:id/edit", OwnershipLive.ApplicationForm, :edit)
+    end
+  end
+
   scope "/", RavnerWeb do
     pipe_through([:browser, :require_authenticated_user])
 
