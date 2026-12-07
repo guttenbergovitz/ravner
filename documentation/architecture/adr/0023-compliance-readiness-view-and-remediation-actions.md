@@ -3,7 +3,7 @@
 Date: 2026-12-07
 
 ## Status
-Accepted (Implementation on `feature/v0.33-compliance-readiness-and-remediation-actions`)
+Accepted (Implemented in `v0.33.0`)
 
 ## Context
 By `v0.32.0`, Ravner continuously collects verifiable technical and governance telemetry across asset inventory, technical ownership, Primary SSL/TLS hygiene, repository CVEs and secrets, uptime monitoring, notification routing, OIDC SSO, directory synchronization, risk exceptions, and infrastructure drift.
