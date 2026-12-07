@@ -17,7 +17,7 @@ defmodule Ravner.Notifications.AudienceResolver do
   alias Ravner.Domains
   alias Ravner.Domains.Domain
   alias Ravner.Governance.AshRunner
-  alias Ravner.Inventory.Project
+  alias Ravner.Inventory.{Application, Project, ProjectRepository}
   alias Ravner.Notifications.Rule
   alias Ravner.Repo
 
@@ -135,13 +135,62 @@ defmodule Ravner.Notifications.AudienceResolver do
   end
 
   defp resolve_ownership(context) do
-    case fetch_domain(context) do
-      %Domain{} = domain ->
-        ownership_from_domain(domain)
+    base =
+      case fetch_domain(context) do
+        %Domain{} = domain ->
+          ownership_from_domain(domain)
 
-      nil ->
-        ownership_from_project(fetch_project_id(context))
-    end
+        nil ->
+          ownership_from_project(fetch_project_id(context))
+      end
+
+    tech_contacts = technical_contacts_from_context(context)
+
+    %{
+      base
+      | functional_emails:
+          normalize_emails(base.functional_emails ++ Enum.map(tech_contacts, &person_email/1)),
+        functional_phones:
+          normalize_strings(base.functional_phones ++ Enum.map(tech_contacts, &person_phone/1))
+    }
+  end
+
+  defp technical_contacts_from_context(context) do
+    repo_contacts =
+      case fetch_int(context, :project_repository_id) do
+        nil ->
+          []
+
+        repo_id ->
+          case Repo.get(ProjectRepository, repo_id) do
+            nil ->
+              []
+
+            repo ->
+              loaded = Ash.load!(repo, [:technical_owner], AshRunner.auth_opts())
+              List.wrap(loaded.technical_owner)
+          end
+      end
+
+    app_contacts =
+      case fetch_int(context, :application_id) do
+        nil ->
+          []
+
+        app_id ->
+          case Repo.get(Application, app_id) do
+            nil ->
+              []
+
+            app ->
+              loaded =
+                Ash.load!(app, [:technical_owner, :backup_contact], AshRunner.auth_opts())
+
+              Enum.reject([loaded.technical_owner, loaded.backup_contact], &is_nil/1)
+          end
+      end
+
+    repo_contacts ++ app_contacts
   end
 
   defp ownership_from_domain(%Domain{} = domain) do

@@ -1319,6 +1319,18 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
               >
                 {repo.url}
               </a>
+              <%= if match?(%Ravner.Inventory.Person{}, repo.technical_owner) do %>
+                <div class="mt-1 text-2xs text-neutral-500 flex items-center gap-1.5">
+                  <.icon name="hero-wrench-screwdriver" class="w-3 h-3 text-neutral-400" />
+                  <span>Maintainer:</span>
+                  <.link
+                    navigate={~p"/ownership/people/#{repo.technical_owner.id}"}
+                    class="font-medium text-neutral-700 dark:text-neutral-200 hover:underline"
+                  >
+                    {repo.technical_owner.first_name} {repo.technical_owner.last_name}
+                  </.link>
+                </div>
+              <% end %>
             </div>
             <.synergy_button
               :if={@can_manage?}

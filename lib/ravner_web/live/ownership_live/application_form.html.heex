@@ -1,0 +1,713 @@
+<Layouts.app
+  flash={@flash}
+  current_scope={@current_scope}
+  current_path={assigns[:current_path]}
+>
+  <div class="max-w-6xl mx-auto px-6 py-8">
+    <%!-- Breadcrumb --%>
+    <nav class="text-xs font-light text-neutral-400 mb-6 flex items-center gap-2 flex-wrap">
+      <.link navigate={~p"/ownership"} class="hover:text-neutral-700 dark:hover:text-neutral-200">
+        Ownership
+      </.link>
+      <.icon name="hero-chevron-right" class="w-3 h-3" />
+      <.link
+        navigate={~p"/ownership/landscape"}
+        class="hover:text-neutral-700 dark:hover:text-neutral-200"
+      >
+        Digital Landscape
+      </.link>
+      <%= if @application do %>
+        <.icon name="hero-chevron-right" class="w-3 h-3" />
+        <.link
+          navigate={~p"/ownership/applications/#{@application.id}"}
+          class="hover:text-neutral-700 dark:hover:text-neutral-200"
+        >
+          {@application.name}
+        </.link>
+      <% end %>
+      <.icon name="hero-chevron-right" class="w-3 h-3" />
+      <span class="text-neutral-700 dark:text-neutral-200 font-normal">
+        {if @live_action == :edit, do: "Edit Application", else: "Register Application"}
+      </span>
+    </nav>
+
+    <%!-- Page Header --%>
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 pb-6 border-b border-neutral-200 dark:border-neutral-800">
+      <div>
+        <div class="flex items-center gap-2 text-xs uppercase tracking-widest text-neutral-400 mb-1">
+          <.icon name="hero-cube" class="w-4 h-4" />
+          <span>Application Governance Workbench</span>
+        </div>
+        <h1 class="text-2xl font-light tracking-tight text-neutral-900 dark:text-neutral-100">
+          {if @live_action == :edit,
+            do: "Edit #{@application.name}",
+            else: "Register New Application"}
+        </h1>
+        <p class="text-sm font-light text-neutral-500 mt-1 max-w-2xl">
+          Define functional classification, technical ownership, infrastructure posture, and wire source repositories and domains in a single pass.
+        </p>
+      </div>
+      <.link navigate={@return_to} class="btn-line text-xs self-start sm:self-auto">
+        <.icon name="hero-arrow-left" class="w-4 h-4" /> Back
+      </.link>
+    </div>
+
+    <% selected_owner = find_by_id(@people, @form_data["technical_owner_id"]) %>
+    <% selected_project = find_by_id(@projects, @form_data["project_id"]) %>
+    <% readiness =
+      readiness_items(
+        @form_data,
+        @selected_repo_ids,
+        @pending_new_repos,
+        @selected_domain_ids
+      ) %>
+    <% done_count = Enum.count(readiness, & &1.done?) %>
+
+    <div class="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8 items-start">
+      <%!-- Left Column: Main Form --%>
+      <.form
+        for={@form}
+        id="application-workbench-form"
+        phx-change="validate"
+        phx-submit="save"
+        class="space-y-8"
+      >
+        <%!-- Section 1: Identity & Classification --%>
+        <section class="border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/50 rounded-lg p-6 space-y-5">
+          <div class="flex items-center gap-2.5 pb-3 border-b border-neutral-100 dark:border-neutral-800">
+            <.icon name="hero-identification" class="w-4 h-4 text-neutral-500" />
+            <div>
+              <h2 class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+                1. Identity &amp; Classification
+              </h2>
+              <p class="text-2xs text-neutral-400">
+                Core naming, system type, lifecycle stage, and business criticality.
+              </p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <.input
+                field={@form[:name]}
+                type="text"
+                label="Application Name *"
+                placeholder="e.g. B2C Storefront Web"
+                required
+              />
+            </div>
+            <div>
+              <.input
+                field={@form[:slug]}
+                type="text"
+                label="Slug (auto-generated if blank)"
+                placeholder={
+                  preview_slug(@form_data)
+                  |> then(&if(&1 == "", do: "b2c-storefront-web", else: &1))
+                }
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <.input
+              field={@form[:app_type]}
+              type="select"
+              label="Application Type"
+              options={@app_types}
+            />
+            <.input
+              field={@form[:lifecycle_state]}
+              type="select"
+              label="Lifecycle State"
+              options={@lifecycle_states}
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-2">
+              Business Criticality
+            </label>
+            <input
+              type="hidden"
+              name="application[criticality]"
+              value={@form_data["criticality"]}
+            />
+            <div class="grid grid-cols-1 sm:grid-cols-5 gap-2">
+              <%= for crit <- @criticalities do %>
+                <% selected? = @form_data["criticality"] == crit.value %>
+                <button
+                  type="button"
+                  id={"crit-card-#{crit.value}"}
+                  phx-click="select_criticality"
+                  phx-value-value={crit.value}
+                  class={[
+                    "text-left p-3 rounded-lg border transition-all cursor-pointer",
+                    selected? &&
+                      "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900 shadow-xs",
+                    !selected? &&
+                      "border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:border-neutral-400 dark:hover:border-neutral-500"
+                  ]}
+                >
+                  <div class="text-xs font-medium">{crit.label}</div>
+                  <div class={[
+                    "text-3xs mt-1 leading-snug",
+                    selected? && "text-neutral-300 dark:text-neutral-600",
+                    !selected? && "text-neutral-400"
+                  ]}>
+                    {crit.hint}
+                  </div>
+                </button>
+              <% end %>
+            </div>
+          </div>
+
+          <.input
+            field={@form[:description]}
+            type="textarea"
+            label="Architecture Overview / Description"
+            placeholder="What does this application do, who uses it, and what business process does it support?"
+          />
+        </section>
+
+        <%!-- Section 2: Ownership & Technical Contacts --%>
+        <section class="border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/50 rounded-lg p-6 space-y-5">
+          <div class="flex items-center gap-2.5 pb-3 border-b border-neutral-100 dark:border-neutral-800">
+            <.icon name="hero-user-group" class="w-4 h-4 text-neutral-500" />
+            <div>
+              <h2 class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+                2. Ownership &amp; Technical Contacts
+              </h2>
+              <p class="text-2xs text-neutral-400">
+                Assign the owning Project, Primary Technical Owner (Tech Lead / Maintainer), and code custody model.
+              </p>
+            </div>
+          </div>
+
+          <.input
+            field={@form[:project_id]}
+            type="select"
+            label="Owning Project"
+            prompt="Select Project..."
+            options={Enum.map(@projects, &{project_label(&1), &1.id})}
+          />
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <.input
+                field={@form[:technical_owner_id]}
+                type="select"
+                label="Primary Technical Owner (Maintainer)"
+                prompt="Select Person from Governance..."
+                options={Enum.map(@people, &{person_label(&1), &1.id})}
+              />
+              <%= if selected_owner do %>
+                <div class="mt-2 px-3 py-2 rounded bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 text-2xs text-neutral-600 dark:text-neutral-300 space-y-0.5">
+                  <div class="font-medium text-neutral-800 dark:text-neutral-100">
+                    {selected_owner.first_name} {selected_owner.last_name}
+                  </div>
+                  <%= if selected_owner.email do %>
+                    <div>Email: {selected_owner.email}</div>
+                  <% end %>
+                  <%= if selected_owner.teams_handle || selected_owner.slack_handle do %>
+                    <div class="font-mono text-3xs text-neutral-500">
+                      {if selected_owner.teams_handle, do: "Teams: #{selected_owner.teams_handle}"}
+                      {if selected_owner.teams_handle && selected_owner.slack_handle, do: " · "}
+                      {if selected_owner.slack_handle, do: "Slack: #{selected_owner.slack_handle}"}
+                    </div>
+                  <% end %>
+                </div>
+              <% end %>
+            </div>
+
+            <div>
+              <.input
+                field={@form[:backup_contact_id]}
+                type="select"
+                label="Backup Technical Contact (Optional)"
+                prompt="None"
+                options={Enum.map(@people, &{person_label(&1), &1.id})}
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-neutral-100 dark:border-neutral-800">
+            <.input
+              field={@form[:code_custody]}
+              type="select"
+              label="Code Custody"
+              options={@code_custodies}
+            />
+            <.input
+              field={@form[:custody_notes]}
+              type="text"
+              label="Custody / Agency Notes"
+              placeholder="e.g. Maintained by Agency X under SLA until Q4"
+            />
+          </div>
+        </section>
+
+        <%!-- Section 3: Infrastructure & Documentation --%>
+        <section class="border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/50 rounded-lg p-6 space-y-5">
+          <div class="flex items-center gap-2.5 pb-3 border-b border-neutral-100 dark:border-neutral-800">
+            <.icon name="hero-server-stack" class="w-4 h-4 text-neutral-500" />
+            <div>
+              <h2 class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+                3. Infrastructure &amp; Documentation
+              </h2>
+              <p class="text-2xs text-neutral-400">
+                Hosting location, network boundary, and runbook readiness.
+              </p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <.input
+              field={@form[:hosting_environment_id]}
+              type="select"
+              label="Hosting Environment"
+              prompt="Select Hosting..."
+              options={
+                Enum.map(
+                  @hosting_environments,
+                  &{"#{&1.name} (#{to_string(&1.provider)})", &1.id}
+                )
+              }
+            />
+            <.input
+              field={@form[:network_access_id]}
+              type="select"
+              label="Network Access"
+              prompt="Select Network..."
+              options={
+                Enum.map(
+                  @network_accesses,
+                  &{"#{&1.name} (#{to_string(&1.access_type)})", &1.id}
+                )
+              }
+            />
+            <.input
+              field={@form[:documentation_status]}
+              type="select"
+              label="Documentation Status"
+              options={@doc_statuses}
+            />
+          </div>
+
+          <.input
+            field={@form[:notes]}
+            type="textarea"
+            label="Operational & Governance Notes"
+            placeholder="Deployment cadence, maintenance windows, special constraints..."
+          />
+        </section>
+
+        <%!-- Section 4: Repositories & Domains Wiring --%>
+        <section class="border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/50 rounded-lg p-6 space-y-6">
+          <div class="flex items-center gap-2.5 pb-3 border-b border-neutral-100 dark:border-neutral-800">
+            <.icon name="hero-code-bracket" class="w-4 h-4 text-neutral-500" />
+            <div>
+              <h2 class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+                4. Code Repositories &amp; Mounted Domains
+              </h2>
+              <p class="text-2xs text-neutral-400">
+                Attach existing repositories and domains now, or register a new repository URL inline.
+              </p>
+            </div>
+          </div>
+
+          <%!-- Repositories picker --%>
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-medium text-neutral-700 dark:text-neutral-300">
+                Source Repositories ({length(@selected_repo_ids) + length(@pending_new_repos)} attached)
+              </label>
+            </div>
+
+            <%!-- Selected + pending chips --%>
+            <%= if @selected_repo_ids != [] or @pending_new_repos != [] do %>
+              <div class="flex flex-wrap gap-1.5">
+                <%= for repo_id <- @selected_repo_ids do %>
+                  <% repo = Enum.find(@all_repositories, &(&1.id == repo_id)) %>
+                  <%= if repo do %>
+                    <span class="inline-flex items-center gap-1.5 text-2xs font-mono px-2 py-1 rounded bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900">
+                      <.icon name="hero-code-bracket" class="w-3 h-3" />
+                      <span>{short_repo_name(repo.url)}</span>
+                      <button
+                        type="button"
+                        phx-click="toggle_repo"
+                        phx-value-id={repo.id}
+                        class="hover:opacity-75 cursor-pointer"
+                        title="Remove"
+                      >
+                        <.icon name="hero-x-mark" class="w-3 h-3" />
+                      </button>
+                    </span>
+                  <% end %>
+                <% end %>
+
+                <%= for pending <- @pending_new_repos do %>
+                  <span class="inline-flex items-center gap-1.5 text-2xs font-mono px-2 py-1 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-200 dark:border-emerald-800">
+                    <.icon name="hero-plus-circle" class="w-3 h-3" />
+                    <span>{short_repo_name(pending.url)}</span>
+                    <span class="text-3xs opacity-70">({pending.kind})</span>
+                    <button
+                      type="button"
+                      phx-click="remove_pending_repo"
+                      phx-value-url={pending.url}
+                      class="hover:opacity-75 cursor-pointer"
+                      title="Remove"
+                    >
+                      <.icon name="hero-x-mark" class="w-3 h-3" />
+                    </button>
+                  </span>
+                <% end %>
+              </div>
+            <% end %>
+
+            <%!-- Inline Quick-Add New Repository --%>
+            <div class="p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/40 border border-neutral-200 dark:border-neutral-700 space-y-2">
+              <div class="text-3xs uppercase tracking-wider text-neutral-500 font-medium">
+                Register &amp; attach a new repository URL
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  id="inline-new-repo-url"
+                  name="inline_repo_url"
+                  value={@inline_repo_url}
+                  phx-keyup="update_inline_repo"
+                  phx-change="update_inline_repo"
+                  placeholder="https://github.com/org/service-repo"
+                  class="flex-1 text-xs px-3 py-2 border border-neutral-200 dark:border-neutral-700 rounded bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100"
+                />
+                <select
+                  id="inline-new-repo-kind"
+                  name="inline_repo_kind"
+                  phx-change="update_inline_repo"
+                  class="text-xs px-3 py-2 border border-neutral-200 dark:border-neutral-700 rounded bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100"
+                >
+                  <%= for {label, val} <- @repo_kinds do %>
+                    <option value={val} selected={@inline_repo_kind == val}>{label}</option>
+                  <% end %>
+                </select>
+                <button
+                  type="button"
+                  id="btn-queue-new-repo"
+                  phx-click="queue_new_repo"
+                  class="btn-line text-xs shrink-0"
+                >
+                  <.icon name="hero-plus" class="w-3.5 h-3.5" /> Add Repo
+                </button>
+              </div>
+              <%= if @inline_repo_error do %>
+                <p class="text-2xs text-red-600 dark:text-red-400">{@inline_repo_error}</p>
+              <% end %>
+            </div>
+
+            <%!-- Existing Repositories Searchable Picker --%>
+            <%= if @all_repositories != [] do %>
+              <div class="space-y-2">
+                <input
+                  type="text"
+                  id="repo-search-input"
+                  value={@repo_query}
+                  phx-keyup="filter_repos"
+                  phx-debounce="150"
+                  placeholder="Filter existing repositories by URL, provider, or kind..."
+                  class="w-full text-xs px-3 py-2 border border-neutral-200 dark:border-neutral-700 rounded bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100"
+                />
+                <div class="max-h-44 overflow-y-auto divide-y divide-neutral-100 dark:divide-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded">
+                  <%= for repo <- filtered_repositories(@all_repositories, @repo_query) do %>
+                    <% checked? = repo.id in @selected_repo_ids %>
+                    <button
+                      type="button"
+                      id={"pick-repo-#{repo.id}"}
+                      phx-click="toggle_repo"
+                      phx-value-id={repo.id}
+                      class={[
+                        "w-full text-left px-3 py-2 flex items-center justify-between gap-3 text-xs transition-colors cursor-pointer",
+                        checked? && "bg-neutral-100 dark:bg-neutral-800",
+                        !checked? && "hover:bg-neutral-50 dark:hover:bg-neutral-800/40"
+                      ]}
+                    >
+                      <div class="min-w-0">
+                        <div class="font-mono text-2xs text-neutral-900 dark:text-neutral-100 truncate">
+                          {short_repo_name(repo.url)}
+                        </div>
+                        <div class="text-3xs text-neutral-400">
+                          {repo.provider} · {repo.kind}
+                          <%= if repo.technical_owner do %>
+                            · Maintainer: {repo.technical_owner.first_name} {repo.technical_owner.last_name}
+                          <% end %>
+                        </div>
+                      </div>
+                      <span class={[
+                        "text-3xs px-2 py-0.5 rounded border shrink-0",
+                        checked? &&
+                          "bg-neutral-900 text-white border-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100",
+                        !checked? &&
+                          "text-neutral-500 border-neutral-200 dark:border-neutral-700"
+                      ]}>
+                        {if checked?, do: "Linked", else: "Select"}
+                      </span>
+                    </button>
+                  <% end %>
+                </div>
+              </div>
+            <% end %>
+          </div>
+
+          <%!-- Domains picker --%>
+          <div class="space-y-3 pt-4 border-t border-neutral-100 dark:border-neutral-800">
+            <label class="block text-xs font-medium text-neutral-700 dark:text-neutral-300">
+              Mounted Domains ({length(@selected_domain_ids)} attached)
+            </label>
+
+            <%= if @selected_domain_ids != [] do %>
+              <div class="flex flex-wrap gap-1.5">
+                <%= for dom_id <- @selected_domain_ids do %>
+                  <% dom = Enum.find(@all_domains, &(&1.id == dom_id)) %>
+                  <%= if dom do %>
+                    <span class="inline-flex items-center gap-1.5 text-2xs font-mono px-2 py-1 rounded bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900">
+                      <.icon name="hero-globe-alt" class="w-3 h-3" />
+                      <span>{dom.name}</span>
+                      <button
+                        type="button"
+                        phx-click="toggle_domain"
+                        phx-value-id={dom.id}
+                        class="hover:opacity-75 cursor-pointer"
+                        title="Remove"
+                      >
+                        <.icon name="hero-x-mark" class="w-3 h-3" />
+                      </button>
+                    </span>
+                  <% end %>
+                <% end %>
+              </div>
+            <% end %>
+
+            <%= if @all_domains != [] do %>
+              <input
+                type="text"
+                id="domain-search-input"
+                value={@domain_query}
+                phx-keyup="filter_domains"
+                phx-debounce="150"
+                placeholder="Filter existing domains..."
+                class="w-full text-xs px-3 py-2 border border-neutral-200 dark:border-neutral-700 rounded bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100"
+              />
+              <div class="max-h-40 overflow-y-auto divide-y divide-neutral-100 dark:divide-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded">
+                <%= for dom <- filtered_domains(@all_domains, @domain_query) do %>
+                  <% checked? = dom.id in @selected_domain_ids %>
+                  <button
+                    type="button"
+                    id={"pick-domain-#{dom.id}"}
+                    phx-click="toggle_domain"
+                    phx-value-id={dom.id}
+                    class={[
+                      "w-full text-left px-3 py-2 flex items-center justify-between gap-3 text-xs transition-colors cursor-pointer",
+                      checked? && "bg-neutral-100 dark:bg-neutral-800",
+                      !checked? && "hover:bg-neutral-50 dark:hover:bg-neutral-800/40"
+                    ]}
+                  >
+                    <span class="font-mono text-2xs text-neutral-900 dark:text-neutral-100 truncate">
+                      {dom.name}
+                    </span>
+                    <span class={[
+                      "text-3xs px-2 py-0.5 rounded border shrink-0",
+                      checked? &&
+                        "bg-neutral-900 text-white border-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100",
+                      !checked? &&
+                        "text-neutral-500 border-neutral-200 dark:border-neutral-700"
+                    ]}>
+                      {if checked?, do: "Mounted", else: "Select"}
+                    </span>
+                  </button>
+                <% end %>
+              </div>
+            <% else %>
+              <p class="text-xs text-neutral-400">No domains available to attach yet.</p>
+            <% end %>
+          </div>
+        </section>
+
+        <%!-- Section 5: Enterprise Architecture (ArchiMate) --%>
+        <%= if @value_streams != [] or @capabilities != [] do %>
+          <section class="border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/50 rounded-lg p-6 space-y-5">
+            <div class="flex items-center gap-2.5 pb-3 border-b border-neutral-100 dark:border-neutral-800">
+              <.icon name="hero-squares-2x2" class="w-4 h-4 text-neutral-500" />
+              <div>
+                <h2 class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+                  5. Enterprise Architecture (ArchiMate)
+                </h2>
+                <p class="text-2xs text-neutral-400">
+                  Map this application to Value Streams and Business Capabilities.
+                </p>
+              </div>
+            </div>
+
+            <%= if @value_streams != [] do %>
+              <div>
+                <label class="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-2">
+                  Value Streams ({length(@selected_value_stream_ids)} selected)
+                </label>
+                <div class="flex flex-wrap gap-2">
+                  <%= for vs <- @value_streams do %>
+                    <% active? = vs.id in @selected_value_stream_ids %>
+                    <button
+                      type="button"
+                      phx-click="toggle_value_stream"
+                      phx-value-id={vs.id}
+                      class={[
+                        "text-xs px-2.5 py-1 rounded border transition-colors cursor-pointer",
+                        active? &&
+                          "bg-neutral-900 text-white border-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100",
+                        !active? &&
+                          "bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700 hover:border-neutral-400"
+                      ]}
+                    >
+                      {vs.name}
+                    </button>
+                  <% end %>
+                </div>
+              </div>
+            <% end %>
+
+            <%= if @capabilities != [] do %>
+              <div>
+                <label class="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-2">
+                  Business Capabilities ({length(@selected_capability_ids)} selected)
+                </label>
+                <div class="flex flex-wrap gap-2">
+                  <%= for cap <- @capabilities do %>
+                    <% active? = cap.id in @selected_capability_ids %>
+                    <button
+                      type="button"
+                      phx-click="toggle_capability"
+                      phx-value-id={cap.id}
+                      class={[
+                        "text-xs px-2.5 py-1 rounded border transition-colors cursor-pointer",
+                        active? &&
+                          "bg-neutral-900 text-white border-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100",
+                        !active? &&
+                          "bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700 hover:border-neutral-400"
+                      ]}
+                    >
+                      {cap.name}
+                    </button>
+                  <% end %>
+                </div>
+              </div>
+            <% end %>
+          </section>
+        <% end %>
+      </.form>
+
+      <%!-- Right Column: Sticky Governance Readiness & Summary Sidebar --%>
+      <aside class="lg:sticky lg:top-6 space-y-5">
+        <div
+          id="application-summary-card"
+          class="border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900/60 rounded-lg p-5 space-y-4"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-4xs uppercase tracking-wider font-mono px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
+              {@form_data["app_type"]}
+            </span>
+            <span class={[
+              "text-4xs uppercase font-mono px-1.5 py-0.5 rounded border",
+              @form_data["criticality"] in ["mission_critical", "tier_1"] &&
+                "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-800",
+              @form_data["criticality"] not in ["mission_critical", "tier_1"] &&
+                "bg-neutral-50 text-neutral-600 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:border-neutral-700"
+            ]}>
+              {@form_data["criticality"]}
+            </span>
+          </div>
+
+          <div>
+            <div class="text-base font-medium text-neutral-900 dark:text-neutral-100 truncate">
+              {if String.trim(@form_data["name"] || "") == "",
+                do: "Untitled Application",
+                else: @form_data["name"]}
+            </div>
+            <div class="text-2xs font-mono text-neutral-400 truncate mt-0.5">
+              /{preview_slug(@form_data)}
+            </div>
+          </div>
+
+          <dl class="space-y-2 text-xs pt-3 border-t border-neutral-100 dark:border-neutral-800">
+            <div class="flex justify-between gap-2">
+              <dt class="text-neutral-400">Project</dt>
+              <dd class="text-neutral-800 dark:text-neutral-200 font-medium truncate">
+                {if selected_project, do: selected_project.name, else: "Unassigned"}
+              </dd>
+            </div>
+            <div class="flex justify-between gap-2">
+              <dt class="text-neutral-400">Tech Owner</dt>
+              <dd class="text-neutral-800 dark:text-neutral-200 font-medium truncate">
+                {if selected_owner,
+                  do: "#{selected_owner.first_name} #{selected_owner.last_name}",
+                  else: "Unassigned"}
+              </dd>
+            </div>
+            <div class="flex justify-between gap-2">
+              <dt class="text-neutral-400">Repositories</dt>
+              <dd class="font-mono text-neutral-700 dark:text-neutral-300">
+                {length(@selected_repo_ids) + length(@pending_new_repos)}
+              </dd>
+            </div>
+            <div class="flex justify-between gap-2">
+              <dt class="text-neutral-400">Domains</dt>
+              <dd class="font-mono text-neutral-700 dark:text-neutral-300">
+                {length(@selected_domain_ids)}
+              </dd>
+            </div>
+          </dl>
+
+          <%!-- Readiness Checklist --%>
+          <div class="pt-4 border-t border-neutral-100 dark:border-neutral-800 space-y-2">
+            <div class="flex items-center justify-between text-2xs uppercase tracking-wider text-neutral-400">
+              <span>Governance Readiness</span>
+              <span class="font-mono text-neutral-700 dark:text-neutral-200">
+                {done_count}/{length(readiness)}
+              </span>
+            </div>
+            <ul class="space-y-1.5">
+              <%= for item <- readiness do %>
+                <li class="flex items-center gap-2 text-xs">
+                  <%= if item.done? do %>
+                    <.icon name="hero-check-circle" class="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span class="text-neutral-700 dark:text-neutral-200">{item.label}</span>
+                  <% else %>
+                    <.icon
+                      name="hero-minus-circle"
+                      class="w-4 h-4 text-neutral-300 dark:text-neutral-600 shrink-0"
+                    />
+                    <span class="text-neutral-400">{item.label}</span>
+                  <% end %>
+                </li>
+              <% end %>
+            </ul>
+          </div>
+
+          <%!-- Primary Actions --%>
+          <div class="pt-4 border-t border-neutral-100 dark:border-neutral-800 flex flex-col gap-2">
+            <button
+              type="submit"
+              form="application-workbench-form"
+              id="btn-save-application"
+              class="btn-line-filled w-full justify-center text-xs py-2.5"
+            >
+              <.icon name="hero-check" class="w-4 h-4" />
+              {if @live_action == :edit, do: "Save Changes", else: "Create Application"}
+            </button>
+            <.link navigate={@return_to} class="btn-line w-full justify-center text-xs py-2">
+              Cancel
+            </.link>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</Layouts.app>

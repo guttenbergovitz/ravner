@@ -47,7 +47,7 @@ defmodule Ravner.Inventory.Repositories do
     )
     |> order_by([r], asc: r.kind, asc: r.id)
     |> Repo.all()
-    |> Ash.load!([:domain, :applications], AshRunner.auth_opts())
+    |> Ash.load!([:domain, :applications, :technical_owner], AshRunner.auth_opts())
   end
 
   @spec list_all_repositories(keyword()) :: [ProjectRepository.t()]
@@ -55,7 +55,7 @@ defmodule Ravner.Inventory.Repositories do
     ProjectRepository
     |> order_by([r], desc: r.inserted_at, desc: r.id)
     |> Repo.all()
-    |> Ash.load!([:project, :domain, :applications], AshRunner.auth_opts())
+    |> Ash.load!([:project, :domain, :applications, :technical_owner], AshRunner.auth_opts())
   end
 
   @spec repository_stats() :: %{
@@ -102,6 +102,7 @@ defmodule Ravner.Inventory.Repositories do
     |> where([r], r.domain_id == ^domain_id)
     |> order_by([r], desc: r.is_primary, asc: r.kind, asc: r.id)
     |> Repo.all()
+    |> Ash.load!([:technical_owner], AshRunner.auth_opts())
   end
 
   @doc """
@@ -257,6 +258,7 @@ defmodule Ravner.Inventory.Repositories do
     |> where([_r, ar], ar.application_id == ^app_id)
     |> order_by([r, ar], desc: ar.role == "primary", desc: r.is_primary, asc: r.kind, asc: r.id)
     |> Repo.all()
+    |> Ash.load!([:technical_owner], AshRunner.auth_opts())
   end
 
   @spec link_application_repository(integer(), integer(), keyword()) ::
