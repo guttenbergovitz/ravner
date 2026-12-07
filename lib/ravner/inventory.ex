@@ -567,6 +567,46 @@ defmodule Ravner.Inventory do
   @spec list_all_repositories_for_domain(map()) :: [ProjectRepository.t()]
   defdelegate list_all_repositories_for_domain(domain), to: Repositories
 
+  @spec resolve_repositories_for_domain(map() | nil) :: [ProjectRepository.t()]
+  defdelegate resolve_repositories_for_domain(domain), to: Repositories
+
+  @spec resolve_repositories_for_domain_with_source(map() | nil) :: [
+          Repositories.resolved_repository()
+        ]
+  defdelegate resolve_repositories_for_domain_with_source(domain), to: Repositories
+
+  @spec list_application_repositories(integer() | String.t()) :: [ProjectRepository.t()]
+  defdelegate list_application_repositories(app_id), to: Repositories
+
+  @spec list_affected_domain_ids_for_repository(ProjectRepository.t() | integer()) :: [integer()]
+  defdelegate list_affected_domain_ids_for_repository(repo_or_id), to: Repositories
+
+  @spec link_application_repository(integer(), integer(), keyword()) ::
+          {:ok, Ravner.Inventory.ApplicationRepository.t()} | {:error, term()}
+  defdelegate link_application_repository(application_id, repository_id, opts \\ []),
+    to: Repositories
+
+  @spec unlink_application_repository(integer(), integer(), keyword()) :: :ok | {:error, term()}
+  defdelegate unlink_application_repository(application_id, repository_id, opts \\ []),
+    to: Repositories
+
+  @spec list_domain_applications(integer() | String.t()) :: [
+          Ravner.Inventory.ApplicationDomain.t()
+        ]
+  defdelegate list_domain_applications(domain_id), to: Repositories
+
+  @spec list_application_domains(integer() | String.t()) :: [
+          Ravner.Inventory.ApplicationDomain.t()
+        ]
+  defdelegate list_application_domains(application_id), to: Repositories
+
+  @spec link_application_domain(integer(), integer(), keyword()) ::
+          {:ok, Ravner.Inventory.ApplicationDomain.t()} | {:error, term()}
+  defdelegate link_application_domain(application_id, domain_id, opts \\ []), to: Repositories
+
+  @spec unlink_application_domain(integer(), integer(), keyword()) :: :ok | {:error, term()}
+  defdelegate unlink_application_domain(application_id, domain_id, opts \\ []), to: Repositories
+
   @doc "Resolves the primary repository for a domain."
   @spec get_primary_repository_for_domain(map()) :: ProjectRepository.t() | nil
   defdelegate get_primary_repository_for_domain(domain), to: Repositories
@@ -790,6 +830,31 @@ defmodule Ravner.Inventory do
           :ok | {:error, term()}
   defdelegate delete_application_external_service(app_id, service_id, opts \\ []),
     to: Architecture
+
+  @spec list_upstream_dependencies(integer() | String.t()) :: [
+          Ravner.Inventory.ApplicationDependency.t()
+        ]
+  defdelegate list_upstream_dependencies(app_id), to: Architecture
+
+  @spec list_downstream_dependencies(integer() | String.t()) :: [
+          Ravner.Inventory.ApplicationDependency.t()
+        ]
+  defdelegate list_downstream_dependencies(app_id), to: Architecture
+
+  @spec link_application_dependency(integer(), integer(), keyword()) ::
+          {:ok, Ravner.Inventory.ApplicationDependency.t()} | {:error, term()}
+  defdelegate link_application_dependency(source_app_id, target_app_id, opts \\ []),
+    to: Architecture
+
+  @spec unlink_application_dependency(integer(), keyword()) :: :ok | {:error, term()}
+  defdelegate unlink_application_dependency(dependency_id, opts \\ []), to: Architecture
+
+  @spec create_application_documentation_link(map(), keyword()) ::
+          {:ok, Ravner.Inventory.ApplicationDocumentationLink.t()} | {:error, term()}
+  defdelegate create_application_documentation_link(attrs, opts \\ []), to: Architecture
+
+  @spec delete_application_documentation_link(integer(), keyword()) :: :ok | {:error, term()}
+  defdelegate delete_application_documentation_link(link_id, opts \\ []), to: Architecture
 
   @spec delete_application_value_stream(integer(), integer(), keyword()) ::
           :ok | {:error, term()}

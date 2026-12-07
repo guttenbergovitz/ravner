@@ -228,6 +228,17 @@ defmodule Ravner.Domains.Domain do
       define_attribute?: false,
       source_attribute: :application_id
 
+    has_many :application_domains, Ravner.Inventory.ApplicationDomain,
+      domain: Ravner.Inventory.AshDomain,
+      destination_attribute: :domain_id
+
+    many_to_many :applications, Ravner.Inventory.Application,
+      domain: Ravner.Inventory.AshDomain,
+      through: Ravner.Inventory.ApplicationDomain,
+      join_relationship: :application_domains,
+      source_attribute_on_join_resource: :domain_id,
+      destination_attribute_on_join_resource: :application_id
+
     belongs_to :registrar, Ravner.Inventory.Registrar,
       attribute_type: :integer,
       define_attribute?: false,

@@ -120,6 +120,52 @@ defmodule RavnerWeb.Components.ApplicationModals do
           </div>
         </div>
 
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+              Code Custody
+            </label>
+            <.input
+              field={@app_edit_form[:code_custody]}
+              type="select"
+              options={[
+                {"Internal (In-House Git)", "internal"},
+                {"External Agency (No Internal Repo)", "agency"},
+                {"Vendor / SaaS", "vendor"},
+                {"Unknown", "unknown"}
+              ]}
+              class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            />
+          </div>
+          <div>
+            <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+              Documentation Status
+            </label>
+            <.input
+              field={@app_edit_form[:documentation_status]}
+              type="select"
+              options={[
+                {"Documented", "documented"},
+                {"Partial", "partial"},
+                {"Undocumented", "undocumented"}
+              ]}
+              class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+            Custody / Agency Notes
+          </label>
+          <.input
+            field={@app_edit_form[:custody_notes]}
+            type="text"
+            placeholder="e.g. Maintained by Agency XYZ (no GitHub access)"
+            class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+          />
+        </div>
+
         <div>
           <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
             Description
@@ -408,6 +454,290 @@ defmodule RavnerWeb.Components.ApplicationModals do
           Done
         </.synergy_button>
       </:footer>
+    </.synergy_modal>
+    """
+  end
+
+  @doc """
+  Links an internal upstream Application dependency (ADR 0013).
+  """
+  attr :all_applications, :list, required: true
+  attr :app, :map, required: true
+  attr :linking_dependency?, :boolean, required: true
+
+  def link_dependency_modal(assigns) do
+    candidates = Enum.reject(assigns.all_applications, &(&1.id == assigns.app.id))
+    assigns = assign(assigns, :candidates, candidates)
+
+    ~H"""
+    <.synergy_modal
+      :if={@linking_dependency?}
+      id="modal-link-dependency"
+      show={true}
+      title="Link Related Upstream Application"
+      subtitle={"Select an internal application that #{@app.name} depends on."}
+      on_close="close_link_dependency"
+    >
+      <%= if @candidates == [] do %>
+        <p class="text-xs text-neutral-400 py-6 text-center">
+          No other applications registered yet.
+        </p>
+      <% else %>
+        <form id="form-link-dependency" phx-submit="link_dependency" class="space-y-4">
+          <div>
+            <label class="block text-3xs uppercase tracking-widest text-neutral-500 mb-1.5">
+              Target Application
+            </label>
+            <select
+              name="target_application_id"
+              required
+              class="input-line w-full text-xs"
+            >
+              <option :for={candidate <- @candidates} value={candidate.id}>
+                {candidate.name} ({candidate.app_type})
+              </option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-3xs uppercase tracking-widest text-neutral-500 mb-1.5">
+              Dependency Type
+            </label>
+            <select name="dependency_type" required class="input-line w-full text-xs">
+              <option value="headless_backend">Headless Backend (e.g. Magento / CMS)</option>
+              <option value="etl_datasource">ETL / Datasource (e.g. pim-plug)</option>
+              <option value="api">Internal API</option>
+              <option value="webcomponent">Embedded WebComponent / Widget</option>
+              <option value="auth">Authentication / Identity</option>
+              <option value="event_stream">Event Stream / Queue</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-3xs uppercase tracking-widest text-neutral-500 mb-1.5">
+              Notes (optional)
+            </label>
+            <input
+              type="text"
+              name="notes"
+              placeholder="e.g. Syncs product catalog every 15m"
+              class="input-line w-full text-xs"
+            />
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <.synergy_button type="button" phx-click="close_link_dependency">
+              Cancel
+            </.synergy_button>
+            <.synergy_button type="submit" variant={:filled} id="btn-submit-link-dependency">
+              Link Dependency
+            </.synergy_button>
+          </div>
+        </form>
+      <% end %>
+    </.synergy_modal>
+    """
+  end
+
+  @doc """
+  Links an existing `ProjectRepository` to the Application via M:N `application_repositories`
+  with live search, same-project prioritization, and role selection (`frontend`, `backend`, `infra`, etc.).
+  """
+  attr :all_repositories, :list, required: true
+  attr :app, :map, required: true
+  attr :linking_repository?, :boolean, required: true
+  attr :repo_search_query, :string, default: ""
+  attr :repo_link_role, :string, default: "primary"
+
+  def link_repository_modal(assigns) do
+    filtered_repos =
+      filter_and_sort_repositories(
+        assigns.all_repositories,
+        assigns.repo_search_query,
+        assigns.app.project_id
+      )
+
+    assigns = assign(assigns, :filtered_repos, filtered_repos)
+
+    ~H"""
+    <.synergy_modal
+      :if={@linking_repository?}
+      id="modal-link-repository"
+      show={true}
+      title="Link Source Code Repository"
+      subtitle={"Attach code or Terraform/IaC repositories to #{@app.name}."}
+      on_close="close_link_repository"
+      size={:lg}
+    >
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+        <form phx-change="search_link_repositories" class="sm:col-span-2">
+          <input
+            type="text"
+            name="q"
+            value={@repo_search_query}
+            phx-debounce="150"
+            placeholder="Filter by repo name, URL, or project..."
+            id="input-search-link-repositories"
+            class="input-line w-full text-xs"
+          />
+        </form>
+        <form phx-change="select_repo_link_role">
+          <select
+            name="role"
+            id="select-repo-link-role"
+            class="input-line w-full text-xs"
+            aria-label="Repository role"
+          >
+            <option value="primary" selected={@repo_link_role == "primary"}>Role: Primary</option>
+            <option value="frontend" selected={@repo_link_role == "frontend"}>Role: Frontend</option>
+            <option value="backend" selected={@repo_link_role == "backend"}>Role: Backend</option>
+            <option value="infra" selected={@repo_link_role == "infra"}>
+              Role: Infra / Terraform
+            </option>
+            <option value="webcomponent" selected={@repo_link_role == "webcomponent"}>
+              Role: WebComponent
+            </option>
+            <option value="library" selected={@repo_link_role == "library"}>Role: Library</option>
+          </select>
+        </form>
+      </div>
+
+      <%= if @filtered_repos == [] do %>
+        <p class="text-xs text-neutral-400 py-6 text-center">
+          No matching repositories found.
+        </p>
+      <% else %>
+        <div class="border border-neutral-100 dark:border-neutral-800 divide-y divide-neutral-100 dark:divide-neutral-800 max-h-72 overflow-y-auto">
+          <%= for repo <- @filtered_repos do %>
+            <% already_linked? =
+              Enum.any?(@app.repositories || [], fn r -> r.id == repo.id end) %>
+            <% same_project? = @app.project_id && repo.project_id == @app.project_id %>
+            <div class="p-3 flex items-center justify-between gap-3 hover:bg-neutral-50 dark:hover:bg-neutral-800">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-sm font-mono font-medium text-neutral-900 dark:text-neutral-100 truncate">
+                    {repo.external_id || repo.url}
+                  </span>
+                  <.synergy_badge :if={same_project?} tone={:accent}>This project</.synergy_badge>
+                </div>
+                <div class="text-3xs text-neutral-400 mt-0.5">
+                  {repo.provider || "other"} • {repo.kind}
+                  <%= if repo.project do %>
+                    • {repo.project.name}
+                  <% end %>
+                </div>
+              </div>
+              <%= if already_linked? do %>
+                <.synergy_badge tone={:success}>Linked</.synergy_badge>
+              <% else %>
+                <.synergy_button
+                  id={"btn-modal-link-repo-#{repo.id}"}
+                  variant={:filled}
+                  size={:xs}
+                  phx-click="link_repository"
+                  phx-value-repository_id={repo.id}
+                  phx-value-role={@repo_link_role}
+                >
+                  Link
+                </.synergy_button>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+
+      <:footer>
+        <.synergy_button phx-click="close_link_repository">
+          Done
+        </.synergy_button>
+      </:footer>
+    </.synergy_modal>
+    """
+  end
+
+  defp filter_and_sort_repositories(repos, query, app_project_id) do
+    q = query |> to_string() |> String.trim() |> String.downcase()
+
+    repos
+    |> Enum.filter(fn repo ->
+      q == "" or
+        String.contains?(String.downcase(repo.external_id || ""), q) or
+        String.contains?(String.downcase(repo.url || ""), q) or
+        String.contains?(String.downcase((repo.project && repo.project.name) || ""), q)
+    end)
+    |> Enum.sort_by(fn repo ->
+      same_project_rank = if app_project_id && repo.project_id == app_project_id, do: 0, else: 1
+      {same_project_rank, String.downcase(repo.external_id || repo.url || "")}
+    end)
+  end
+
+  @doc """
+  Adds a Confluence / Runbook / Architecture documentation link to an Application (ADR 0013).
+  """
+  attr :adding_doc_link?, :boolean, required: true
+  attr :app, :map, required: true
+
+  def add_doc_link_modal(assigns) do
+    ~H"""
+    <.synergy_modal
+      :if={@adding_doc_link?}
+      id="modal-add-doc-link"
+      show={true}
+      title="Add Documentation Link"
+      subtitle={"Attach a Confluence page, runbook, or spec to #{@app.name}."}
+      on_close="close_add_doc_link"
+    >
+      <form id="form-add-doc-link" phx-submit="save_doc_link" class="space-y-4">
+        <div>
+          <label class="block text-3xs uppercase tracking-widest text-neutral-500 mb-1.5">
+            Title
+          </label>
+          <input
+            type="text"
+            name="title"
+            required
+            placeholder="e.g. Green Petfood Frontend — Confluence Architecture"
+            class="input-line w-full text-xs"
+          />
+        </div>
+
+        <div>
+          <label class="block text-3xs uppercase tracking-widest text-neutral-500 mb-1.5">
+            URL
+          </label>
+          <input
+            type="url"
+            name="url"
+            required
+            placeholder="https://company.atlassian.net/wiki/spaces/..."
+            class="input-line w-full text-xs"
+          />
+        </div>
+
+        <div>
+          <label class="block text-3xs uppercase tracking-widest text-neutral-500 mb-1.5">
+            Kind
+          </label>
+          <select name="kind" required class="input-line w-full text-xs">
+            <option value="confluence">Confluence / Wiki</option>
+            <option value="runbook">Runbook / Operations</option>
+            <option value="architecture">Architecture / ADR</option>
+            <option value="api_docs">API Docs / OpenAPI</option>
+            <option value="design">Design / Figma</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <.synergy_button type="button" phx-click="close_add_doc_link">
+            Cancel
+          </.synergy_button>
+          <.synergy_button type="submit" variant={:filled} id="btn-submit-doc-link">
+            Add Link
+          </.synergy_button>
+        </div>
+      </form>
     </.synergy_modal>
     """
   end

@@ -13,6 +13,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
 
   alias Ravner.Domains
   alias Ravner.Domains.Domain
+  alias Ravner.Inventory
   alias Ravner.SecurityScans
   alias RavnerWeb.Components.DomainModals
 
@@ -107,8 +108,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
 
   @impl true
   def handle_event("select_finding", %{"id" => id_str}, socket) do
-    finding_id = String.to_integer(id_str)
-    finding = Enum.find(socket.assigns.all_findings, &(&1.id == finding_id))
+    finding = Enum.find(socket.assigns.all_findings, &(to_string(&1.id) == id_str))
     {:noreply, assign(socket, :selected_finding, finding)}
   end
 
@@ -933,7 +933,16 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
     running = SecurityScans.running_scan(domain_id)
     past_scans = SecurityScans.list_scans_for_domain(domain_id)
 
-    all_findings = SecurityScans.list_all_active_findings_for_domain(domain_id)
+    resolved_repos = Inventory.resolve_repositories_for_domain_with_source(socket.assigns.domain)
+    resolved_repo_ids = MapSet.new(resolved_repos, & &1.repository.id)
+
+    scan_findings =
+      domain_id
+      |> SecurityScans.list_all_active_findings_for_domain()
+      |> Enum.reject(&superseded_repo_finding?(&1, resolved_repo_ids))
+
+    live_repo_findings = build_live_repository_findings(resolved_repos)
+    all_findings = scan_findings ++ live_repo_findings
 
     cve_findings = Enum.filter(all_findings, &cve_finding?/1)
     exposure_findings = Enum.filter(all_findings, &exposure_finding?/1)
@@ -941,9 +950,10 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
     port_findings = Enum.filter(all_findings, &port_finding?/1)
     breach_findings = Enum.filter(all_findings, &breach_finding?/1)
 
-    severity_counts = SecurityScans.severity_counts_for_domain(domain_id)
+    severity_counts = compute_severity_counts(all_findings)
 
     socket
+    |> assign(:resolved_repositories, resolved_repos)
     |> assign(:latest_security_scan, latest_sec)
     |> assign(:latest_breach_scan, latest_breach)
     |> assign(:running_scan, running)
@@ -955,6 +965,86 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
     |> assign(:port_findings, port_findings)
     |> assign(:breach_findings, breach_findings)
     |> assign(:severity_counts, severity_counts)
+  end
+
+  defp superseded_repo_finding?(finding, resolved_repo_ids) do
+    detail = finding.detail || %{}
+
+    detail["source"] in ["repo_sca", "repo_secrets"] and
+      MapSet.member?(resolved_repo_ids, detail["repository_id"])
+  end
+
+  defp build_live_repository_findings(resolved_repos) do
+    Enum.flat_map(resolved_repos, fn %{repository: repo, source: source} ->
+      vulns =
+        repo.id
+        |> Inventory.list_repository_vulnerabilities()
+        |> Enum.map(&repo_vuln_to_finding(&1, repo, source))
+
+      secrets =
+        repo.id
+        |> Inventory.list_repository_secrets(status: "active")
+        |> Enum.map(&repo_secret_to_finding(&1, repo, source))
+
+      vulns ++ secrets
+    end)
+  end
+
+  defp repo_vuln_to_finding(vuln, repo, source) do
+    %{
+      id: "repo-vuln-#{vuln.id}",
+      severity: vuln.severity || "medium",
+      title:
+        "#{vuln.cve_id || vuln.osv_id} — #{vuln.package_name} v#{vuln.package_version} (#{vuln.ecosystem}): #{vuln.summary}",
+      target: repo.url,
+      detail: %{
+        "source" => "repo_sca",
+        "repo_source" => to_string(source),
+        "cve" => vuln.cve_id,
+        "osv_id" => vuln.osv_id,
+        "tech" => vuln.package_name,
+        "version" => vuln.package_version,
+        "ecosystem" => vuln.ecosystem,
+        "summary" => vuln.summary,
+        "fixed_version" => vuln.fixed_version,
+        "manifest_file" => vuln.manifest_file,
+        "references" => vuln.references || [],
+        "repository_id" => repo.id,
+        "repository_url" => repo.url
+      }
+    }
+  end
+
+  defp repo_secret_to_finding(secret, repo, source) do
+    %{
+      id: "repo-secret-#{secret.id}",
+      severity: secret.severity || "critical",
+      title: "Exposed Secret (#{secret.rule_name}): #{secret.file_path}:#{secret.line_number}",
+      target: repo.url,
+      detail: %{
+        "source" => "repo_secrets",
+        "repo_source" => to_string(source),
+        "rule_id" => secret.rule_id,
+        "rule_name" => secret.rule_name,
+        "file_path" => secret.file_path,
+        "line_number" => secret.line_number,
+        "masked_value" => secret.masked_value,
+        "repository_id" => repo.id,
+        "repository_url" => repo.url
+      }
+    }
+  end
+
+  defp compute_severity_counts(findings) do
+    counts = Enum.frequencies_by(findings, & &1.severity)
+
+    %{
+      critical: Map.get(counts, "critical", 0),
+      high: Map.get(counts, "high", 0),
+      medium: Map.get(counts, "medium", 0),
+      low: Map.get(counts, "low", 0),
+      info: Map.get(counts, "info", 0)
+    }
   end
 
   defp current_tab_findings(assigns) do

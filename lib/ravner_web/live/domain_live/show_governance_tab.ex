@@ -13,6 +13,9 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
   attr :pm_person, :map, default: nil
   attr :po_person, :map, default: nil
   attr :escalation_chain, :map, required: true
+  attr :serving_applications, :list, default: []
+  attr :all_applications, :list, default: []
+  attr :attaching_application?, :boolean, default: false
 
   def domain_governance_tab(assigns) do
     ~H"""
@@ -721,6 +724,172 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
         </div>
       </div>
     </div>
+
+    <%!-- Serving Applications (M:N application_domains — ADR 0013) --%>
+    <div class="card-line mt-6" id="domain-serving-applications-card">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-sm font-normal tracking-wide uppercase">
+            Serving Applications ({length(@serving_applications)})
+          </h2>
+          <p class="text-xs text-neutral-500 font-light mt-0.5">
+            Applications, CMS backends, APIs, and WebComponents serving routes on {@domain.name}.
+          </p>
+        </div>
+        <.synergy_button
+          :if={@can_manage?}
+          id="btn-open-attach-domain-app"
+          variant={:filled}
+          size={:xs}
+          phx-click="open_attach_application"
+        >
+          <.icon name="hero-plus" class="w-3.5 h-3.5" /> Attach Application
+        </.synergy_button>
+      </div>
+
+      <%= if @serving_applications == [] do %>
+        <div class="py-8 text-center border border-dashed border-neutral-200 dark:border-neutral-700 text-xs text-neutral-400">
+          No applications mounted on this domain yet.
+        </div>
+      <% else %>
+        <div
+          id="domain-serving-applications-list"
+          class="divide-y divide-neutral-100 dark:divide-neutral-800 border border-neutral-100 dark:border-neutral-800"
+        >
+          <div
+            :for={%{mount: mount, upstream_deps: upstream_deps} <- @serving_applications}
+            id={"domain-app-mount-#{mount.id}"}
+            class="p-4 flex flex-col gap-2"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-center gap-2 flex-wrap">
+                <.link
+                  navigate={~p"/ownership/applications/#{mount.application.id}"}
+                  class="text-sm font-medium text-neutral-900 dark:text-neutral-100 hover:underline"
+                >
+                  {mount.application.name}
+                </.link>
+                <span class="text-3xs font-mono px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700">
+                  {mount.mount_path}
+                </span>
+                <.synergy_badge tone={:accent}>{mount.role}</.synergy_badge>
+                <.synergy_badge tone={
+                  if(mount.application.code_custody == "agency", do: :warning, else: :neutral)
+                }>
+                  Code: {mount.application.code_custody || "internal"}
+                </.synergy_badge>
+                <.synergy_badge tone={
+                  case mount.application.documentation_status do
+                    "documented" -> :success
+                    "partial" -> :warning
+                    _ -> :danger
+                  end
+                }>
+                  Docs: {mount.application.documentation_status || "undocumented"}
+                </.synergy_badge>
+              </div>
+              <.synergy_button
+                :if={@can_manage?}
+                id={"btn-detach-domain-app-#{mount.id}"}
+                size={:xs}
+                phx-click="detach_domain_application"
+                phx-value-application_id={mount.application.id}
+                phx-value-mount_path={mount.mount_path}
+              >
+                Detach
+              </.synergy_button>
+            </div>
+
+            <div
+              :if={(mount.application.documentation_links || []) != []}
+              class="flex items-center gap-2 flex-wrap text-2xs"
+            >
+              <span class="uppercase font-mono text-3xs text-neutral-400">Docs:</span>
+              <a
+                :for={link <- mount.application.documentation_links}
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:border-neutral-500 transition-colors"
+              >
+                <span>{link.title}</span>
+                <.icon name="hero-arrow-top-right-on-square" class="w-3 h-3 text-neutral-400" />
+              </a>
+            </div>
+
+            <div :if={upstream_deps != []} class="flex items-center gap-2 flex-wrap text-2xs">
+              <span class="uppercase font-mono text-3xs text-neutral-400">Depends on:</span>
+              <.link
+                :for={dep <- upstream_deps}
+                navigate={~p"/ownership/applications/#{dep.target_application.id}"}
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:underline"
+              >
+                <span>{dep.target_application.name}</span>
+                <span class="text-4xs font-mono text-neutral-400">({dep.dependency_type})</span>
+              </.link>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <.synergy_modal
+      :if={@attaching_application?}
+      id="modal-attach-domain-app"
+      show={true}
+      title="Attach Serving Application"
+      subtitle={"Mount an application, backend proxy, or WebComponent on #{@domain.name}."}
+      on_close="close_attach_application"
+    >
+      <form id="form-attach-domain-app" phx-submit="attach_domain_application" class="space-y-4">
+        <div>
+          <label class="block text-3xs uppercase tracking-widest text-neutral-500 mb-1.5">
+            Application
+          </label>
+          <select name="application_id" required class="input-line w-full text-xs">
+            <option :for={app <- @all_applications} value={app.id}>
+              {app.name} ({app.app_type})
+            </option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-3xs uppercase tracking-widest text-neutral-500 mb-1.5">
+              Mount Path
+            </label>
+            <input
+              type="text"
+              name="mount_path"
+              value="/"
+              placeholder="/, /shop, /api, /locator"
+              class="input-line w-full text-xs font-mono"
+            />
+          </div>
+          <div>
+            <label class="block text-3xs uppercase tracking-widest text-neutral-500 mb-1.5">
+              Role
+            </label>
+            <select name="role" class="input-line w-full text-xs">
+              <option value="primary">Primary App</option>
+              <option value="path_proxy">Path Proxy / Subpath</option>
+              <option value="webcomponent">WebComponent / Widget</option>
+              <option value="api">API Backend</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <.synergy_button type="button" phx-click="close_attach_application">
+            Cancel
+          </.synergy_button>
+          <.synergy_button type="submit" variant={:filled} id="btn-submit-attach-domain-app">
+            Attach Application
+          </.synergy_button>
+        </div>
+      </form>
+    </.synergy_modal>
     """
   end
 end

@@ -308,6 +308,81 @@ defmodule RavnerWeb.DomainLive.Show do
   # ---------------------------------------------------------------------------
 
   @impl true
+  def handle_event("open_attach_application", _params, socket) do
+    {:noreply,
+     socket
+     |> assign(:all_applications, Inventory.list_applications())
+     |> assign(:attaching_application?, true)}
+  end
+
+  @impl true
+  def handle_event("close_attach_application", _params, socket) do
+    {:noreply, assign(socket, :attaching_application?, false)}
+  end
+
+  @impl true
+  def handle_event(
+        "attach_domain_application",
+        %{"application_id" => app_id, "mount_path" => mount_path, "role" => role},
+        socket
+      ) do
+    if socket.assigns.can_manage? do
+      actor = socket.assigns[:current_scope] && socket.assigns.current_scope.user
+      domain = socket.assigns.domain
+
+      case Inventory.link_application_domain(String.to_integer(app_id), domain.id,
+             mount_path: mount_path,
+             role: role,
+             actor: actor
+           ) do
+        {:ok, _} ->
+          reloaded = Domains.get_domain_with_preloads!(domain.id)
+
+          {:noreply,
+           socket
+           |> assign_domain_and_governance(reloaded)
+           |> assign(:attaching_application?, false)
+           |> put_flash(:info, "Application attached to #{domain.name}.")}
+
+        {:error, _} ->
+          {:noreply, put_flash(socket, :error, "Failed to attach application.")}
+      end
+    else
+      {:noreply, put_flash(socket, :error, "Permission denied.")}
+    end
+  end
+
+  @impl true
+  def handle_event(
+        "detach_domain_application",
+        %{"application_id" => app_id, "mount_path" => mount_path},
+        socket
+      ) do
+    if socket.assigns.can_manage? do
+      actor = socket.assigns[:current_scope] && socket.assigns.current_scope.user
+      domain = socket.assigns.domain
+
+      case Inventory.unlink_application_domain(String.to_integer(app_id), domain.id,
+             mount_path: mount_path,
+             actor: actor
+           ) do
+        :ok ->
+          reloaded = Domains.get_domain_with_preloads!(domain.id)
+
+          {:noreply,
+           socket
+           |> assign_domain_and_governance(reloaded)
+           |> put_flash(:info, "Application detached from #{domain.name}.")}
+
+        {:error, _} ->
+          {:noreply, put_flash(socket, :error, "Failed to detach application.")}
+      end
+    else
+      {:noreply, put_flash(socket, :error, "Permission denied.")}
+    end
+  end
+
+  @impl true
   def handle_info({:put_flash, kind, msg}, socket) do
     {:noreply, put_flash(socket, kind, msg)}
   end
@@ -411,6 +486,9 @@ defmodule RavnerWeb.DomainLive.Show do
     candidates = Domains.contact_candidates(domain)
 
     socket
+    |> assign(:attaching_application?, false)
+    |> assign(:all_applications, [])
+    |> assign(:serving_applications, load_serving_applications(domain.id))
     |> assign(:domain, domain)
     |> assign(:primary_repo, primary_repo)
     |> assign(:domain_repos, domain_repos)
@@ -425,6 +503,17 @@ defmodule RavnerWeb.DomainLive.Show do
     |> assign(:po_person, Domains.find_person_by_email(domain.po_email))
     |> assign(:escalation_chain, Domains.domain_escalation_chain(domain))
     |> assign(:domain_class, compute_domain_class(domain))
+  end
+
+  defp load_serving_applications(domain_id) do
+    domain_id
+    |> Inventory.list_domain_applications()
+    |> Enum.map(fn mount ->
+      %{
+        mount: mount,
+        upstream_deps: Inventory.list_upstream_dependencies(mount.application_id)
+      }
+    end)
   end
 
   defp refresh_security_scan_assigns(socket) do

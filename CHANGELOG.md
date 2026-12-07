@@ -5,6 +5,50 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.23.0] - 2026-12-07
+
+### Added
+
+- **Multi-App Domain Topology (`application_domains`, ADR 0013)**:
+  - Added `application_domains` M:N join table (`20261207115109_create_application_domains.exs`, with `mount_path`, `role`, and automatic backfill from `domains.application_id`) and `Ravner.Inventory.ApplicationDomain` Ash resource.
+  - Added `Inventory.link_application_domain/3`, `unlink_application_domain/3`, `list_domain_applications/1`, and `list_application_domains/1`, enabling multiple applications (e.g., Payload CMS `/`, Headless Magento `/shop`, Storelocator `/locator`) to mount on a single domain.
+- **Internal Application Dependencies (`application_dependencies`)**:
+  - Added `application_dependencies` M:N table (`20261207120546_create_application_dependencies.exs`, with `dependency_type`, `notes`, and `no_self_dependency` constraint) and `Ravner.Inventory.ApplicationDependency` Ash resource.
+  - Added `Inventory.list_upstream_dependencies/1`, `list_downstream_dependencies/1`, `link_application_dependency/3`, and `unlink_application_dependency/2`, surfaced in the unified **Dependencies & Integrations** tab on `OwnershipLive.ApplicationShow` (*Depends On*, *Used By / Blast Radius*, and *External SaaS Services*).
+- **Code Custody & Multi-Link Documentation Governance**:
+  - Added `code_custody` (`internal`, `agency`, `vendor`, `unknown`), `custody_notes`, and `documentation_status` (`documented`, `partial`, `undocumented`) to `Ravner.Inventory.Application`, plus `application_documentation_links` (`20261207121503_add_custody_and_documentation_to_applications.exs`) and `Ravner.Inventory.ApplicationDocumentationLink` for Confluence/runbook/architecture links.
+  - Added header custody/docs badges, Overview **Documentation & Reference Links** card, agency-aware empty state on the Repositories tab, and documentation/custody fields in `Edit Metadata`.
+- **Domain-First Serving Applications Card & Repository Linking UX Polish**:
+  - Added the **Serving Applications** card and `+ Attach Application` modal on `DomainLive.Show` (Governance tab), surfacing `mount_path`, `role`, custody/docs badges, clickable Confluence links, and upstream dependencies directly from the domain view.
+  - Upgraded `ApplicationModals.link_repository_modal/1` with live search, same-project prioritization, and repository role selection (`primary`, `frontend`, `backend`, `infra`, `webcomponent`, `library`).
+- **Architecture Documentation**:
+  - Added `documentation/architecture/adr/0013-multi-app-domain-topology-dependencies-and-documentation-governance.md` and `documentation/architecture/application-topology-and-documentation.md`.
+
+### Changed
+
+- **Multi-App Repository & Risk Resolution**:
+  - Updated `Inventory.resolve_repositories_for_domain/1` and `list_affected_domain_ids_for_repository/1` to traverse all applications mounted on a domain via `application_domains` (in addition to legacy `domains.application_id`), so `RepoScanner`, `SecretsScanner`, `DomainLive.SecurityReport`, and `RiskScore` automatically cover every application serving a domain.
+
+## [0.22.0] - 2026-12-07
+
+### Added
+
+- **Canonical M:N `Application ↔ ProjectRepository` Wiring (ADR 0012)**:
+  - Added `application_repositories` join table (`20261207111247_create_application_repositories.exs`, including automatic backfill from `project_repositories.application_id`) and `Ravner.Inventory.ApplicationRepository` Ash resource with `Ash.Policy.Authorizer`.
+  - Added `many_to_many :repositories` on `Ravner.Inventory.Application` and `many_to_many :applications` on `Ravner.Inventory.ProjectRepository`, plus `Inventory.link_application_repository/3`, `unlink_application_repository/3`, `list_application_repositories/1`, and `list_affected_domain_ids_for_repository/1`.
+  - Added canonical `Inventory.resolve_repositories_for_domain/1` and `resolve_repositories_for_domain_with_source/1` (`:application` → `:domain` → `:project` fallback, deduplicated by `repo.id`).
+  - Added `documentation/architecture/adr/0012-canonical-repository-application-domain-wiring-and-scan-resolution.md` and `documentation/architecture/repository-application-wiring.md`.
+- **Application Repository Management UI**:
+  - Added a dedicated **Repositories** tab (`ApplicationShowTabs.repositories_tab/1`) and link modal (`ApplicationModals.link_repository_modal/1`) in `OwnershipLive.ApplicationShow`.
+  - Displayed linked `Application` badges in `AdminLive.Repositories` and `Application Repo` provenance badges in `DomainLive.VcsPanel`.
+
+### Changed
+
+- **Unified Scanner, RiskScore & SecurityReport Resolution (Zero CVE Inflation)**:
+  - Updated `RepoScanner.scan_domain_repositories/1`, `SecretsScanner`, and `Ravner.Governance.RiskScore` to resolve repositories via `Inventory.resolve_repositories_for_domain/1` and recalculate risk scores for all affected domains across shared Application repositories.
+  - Updated `DomainLive.SecurityReport` to render live `project_repository_vulnerabilities` and active `project_repository_secrets` directly from resolved repositories without duplicating `scan_findings` per domain.
+  - Updated `Inventory.list_project_repositories/1` (used by `SbomSerializer.generate_for_project/2`) to include repositories linked through a project's Applications, and stopped redundant writes to legacy `Domain.repository_url` when setting a primary repository.
+
 ## [0.21.0] - 2026-12-07
 
 ### Added

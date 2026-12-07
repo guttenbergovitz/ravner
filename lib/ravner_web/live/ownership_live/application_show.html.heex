@@ -51,6 +51,38 @@
           <span class="text-3xs uppercase font-mono px-2 py-0.5 rounded border bg-neutral-100 text-neutral-600 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700">
             Status: {@app.lifecycle_state}
           </span>
+          <span
+            id="app-custody-badge"
+            class={[
+              "text-3xs uppercase font-mono px-2 py-0.5 rounded border",
+              if(@app.code_custody == "agency",
+                do:
+                  "bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800",
+                else:
+                  "bg-neutral-50 text-neutral-600 border-neutral-200 dark:bg-neutral-900 dark:text-neutral-300 dark:border-neutral-700"
+              )
+            ]}
+          >
+            Code: {@app.code_custody || "internal"}
+          </span>
+          <span
+            id="app-doc-status-badge"
+            class={[
+              "text-3xs uppercase font-mono px-2 py-0.5 rounded border",
+              case @app.documentation_status do
+                "documented" ->
+                  "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800"
+
+                "partial" ->
+                  "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800"
+
+                _ ->
+                  "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800"
+              end
+            ]}
+          >
+            Docs: {@app.documentation_status || "undocumented"}
+          </span>
           <%= if @can_manage? do %>
             <button
               type="button"
@@ -176,7 +208,23 @@
           )
         ]}
       >
-        External Services ({length(@app.external_services || [])})
+        Dependencies & Integrations ({length(@upstream_deps) +
+          length(@app.external_services || [])})
+      </.link>
+      <.link
+        id="app-tab-repositories"
+        patch={~p"/ownership/applications/#{@app.id}?tab=repositories"}
+        class={[
+          "text-xs font-normal uppercase tracking-widest pb-4 border-b-2 transition-all duration-200",
+          if(@current_tab == "repositories",
+            do:
+              "border-neutral-900 text-neutral-900 font-medium dark:border-neutral-100 dark:text-neutral-100",
+            else:
+              "border-transparent text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
+          )
+        ]}
+      >
+        Repositories ({length(@app.repositories || [])})
       </.link>
       <.link
         patch={~p"/ownership/applications/#{@app.id}?tab=constraints"}
@@ -225,13 +273,20 @@
     <%!-- Tab Content --%>
     <%= cond do %>
       <% @current_tab == "overview" -> %>
-        <ApplicationShowTabs.overview_tab app={@app} />
+        <ApplicationShowTabs.overview_tab app={@app} can_manage?={@can_manage?} />
       <% @current_tab == "domains" -> %>
         <ApplicationShowTabs.domains_tab app={@app} can_manage?={@can_manage?} />
       <% @current_tab == "datastores" -> %>
         <ApplicationShowTabs.datastores_tab app={@app} can_manage?={@can_manage?} />
       <% @current_tab == "services" -> %>
-        <ApplicationShowTabs.services_tab app={@app} can_manage?={@can_manage?} />
+        <ApplicationShowTabs.services_tab
+          app={@app}
+          can_manage?={@can_manage?}
+          upstream_deps={@upstream_deps}
+          downstream_deps={@downstream_deps}
+        />
+      <% @current_tab == "repositories" -> %>
+        <ApplicationShowTabs.repositories_tab app={@app} can_manage?={@can_manage?} />
       <% @current_tab == "constraints" -> %>
         <ApplicationShowTabs.constraints_tab app={@app} can_manage?={@can_manage?} />
       <% @current_tab == "architecture" -> %>
@@ -268,6 +323,25 @@
     all_services={@all_services}
     app={@app}
     linking_service?={@linking_service?}
+  />
+
+  <ApplicationModals.link_dependency_modal
+    all_applications={@all_applications}
+    app={@app}
+    linking_dependency?={@linking_dependency?}
+  />
+
+  <ApplicationModals.link_repository_modal
+    all_repositories={@all_repositories}
+    app={@app}
+    linking_repository?={@linking_repository?}
+    repo_search_query={@repo_search_query}
+    repo_link_role={@repo_link_role}
+  />
+
+  <ApplicationModals.add_doc_link_modal
+    adding_doc_link?={@adding_doc_link?}
+    app={@app}
   />
 
   <ApplicationModals.add_constraint_modal

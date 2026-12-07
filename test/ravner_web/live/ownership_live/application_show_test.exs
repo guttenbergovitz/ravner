@@ -44,7 +44,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTest do
     assert html =~ "Overview &amp; Topology"
     assert html =~ "Domains"
     assert html =~ "Datastores"
-    assert html =~ "External Services"
+    assert html =~ "Dependencies &amp; Integrations"
     assert html =~ "Policy Constraints"
     assert html =~ "Audit Trail"
   end
@@ -180,6 +180,8 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTest do
     pickers = [
       {"domains", "#btn-open-attach-domain", "#modal-attach-domain", "close_add_domain"},
       {"services", "#btn-open-link-service", "#modal-link-service", "close_link_service"},
+      {"repositories", "#btn-link-app-repository", "#modal-link-repository",
+       "close_link_repository"},
       {"architecture", "#btn-open-link-value-stream", "#modal-link-value-stream",
        "close_link_value_stream"},
       {"architecture", "#btn-open-link-capability", "#modal-link-capability",
@@ -196,5 +198,116 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTest do
       render_hook(view, close_event, %{})
       refute has_element?(view, modal)
     end
+  end
+
+  test "links and unlinks a repository via M:N application_repositories", %{
+    conn: conn,
+    admin: admin,
+    app: app
+  } do
+    {:ok, repo} =
+      Inventory.create_project_repository(
+        %{
+          url: "https://github.com/acme/commerce-storefront",
+          external_id: "acme/commerce-storefront",
+          kind: "app",
+          provider: "github",
+          project_id: app.project_id
+        },
+        actor: admin
+      )
+
+    {:ok, view, _html} = live(conn, ~p"/ownership/applications/#{app.id}?tab=repositories")
+
+    view |> element("#btn-link-app-repository") |> render_click()
+    assert has_element?(view, "#modal-link-repository")
+
+    view |> element("#btn-modal-link-repo-#{repo.id}") |> render_click()
+    assert has_element?(view, "#app-repo-#{repo.id}")
+    assert render(view) =~ "acme/commerce-storefront"
+
+    view |> element("#btn-unlink-app-repo-#{repo.id}") |> render_click()
+    refute has_element?(view, "#app-repo-#{repo.id}")
+  end
+
+  test "links and removes an upstream application dependency", %{
+    conn: conn,
+    admin: admin,
+    app: app
+  } do
+    {:ok, pim_plug} =
+      Inventory.create_application(
+        %{name: "pim-plug ETL", slug: "pim-plug-ui", app_type: :api, project_id: app.project_id},
+        actor: admin
+      )
+
+    {:ok, view, _html} = live(conn, ~p"/ownership/applications/#{app.id}?tab=services")
+
+    view |> element("#btn-open-link-dependency") |> render_click()
+    assert has_element?(view, "#modal-link-dependency")
+
+    view
+    |> form("#form-link-dependency", %{
+      "target_application_id" => to_string(pim_plug.id),
+      "dependency_type" => "etl_datasource",
+      "notes" => "PIM catalog feed"
+    })
+    |> render_submit()
+
+    html = render(view)
+    assert html =~ "pim-plug ETL"
+    assert html =~ "etl_datasource"
+    assert html =~ "PIM catalog feed"
+
+    # Downstream blast radius is immediately visible on pim-plug's page
+    {:ok, pim_view, pim_html} =
+      live(conn, ~p"/ownership/applications/#{pim_plug.id}?tab=services")
+
+    assert pim_html =~ app.name
+    assert has_element?(pim_view, "#app-downstream-deps")
+  end
+
+  test "updates code custody / documentation status and manages Confluence links", %{
+    conn: conn,
+    app: app
+  } do
+    {:ok, view, _html} = live(conn, ~p"/ownership/applications/#{app.id}")
+
+    view |> element("#btn-edit-app-metadata") |> render_click()
+
+    view
+    |> form("#form-edit-app", %{
+      "application" => %{
+        "code_custody" => "agency",
+        "custody_notes" => "Maintained by Agency Partner",
+        "documentation_status" => "documented"
+      }
+    })
+    |> render_submit()
+
+    html = render(view)
+    assert html =~ "Code: agency"
+    assert html =~ "Docs: documented"
+    assert html =~ "Maintained by Agency Partner"
+
+    view |> element("#btn-open-add-doc-link") |> render_click()
+    assert has_element?(view, "#modal-add-doc-link")
+
+    view
+    |> form("#form-add-doc-link", %{
+      "title" => "Green Petfood Frontend — Confluence",
+      "url" => "https://acme.atlassian.net/wiki/spaces/GPF",
+      "kind" => "confluence"
+    })
+    |> render_submit()
+
+    assert render(view) =~ "Green Petfood Frontend — Confluence"
+    assert has_element?(view, "#app-documentation-links-list")
+
+    {:ok, repo_view, repo_html} =
+      live(conn, ~p"/ownership/applications/#{app.id}?tab=repositories")
+
+    assert repo_html =~ "Source code is maintained externally (agency)"
+    assert has_element?(repo_view, "#app-custody-badge")
   end
 end
