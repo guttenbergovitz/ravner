@@ -2,20 +2,22 @@ defmodule RavnerWeb.AdminLive.DeliverySettings do
   use RavnerWeb, :live_view
 
   alias Ravner.DeliverySettings
+  alias Ravner.Notifications
 
   @allowed_tabs %{
     "email" => :email,
-    "sms" => :sms
+    "sms" => :sms,
+    "chatops" => :chatops
   }
 
   @impl true
   def mount(_params, _session, socket) do
-    settings = DeliverySettings.get_all()
-
     {:ok,
      socket
      |> assign(:page_title, "Delivery Settings")
-     |> assign(:settings, settings)
+     |> assign(:settings, DeliverySettings.get_plain_settings())
+     |> assign(:chatops_channels, DeliverySettings.chatops_channels())
+     |> assign(:chatops_status, DeliverySettings.chatops_status())
      |> assign(:active_tab, :email)
      |> assign(:test_result, nil)}
   end
@@ -53,7 +55,7 @@ defmodule RavnerWeb.AdminLive.DeliverySettings do
 
     {:noreply,
      socket
-     |> assign(:settings, DeliverySettings.get_all())
+     |> assign(:settings, DeliverySettings.get_plain_settings())
      |> put_flash(:info, "Email settings saved.")}
   end
 
@@ -76,8 +78,58 @@ defmodule RavnerWeb.AdminLive.DeliverySettings do
 
     {:noreply,
      socket
-     |> assign(:settings, DeliverySettings.get_all())
+     |> assign(:settings, DeliverySettings.get_plain_settings())
      |> put_flash(:info, "SMS settings saved.")}
+  end
+
+  @impl true
+  def handle_event("save_chatops", %{"channel" => channel} = params, socket) do
+    case DeliverySettings.save_chatops_channel(channel, params) do
+      {:ok, :saved} ->
+        {:noreply,
+         socket
+         |> assign(:chatops_status, DeliverySettings.chatops_status())
+         |> assign(:test_result, nil)
+         |> put_flash(:info, "#{String.capitalize(channel)} settings saved.")}
+
+      {:error, :unknown_channel} ->
+        {:noreply, put_flash(socket, :error, "Unknown ChatOps channel.")}
+    end
+  end
+
+  @impl true
+  def handle_event("clear_chatops", %{"channel" => channel}, socket) do
+    case DeliverySettings.clear_chatops_channel(channel) do
+      {:ok, :cleared} ->
+        {:noreply,
+         socket
+         |> assign(:chatops_status, DeliverySettings.chatops_status())
+         |> assign(:test_result, nil)
+         |> put_flash(:info, "#{String.capitalize(channel)} credentials cleared.")}
+
+      {:error, :unknown_channel} ->
+        {:noreply, put_flash(socket, :error, "Unknown ChatOps channel.")}
+    end
+  end
+
+  @impl true
+  def handle_event("test_chatops", %{"channel" => channel}, socket) do
+    result =
+      case Notifications.send_test_channel(channel) do
+        {:ok, _resp} ->
+          {:ok, "Test notification delivered to #{String.capitalize(channel)}."}
+
+        {:error, :not_configured} ->
+          {:error, "#{String.capitalize(channel)} is not configured yet. Save credentials first."}
+
+        {:error, :missing_chat_id} ->
+          {:error, "Telegram Chat ID is missing. Save a Chat ID first."}
+
+        {:error, reason} ->
+          {:error, "#{String.capitalize(channel)} test failed: #{format_test_error(reason)}"}
+      end
+
+    {:noreply, assign(socket, :test_result, result)}
   end
 
   @impl true
@@ -138,4 +190,8 @@ defmodule RavnerWeb.AdminLive.DeliverySettings do
       e -> {:error, "Error: #{Exception.message(e)}"}
     end
   end
+
+  defp format_test_error({:status, status, _body}), do: "HTTP #{status}"
+  defp format_test_error(reason) when is_binary(reason), do: reason
+  defp format_test_error(reason), do: inspect(reason)
 end

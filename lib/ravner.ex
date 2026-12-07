@@ -56,6 +56,8 @@ defmodule Ravner do
       Inventory.ValueStream,
       Lighthouse,
       Notifications,
+      Notifications.AshDomain,
+      Notifications.Rule,
       Scans,
       Scans.Dns,
       Scans.Http,

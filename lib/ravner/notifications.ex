@@ -7,9 +7,78 @@ defmodule Ravner.Notifications do
   import Ecto.Query
   require Logger
 
+  alias Ravner.DeliverySettings
+
+  alias Ravner.Notifications.{
+    AudienceResolver,
+    DeliveryLog,
+    DeliveryLogs,
+    Router,
+    Rule,
+    Rules,
+    TelegramDispatcher,
+    WebhookDispatcher
+  }
+
   alias Ravner.Repo
   alias Ravner.Uptime.{NotificationPolicy, NotificationRecipient}
   alias Ravner.Workers.WebhookNotificationWorker
+
+  @doc """
+  Lists all configurable notification rules in canonical order (seeding recommended defaults if missing).
+  """
+  @spec list_rules(keyword()) :: [Rule.t()]
+  defdelegate list_rules(opts \\ []), to: Rules
+
+  @doc """
+  Returns the notification rule for a specific event type.
+  """
+  @spec get_rule_by_event_type(String.t() | atom(), keyword()) :: Rule.t() | nil
+  defdelegate get_rule_by_event_type(event_type, opts \\ []), to: Rules
+
+  @doc """
+  Updates a notification rule via Ash with actor attribution.
+  """
+  @spec update_rule(Rule.t(), map(), keyword()) :: {:ok, Rule.t()} | {:error, term()}
+  defdelegate update_rule(rule, attrs, opts \\ []), to: Rules
+
+  @doc """
+  Enables or disables a notification rule via the explicit `:toggle_enabled` action.
+  """
+  @spec toggle_rule(Rule.t(), boolean(), keyword()) :: {:ok, Rule.t()} | {:error, term()}
+  defdelegate toggle_rule(rule, enabled, opts \\ []), to: Rules
+
+  @doc """
+  Resets all notification rules to their recommended healthy defaults with actor attribution.
+  """
+  @spec reset_rules_to_defaults(keyword()) :: {:ok, [Rule.t()]} | {:error, term()}
+  defdelegate reset_rules_to_defaults(opts \\ []), to: Rules, as: :reset_to_defaults
+
+  @doc """
+  Lists `AshPaperTrail` audit versions for a notification rule with `:actor` loaded.
+  """
+  @spec list_rule_versions(integer(), keyword()) :: [map()]
+  defdelegate list_rule_versions(rule_id, opts \\ []), to: Rules
+
+  @doc """
+  Resolves functional owners, business owners, security admins, and enabled ChatOps channels
+  for the given event context and notification rule.
+  """
+  @spec resolve_audience(map(), Rule.t(), keyword()) :: AudienceResolver.resolved_audience()
+  defdelegate resolve_audience(context, rule, opts \\ []), to: AudienceResolver, as: :resolve
+
+  @doc """
+  Routes an event through its configured `NotificationRule`, applies cooldown suppression,
+  resolves functional/business owners and enabled ChatOps channels, and enqueues Oban jobs.
+  """
+  @spec route_event(atom() | String.t(), map(), map(), keyword()) :: {:ok, Router.route_result()}
+  defdelegate route_event(event_type, context, payload, opts \\ []), to: Router
+
+  @doc """
+  Lists recent notification delivery logs, newest first.
+  """
+  @spec list_delivery_logs(keyword()) :: [DeliveryLog.t()]
+  defdelegate list_delivery_logs(opts \\ []), to: DeliveryLogs, as: :list_logs
 
   @doc """
   Dispatches a security event alert to all relevant notification policy recipients
@@ -208,7 +277,60 @@ defmodule Ravner.Notifications do
       recipient_id: recipient.id
     }
 
-    Ravner.Notifications.WebhookDispatcher.deliver_event(recipient, "test", payload, opts)
+    WebhookDispatcher.deliver_event(recipient, "test", payload, opts)
+  end
+
+  @doc """
+  Sends a synchronous test alert to one of the globally configured encrypted ChatOps
+  channels (`:slack`, `:teams`, `:discord`, or `:telegram`).
+  """
+  @spec send_test_channel(atom() | String.t(), keyword()) ::
+          {:ok, Req.Response.t()} | {:error, term()}
+  def send_test_channel(channel, opts \\ []) do
+    payload = %{
+      event: "test",
+      message: "Test notification from Ravner Delivery Settings.",
+      sent_at: DateTime.utc_now(),
+      ravner_url: build_base_url()
+    }
+
+    case to_string(channel) do
+      ch when ch in ["slack", "teams", "discord"] ->
+        dispatch_test_webhook_channel(ch, payload, opts)
+
+      "telegram" ->
+        dispatch_test_telegram_channel(payload, opts)
+
+      _ ->
+        {:error, :unknown_channel}
+    end
+  end
+
+  defp dispatch_test_webhook_channel(channel, payload, opts) do
+    case DeliverySettings.get("chatops_#{channel}_webhook_url") do
+      url when is_binary(url) and url != "" ->
+        WebhookDispatcher.dispatch(url, channel, "test", payload, opts)
+
+      _ ->
+        {:error, :not_configured}
+    end
+  end
+
+  defp dispatch_test_telegram_channel(payload, opts) do
+    token = DeliverySettings.get("chatops_telegram_bot_token")
+    chat_id = DeliverySettings.get("chatops_telegram_chat_id")
+
+    cond do
+      is_nil(token) or token == "" -> {:error, :not_configured}
+      is_nil(chat_id) or chat_id == "" -> {:error, :missing_chat_id}
+      true -> TelegramDispatcher.dispatch(token, chat_id, "test", payload, opts)
+    end
+  end
+
+  defp build_base_url do
+    Ravner.endpoint_url()
+  rescue
+    _e in [ArgumentError, KeyError, UndefinedFunctionError] -> nil
   end
 
   # ── Recipient Resolution ───────────────────────────────────────────────────

@@ -838,21 +838,40 @@
       </p>
     </div>
 
-    <%!-- Delivery Settings link --%>
-    <div class="border border-neutral-200 p-6 mt-8 dark:border-neutral-700">
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-lg font-light tracking-tight mb-1">Email & SMS Delivery</h2>
-          <p class="text-sm font-light text-neutral-500">
-            Configure email mailer and SMS provider for uptime notifications.
-          </p>
+    <%!-- Delivery & Notification Routing links --%>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-8">
+      <div class="border border-neutral-200 p-6 dark:border-neutral-700">
+        <div class="flex items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-light tracking-tight mb-1">Delivery Channels</h2>
+            <p class="text-sm font-light text-neutral-500">
+              Configure encrypted Email, SMS, Slack, Teams, Discord, and Telegram credentials.
+            </p>
+          </div>
+          <.link
+            navigate={~p"/admin/settings/delivery"}
+            class="px-4 py-2 text-xs font-medium border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors dark:border-neutral-700 dark:hover:bg-neutral-800 whitespace-nowrap"
+          >
+            Configure &rarr;
+          </.link>
         </div>
-        <.link
-          navigate={~p"/admin/settings/delivery"}
-          class="px-4 py-2 text-xs font-medium border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors dark:border-neutral-700 dark:hover:bg-neutral-800"
-        >
-          Configure &rarr;
-        </.link>
+      </div>
+
+      <div class="border border-neutral-200 p-6 dark:border-neutral-700">
+        <div class="flex items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-light tracking-tight mb-1">Notification Routing</h2>
+            <p class="text-sm font-light text-neutral-500">
+              Manage functional &amp; business owner routing rules, cooldowns, and delivery logs.
+            </p>
+          </div>
+          <.link
+            navigate={~p"/admin/settings/notifications"}
+            class="px-4 py-2 text-xs font-medium border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors dark:border-neutral-700 dark:hover:bg-neutral-800 whitespace-nowrap"
+          >
+            Rules &rarr;
+          </.link>
+        </div>
       </div>
     </div>
   </div>
