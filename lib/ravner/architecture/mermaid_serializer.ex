@@ -128,7 +128,7 @@ defmodule Ravner.Architecture.MermaidSerializer do
     domain_lines =
       Enum.flat_map(app.domains || [], fn d ->
         [
-          "  Domain_#{d.id}[\"🌐 #{sanitize(d.name)}\"]",
+          "  Domain_#{d.id}[\"Domain: #{sanitize(d.name)}\"]",
           "  class Domain_#{d.id} domain",
           "  Domain_#{d.id} -.-> App_#{app.id}"
         ]
@@ -138,7 +138,7 @@ defmodule Ravner.Architecture.MermaidSerializer do
     datastore_lines =
       Enum.flat_map(app.datastores || [], fn ds ->
         [
-          "  DS_#{ds.id}[(\"🗄️ #{sanitize(ds.name)}\\n#{sanitize(ds.store_type)}\")]",
+          "  DS_#{ds.id}[(\"DB: #{sanitize(ds.name)}\\n#{sanitize(ds.store_type)}\")]",
           "  class DS_#{ds.id} tech",
           "  App_#{app.id} --> DS_#{ds.id}"
         ]
@@ -148,7 +148,7 @@ defmodule Ravner.Architecture.MermaidSerializer do
     ext_lines =
       Enum.flat_map(app.external_services || [], fn ext ->
         [
-          "  Ext_#{ext.id}[\"☁️ #{sanitize(ext.name)}\\n(#{sanitize(ext.service_type)})\"]",
+          "  Ext_#{ext.id}[\"SaaS: #{sanitize(ext.name)}\\n(#{sanitize(ext.service_type)})\"]",
           "  class Ext_#{ext.id} tech",
           "  App_#{app.id} --> Ext_#{ext.id}"
         ]
@@ -157,7 +157,7 @@ defmodule Ravner.Architecture.MermaidSerializer do
     # Constraints (Policy-as-Code)
     constraint_lines =
       Enum.flat_map(app.constraints || [], fn c ->
-        icon = if c.compliance_status == "compliant", do: "🛡️", else: "⚠️"
+        icon = if c.compliance_status == "compliant", do: "[OK]", else: "[WARN]"
 
         [
           "  Constraint_#{c.id}[\"#{icon} #{sanitize(c.name)}\\n[#{sanitize(c.rule_type)}]\"]",
@@ -172,7 +172,7 @@ defmodule Ravner.Architecture.MermaidSerializer do
         h = app.hosting_environment
 
         [
-          "  Host_#{h.id}[\"🏢 #{sanitize(h.name)} (#{sanitize(h.provider)})\"]",
+          "  Host_#{h.id}[\"Host: #{sanitize(h.name)} (#{sanitize(h.provider)})\"]",
           "  class Host_#{h.id} tech",
           "  App_#{app.id} --> Host_#{h.id}"
         ]
