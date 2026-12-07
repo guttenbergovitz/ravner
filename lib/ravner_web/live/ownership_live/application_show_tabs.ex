@@ -14,6 +14,272 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
 
   use RavnerWeb, :html
 
+  @doc "Renders the interactive Cytoscape + Dagre Topology Map tab."
+  attr :app, :map, required: true
+  attr :topology_graph, :map, required: true
+  attr :topology_layers, :list, required: true
+  attr :topology_direction, :string, required: true
+  attr :selected_node, :map, default: nil
+
+  def topology_tab(assigns) do
+    layer_defs = [
+      {"governance", "Owners & Brand"},
+      {"domains", "Domains"},
+      {"infrastructure", "Infrastructure"},
+      {"repositories", "Repositories"},
+      {"dependencies", "Dependencies & SaaS"}
+    ]
+
+    assigns = assign(assigns, :layer_defs, layer_defs)
+
+    ~H"""
+    <div id="application-topology-panel" class="space-y-4">
+      <%!-- Toolbar --%>
+      <div class="flex flex-wrap items-center justify-between gap-3 border border-neutral-200 bg-white px-4 py-3 dark:border-neutral-700 dark:bg-neutral-800">
+        <%!-- Layer toggles --%>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-3xs uppercase font-mono text-neutral-400 mr-1">Layers:</span>
+          <button
+            :for={{layer_id, label} <- @layer_defs}
+            id={"topology-layer-#{layer_id}"}
+            type="button"
+            phx-click="topology_toggle_layer"
+            phx-value-layer={layer_id}
+            class={[
+              "px-2.5 py-1 text-2xs font-medium border transition-colors cursor-pointer",
+              layer_id in @topology_layers &&
+                "bg-neutral-900 text-white border-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100",
+              layer_id not in @topology_layers &&
+                "bg-white text-neutral-500 border-neutral-200 hover:border-neutral-400 dark:bg-neutral-900 dark:text-neutral-400 dark:border-neutral-700"
+            ]}
+          >
+            {label}
+          </button>
+        </div>
+
+        <%!-- Controls & Exports --%>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button
+            id="topology-dir-lr"
+            type="button"
+            phx-click="topology_set_direction"
+            phx-value-direction="LR"
+            class={[
+              "px-2 py-1 text-2xs font-mono border cursor-pointer",
+              @topology_direction == "LR" &&
+                "bg-neutral-100 text-neutral-900 border-neutral-400 dark:bg-neutral-700 dark:text-white",
+              @topology_direction != "LR" &&
+                "text-neutral-500 border-neutral-200 dark:border-neutral-700"
+            ]}
+          >
+            LR
+          </button>
+          <button
+            id="topology-dir-tb"
+            type="button"
+            phx-click="topology_set_direction"
+            phx-value-direction="TB"
+            class={[
+              "px-2 py-1 text-2xs font-mono border cursor-pointer",
+              @topology_direction == "TB" &&
+                "bg-neutral-100 text-neutral-900 border-neutral-400 dark:bg-neutral-700 dark:text-white",
+              @topology_direction != "TB" &&
+                "text-neutral-500 border-neutral-200 dark:border-neutral-700"
+            ]}
+          >
+            TB
+          </button>
+          <button
+            id="topology-zoom-out"
+            type="button"
+            phx-click="topology_zoom_out"
+            class="px-2 py-1 text-2xs font-mono border border-neutral-200 hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-700 cursor-pointer"
+            title="Zoom out"
+          >
+            &minus;
+          </button>
+          <button
+            id="topology-zoom-in"
+            type="button"
+            phx-click="topology_zoom_in"
+            class="px-2 py-1 text-2xs font-mono border border-neutral-200 hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-700 cursor-pointer"
+            title="Zoom in"
+          >
+            +
+          </button>
+          <button
+            id="topology-fit-btn"
+            type="button"
+            phx-click="topology_fit"
+            class="px-2.5 py-1 text-2xs font-mono border border-neutral-200 hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-700 cursor-pointer"
+          >
+            Fit
+          </button>
+
+          <span class="mx-1 text-neutral-200 dark:text-neutral-700">|</span>
+
+          <button
+            id="topology-export-d2"
+            type="button"
+            phx-click="topology_export_d2"
+            class="px-2.5 py-1 text-2xs font-mono border border-neutral-200 hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-700 cursor-pointer"
+          >
+            Export D2
+          </button>
+          <button
+            id="topology-export-mermaid"
+            type="button"
+            phx-click="topology_export_mermaid"
+            class="px-2.5 py-1 text-2xs font-mono border border-neutral-200 hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-700 cursor-pointer"
+          >
+            Mermaid
+          </button>
+          <button
+            id="topology-export-png"
+            type="button"
+            phx-click="topology_export_png"
+            class="px-2.5 py-1 text-2xs font-mono border border-neutral-200 hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-700 cursor-pointer"
+          >
+            PNG
+          </button>
+        </div>
+      </div>
+
+      <%!-- Canvas + Inspector Grid --%>
+      <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
+        <div class="lg:col-span-3 space-y-2">
+          <div
+            id="topology-graph-canvas"
+            phx-hook="TopologyGraph"
+            phx-update="ignore"
+            data-graph={Jason.encode!(@topology_graph)}
+            data-layers={Jason.encode!(@topology_layers)}
+            data-direction={@topology_direction}
+            class="w-full h-[560px] border border-neutral-200 bg-white dark:border-neutral-700 dark:bg-neutral-900"
+          >
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-2xs text-neutral-400 font-mono">
+            <span>
+              Nodes: {@topology_graph.stats.nodes_count} &middot; Edges: {@topology_graph.stats.edges_count} &middot; Click any node to highlight Blast Radius
+            </span>
+            <div class="flex items-center gap-3">
+              <span class="inline-flex items-center gap-1">
+                <span class="w-2 h-2 rounded-full bg-red-600"></span> Critical / Down
+              </span>
+              <span class="inline-flex items-center gap-1">
+                <span class="w-2 h-2 rounded-full bg-amber-500"></span> Warning / Gap
+              </span>
+              <span class="inline-flex items-center gap-1">
+                <span class="w-2 h-2 rounded-full bg-emerald-600"></span> Healthy
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <%!-- Right Inspector & Readiness Sidebar --%>
+        <div class="space-y-4">
+          <div
+            id="topology-node-inspector"
+            class="border border-neutral-200 bg-white p-4 dark:border-neutral-700 dark:bg-neutral-800"
+          >
+            <div class="text-3xs uppercase font-mono tracking-widest text-neutral-400 mb-2">
+              Node Inspector
+            </div>
+            <%= if @selected_node do %>
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-4xs uppercase font-mono px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300">
+                    {@selected_node.kind}
+                  </span>
+                  <span class={[
+                    "text-4xs uppercase font-mono px-1.5 py-0.5 rounded",
+                    @selected_node.status == "critical" &&
+                      "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300",
+                    @selected_node.status == "warning" &&
+                      "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
+                    @selected_node.status == "healthy" &&
+                      "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
+                    @selected_node.status == "neutral" &&
+                      "bg-neutral-100 text-neutral-500 dark:bg-neutral-700 dark:text-neutral-400"
+                  ]}>
+                    {@selected_node.status}
+                  </span>
+                </div>
+                <h3 class="text-sm font-medium text-neutral-900 dark:text-neutral-100 break-words">
+                  {@selected_node.label}
+                </h3>
+                <p class="text-xs text-neutral-500">{@selected_node.subtitle}</p>
+
+                <dl class="pt-2 border-t border-neutral-100 dark:border-neutral-700 space-y-1 text-2xs">
+                  <%= for {k, v} <- (@selected_node.meta || %{}), not is_nil(v) and v != "" do %>
+                    <div class="flex justify-between gap-2">
+                      <dt class="text-neutral-400 font-mono">{k}</dt>
+                      <dd class="text-neutral-700 dark:text-neutral-300 text-right truncate max-w-[160px]">
+                        {to_string(v)}
+                      </dd>
+                    </div>
+                  <% end %>
+                </dl>
+
+                <%= if @selected_node.href do %>
+                  <div class="pt-2">
+                    <.link
+                      navigate={@selected_node.href}
+                      class="inline-flex items-center gap-1 text-xs font-medium text-neutral-900 hover:underline dark:text-neutral-100"
+                    >
+                      Open resource &rarr;
+                    </.link>
+                  </div>
+                <% end %>
+              </div>
+            <% else %>
+              <p class="text-xs font-light text-neutral-400">
+                Click any node on the canvas to inspect metadata, open its page, and highlight its connected Blast Radius.
+              </p>
+            <% end %>
+          </div>
+
+          <%!-- Readiness Gaps --%>
+          <div
+            id="topology-readiness-panel"
+            class="border border-neutral-200 bg-white p-4 dark:border-neutral-700 dark:bg-neutral-800"
+          >
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-3xs uppercase font-mono tracking-widest text-neutral-400">
+                Readiness Gaps
+              </span>
+              <span class="text-2xs font-mono text-neutral-500">
+                {length(@topology_graph.readiness_gaps)}
+              </span>
+            </div>
+
+            <%= if @topology_graph.readiness_gaps == [] do %>
+              <p class="text-xs text-emerald-700 dark:text-emerald-300">
+                No governance or operational readiness gaps detected.
+              </p>
+            <% else %>
+              <ul class="space-y-2">
+                <li
+                  :for={gap <- @topology_graph.readiness_gaps}
+                  class={[
+                    "p-2 text-2xs border-l-2",
+                    gap.severity == "critical" &&
+                      "border-red-500 bg-red-50/70 text-red-800 dark:bg-red-950/30 dark:text-red-300",
+                    gap.severity != "critical" &&
+                      "border-amber-500 bg-amber-50/70 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300"
+                  ]}
+                >
+                  {gap.message}
+                </li>
+              </ul>
+            <% end %>
+          </div>
+        </div>
+      </div>
+    </div>
+    """
+  end
+
   @doc "Renders the application Overview tab (hosting, network, compliance notes, documentation links)."
   attr :app, :map, required: true
   attr :can_manage?, :boolean, default: false

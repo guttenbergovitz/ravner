@@ -8,6 +8,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
   use RavnerWeb, :live_view
 
   alias Ravner.Accounts.ScopeResolver
+  alias Ravner.Architecture.{D2Serializer, MermaidSerializer, TopologyGraph}
   alias Ravner.Domains
   alias Ravner.Inventory
   alias Ravner.Inventory.ArchitectureConstraint
@@ -53,6 +54,16 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
      |> assign(:versions_count, length(versions))
      |> stream(:versions, versions)
      |> assign(:current_tab, "overview")
+     |> assign(:topology_graph, nil)
+     |> assign(:topology_layers, [
+       "governance",
+       "domains",
+       "infrastructure",
+       "repositories",
+       "dependencies"
+     ])
+     |> assign(:topology_direction, "LR")
+     |> assign(:selected_topology_node, nil)
      # Modals state
      |> assign(:editing_metadata?, false)
      |> assign(:adding_datastore?, false)
@@ -78,7 +89,125 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
   @impl true
   def handle_params(params, _url, socket) do
     tab = Map.get(params, "tab", "overview")
-    {:noreply, assign(socket, :current_tab, tab)}
+
+    socket =
+      socket
+      |> assign(:current_tab, tab)
+      |> maybe_load_topology_graph(tab)
+
+    {:noreply, socket}
+  end
+
+  defp maybe_load_topology_graph(socket, "topology") do
+    if is_nil(socket.assigns.topology_graph) do
+      assign(socket, :topology_graph, TopologyGraph.build_for_application(socket.assigns.app.id))
+    else
+      socket
+    end
+  end
+
+  defp maybe_load_topology_graph(socket, _tab), do: socket
+
+  # ─── Topology Graph Events ──────────────────────────────────────────────────
+
+  @impl true
+  def handle_event("topology_toggle_layer", %{"layer" => layer}, socket) do
+    layers = socket.assigns.topology_layers
+
+    updated_layers =
+      if layer in layers do
+        List.delete(layers, layer)
+      else
+        layers ++ [layer]
+      end
+
+    {:noreply,
+     socket
+     |> assign(:topology_layers, updated_layers)
+     |> push_event("topology_update", %{
+       layers: updated_layers,
+       direction: socket.assigns.topology_direction
+     })}
+  end
+
+  @impl true
+  def handle_event("topology_set_direction", %{"direction" => dir}, socket)
+      when dir in ["LR", "TB"] do
+    {:noreply,
+     socket
+     |> assign(:topology_direction, dir)
+     |> push_event("topology_update", %{
+       layers: socket.assigns.topology_layers,
+       direction: dir
+     })}
+  end
+
+  @impl true
+  def handle_event("topology_fit", _params, socket) do
+    {:noreply, push_event(socket, "topology_fit", %{})}
+  end
+
+  @impl true
+  def handle_event("topology_zoom_in", _params, socket) do
+    {:noreply, push_event(socket, "topology_zoom", %{factor: 1.25})}
+  end
+
+  @impl true
+  def handle_event("topology_zoom_out", _params, socket) do
+    {:noreply, push_event(socket, "topology_zoom", %{factor: 0.8})}
+  end
+
+  @impl true
+  def handle_event("topology_select_node", %{"id" => nil}, socket) do
+    {:noreply, assign(socket, :selected_topology_node, nil)}
+  end
+
+  def handle_event("topology_select_node", %{"id" => node_id}, socket) do
+    node =
+      case socket.assigns.topology_graph do
+        %{nodes: nodes} -> Enum.find(nodes, &(&1.id == node_id))
+        _ -> nil
+      end
+
+    {:noreply, assign(socket, :selected_topology_node, node)}
+  end
+
+  @impl true
+  def handle_event("topology_export_d2", _params, socket) do
+    graph =
+      socket.assigns.topology_graph || TopologyGraph.build_for_application(socket.assigns.app.id)
+
+    content = D2Serializer.serialize_graph(graph)
+
+    {:noreply,
+     push_event(socket, "topology_download_text", %{
+       filename: "#{socket.assigns.app.slug}-topology.d2",
+       content: content,
+       mime: "text/plain;charset=utf-8;"
+     })}
+  end
+
+  @impl true
+  def handle_event("topology_export_mermaid", _params, socket) do
+    graph =
+      socket.assigns.topology_graph || TopologyGraph.build_for_application(socket.assigns.app.id)
+
+    content = MermaidSerializer.serialize_graph(graph)
+
+    {:noreply,
+     push_event(socket, "topology_download_text", %{
+       filename: "#{socket.assigns.app.slug}-topology.mmd",
+       content: content,
+       mime: "text/plain;charset=utf-8;"
+     })}
+  end
+
+  @impl true
+  def handle_event("topology_export_png", _params, socket) do
+    {:noreply,
+     push_event(socket, "topology_export_png", %{
+       filename: "#{socket.assigns.app.slug}-topology.png"
+     })}
   end
 
   # ─── Modals Visibility Events ───────────────────────────────────────────────

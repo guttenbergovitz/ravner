@@ -166,7 +166,22 @@
           )
         ]}
       >
-        Overview & Topology
+        Overview
+      </.link>
+      <.link
+        id="app-tab-topology"
+        patch={~p"/ownership/applications/#{@app.id}?tab=topology"}
+        class={[
+          "text-xs font-normal uppercase tracking-widest pb-4 border-b-2 transition-all duration-200",
+          if(@current_tab == "topology",
+            do:
+              "border-neutral-900 text-neutral-900 font-medium dark:border-neutral-100 dark:text-neutral-100",
+            else:
+              "border-transparent text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
+          )
+        ]}
+      >
+        Topology Map
       </.link>
       <.link
         patch={~p"/ownership/applications/#{@app.id}?tab=domains"}
@@ -274,6 +289,14 @@
     <%= cond do %>
       <% @current_tab == "overview" -> %>
         <ApplicationShowTabs.overview_tab app={@app} can_manage?={@can_manage?} />
+      <% @current_tab == "topology" -> %>
+        <ApplicationShowTabs.topology_tab
+          app={@app}
+          topology_graph={@topology_graph}
+          topology_layers={@topology_layers}
+          topology_direction={@topology_direction}
+          selected_node={@selected_topology_node}
+        />
       <% @current_tab == "domains" -> %>
         <ApplicationShowTabs.domains_tab app={@app} can_manage?={@can_manage?} />
       <% @current_tab == "datastores" -> %>
