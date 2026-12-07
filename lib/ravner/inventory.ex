@@ -36,6 +36,7 @@ defmodule Ravner.Inventory do
     Datastore,
     ExternalService,
     HostingEnvironment,
+    InfrastructureNode,
     NetworkAccess,
     Organization,
     Person,
@@ -761,6 +762,24 @@ defmodule Ravner.Inventory do
   @spec delete_datastore(Datastore.t(), keyword()) ::
           {:ok, Datastore.t()} | {:error, Ecto.Changeset.t() | atom()}
   defdelegate delete_datastore(datastore, opts \\ []), to: Architecture
+
+  @spec list_infrastructure_nodes(keyword()) :: [InfrastructureNode.t()]
+  defdelegate list_infrastructure_nodes(opts \\ []), to: Architecture
+
+  @spec get_infrastructure_node!(integer() | String.t()) :: InfrastructureNode.t()
+  defdelegate get_infrastructure_node!(id), to: Architecture
+
+  @spec create_infrastructure_node(map(), keyword()) ::
+          {:ok, InfrastructureNode.t()} | {:error, Ecto.Changeset.t() | atom()}
+  defdelegate create_infrastructure_node(attrs \\ %{}, opts \\ []), to: Architecture
+
+  @spec update_infrastructure_node(InfrastructureNode.t(), map(), keyword()) ::
+          {:ok, InfrastructureNode.t()} | {:error, Ecto.Changeset.t() | atom()}
+  defdelegate update_infrastructure_node(node, attrs, opts \\ []), to: Architecture
+
+  @spec delete_infrastructure_node(InfrastructureNode.t(), keyword()) ::
+          {:ok, InfrastructureNode.t()} | {:error, Ecto.Changeset.t() | atom()}
+  defdelegate delete_infrastructure_node(node, opts \\ []), to: Architecture
 
   @spec list_hosting_environments(keyword()) :: [HostingEnvironment.t()]
   defdelegate list_hosting_environments(opts \\ []), to: Architecture

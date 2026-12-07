@@ -24,6 +24,7 @@ defmodule Ravner.Inventory.Architecture do
     Datastore,
     ExternalService,
     HostingEnvironment,
+    InfrastructureNode,
     NetworkAccess,
     Registrar,
     ValueStream
@@ -51,6 +52,7 @@ defmodule Ravner.Inventory.Architecture do
         :hosting_environment,
         :network_access,
         :datastores,
+        :infrastructure_nodes,
         :domains,
         :repositories
       ],
@@ -68,6 +70,7 @@ defmodule Ravner.Inventory.Architecture do
         :hosting_environment,
         :network_access,
         :datastores,
+        :infrastructure_nodes,
         :domains,
         :repositories,
         :value_streams,
@@ -215,6 +218,52 @@ defmodule Ravner.Inventory.Architecture do
           {:ok, Datastore.t()} | {:error, Ecto.Changeset.t() | atom()}
   def delete_datastore(%Datastore{} = datastore, opts \\ []) do
     execute(datastore, :destroy, %{}, opts, Datastore.changeset(datastore, %{}))
+  end
+
+  # ── Infrastructure Nodes ────────────────────────────────────────────────────
+
+  @spec list_infrastructure_nodes(keyword()) :: [InfrastructureNode.t()]
+  def list_infrastructure_nodes(opts \\ []) do
+    application_id = Keyword.get(opts, :application_id)
+
+    InfrastructureNode
+    |> Ash.Query.sort(name: :asc)
+    |> then(fn q ->
+      if application_id, do: Ash.Query.filter(q, application_id == ^application_id), else: q
+    end)
+    |> Ash.read!(AshRunner.auth_opts())
+    |> Ash.load!([:application, :hosting_environment], AshRunner.auth_opts())
+  end
+
+  @spec get_infrastructure_node!(integer() | String.t()) :: InfrastructureNode.t()
+  def get_infrastructure_node!(id) do
+    InfrastructureNode
+    |> Ash.get!(id, AshRunner.auth_opts())
+    |> Ash.load!([:application, :hosting_environment], AshRunner.auth_opts())
+  end
+
+  @spec create_infrastructure_node(map(), keyword()) ::
+          {:ok, InfrastructureNode.t()} | {:error, Ecto.Changeset.t() | atom()}
+  def create_infrastructure_node(attrs \\ %{}, opts \\ []) do
+    execute(
+      InfrastructureNode,
+      :create,
+      attrs,
+      opts,
+      InfrastructureNode.changeset(%InfrastructureNode{}, attrs)
+    )
+  end
+
+  @spec update_infrastructure_node(InfrastructureNode.t(), map(), keyword()) ::
+          {:ok, InfrastructureNode.t()} | {:error, Ecto.Changeset.t() | atom()}
+  def update_infrastructure_node(%InfrastructureNode{} = node, attrs, opts \\ []) do
+    execute(node, :update, attrs, opts, InfrastructureNode.changeset(node, attrs))
+  end
+
+  @spec delete_infrastructure_node(InfrastructureNode.t(), keyword()) ::
+          {:ok, InfrastructureNode.t()} | {:error, Ecto.Changeset.t() | atom()}
+  def delete_infrastructure_node(%InfrastructureNode{} = node, opts \\ []) do
+    execute(node, :destroy, %{}, opts, InfrastructureNode.changeset(node, %{}))
   end
 
   # ── Hosting Environments & Registrars ────────────────────────────────────────

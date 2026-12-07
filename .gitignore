@@ -52,6 +52,7 @@ npm-debug.log
 # Miscellaneous IDE/editor files
 /.idea/
 /.vscode/
+/.kiro/
 
 # Dialyzer PLTs
 /priv/plts/

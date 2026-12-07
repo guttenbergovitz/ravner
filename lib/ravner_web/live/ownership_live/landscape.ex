@@ -419,7 +419,11 @@ defmodule RavnerWeb.OwnershipLive.Landscape do
         type == "all" or app.app_type == type
 
       matches_crit? =
-        criticality == "all" or app.criticality == criticality
+        case criticality do
+          "all" -> true
+          "critical" -> app.criticality in ["mission_critical", "tier_1"]
+          other -> app.criticality == other
+        end
 
       matches_search? and matches_type? and matches_crit?
     end)

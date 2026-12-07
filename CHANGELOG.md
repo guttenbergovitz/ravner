@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.25.0] - 2026-12-07
+
+### Added
+
+- **Intermediate Infrastructure Governance (`Ravner.Inventory.InfrastructureNode`, ADR 0015)**:
+  - Added `infrastructure_nodes` (`20261207152714_create_infrastructure_nodes.exs`) and `Ravner.Inventory.InfrastructureNode` Ash resource with `AshPaperTrail` + `VersionActor` + `Ash.Policy.Authorizer` covering Load Balancers, WAF/CDN, Reverse Proxies, VPN Gateways, Message Brokers, Cache Clusters, and Bastions.
+  - Added `Inventory.list_infrastructure_nodes/1`, `get_infrastructure_node!/1`, `create_infrastructure_node/2`, `update_infrastructure_node/3`, and `delete_infrastructure_node/2`, plus the **Network & Infrastructure Nodes** section and `<.synergy_modal>` form on `OwnershipLive.ApplicationShow`.
+- **Canonical 5-Layer Topology Graph Builder & Multi-Format Export**:
+  - Added `Ravner.Architecture.TopologyGraph.build_for_application/1` assembling Governance (`Brand` → `Organization` → `Project` + PM/PO), Domains (`mount_path` + ingress routing through WAF/LB + live downtime), Infrastructure (`NetworkAccess`, `InfrastructureNode`, `HostingEnvironment`, `Datastore`), Repositories (live critical CVEs & active secrets), and Dependencies (`ApplicationDependency` + `ExternalService`), alongside automated **Readiness Gaps**.
+  - Added `Ravner.Architecture.D2Serializer` for one-click **D2** diagram export and upgraded `Ravner.Architecture.MermaidSerializer.serialize_graph/1`.
+- **Interactive Self-Hosted Topology Map (`Cytoscape.js` + `Dagre`, Zero Extra Containers)**:
+  - Bundled `cytoscape` + `cytoscape-dagre` as a self-contained ESM vendor bundle (`assets/vendor/cytoscape-dagre.js`, built via Phoenix `esbuild` with zero Node.js/npm/container changes) and wired the `TopologyGraph` Phoenix LiveView hook (`assets/js/topology_graph.js`).
+  - Added the lazy-loaded **Topology Map** tab on `OwnershipLive.ApplicationShow` (`/ownership/applications/:id?tab=topology`) with 5 layer toggles, `LR` / `TB` layout switching, pan/zoom/fit controls, clickable **Node Inspector** with **Blast Radius** highlighting, **Readiness Gaps** panel, and 1-click **D2 / Mermaid / PNG** export.
+- **Critical Applications Focus in Landscape**:
+  - Added the **Critical Only** (`mission_critical` + `tier_1`) quick filter and direct **Topology Map** links on application cards in `OwnershipLive.Landscape`.
+- **Architecture Documentation**:
+  - Added `documentation/architecture/adr/0015-interactive-application-topology-graph-and-infrastructure-nodes.md` and `documentation/architecture/application-topology-graph.md`.
+
 ## [0.24.0] - 2026-12-07
 
 ### Added
