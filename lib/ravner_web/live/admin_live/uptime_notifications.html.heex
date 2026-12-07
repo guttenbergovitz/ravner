@@ -508,32 +508,36 @@
           </p>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
             <div class="p-3 rounded-lg border border-neutral-100 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-800/30">
-              <span class="font-medium text-neutral-900 dark:text-neutral-100">
-                🚨 Uptime Outages & Recovery
+              <span class="font-medium text-neutral-900 dark:text-neutral-100 inline-flex items-center gap-1.5">
+                <.icon name="hero-bell-alert" class="w-3.5 h-3.5 text-neutral-500" />
+                Uptime Outages &amp; Recovery
               </span>
               <p class="text-neutral-500 mt-1">
                 Dispatches on incident opening, resolution, and periodic reminders for ongoing outages.
               </p>
             </div>
             <div class="p-3 rounded-lg border border-neutral-100 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-800/30">
-              <span class="font-medium text-neutral-900 dark:text-neutral-100">
-                🔥 Critical CVE Vulnerabilities
+              <span class="font-medium text-neutral-900 dark:text-neutral-100 inline-flex items-center gap-1.5">
+                <.icon name="hero-bug-ant" class="w-3.5 h-3.5 text-neutral-500" />
+                Critical CVE Vulnerabilities
               </span>
               <p class="text-neutral-500 mt-1">
                 Dispatches immediately when OSV.dev identifies a Critical severity vulnerability during repository scans.
               </p>
             </div>
             <div class="p-3 rounded-lg border border-neutral-100 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-800/30">
-              <span class="font-medium text-neutral-900 dark:text-neutral-100">
-                🔑 In-Process Leaked Secrets
+              <span class="font-medium text-neutral-900 dark:text-neutral-100 inline-flex items-center gap-1.5">
+                <.icon name="hero-key" class="w-3.5 h-3.5 text-neutral-500" />
+                In-Process Leaked Secrets
               </span>
               <p class="text-neutral-500 mt-1">
                 Dispatches when AWS keys, GitHub tokens, database URIs, or private keys are committed to source code.
               </p>
             </div>
             <div class="p-3 rounded-lg border border-neutral-100 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-800/30">
-              <span class="font-medium text-neutral-900 dark:text-neutral-100">
-                🔒 SSL Certificate Expiration
+              <span class="font-medium text-neutral-900 dark:text-neutral-100 inline-flex items-center gap-1.5">
+                <.icon name="hero-lock-closed" class="w-3.5 h-3.5 text-neutral-500" />
+                SSL Certificate Expiration
               </span>
               <p class="text-neutral-500 mt-1">
                 Dispatches automated warnings when domain TLS certificates are within 14 days of expiration.

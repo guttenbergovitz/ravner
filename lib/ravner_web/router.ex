@@ -194,6 +194,7 @@ defmodule RavnerWeb.Router do
       live("/projects/new", AdminLive.ProjectLive.Index, :new)
       live("/projects/:id/edit", AdminLive.ProjectLive.Index, :edit)
       live("/repositories", AdminLive.Repositories, :index)
+      live("/triage", AdminLive.AssetTriage, :index)
       live("/telemetry", AdminLive.TelemetryLive, :index)
     end
 

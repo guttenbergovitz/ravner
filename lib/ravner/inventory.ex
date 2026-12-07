@@ -32,6 +32,7 @@ defmodule Ravner.Inventory do
     Architecture,
     ArchitectureConstraint,
     Brand,
+    BulkClassification,
     BusinessCapability,
     Datastore,
     ExternalService,
@@ -780,6 +781,23 @@ defmodule Ravner.Inventory do
   @spec delete_infrastructure_node(InfrastructureNode.t(), keyword()) ::
           {:ok, InfrastructureNode.t()} | {:error, Ecto.Changeset.t() | atom()}
   defdelegate delete_infrastructure_node(node, opts \\ []), to: Architecture
+
+  # ── Bulk Classification & Triage ────────────────────────────────────────────
+
+  @spec triage_summary() :: BulkClassification.triage_summary()
+  defdelegate triage_summary(), to: BulkClassification
+
+  @spec bulk_assign_projects([integer()], map(), keyword()) ::
+          {:ok, non_neg_integer()} | {:error, :forbidden | :no_changes | term()}
+  defdelegate bulk_assign_projects(ids, attrs, opts \\ []), to: BulkClassification
+
+  @spec bulk_classify_applications([integer()], map(), keyword()) ::
+          {:ok, non_neg_integer()} | {:error, :forbidden | :no_changes | term()}
+  defdelegate bulk_classify_applications(ids, attrs, opts \\ []), to: BulkClassification
+
+  @spec bulk_assign_repositories([integer()], map(), keyword()) ::
+          {:ok, non_neg_integer()} | {:error, :forbidden | :no_changes | term()}
+  defdelegate bulk_assign_repositories(ids, attrs, opts \\ []), to: BulkClassification
 
   @spec list_hosting_environments(keyword()) :: [HostingEnvironment.t()]
   defdelegate list_hosting_environments(opts \\ []), to: Architecture

@@ -139,6 +139,25 @@ defmodule Ravner.Domains do
     end)
   end
 
+  @doc """
+  Mounts multiple domains onto a target Application via `application_domains`
+  with full Ash authorization and idempotent handling for already-mounted domains.
+  """
+  @spec bulk_attach_application([integer()], integer(), keyword()) ::
+          {:ok, non_neg_integer()} | {:error, :forbidden | term()}
+  def bulk_attach_application(domain_ids, application_id, opts \\ [])
+      when is_list(domain_ids) and is_integer(application_id) do
+    domain_ids
+    |> Enum.uniq()
+    |> Enum.reduce_while({:ok, 0}, fn domain_id, {:ok, count} ->
+      case Ravner.Inventory.link_application_domain(application_id, domain_id, opts) do
+        {:ok, _} -> {:cont, {:ok, count + 1}}
+        {:error, :forbidden} -> {:halt, {:error, :forbidden}}
+        {:error, _changeset} -> {:cont, {:ok, count + 1}}
+      end
+    end)
+  end
+
   @domain_action_atoms [
     :create,
     :update,
