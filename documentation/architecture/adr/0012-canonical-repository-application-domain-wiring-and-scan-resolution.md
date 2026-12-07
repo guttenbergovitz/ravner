@@ -3,7 +3,7 @@
 Date: 2026-12-07
 
 ## Status
-Accepted (Implementation on `feature/repo-application-domain-wiring`)
+Accepted (Implemented in `v0.22.0`)
 
 ## Context
 An architectural audit of `ProjectRepository`, `Application`, `Domain`, `RepoScanner`, and `SecretsScanner` at `v0.21.0` revealed five structural disconnects between how Ravner models Digital Landscape ownership and how repository security scans (SCA + Secrets) execute:
