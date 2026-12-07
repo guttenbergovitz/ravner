@@ -6,6 +6,7 @@ defmodule Ravner.Governance.VersionActorTest do
   alias Ravner.Domains.Domain
   alias Ravner.Governance.VersionActor
   alias Ravner.Inventory
+  alias Ravner.Notifications.Rule
 
   alias Ravner.Inventory.{
     Application,
@@ -44,7 +45,8 @@ defmodule Ravner.Governance.VersionActorTest do
     ValueStream.Version,
     BusinessCapability.Version,
     Datastore.Version,
-    ArchitectureConstraint.Version
+    ArchitectureConstraint.Version,
+    Rule.Version
   ]
 
   # The global change is wired into the version resource by the mixin, so the

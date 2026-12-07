@@ -108,7 +108,8 @@ config :ravner,
   ash_domains: [
     Ravner.Accounts.AshDomain,
     Ravner.Inventory.AshDomain,
-    Ravner.Domains.AshDomain
+    Ravner.Domains.AshDomain,
+    Ravner.Notifications.AshDomain
   ]
 
 # Configure esbuild (the version is required)

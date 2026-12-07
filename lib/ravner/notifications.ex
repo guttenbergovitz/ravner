@@ -8,10 +8,61 @@ defmodule Ravner.Notifications do
   require Logger
 
   alias Ravner.DeliverySettings
-  alias Ravner.Notifications.{TelegramDispatcher, WebhookDispatcher}
+
+  alias Ravner.Notifications.{
+    AudienceResolver,
+    Rule,
+    Rules,
+    TelegramDispatcher,
+    WebhookDispatcher
+  }
+
   alias Ravner.Repo
   alias Ravner.Uptime.{NotificationPolicy, NotificationRecipient}
   alias Ravner.Workers.WebhookNotificationWorker
+
+  @doc """
+  Lists all configurable notification rules in canonical order (seeding recommended defaults if missing).
+  """
+  @spec list_rules(keyword()) :: [Rule.t()]
+  defdelegate list_rules(opts \\ []), to: Rules
+
+  @doc """
+  Returns the notification rule for a specific event type.
+  """
+  @spec get_rule_by_event_type(String.t() | atom(), keyword()) :: Rule.t() | nil
+  defdelegate get_rule_by_event_type(event_type, opts \\ []), to: Rules
+
+  @doc """
+  Updates a notification rule via Ash with actor attribution.
+  """
+  @spec update_rule(Rule.t(), map(), keyword()) :: {:ok, Rule.t()} | {:error, term()}
+  defdelegate update_rule(rule, attrs, opts \\ []), to: Rules
+
+  @doc """
+  Enables or disables a notification rule via the explicit `:toggle_enabled` action.
+  """
+  @spec toggle_rule(Rule.t(), boolean(), keyword()) :: {:ok, Rule.t()} | {:error, term()}
+  defdelegate toggle_rule(rule, enabled, opts \\ []), to: Rules
+
+  @doc """
+  Resets all notification rules to their recommended healthy defaults with actor attribution.
+  """
+  @spec reset_rules_to_defaults(keyword()) :: {:ok, [Rule.t()]} | {:error, term()}
+  defdelegate reset_rules_to_defaults(opts \\ []), to: Rules, as: :reset_to_defaults
+
+  @doc """
+  Lists `AshPaperTrail` audit versions for a notification rule with `:actor` loaded.
+  """
+  @spec list_rule_versions(integer(), keyword()) :: [map()]
+  defdelegate list_rule_versions(rule_id, opts \\ []), to: Rules
+
+  @doc """
+  Resolves functional owners, business owners, security admins, and enabled ChatOps channels
+  for the given event context and notification rule.
+  """
+  @spec resolve_audience(map(), Rule.t(), keyword()) :: AudienceResolver.resolved_audience()
+  defdelegate resolve_audience(context, rule, opts \\ []), to: AudienceResolver, as: :resolve
 
   @doc """
   Dispatches a security event alert to all relevant notification policy recipients
