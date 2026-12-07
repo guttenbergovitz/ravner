@@ -74,7 +74,9 @@ defmodule Ravner.Inventory.TechnicalOwnersTest do
     refute Enum.any?(graph.readiness_gaps, &(&1.code == "missing_technical_owner"))
 
     # Removing technical_owner raises missing_technical_owner readiness gap
-    {:ok, _updated} = Inventory.update_application(loaded, %{technical_owner_id: nil}, actor: admin)
+    {:ok, _updated} =
+      Inventory.update_application(loaded, %{technical_owner_id: nil}, actor: admin)
+
     graph_without_owner = TopologyGraph.build_for_application(app.id)
     assert Enum.any?(graph_without_owner.readiness_gaps, &(&1.code == "missing_technical_owner"))
   end
