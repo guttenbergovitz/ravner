@@ -7,21 +7,40 @@ defmodule Ravner.Inventory.Repositories do
   """
 
   import Ecto.Query
+  require Ash.Query
 
   alias Ravner.Governance.AshRunner
-  alias Ravner.Inventory.ProjectRepository
+  alias Ravner.Inventory.{Application, ApplicationRepository, ProjectRepository}
   alias Ravner.Repo
+
+  @type resolved_repository :: %{
+          repository: ProjectRepository.t(),
+          source: :application | :domain | :project
+        }
 
   @spec list_project_repositories(integer() | String.t()) :: [ProjectRepository.t()]
   def list_project_repositories(project_id) do
     domain_ids_query =
       from(d in Ravner.Domains.Domain, where: d.project_id == ^project_id, select: d.id)
 
+    app_repo_ids_query =
+      from(ar in ApplicationRepository,
+        join: a in Application,
+        on: a.id == ar.application_id,
+        where: a.project_id == ^project_id,
+        select: ar.project_repository_id
+      )
+
     ProjectRepository
-    |> where([r], r.project_id == ^project_id or r.domain_id in subquery(domain_ids_query))
+    |> where(
+      [r],
+      r.project_id == ^project_id or
+        r.domain_id in subquery(domain_ids_query) or
+        r.id in subquery(app_repo_ids_query)
+    )
     |> order_by([r], asc: r.kind, asc: r.id)
     |> Repo.all()
-    |> Ash.load!([:domain], AshRunner.auth_opts())
+    |> Ash.load!([:domain, :applications], AshRunner.auth_opts())
   end
 
   @spec list_all_repositories(keyword()) :: [ProjectRepository.t()]
@@ -29,7 +48,7 @@ defmodule Ravner.Inventory.Repositories do
     ProjectRepository
     |> order_by([r], desc: r.inserted_at, desc: r.id)
     |> Repo.all()
-    |> Ash.load!([:project, :domain], AshRunner.auth_opts())
+    |> Ash.load!([:project, :domain, :applications], AshRunner.auth_opts())
   end
 
   @spec repository_stats() :: %{
@@ -78,33 +97,84 @@ defmodule Ravner.Inventory.Repositories do
     |> Repo.all()
   end
 
-  @spec list_all_repositories_for_domain(map()) :: [ProjectRepository.t()]
-  def list_all_repositories_for_domain(%{id: domain_id} = domain) do
-    query =
-      if domain.project_id do
-        ProjectRepository
-        |> where(
-          [r],
-          r.domain_id == ^domain_id or
-            (r.project_id == ^domain.project_id and is_nil(r.domain_id))
-        )
-      else
-        ProjectRepository
-        |> where([r], r.domain_id == ^domain_id)
-      end
+  @doc """
+  Canonical resolver for all repositories backing a domain (ADR 0012).
 
-    query
-    |> order_by([r],
-      desc: r.domain_id == ^domain_id and r.is_primary,
-      desc: r.domain_id == ^domain_id,
-      asc: r.kind,
-      asc: r.id
-    )
-    |> Repo.all()
-    |> Enum.uniq_by(& &1.url)
+  Precedence (deduplicated by `repo.id`):
+  1. Repositories linked to `domain.application_id` via `application_repositories` (`:application`)
+  2. Repositories linked directly to `domain.id` (`:domain`)
+  3. Project-level fallback repositories (`r.project_id == domain.project_id`, `is_nil(r.domain_id)`,
+     and not linked to any Application) (`:project`)
+  """
+  @spec resolve_repositories_for_domain_with_source(map() | nil) :: [resolved_repository()]
+  def resolve_repositories_for_domain_with_source(%{id: domain_id} = domain) do
+    app_repos = list_application_repositories_for_domain(Map.get(domain, :application_id))
+    domain_repos = list_direct_domain_repositories_tagged(domain_id)
+    project_repos = list_project_fallback_repositories_tagged(Map.get(domain, :project_id))
+
+    (app_repos ++ domain_repos ++ project_repos)
+    |> Enum.uniq_by(& &1.repository.id)
   end
 
-  def list_all_repositories_for_domain(_), do: []
+  def resolve_repositories_for_domain_with_source(_), do: []
+
+  @doc """
+  Canonical list of `ProjectRepository` structs backing a domain (ADR 0012).
+  """
+  @spec resolve_repositories_for_domain(map() | nil) :: [ProjectRepository.t()]
+  def resolve_repositories_for_domain(domain) do
+    domain
+    |> resolve_repositories_for_domain_with_source()
+    |> Enum.map(& &1.repository)
+  end
+
+  @spec list_all_repositories_for_domain(map()) :: [ProjectRepository.t()]
+  def list_all_repositories_for_domain(domain), do: resolve_repositories_for_domain(domain)
+
+  @spec list_application_repositories(integer() | String.t()) :: [ProjectRepository.t()]
+  def list_application_repositories(app_id) do
+    ProjectRepository
+    |> join(:inner, [r], ar in ApplicationRepository, on: ar.project_repository_id == r.id)
+    |> where([_r, ar], ar.application_id == ^app_id)
+    |> order_by([r, ar], desc: ar.role == "primary", desc: r.is_primary, asc: r.kind, asc: r.id)
+    |> Repo.all()
+  end
+
+  @spec link_application_repository(integer(), integer(), keyword()) ::
+          {:ok, ApplicationRepository.t()} | {:error, term()}
+  def link_application_repository(application_id, repository_id, opts \\ []) do
+    actor = Keyword.get(opts, :actor)
+    role = Keyword.get(opts, :role, "primary")
+
+    ApplicationRepository
+    |> Ash.Changeset.for_create(
+      :create,
+      %{application_id: application_id, project_repository_id: repository_id, role: role},
+      actor: actor
+    )
+    |> Ash.create()
+    |> normalize_join_result()
+  end
+
+  @spec unlink_application_repository(integer(), integer(), keyword()) ::
+          :ok | {:error, term()}
+  def unlink_application_repository(application_id, repository_id, opts \\ []) do
+    actor = Keyword.get(opts, :actor)
+
+    case ApplicationRepository
+         |> Ash.Query.filter(
+           application_id == ^application_id and project_repository_id == ^repository_id
+         )
+         |> Ash.read_one(AshRunner.auth_opts()) do
+      {:ok, %ApplicationRepository{} = join} ->
+        join
+        |> Ash.destroy(actor: actor)
+        |> normalize_join_result()
+
+      _ ->
+        {:error, :not_found}
+    end
+  end
 
   @spec get_primary_repository_for_domain(map()) :: ProjectRepository.t() | nil
   def get_primary_repository_for_domain(%{id: domain_id} = domain) do
@@ -114,44 +184,43 @@ defmodule Ravner.Inventory.Repositories do
       |> limit(1)
       |> Repo.one()
 
-    if direct_primary do
-      direct_primary
-    else
-      resolve_fallback_primary_repository(domain_id, domain.project_id)
-    end
+    direct_primary || List.first(resolve_repositories_for_domain(domain))
   end
 
   def get_primary_repository_for_domain(_), do: nil
 
-  defp resolve_fallback_primary_repository(domain_id, project_id) do
-    direct_any =
-      ProjectRepository
-      |> where([r], r.domain_id == ^domain_id)
-      |> order_by([r], asc: r.id)
-      |> limit(1)
-      |> Repo.one()
+  defp list_application_repositories_for_domain(nil), do: []
 
-    cond do
-      direct_any -> direct_any
-      project_id -> resolve_project_primary_repository(project_id)
-      true -> nil
-    end
+  defp list_application_repositories_for_domain(app_id) do
+    app_id
+    |> list_application_repositories()
+    |> Enum.map(&%{repository: &1, source: :application})
   end
 
-  defp resolve_project_primary_repository(project_id) do
+  defp list_direct_domain_repositories_tagged(domain_id) do
+    domain_id
+    |> list_domain_repositories()
+    |> Enum.map(&%{repository: &1, source: :domain})
+  end
+
+  defp list_project_fallback_repositories_tagged(nil), do: []
+
+  defp list_project_fallback_repositories_tagged(project_id) do
+    linked_app_repo_ids = from(ar in ApplicationRepository, select: ar.project_repository_id)
+
     ProjectRepository
     |> where(
       [r],
-      r.project_id == ^project_id and is_nil(r.domain_id) and r.is_primary == true
+      r.project_id == ^project_id and is_nil(r.domain_id) and
+        r.id not in subquery(linked_app_repo_ids)
     )
-    |> limit(1)
-    |> Repo.one() ||
-      ProjectRepository
-      |> where([r], r.project_id == ^project_id and is_nil(r.domain_id))
-      |> order_by([r], asc: r.id)
-      |> limit(1)
-      |> Repo.one()
+    |> order_by([r], desc: r.is_primary, asc: r.kind, asc: r.id)
+    |> Repo.all()
+    |> Enum.map(&%{repository: &1, source: :project})
   end
+
+  defp normalize_join_result({:error, %Ash.Error.Forbidden{}}), do: {:error, :forbidden}
+  defp normalize_join_result(other), do: other
 
   @spec set_primary_repository_for_domain(integer() | String.t(), integer(), map()) ::
           {:ok, ProjectRepository.t()} | {:error, term()}

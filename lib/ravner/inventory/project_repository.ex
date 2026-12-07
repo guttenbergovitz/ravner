@@ -141,6 +141,13 @@ defmodule Ravner.Inventory.ProjectRepository do
       attribute_type: :integer,
       define_attribute?: false,
       source_attribute: :application_id
+
+    has_many :application_repositories, Ravner.Inventory.ApplicationRepository
+
+    many_to_many :applications, Ravner.Inventory.Application,
+      through: Ravner.Inventory.ApplicationRepository,
+      source_attribute_on_join_resource: :project_repository_id,
+      destination_attribute_on_join_resource: :application_id
   end
 
   # Keep Ecto changeset for UI compatibility during migration Phase 2-4

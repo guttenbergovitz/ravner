@@ -148,8 +148,12 @@ defmodule Ravner.Inventory.Application do
 
     has_many :domains, Ravner.Domains.Domain, destination_attribute: :application_id
 
-    has_many :repositories, Ravner.Inventory.ProjectRepository,
-      destination_attribute: :application_id
+    has_many :application_repositories, Ravner.Inventory.ApplicationRepository
+
+    many_to_many :repositories, Ravner.Inventory.ProjectRepository,
+      through: Ravner.Inventory.ApplicationRepository,
+      source_attribute_on_join_resource: :application_id,
+      destination_attribute_on_join_resource: :project_repository_id
 
     has_many :datastores, Ravner.Inventory.Datastore, destination_attribute: :application_id
 
