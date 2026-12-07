@@ -46,7 +46,7 @@ Ravner is built as a hybrid architecture balancing high-throughput asynchronous 
 | | [**ADR 0010: Atomic Design System ("Synergy") & Live Showcase**](architecture/adr/0010-atomic-design-system-synergy-and-live-component-showcase.md) | Accepted (Implemented in v0.20.0) — `@theme` tokens, Atomic Design components (`Atoms`, `Molecules`, `Organisms`), and live `/admin/design-system` showcase. |
 | | [**ADR 0011: Frontend Responsiveness, Live Navigation & Async Loading**](architecture/adr/0011-frontend-responsiveness-live-navigation-and-async-loading.md) | Accepted (Implemented in v0.21.0) — LiveView `navigate=` shell, `assign_async` & lazy tabs, self-hosted Lato `.woff2`, and `Phoenix.LiveView.JS` + PubSub coalescing. |
 | | [**ADR 0012: Canonical Repository–Application–Domain Wiring & Scan Resolution**](architecture/adr/0012-canonical-repository-application-domain-wiring-and-scan-resolution.md) | Accepted (Implemented in v0.22.0) — M:N `application_repositories`, unified `resolve_repositories_for_domain/1`, and zero-duplication SCA/Secrets reporting. |
-| | [**ADR 0013: Multi-App Domain Topology, Dependencies & Documentation Governance**](architecture/adr/0013-multi-app-domain-topology-dependencies-and-documentation-governance.md) | Accepted (In Progress on `feature/application-topology-and-documentation`) — M:N `application_domains`, `application_dependencies`, `code_custody`, documentation links, and UX polish. |
+| | [**ADR 0013: Multi-App Domain Topology, Dependencies & Documentation Governance**](architecture/adr/0013-multi-app-domain-topology-dependencies-and-documentation-governance.md) | Accepted (Implemented in v0.23.0) — M:N `application_domains`, `application_dependencies`, `code_custody`, documentation links, and UX polish. |
 
 ---
 

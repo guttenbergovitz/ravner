@@ -3,7 +3,7 @@
 Date: 2026-12-07
 
 ## Status
-Accepted (Implementation on `feature/application-topology-and-documentation`)
+Accepted (Implemented in `v0.23.0`)
 
 ## Context
 Building on ADR 0012 (M:N `application_repositories`), real-world enterprise web topologies in Ravner exhibit four additional patterns that the single `domains.application_id` column and current `Application` metadata cannot express cleanly:
