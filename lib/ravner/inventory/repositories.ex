@@ -185,7 +185,7 @@ defmodule Ravner.Inventory.Repositories do
     |> where([ad], ad.domain_id == ^domain_id)
     |> order_by([ad], desc: ad.role == "primary", asc: ad.mount_path, asc: ad.id)
     |> Repo.all()
-    |> Ash.load!([:application], AshRunner.auth_opts())
+    |> Ash.load!([application: [:documentation_links]], AshRunner.auth_opts())
   end
 
   @spec list_application_domains(integer() | String.t()) :: [ApplicationDomain.t()]

@@ -64,6 +64,8 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
      |> assign(:linking_value_stream?, false)
      |> assign(:linking_capability?, false)
      |> assign(:domain_search_query, "")
+     |> assign(:repo_search_query, "")
+     |> assign(:repo_link_role, "primary")
      # Forms
      |> assign_app_edit_form(app)
      |> assign_datastore_form()
@@ -259,12 +261,26 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
   end
 
   @impl true
-  def handle_event("link_repository", %{"repository_id" => repo_id}, socket) do
+  def handle_event("search_link_repositories", %{"q" => query}, socket) do
+    {:noreply, assign(socket, :repo_search_query, query)}
+  end
+
+  @impl true
+  def handle_event("select_repo_link_role", %{"role" => role}, socket) do
+    {:noreply, assign(socket, :repo_link_role, role)}
+  end
+
+  @impl true
+  def handle_event("link_repository", %{"repository_id" => repo_id} = params, socket) do
     if socket.assigns.can_manage? do
       actor = get_actor(socket)
       app = socket.assigns.app
+      role = Map.get(params, "role", socket.assigns[:repo_link_role] || "primary")
 
-      case Inventory.link_application_repository(app.id, String.to_integer(repo_id), actor: actor) do
+      case Inventory.link_application_repository(app.id, String.to_integer(repo_id),
+             role: role,
+             actor: actor
+           ) do
         {:ok, _} ->
           refreshed = Inventory.get_application!(app.id)
 
@@ -272,6 +288,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
            socket
            |> assign(:app, refreshed)
            |> assign(:linking_repository?, false)
+           |> assign(:repo_search_query, "")
            |> put_flash(:info, "Repository linked to #{app.name}.")}
 
         {:error, _} ->
