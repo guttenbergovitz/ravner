@@ -3,7 +3,7 @@
 Date: 2026-12-07
 
 ## Status
-Accepted (Implementation on `feature/asset-triage-and-bulk-classification`)
+Implemented (v0.26.0)
 
 ## Context
 As Ravner's inventory grows across domains, projects, applications, and repositories, manual one-by-one classification creates significant operational friction:
