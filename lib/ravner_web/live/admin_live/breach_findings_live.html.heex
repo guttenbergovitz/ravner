@@ -1,45 +1,128 @@
-<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
+<Layouts.admin_shell
+  flash={@flash}
+  current_scope={@current_scope}
+  current_path={assigns[:current_path]}
+>
   <div class="max-w-6xl mx-auto px-6 py-8">
-    <div class="flex items-center justify-between mb-8">
+    <div class="flex items-center justify-between mb-6">
       <div>
         <h1 class="text-2xl font-light tracking-tight">Breach Findings</h1>
         <p class="text-sm font-light text-neutral-500 mt-1">
-          Dark-web breach detections from infostealer reports
+          Dark-web infostealer breach detections — defaults to unresolved (New) findings.
         </p>
       </div>
     </div>
 
-    <div class="border border-neutral-200">
+    <%!-- Filter Bar --%>
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-5">
+      <form phx-change="search" phx-submit="search" class="relative flex-1 max-w-sm">
+        <input
+          type="text"
+          id="breach-search-input"
+          name="query"
+          value={@search_query}
+          phx-debounce="150"
+          placeholder="Search domain, title, or source..."
+          class="w-full pl-9 pr-3 py-2 text-xs border border-neutral-200 dark:border-neutral-700 rounded bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100"
+        />
+        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-400">
+          <.icon name="hero-magnifying-glass" class="w-4 h-4" />
+        </div>
+      </form>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex flex-wrap items-center gap-1">
+          <%= for {id, label} <- [
+            {"new", "New"},
+            {"all", "All"},
+            {"resolved", "Resolved"},
+            {"false_positive", "FP"},
+            {"ignored", "Ignored"}
+          ] do %>
+            <button
+              type="button"
+              id={"breach-status-#{id}"}
+              phx-click="set_status_filter"
+              phx-value-status={id}
+              class={[
+                "text-3xs uppercase font-mono px-2.5 py-1.5 rounded border transition-colors cursor-pointer",
+                @status_filter == id &&
+                  "bg-neutral-900 text-white border-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100",
+                @status_filter != id &&
+                  "bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700 hover:border-neutral-400"
+              ]}
+            >
+              {label}
+            </button>
+          <% end %>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1">
+          <%= for {id, label} <- [
+            {"all", "Any Sev"},
+            {"critical", "Critical"},
+            {"high", "High"},
+            {"medium", "Medium"},
+            {"low", "Low"}
+          ] do %>
+            <button
+              type="button"
+              id={"breach-sev-#{id}"}
+              phx-click="set_severity_filter"
+              phx-value-severity={id}
+              class={[
+                "text-3xs uppercase font-mono px-2 py-1.5 rounded border transition-colors cursor-pointer",
+                @severity_filter == id &&
+                  "bg-neutral-900 text-white border-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100",
+                @severity_filter != id &&
+                  "bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700 hover:border-neutral-400"
+              ]}
+            >
+              {label}
+            </button>
+          <% end %>
+        </div>
+      </div>
+    </div>
+
+    <div class="border border-neutral-200 dark:border-neutral-700 overflow-x-auto">
       <%= if @findings == [] do %>
         <div class="p-12 text-center text-sm font-light text-neutral-400">
-          No breach findings detected yet.
+          <%= if @all_findings == [] do %>
+            No breach findings detected yet.
+          <% else %>
+            No breach findings match your current filter.
+          <% end %>
         </div>
       <% else %>
         <table class="w-full text-sm">
           <thead>
-            <tr class="border-b border-neutral-200 text-left text-3xs font-normal text-neutral-400 uppercase tracking-wider">
-              <th class="px-6 py-4">Domain</th>
-              <th class="px-6 py-4">Title</th>
-              <th class="px-6 py-4">Severity</th>
-              <th class="px-6 py-4">Status</th>
-              <th class="px-6 py-4">Source</th>
-              <th class="px-6 py-4">Detected</th>
-              <th class="px-6 py-4">Actions</th>
+            <tr class="border-b border-neutral-200 dark:border-neutral-700 text-left text-3xs font-normal text-neutral-400 uppercase tracking-wider">
+              <th class="px-5 py-3.5">Domain</th>
+              <th class="px-5 py-3.5">Title</th>
+              <th class="px-5 py-3.5">Severity</th>
+              <th class="px-5 py-3.5">Status</th>
+              <th class="px-5 py-3.5">Source</th>
+              <th class="px-5 py-3.5">Detected</th>
+              <th class="px-5 py-3.5 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-neutral-100">
+          <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800">
             <%= for finding <- @findings do %>
-              <tr class="hover:bg-neutral-50 transition-colors group">
-                <td class="px-6 py-4 font-normal text-neutral-700">
+              <tr
+                id={"breach-row-#{finding.id}"}
+                class="hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-800/50"
+              >
+                <td class="px-5 py-3.5 font-normal text-neutral-800 dark:text-neutral-100">
                   {finding.domain}
                 </td>
                 <td
-                  class="px-6 py-4 text-neutral-600 font-light max-w-[200px] truncate"
+                  class="px-5 py-3.5 text-neutral-600 dark:text-neutral-300 font-light max-w-[220px] truncate"
                   title={finding.title}
                 >
                   {finding.title}
                 </td>
-                <td class="px-6 py-4">
+                <td class="px-5 py-3.5">
                   <span class={[
                     "text-3xs font-normal px-2 py-0.5 border uppercase tracking-wider",
                     finding.severity == "critical" && "text-red-700 bg-red-50 border-red-200",
@@ -50,34 +133,25 @@
                     {finding.severity}
                   </span>
                 </td>
-                <td class="px-6 py-4">
-                  <span class={[
-                    "text-3xs font-normal px-2 py-0.5 border uppercase tracking-wider",
-                    finding.status == "new" && "text-blue-700 bg-blue-50 border-blue-200",
-                    finding.status == "resolved" && "text-green-700 bg-green-50 border-green-200",
-                    finding.status == "false_positive" &&
-                      "text-neutral-500 bg-neutral-50 border-neutral-200",
-                    finding.status == "ignored" &&
-                      "text-neutral-400 bg-neutral-50 border-neutral-200"
-                  ]}>
+                <td class="px-5 py-3.5">
+                  <span class="text-3xs font-mono px-2 py-0.5 border border-neutral-200 dark:border-neutral-700 uppercase">
                     {finding.status}
                   </span>
                 </td>
-                <td class="px-6 py-4 text-neutral-500 font-light">
+                <td class="px-5 py-3.5 text-neutral-500 font-light text-xs">
                   {finding.source || "—"}
                 </td>
-                <td class="px-6 py-4 text-neutral-400 font-light whitespace-nowrap">
+                <td class="px-5 py-3.5 text-neutral-400 font-light text-xs whitespace-nowrap">
                   {Calendar.strftime(finding.inserted_at, "%Y-%m-%d %H:%M")}
                 </td>
-                <td class="px-6 py-4">
-                  <div class="flex items-center gap-1">
+                <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-1">
                     <%= if finding.status != "resolved" do %>
                       <button
                         phx-click="set_status"
                         phx-value-id={finding.id}
                         phx-value-status="resolved"
-                        class="text-3xs px-2 py-1 border border-green-200 text-green-700 hover:bg-green-50 transition-colors"
-                        title="Mark as resolved"
+                        class="text-3xs px-2 py-1 border border-green-200 text-green-700 hover:bg-green-50 transition-colors cursor-pointer"
                       >
                         Resolve
                       </button>
@@ -87,8 +161,7 @@
                         phx-click="set_status"
                         phx-value-id={finding.id}
                         phx-value-status="false_positive"
-                        class="text-3xs px-2 py-1 border border-neutral-200 text-neutral-500 hover:bg-neutral-50 transition-colors"
-                        title="Mark as false positive"
+                        class="text-3xs px-2 py-1 border border-neutral-200 text-neutral-500 hover:bg-neutral-50 transition-colors cursor-pointer"
                       >
                         FP
                       </button>
@@ -98,8 +171,7 @@
                         phx-click="set_status"
                         phx-value-id={finding.id}
                         phx-value-status="ignored"
-                        class="text-3xs px-2 py-1 border border-neutral-200 text-neutral-400 hover:bg-neutral-50 transition-colors"
-                        title="Ignore"
+                        class="text-3xs px-2 py-1 border border-neutral-200 text-neutral-400 hover:bg-neutral-50 transition-colors cursor-pointer"
                       >
                         Ignore
                       </button>
@@ -109,8 +181,7 @@
                         phx-click="set_status"
                         phx-value-id={finding.id}
                         phx-value-status="new"
-                        class="text-3xs px-2 py-1 border border-blue-200 text-blue-600 hover:bg-blue-50 transition-colors"
-                        title="Reopen"
+                        class="text-3xs px-2 py-1 border border-blue-200 text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
                       >
                         Reopen
                       </button>
@@ -124,4 +195,4 @@
       <% end %>
     </div>
   </div>
-</Layouts.app>
+</Layouts.admin_shell>

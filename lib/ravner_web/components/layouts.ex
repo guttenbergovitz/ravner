@@ -604,11 +604,31 @@ defmodule RavnerWeb.Layouts do
                 active={String.starts_with?(@resolved_path, "/admin/triage")}
               />
               <.admin_nav_link
+                to={~p"/admin/renewals"}
+                icon="hero-calendar-days"
+                label="Renewal Calendar"
+                active={String.starts_with?(@resolved_path, "/admin/renewals")}
+              />
+              <.admin_nav_link
                 :if={@is_admin?}
                 to={~p"/admin/certificates"}
                 icon="hero-lock-closed"
                 label="SSL Certificates"
                 active={String.starts_with?(@resolved_path, "/admin/certificates")}
+              />
+              <.admin_nav_link
+                :if={@is_admin?}
+                to={~p"/admin/domain-registrations"}
+                icon="hero-globe-alt"
+                label="Domain Registrations"
+                active={String.starts_with?(@resolved_path, "/admin/domain-registrations")}
+              />
+              <.admin_nav_link
+                :if={@is_admin?}
+                to={~p"/admin/breach-findings"}
+                icon="hero-shield-exclamation"
+                label="Breach Findings"
+                active={String.starts_with?(@resolved_path, "/admin/breach-findings")}
               />
               <.admin_nav_link
                 :if={@is_admin?}

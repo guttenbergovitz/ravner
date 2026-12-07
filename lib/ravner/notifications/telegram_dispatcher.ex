@@ -55,6 +55,7 @@ defmodule Ravner.Notifications.TelegramDispatcher do
             "<b>#{escape_html(label)}:</b> #{escape_html(to_string(val))}"
           end)
       ]
+      |> maybe_append_mentions(data)
       |> maybe_append_link(ravner_url)
       |> Enum.join("\n")
 
@@ -153,6 +154,40 @@ defmodule Ravner.Notifications.TelegramDispatcher do
       {"Details", fetch_field(data, :message) || fetch_field(data, :title)}
     ]
     |> Enum.reject(fn {_label, val} -> is_nil(val) or val == "" end)
+  end
+
+  defp maybe_append_mentions(lines, data) do
+    handles =
+      (fetch_field(data, :telegram_handles) || [])
+      |> List.wrap()
+      |> Enum.filter(&is_binary/1)
+      |> Enum.map(&String.trim/1)
+      |> Enum.reject(&(&1 == ""))
+      |> Enum.uniq()
+
+    labels =
+      (fetch_field(data, :owner_labels) || [])
+      |> List.wrap()
+      |> Enum.filter(&is_binary/1)
+      |> Enum.map(&String.trim/1)
+      |> Enum.reject(&(&1 == ""))
+      |> Enum.uniq()
+
+    cond do
+      handles != [] ->
+        formatted =
+          Enum.map_join(handles, " ", fn h ->
+            if String.starts_with?(h, "@"), do: h, else: "@#{h}"
+          end)
+
+        lines ++ ["<b>Assigned:</b> #{escape_html(formatted)}"]
+
+      labels != [] ->
+        lines ++ ["<b>Assigned:</b> #{escape_html(Enum.join(labels, ", "))}"]
+
+      true ->
+        lines
+    end
   end
 
   defp maybe_append_link(lines, url) when is_binary(url) and url != "" do
