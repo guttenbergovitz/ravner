@@ -3,7 +3,7 @@
 Date: 2026-12-07
 
 ## Status
-Accepted (Implementation on `feature/admin-reorg-and-person-user-sync`)
+Accepted (Implemented in `v0.27.0`)
 
 ## Context
 Two major usability issues accumulated as Ravner grew organically through `v0.26.0`:

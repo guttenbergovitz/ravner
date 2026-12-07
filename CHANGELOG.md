@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.27.0] - 2026-12-07
+
+### Added
+
+- **Unified Admin Navigation Shell (`<Layouts.admin_shell>`, ADR 0017)**:
+  - Reorganized the Admin panel around a persistent 4-section left sidebar (`#admin-sidebar`) covering **People & Access**, **Notifications & Delivery**, **Integrations & Keys**, and **Operations & System** with role-aware visibility (`:admin` vs `:editor`).
+  - Simplified the top navbar Admin dropdown from 15 flat links into 4 clean category groups and wrapped all 13 `/admin/*` LiveViews in `<Layouts.admin_shell>`.
+- **`Person` ChatOps Contact Fields & `User <-> Person` Directory Sync (`Ravner.Accounts.DirectorySync`)**:
+  - Added `teams_handle`, `slack_handle`, and `telegram_handle` to `people` (`20261207183148_add_chatops_handles_to_people.exs`) and `Ravner.Inventory.Person` (Ash-audited via `AshPaperTrail`).
+  - Added `Accounts.ensure_person_for_user/2`, `Accounts.auto_link_matching_people/1`, and `Accounts.user_scope_preview/1`.
+- **Actionable Directory UX (`/admin/users`, `/admin/people`, `/admin/invites`)**:
+  - Upgraded `/admin/users` with an **Ownership Profile & Scope** column (`Global access`, `N projects · M domains`, or `No linked profile — sees 0 assets` warning), 1-click **Create & Link Profile**, and header **Auto-link by Email**.
+  - Upgraded `/admin/people` with **Contact & ChatOps** handle display/form inputs, `Active (<role>)` vs `Contact only` status, and 1-click **Invite to Ravner** prefilling `/admin/invites/new`.
+- **Architecture Documentation**:
+  - Added `documentation/architecture/adr/0017-admin-information-architecture-and-person-user-single-source-of-truth.md` and `documentation/architecture/admin-panel-and-directory.md`.
+
 ## [0.26.0] - 2026-12-07
 
 ### Added
