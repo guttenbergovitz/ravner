@@ -831,6 +831,24 @@ defmodule Ravner.Inventory do
   defdelegate delete_application_external_service(app_id, service_id, opts \\ []),
     to: Architecture
 
+  @spec list_upstream_dependencies(integer() | String.t()) :: [
+          Ravner.Inventory.ApplicationDependency.t()
+        ]
+  defdelegate list_upstream_dependencies(app_id), to: Architecture
+
+  @spec list_downstream_dependencies(integer() | String.t()) :: [
+          Ravner.Inventory.ApplicationDependency.t()
+        ]
+  defdelegate list_downstream_dependencies(app_id), to: Architecture
+
+  @spec link_application_dependency(integer(), integer(), keyword()) ::
+          {:ok, Ravner.Inventory.ApplicationDependency.t()} | {:error, term()}
+  defdelegate link_application_dependency(source_app_id, target_app_id, opts \\ []),
+    to: Architecture
+
+  @spec unlink_application_dependency(integer(), keyword()) :: :ok | {:error, term()}
+  defdelegate unlink_application_dependency(dependency_id, opts \\ []), to: Architecture
+
   @spec delete_application_value_stream(integer(), integer(), keyword()) ::
           :ok | {:error, term()}
   defdelegate delete_application_value_stream(app_id, value_stream_id, opts \\ []),

@@ -176,7 +176,8 @@
           )
         ]}
       >
-        External Services ({length(@app.external_services || [])})
+        Dependencies & Integrations ({length(@upstream_deps) +
+          length(@app.external_services || [])})
       </.link>
       <.link
         id="app-tab-repositories"
@@ -246,7 +247,12 @@
       <% @current_tab == "datastores" -> %>
         <ApplicationShowTabs.datastores_tab app={@app} can_manage?={@can_manage?} />
       <% @current_tab == "services" -> %>
-        <ApplicationShowTabs.services_tab app={@app} can_manage?={@can_manage?} />
+        <ApplicationShowTabs.services_tab
+          app={@app}
+          can_manage?={@can_manage?}
+          upstream_deps={@upstream_deps}
+          downstream_deps={@downstream_deps}
+        />
       <% @current_tab == "repositories" -> %>
         <ApplicationShowTabs.repositories_tab app={@app} can_manage?={@can_manage?} />
       <% @current_tab == "constraints" -> %>
@@ -285,6 +291,12 @@
     all_services={@all_services}
     app={@app}
     linking_service?={@linking_service?}
+  />
+
+  <ApplicationModals.link_dependency_modal
+    all_applications={@all_applications}
+    app={@app}
+    linking_dependency?={@linking_dependency?}
   />
 
   <ApplicationModals.link_repository_modal

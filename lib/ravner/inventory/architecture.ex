@@ -15,6 +15,7 @@ defmodule Ravner.Inventory.Architecture do
   alias Ravner.Inventory.{
     Application,
     ApplicationCapability,
+    ApplicationDependency,
     ApplicationExternalService,
     ApplicationValueStream,
     ArchitectureConstraint,
@@ -428,6 +429,62 @@ defmodule Ravner.Inventory.Architecture do
       _ -> {:error, :not_found}
     end
   end
+
+  @spec list_upstream_dependencies(integer() | String.t()) :: [ApplicationDependency.t()]
+  def list_upstream_dependencies(app_id) do
+    ApplicationDependency
+    |> Ash.Query.filter(source_application_id == ^app_id)
+    |> Ash.Query.sort(dependency_type: :asc, id: :asc)
+    |> Ash.Query.load([:target_application])
+    |> Ash.read!(AshRunner.auth_opts())
+  end
+
+  @spec list_downstream_dependencies(integer() | String.t()) :: [ApplicationDependency.t()]
+  def list_downstream_dependencies(app_id) do
+    ApplicationDependency
+    |> Ash.Query.filter(target_application_id == ^app_id)
+    |> Ash.Query.sort(dependency_type: :asc, id: :asc)
+    |> Ash.Query.load([:source_application])
+    |> Ash.read!(AshRunner.auth_opts())
+  end
+
+  @spec link_application_dependency(integer(), integer(), keyword()) ::
+          {:ok, ApplicationDependency.t()} | {:error, term()}
+  def link_application_dependency(source_app_id, target_app_id, opts \\ []) do
+    actor = Keyword.get(opts, :actor)
+    dependency_type = Keyword.get(opts, :dependency_type, "api")
+    notes = Keyword.get(opts, :notes)
+
+    ApplicationDependency
+    |> Ash.Changeset.for_create(
+      :create,
+      %{
+        source_application_id: source_app_id,
+        target_application_id: target_app_id,
+        dependency_type: dependency_type,
+        notes: notes
+      },
+      actor: actor
+    )
+    |> Ash.create()
+    |> normalize_dependency_result()
+  end
+
+  @spec unlink_application_dependency(integer(), keyword()) :: :ok | {:error, term()}
+  def unlink_application_dependency(dependency_id, opts \\ []) do
+    actor = Keyword.get(opts, :actor)
+
+    case Ash.get(ApplicationDependency, dependency_id, AshRunner.auth_opts()) do
+      {:ok, %ApplicationDependency{} = dep} ->
+        dep |> Ash.destroy(actor: actor) |> normalize_dependency_result()
+
+      _ ->
+        {:error, :not_found}
+    end
+  end
+
+  defp normalize_dependency_result({:error, %Ash.Error.Forbidden{}}), do: {:error, :forbidden}
+  defp normalize_dependency_result(other), do: other
 
   # ── Paper Trail Auditing for Digital Landscape ───────────────────────────────
 

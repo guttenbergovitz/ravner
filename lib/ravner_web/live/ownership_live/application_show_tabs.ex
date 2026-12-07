@@ -306,85 +306,195 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
   @doc "Renders the External Services tab."
   attr :app, :map, required: true
   attr :can_manage?, :boolean, required: true
+  attr :upstream_deps, :list, default: []
+  attr :downstream_deps, :list, default: []
 
   def services_tab(assigns) do
     ~H"""
-    <div class="space-y-6">
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
-            Third-Party & External Services
-          </h2>
-          <p class="text-xs font-light text-neutral-400 mt-0.5">
-            SaaS/PaaS integrations (e.g. Stripe, Gadget.dev, Algolia, Sendgrid, Shopify).
-          </p>
+    <div class="space-y-10">
+      <%!-- 1. Internal Application Dependencies (Upstream & Downstream) --%>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-xs font-medium uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
+                Depends On (Upstream Apps)
+              </h2>
+              <p class="text-2xs text-neutral-400 mt-0.5">
+                Internal backends, headless CMS, ETL pipelines (e.g. Headless Magento, pim-plug).
+              </p>
+            </div>
+            <.synergy_button
+              :if={@can_manage?}
+              id="btn-open-link-dependency"
+              variant={:filled}
+              size={:xs}
+              phx-click="open_link_dependency"
+            >
+              <.icon name="hero-plus" class="w-3.5 h-3.5" /> Link App
+            </.synergy_button>
+          </div>
+
+          <%= if @upstream_deps == [] do %>
+            <p class="text-xs text-neutral-400 py-6 text-center border border-dashed border-neutral-200 dark:border-neutral-700">
+              No internal upstream application dependencies linked.
+            </p>
+          <% else %>
+            <div
+              id="app-upstream-deps"
+              class="divide-y divide-neutral-100 dark:divide-neutral-800 border border-neutral-100 dark:border-neutral-800"
+            >
+              <div
+                :for={dep <- @upstream_deps}
+                id={"upstream-dep-#{dep.id}"}
+                class="p-3 flex items-center justify-between gap-3"
+              >
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <.link
+                      navigate={~p"/ownership/applications/#{dep.target_application.id}"}
+                      class="text-sm font-medium text-neutral-900 dark:text-neutral-100 hover:underline"
+                    >
+                      {dep.target_application.name}
+                    </.link>
+                    <.synergy_badge tone={:accent}>{dep.dependency_type}</.synergy_badge>
+                  </div>
+                  <p :if={dep.notes} class="text-2xs text-neutral-500 mt-0.5">{dep.notes}</p>
+                </div>
+                <.synergy_button
+                  :if={@can_manage?}
+                  id={"btn-unlink-dep-#{dep.id}"}
+                  size={:xs}
+                  phx-click="unlink_dependency"
+                  phx-value-dependency_id={dep.id}
+                >
+                  Remove
+                </.synergy_button>
+              </div>
+            </div>
+          <% end %>
         </div>
-        <%= if @can_manage? do %>
-          <button
-            type="button"
-            phx-click="open_link_service"
-            id="btn-open-link-service"
-            class="btn-line text-2xs py-1 px-3 inline-flex items-center gap-1.5"
-          >
-            <.icon name="hero-link" class="w-3.5 h-3.5" /> Link External Service
-          </button>
-        <% end %>
+
+        <div class="border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-5 space-y-4">
+          <div>
+            <h2 class="text-xs font-medium uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
+              Used By (Downstream / Blast Radius)
+            </h2>
+            <p class="text-2xs text-neutral-400 mt-0.5">
+              Applications that rely on {@app.name} as a datasource, backend, or embedded widget.
+            </p>
+          </div>
+
+          <%= if @downstream_deps == [] do %>
+            <p class="text-xs text-neutral-400 py-6 text-center border border-dashed border-neutral-200 dark:border-neutral-700">
+              No downstream applications depend on {@app.name}.
+            </p>
+          <% else %>
+            <div
+              id="app-downstream-deps"
+              class="divide-y divide-neutral-100 dark:divide-neutral-800 border border-neutral-100 dark:border-neutral-800"
+            >
+              <div
+                :for={dep <- @downstream_deps}
+                id={"downstream-dep-#{dep.id}"}
+                class="p-3 flex items-center justify-between gap-3"
+              >
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <.link
+                      navigate={~p"/ownership/applications/#{dep.source_application.id}"}
+                      class="text-sm font-medium text-neutral-900 dark:text-neutral-100 hover:underline"
+                    >
+                      {dep.source_application.name}
+                    </.link>
+                    <.synergy_badge tone={:neutral}>{dep.dependency_type}</.synergy_badge>
+                  </div>
+                  <p :if={dep.notes} class="text-2xs text-neutral-500 mt-0.5">{dep.notes}</p>
+                </div>
+              </div>
+            </div>
+          <% end %>
+        </div>
       </div>
 
-      <%= if (@app.external_services || []) == [] do %>
-        <div class="py-16 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
-          <.icon name="hero-cloud" class="w-10 h-10 text-neutral-300 mx-auto mb-3" />
-          <h4 class="text-sm font-light text-neutral-500 mb-1">
-            No external services linked
-          </h4>
-          <p class="text-xs font-light text-neutral-400 max-w-sm mx-auto mb-4">
-            Record third-party SaaS platforms to track data processors and DORA/NIS2 supply chain compliance.
-          </p>
+      <%!-- 2. Third-Party & External SaaS Services --%>
+      <div class="space-y-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
+              Third-Party & External Services
+            </h2>
+            <p class="text-xs font-light text-neutral-400 mt-0.5">
+              SaaS/PaaS integrations (e.g. Stripe, Gadget.dev, Algolia, Sendgrid, Shopify).
+            </p>
+          </div>
           <%= if @can_manage? do %>
             <button
               type="button"
               phx-click="open_link_service"
-              class="btn-line text-xs py-1.5 px-3"
+              id="btn-open-link-service"
+              class="btn-line text-2xs py-1 px-3 inline-flex items-center gap-1.5"
             >
-              Link First Service
+              <.icon name="hero-link" class="w-3.5 h-3.5" /> Link External Service
             </button>
           <% end %>
         </div>
-      <% else %>
-        <div class="border border-neutral-200 bg-white divide-y divide-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:divide-neutral-700">
-          <%= for svc <- @app.external_services do %>
-            <div class="p-4 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-700/50 transition-colors">
-              <div>
-                <div class="flex items-center gap-2">
-                  <h4 class="text-sm font-normal text-neutral-900 dark:text-neutral-100">
-                    {svc.name}
-                  </h4>
-                  <span class="text-4xs uppercase font-mono px-1.5 py-0.2 rounded border bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
-                    {svc.service_type || "saas"}
-                  </span>
+
+        <%= if (@app.external_services || []) == [] do %>
+          <div class="py-16 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
+            <.icon name="hero-cloud" class="w-10 h-10 text-neutral-300 mx-auto mb-3" />
+            <h4 class="text-sm font-light text-neutral-500 mb-1">
+              No external services linked
+            </h4>
+            <p class="text-xs font-light text-neutral-400 max-w-sm mx-auto mb-4">
+              Record third-party SaaS platforms to track data processors and DORA/NIS2 supply chain compliance.
+            </p>
+            <%= if @can_manage? do %>
+              <button
+                type="button"
+                phx-click="open_link_service"
+                class="btn-line text-xs py-1.5 px-3"
+              >
+                Link First Service
+              </button>
+            <% end %>
+          </div>
+        <% else %>
+          <div class="border border-neutral-200 bg-white divide-y divide-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:divide-neutral-700">
+            <%= for svc <- @app.external_services do %>
+              <div class="p-4 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-700/50 transition-colors">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <h4 class="text-sm font-normal text-neutral-900 dark:text-neutral-100">
+                      {svc.name}
+                    </h4>
+                    <span class="text-4xs uppercase font-mono px-1.5 py-0.2 rounded border bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
+                      {svc.service_type || "saas"}
+                    </span>
+                  </div>
+                  <%= if svc.vendor do %>
+                    <p class="text-xs text-neutral-500 font-light mt-0.5">
+                      Vendor: {svc.vendor}
+                    </p>
+                  <% end %>
                 </div>
-                <%= if svc.vendor do %>
-                  <p class="text-xs text-neutral-500 font-light mt-0.5">
-                    Vendor: {svc.vendor}
-                  </p>
+                <%= if @can_manage? do %>
+                  <button
+                    type="button"
+                    phx-click="unlink_external_service"
+                    phx-value-service_id={svc.id}
+                    data-confirm={"Unlink service #{svc.name} from this application?"}
+                    class="text-neutral-400 hover:text-red-600 p-1 transition-colors"
+                    title="Unlink service"
+                  >
+                    <.icon name="hero-x-mark" class="w-4 h-4" />
+                  </button>
                 <% end %>
               </div>
-              <%= if @can_manage? do %>
-                <button
-                  type="button"
-                  phx-click="unlink_external_service"
-                  phx-value-service_id={svc.id}
-                  data-confirm={"Unlink service #{svc.name} from this application?"}
-                  class="text-neutral-400 hover:text-red-600 p-1 transition-colors"
-                  title="Unlink service"
-                >
-                  <.icon name="hero-x-mark" class="w-4 h-4" />
-                </button>
-              <% end %>
-            </div>
-          <% end %>
-        </div>
-      <% end %>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
     </div>
     """
   end

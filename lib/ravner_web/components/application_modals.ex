@@ -413,6 +413,88 @@ defmodule RavnerWeb.Components.ApplicationModals do
   end
 
   @doc """
+  Links an internal upstream Application dependency (ADR 0013).
+  """
+  attr :all_applications, :list, required: true
+  attr :app, :map, required: true
+  attr :linking_dependency?, :boolean, required: true
+
+  def link_dependency_modal(assigns) do
+    candidates = Enum.reject(assigns.all_applications, &(&1.id == assigns.app.id))
+    assigns = assign(assigns, :candidates, candidates)
+
+    ~H"""
+    <.synergy_modal
+      :if={@linking_dependency?}
+      id="modal-link-dependency"
+      show={true}
+      title="Link Related Upstream Application"
+      subtitle={"Select an internal application that #{@app.name} depends on."}
+      on_close="close_link_dependency"
+    >
+      <%= if @candidates == [] do %>
+        <p class="text-xs text-neutral-400 py-6 text-center">
+          No other applications registered yet.
+        </p>
+      <% else %>
+        <form id="form-link-dependency" phx-submit="link_dependency" class="space-y-4">
+          <div>
+            <label class="block text-3xs uppercase tracking-widest text-neutral-500 mb-1.5">
+              Target Application
+            </label>
+            <select
+              name="target_application_id"
+              required
+              class="input-line w-full text-xs"
+            >
+              <option :for={candidate <- @candidates} value={candidate.id}>
+                {candidate.name} ({candidate.app_type})
+              </option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-3xs uppercase tracking-widest text-neutral-500 mb-1.5">
+              Dependency Type
+            </label>
+            <select name="dependency_type" required class="input-line w-full text-xs">
+              <option value="headless_backend">Headless Backend (e.g. Magento / CMS)</option>
+              <option value="etl_datasource">ETL / Datasource (e.g. pim-plug)</option>
+              <option value="api">Internal API</option>
+              <option value="webcomponent">Embedded WebComponent / Widget</option>
+              <option value="auth">Authentication / Identity</option>
+              <option value="event_stream">Event Stream / Queue</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-3xs uppercase tracking-widest text-neutral-500 mb-1.5">
+              Notes (optional)
+            </label>
+            <input
+              type="text"
+              name="notes"
+              placeholder="e.g. Syncs product catalog every 15m"
+              class="input-line w-full text-xs"
+            />
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <.synergy_button type="button" phx-click="close_link_dependency">
+              Cancel
+            </.synergy_button>
+            <.synergy_button type="submit" variant={:filled} id="btn-submit-link-dependency">
+              Link Dependency
+            </.synergy_button>
+          </div>
+        </form>
+      <% end %>
+    </.synergy_modal>
+    """
+  end
+
+  @doc """
   Links an existing `ProjectRepository` to the Application via M:N `application_repositories`.
   """
   attr :all_repositories, :list, required: true

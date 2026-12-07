@@ -27,6 +27,9 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
     hosting_environments = Inventory.list_hosting_environments()
     all_services = Inventory.list_external_services()
     all_repositories = Inventory.list_all_repositories()
+    all_applications = Inventory.list_applications()
+    upstream_deps = Inventory.list_upstream_dependencies(app.id)
+    downstream_deps = Inventory.list_downstream_dependencies(app.id)
     all_value_streams = Inventory.list_value_streams()
     all_capabilities = Inventory.list_business_capabilities()
     candidate_domains = Domains.list_domains_filtered_all()
@@ -40,6 +43,9 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
      |> assign(:hosting_environments, hosting_environments)
      |> assign(:all_services, all_services)
      |> assign(:all_repositories, all_repositories)
+     |> assign(:all_applications, all_applications)
+     |> assign(:upstream_deps, upstream_deps)
+     |> assign(:downstream_deps, downstream_deps)
      |> assign(:all_value_streams, all_value_streams)
      |> assign(:all_capabilities, all_capabilities)
      |> assign(:candidate_domains, candidate_domains)
@@ -51,6 +57,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
      |> assign(:adding_datastore?, false)
      |> assign(:adding_domain?, false)
      |> assign(:linking_service?, false)
+     |> assign(:linking_dependency?, false)
      |> assign(:linking_repository?, false)
      |> assign(:adding_constraint?, false)
      |> assign(:linking_value_stream?, false)
@@ -108,6 +115,69 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
   @impl true
   def handle_event("close_link_service", _params, socket) do
     {:noreply, assign(socket, :linking_service?, false)}
+  end
+
+  @impl true
+  def handle_event("open_link_dependency", _params, socket) do
+    {:noreply, assign(socket, :linking_dependency?, true)}
+  end
+
+  @impl true
+  def handle_event("close_link_dependency", _params, socket) do
+    {:noreply, assign(socket, :linking_dependency?, false)}
+  end
+
+  @impl true
+  def handle_event(
+        "link_dependency",
+        %{"target_application_id" => target_id, "dependency_type" => dep_type} = params,
+        socket
+      ) do
+    if socket.assigns.can_manage? do
+      actor = get_actor(socket)
+      app = socket.assigns.app
+      notes = params |> Map.get("notes", "") |> String.trim()
+      notes = if notes == "", do: nil, else: notes
+
+      case Inventory.link_application_dependency(app.id, String.to_integer(target_id),
+             dependency_type: dep_type,
+             notes: notes,
+             actor: actor
+           ) do
+        {:ok, _} ->
+          {:noreply,
+           socket
+           |> assign(:upstream_deps, Inventory.list_upstream_dependencies(app.id))
+           |> assign(:linking_dependency?, false)
+           |> put_flash(:info, "Application dependency linked.")}
+
+        {:error, _} ->
+          {:noreply, put_flash(socket, :error, "Failed to link application dependency.")}
+      end
+    else
+      {:noreply, put_flash(socket, :error, "Permission denied.")}
+    end
+  end
+
+  @impl true
+  def handle_event("unlink_dependency", %{"dependency_id" => dep_id}, socket) do
+    if socket.assigns.can_manage? do
+      actor = get_actor(socket)
+      app = socket.assigns.app
+
+      case Inventory.unlink_application_dependency(String.to_integer(dep_id), actor: actor) do
+        :ok ->
+          {:noreply,
+           socket
+           |> assign(:upstream_deps, Inventory.list_upstream_dependencies(app.id))
+           |> put_flash(:info, "Application dependency removed.")}
+
+        {:error, _} ->
+          {:noreply, put_flash(socket, :error, "Failed to remove application dependency.")}
+      end
+    else
+      {:noreply, put_flash(socket, :error, "Permission denied.")}
+    end
   end
 
   @impl true
