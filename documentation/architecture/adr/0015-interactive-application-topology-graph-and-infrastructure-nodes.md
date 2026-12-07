@@ -36,8 +36,9 @@ We will introduce an interactive, self-hosted **Application Topology Graph** and
      - `:dependencies` — Upstream & Downstream Applications (`dependency_type`), External SaaS Services
    - Support 1-click export to **D2** (`Ravner.Architecture.D2Serializer`), **Mermaid** (updated `MermaidSerializer`), and client-side **SVG** for Confluence/runbook embedding.
 
-3. **Interactive Self-Hosted Graph Canvas (Cytoscape.js + Dagre in `app.js`)**:
-   - Bundle `cytoscape` and `cytoscape-dagre` into `assets/js/app.js` (zero external CDNs, 100% offline/self-hosted) and mount it via a dedicated Phoenix LiveView hook (`TopologyGraph`, with `phx-update="ignore"`).
+3. **Interactive Self-Hosted Graph Canvas (Cytoscape.js + Dagre in `app.js`, Zero Extra Containers)**:
+   - `Cytoscape.js` and `cytoscape-dagre` are pure client-side JavaScript libraries compiled by Phoenix's `esbuild` directly into `priv/static/assets/js/app.js` (zero separate containers, zero sidecars, zero external CDNs, no Docker/deployment changes).
+   - Elixir computes the graph JSON (`nodes`, `edges`) in-process and delivers it to the browser via LiveView (`TopologyGraph` hook with `phx-update="ignore"`), where the browser renders the interactive canvas.
    - Provide **Topology Map** tab on `OwnershipLive.ApplicationShow` (`/ownership/applications/:id`) featuring:
      - Pan, Zoom, Fit-to-Screen, and hierarchical left-to-right (`LR`) / top-to-bottom (`TB`) layout toggle.
      - Layer visibility toggles (Governance, Domains, Repositories, Infrastructure, Dependencies).
