@@ -1,11 +1,15 @@
-<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
+<Layouts.admin_shell
+  flash={@flash}
+  current_scope={@current_scope}
+  current_path={assigns[:current_path]}
+>
   <div class="max-w-6xl mx-auto px-6 py-8">
     <%= if @live_action == :index do %>
       <div class="flex items-center justify-between mb-6">
         <div>
           <h1 class="text-2xl font-light tracking-tight">People</h1>
           <p class="text-sm font-light text-neutral-500 mt-1">
-            Governance directory of stakeholders, team members, and role holders
+            Asset owners, project stakeholders, and notification contacts. People can receive alerts without a login, or link to a System User for RBAC scoping.
           </p>
         </div>
         <div class="flex items-center gap-3">
@@ -76,9 +80,9 @@
         <div class="border border-neutral-200 divide-y divide-neutral-100 dark:border-neutral-700 dark:divide-neutral-700">
           <div class="grid grid-cols-[1.2fr_1fr_1fr_1fr_auto] gap-4 px-6 py-3 text-xs font-light tracking-wide uppercase text-neutral-400">
             <span>Person</span>
-            <span>Contact</span>
+            <span>Contact &amp; ChatOps</span>
             <span>Organization</span>
-            <span>User Account</span>
+            <span>Login Account</span>
             <span></span>
           </div>
 
@@ -96,7 +100,7 @@
                 <% end %>
               </div>
 
-              <div>
+              <div class="space-y-1">
                 <%= if person.email do %>
                   <div class="text-xs font-light text-neutral-600 dark:text-neutral-300">
                     {person.email}
@@ -107,7 +111,26 @@
                     {person.phone || person.mobile}
                   </div>
                 <% end %>
-                <%= if is_nil(person.email) and is_nil(person.phone) and is_nil(person.mobile) do %>
+                <%= if person.teams_handle || person.slack_handle || person.telegram_handle do %>
+                  <div class="flex flex-wrap gap-1 pt-0.5">
+                    <%= if person.teams_handle do %>
+                      <span class="inline-flex items-center gap-1 text-3xs font-mono px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">
+                        Teams: {person.teams_handle}
+                      </span>
+                    <% end %>
+                    <%= if person.slack_handle do %>
+                      <span class="inline-flex items-center gap-1 text-3xs font-mono px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">
+                        Slack: {person.slack_handle}
+                      </span>
+                    <% end %>
+                    <%= if person.telegram_handle do %>
+                      <span class="inline-flex items-center gap-1 text-3xs font-mono px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">
+                        TG: {person.telegram_handle}
+                      </span>
+                    <% end %>
+                  </div>
+                <% end %>
+                <%= if is_nil(person.email) and is_nil(person.phone) and is_nil(person.mobile) and is_nil(person.teams_handle) and is_nil(person.slack_handle) and is_nil(person.telegram_handle) do %>
                   <span class="text-xs font-light text-neutral-400">—</span>
                 <% end %>
               </div>
@@ -130,17 +153,35 @@
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="inline-flex items-center gap-1 text-2xs font-normal text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300 px-1.5 py-0.5 border border-emerald-200 dark:border-emerald-800 rounded">
                       <.icon name="hero-check-circle" class="w-3 h-3 text-emerald-600" />
-                      <span>{person.user.email}</span>
-                      <span class="text-neutral-400">({person.user.role})</span>
+                      <span>Active</span>
+                      <span class="text-emerald-600/80 dark:text-emerald-400/80">
+                        ({person.user.role})
+                      </span>
                     </span>
                     <%= if !person.user.active do %>
                       <span class="text-3xs text-red-500 font-normal">(inactive)</span>
                     <% end %>
                   </div>
+                  <div class="text-2xs text-neutral-400 mt-0.5">{person.user.email}</div>
                 <% else %>
-                  <span class="text-xs font-light text-neutral-400">
-                    No login account
-                  </span>
+                  <div class="flex flex-col items-start gap-1">
+                    <span class="inline-flex items-center gap-1 text-2xs font-normal text-neutral-500 bg-neutral-100 dark:bg-neutral-800 dark:text-neutral-400 px-1.5 py-0.5 rounded">
+                      <.icon name="hero-identification" class="w-3 h-3 text-neutral-400" />
+                      <span>Contact only</span>
+                    </span>
+                    <%= if @current_scope.user && @current_scope.user.role == :admin do %>
+                      <.link
+                        navigate={
+                          ~p"/admin/invites/new?#{%{email: person.email || "", name: String.trim("#{person.first_name} #{person.last_name}")}}"
+                        }
+                        id={"btn-invite-person-#{person.id}"}
+                        class="inline-flex items-center gap-1 text-2xs font-medium text-neutral-700 dark:text-neutral-200 hover:text-neutral-950 dark:hover:text-white underline decoration-neutral-300 hover:decoration-neutral-700 transition-colors"
+                      >
+                        <.icon name="hero-envelope" class="w-3 h-3" />
+                        <span>Invite to Ravner</span>
+                      </.link>
+                    <% end %>
+                  </div>
                 <% end %>
               </div>
 
@@ -239,6 +280,29 @@
             <.input field={@form[:email]} type="email" label="Email" />
             <.input field={@form[:phone]} type="text" label="Phone" />
             <.input field={@form[:mobile]} type="text" label="Mobile" />
+            <div class="pt-2 border-t border-neutral-100 dark:border-neutral-800 space-y-4">
+              <div class="text-xs font-medium uppercase tracking-widest text-neutral-400">
+                ChatOps &amp; Escalation Handles
+              </div>
+              <.input
+                field={@form[:teams_handle]}
+                type="text"
+                label="Microsoft Teams handle"
+                placeholder="e.g. jan.kowalski@company.com"
+              />
+              <.input
+                field={@form[:slack_handle]}
+                type="text"
+                label="Slack handle / Member ID"
+                placeholder="e.g. @jkowalski or U0123ABCD"
+              />
+              <.input
+                field={@form[:telegram_handle]}
+                type="text"
+                label="Telegram handle"
+                placeholder="e.g. @jkowalski"
+              />
+            </div>
             <.input
               field={@form[:default_role]}
               type="select"
@@ -345,4 +409,4 @@
       </div>
     <% end %>
   </div>
-</Layouts.app>
+</Layouts.admin_shell>
