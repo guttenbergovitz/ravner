@@ -2,6 +2,7 @@ defmodule RavnerWeb.DashboardLive.Index do
   use RavnerWeb, :live_view
 
   alias Ravner.Domains
+  alias Ravner.Domains.DriftDetector
   alias Ravner.Governance.RiskSnapshots
   alias Ravner.Inventory
   alias Ravner.SecurityScans
@@ -48,6 +49,18 @@ defmodule RavnerWeb.DashboardLive.Index do
     {:noreply, assign(socket, :detail_popup, nil)}
   end
 
+  @impl true
+  def handle_event("ack_drift", %{"id" => id}, socket) do
+    user_id = socket.assigns.current_scope.user.id
+    _ = DriftDetector.acknowledge(id, user_id)
+
+    {:noreply,
+     socket
+     |> assign_async(:dashboard, fn ->
+       {:ok, %{dashboard: build_dashboard_data()}}
+     end)}
+  end
+
   defp maybe_load_uptime_summary(socket, "uptime") when is_nil(socket.assigns.uptime_summary) do
     assign_async(socket, :uptime_summary, fn ->
       {:ok, %{uptime_summary: build_uptime_summary()}}
@@ -75,6 +88,7 @@ defmodule RavnerWeb.DashboardLive.Index do
 
     snapshots = RiskSnapshots.list_recent_snapshots(30)
     score_delta = RiskSnapshots.score_delta(snapshots)
+    drift_events = DriftDetector.list_unacknowledged(6)
 
     top_subs_max =
       case stats.top_by_subs do
@@ -89,6 +103,7 @@ defmodule RavnerWeb.DashboardLive.Index do
       critical_apps: critical_apps,
       risk_snapshots: snapshots,
       risk_score_delta: score_delta,
+      drift_events: drift_events,
       http_chart: build_http_chart(stats.http),
       scan_chart: build_scan_chart(stats.scan),
       top_subs_max: top_subs_max

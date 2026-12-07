@@ -1,0 +1,205 @@
+<Layouts.admin_shell
+  flash={@flash}
+  current_scope={@current_scope}
+  current_path={assigns[:current_path]}
+>
+  <div class="max-w-4xl mx-auto px-6 py-8 space-y-8">
+    <div>
+      <h1 class="text-2xl font-light tracking-tight">
+        Issue Trackers (Jira &amp; GitHub Issues)
+      </h1>
+      <p class="text-sm font-light text-neutral-500 mt-1">
+        Configure encrypted API tokens for 1-click remediation ticket creation from findings and readiness gaps.
+      </p>
+    </div>
+
+    <%!-- Jira Card --%>
+    <form
+      id="jira-settings-form"
+      phx-submit="save_jira"
+      class="border border-neutral-200 dark:border-neutral-700 rounded-lg p-6 space-y-4"
+    >
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+          Jira Cloud / Server
+        </h2>
+        <span class={[
+          "text-2xs px-2.5 py-0.5 rounded-full border",
+          @trackers.jira.ready? &&
+            "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800",
+          !@trackers.jira.ready? &&
+            "bg-neutral-100 text-neutral-500 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700"
+        ]}>
+          {if @trackers.jira.ready?, do: "Active", else: "Not configured"}
+        </span>
+      </div>
+
+      <label class="inline-flex items-center gap-2 text-xs cursor-pointer">
+        <input
+          type="checkbox"
+          name="jira[enabled]"
+          value="true"
+          checked={@trackers.jira.enabled?}
+        />
+        <span>Enable Jira ticket creation</span>
+      </label>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-3xs uppercase tracking-wider text-neutral-500 mb-1">
+            Base URL
+          </label>
+          <input
+            type="url"
+            name="jira[base_url]"
+            value={@trackers.jira.base_url}
+            placeholder="https://company.atlassian.net"
+            class="w-full text-sm border border-neutral-200 dark:border-neutral-700 rounded px-3 py-2 bg-white dark:bg-neutral-900"
+          />
+        </div>
+        <div>
+          <label class="block text-3xs uppercase tracking-wider text-neutral-500 mb-1">
+            Account Email
+          </label>
+          <input
+            type="email"
+            name="jira[email]"
+            value={@trackers.jira.email}
+            placeholder="bot@company.com"
+            class="w-full text-sm border border-neutral-200 dark:border-neutral-700 rounded px-3 py-2 bg-white dark:bg-neutral-900"
+          />
+        </div>
+        <div>
+          <label class="block text-3xs uppercase tracking-wider text-neutral-500 mb-1">
+            Project Key
+          </label>
+          <input
+            type="text"
+            name="jira[project_key]"
+            value={@trackers.jira.project_key}
+            placeholder="SEC"
+            class="w-full text-sm border border-neutral-200 dark:border-neutral-700 rounded px-3 py-2 bg-white dark:bg-neutral-900 font-mono"
+          />
+        </div>
+        <div>
+          <label class="block text-3xs uppercase tracking-wider text-neutral-500 mb-1">
+            Issue Type
+          </label>
+          <input
+            type="text"
+            name="jira[issue_type]"
+            value={@trackers.jira.issue_type}
+            placeholder="Task"
+            class="w-full text-sm border border-neutral-200 dark:border-neutral-700 rounded px-3 py-2 bg-white dark:bg-neutral-900"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-3xs uppercase tracking-wider text-neutral-500 mb-1">
+          API Token (AES-256-GCM Encrypted)
+        </label>
+        <input
+          type="password"
+          name="jira[api_token]"
+          autocomplete="off"
+          placeholder={
+            if(@trackers.jira.token_configured?,
+              do: "•••••••• (configured — leave blank to keep)",
+              else: "Paste Jira API token"
+            )
+          }
+          class="w-full text-sm border border-neutral-200 dark:border-neutral-700 rounded px-3 py-2 bg-white dark:bg-neutral-900"
+        />
+      </div>
+
+      <div class="flex items-center justify-between pt-2">
+        <button type="submit" id="btn-save-jira" class="btn-line-filled text-xs">
+          Save Jira
+        </button>
+        <%= if @trackers.jira.token_configured? do %>
+          <button type="button" phx-click="clear_jira" class="text-xs text-red-600 cursor-pointer">
+            Clear credentials
+          </button>
+        <% end %>
+      </div>
+    </form>
+
+    <%!-- GitHub Issues Card --%>
+    <form
+      id="github-issues-settings-form"
+      phx-submit="save_github"
+      class="border border-neutral-200 dark:border-neutral-700 rounded-lg p-6 space-y-4"
+    >
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-medium text-neutral-900 dark:text-neutral-100">GitHub Issues</h2>
+        <span class={[
+          "text-2xs px-2.5 py-0.5 rounded-full border",
+          @trackers.github.ready? &&
+            "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800",
+          !@trackers.github.ready? &&
+            "bg-neutral-100 text-neutral-500 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700"
+        ]}>
+          {if @trackers.github.ready?, do: "Active", else: "Not configured"}
+        </span>
+      </div>
+
+      <label class="inline-flex items-center gap-2 text-xs cursor-pointer">
+        <input
+          type="checkbox"
+          name="github[enabled]"
+          value="true"
+          checked={@trackers.github.enabled?}
+        />
+        <span>Enable GitHub Issues ticket creation</span>
+      </label>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-3xs uppercase tracking-wider text-neutral-500 mb-1">
+            Default Repository (owner/repo)
+          </label>
+          <input
+            type="text"
+            name="github[default_repo]"
+            value={@trackers.github.default_repo}
+            placeholder="acme/security-remediation"
+            class="w-full text-sm border border-neutral-200 dark:border-neutral-700 rounded px-3 py-2 bg-white dark:bg-neutral-900 font-mono"
+          />
+        </div>
+        <div>
+          <label class="block text-3xs uppercase tracking-wider text-neutral-500 mb-1">
+            Personal Access Token (AES-256-GCM Encrypted)
+          </label>
+          <input
+            type="password"
+            name="github[token]"
+            autocomplete="off"
+            placeholder={
+              if(@trackers.github.token_configured?,
+                do: "•••••••• (configured — leave blank to keep)",
+                else: "ghp_..."
+              )
+            }
+            class="w-full text-sm border border-neutral-200 dark:border-neutral-700 rounded px-3 py-2 bg-white dark:bg-neutral-900"
+          />
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2">
+        <button type="submit" id="btn-save-github-issues" class="btn-line-filled text-xs">
+          Save GitHub Issues
+        </button>
+        <%= if @trackers.github.token_configured? do %>
+          <button
+            type="button"
+            phx-click="clear_github"
+            class="text-xs text-red-600 cursor-pointer"
+          >
+            Clear credentials
+          </button>
+        <% end %>
+      </div>
+    </form>
+  </div>
+</Layouts.admin_shell>
