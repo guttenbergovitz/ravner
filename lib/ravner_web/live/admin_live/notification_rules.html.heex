@@ -1,0 +1,313 @@
+<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
+  <div class="max-w-5xl mx-auto px-6 py-8">
+    <div class="flex flex-wrap items-start justify-between gap-4 mb-8">
+      <div>
+        <h1 class="text-2xl font-light tracking-tight">Notification Routing &amp; Rules</h1>
+        <p class="text-sm font-light text-neutral-500 mt-1">
+          Configure who receives alerts (functional &amp; business owners, security admins), active channels, cooldowns, and escalation delays.
+        </p>
+      </div>
+      <div class="flex items-center gap-3">
+        <.link
+          navigate={~p"/admin/settings/delivery"}
+          class="px-3 py-1.5 text-xs font-medium border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors dark:border-neutral-700 dark:hover:bg-neutral-800"
+        >
+          Delivery Channels &rarr;
+        </.link>
+        <.link
+          navigate={~p"/admin/settings"}
+          class="text-xs text-neutral-400 hover:text-neutral-600 transition-colors"
+        >
+          &larr; Settings
+        </.link>
+      </div>
+    </div>
+
+    <%!-- Tabs & Reset action --%>
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+      <div
+        id="notification-rules-tabs"
+        class="flex bg-neutral-100 p-1 rounded-lg dark:bg-neutral-800 w-fit"
+      >
+        <button
+          id="notif-tab-rules"
+          phx-click="set_tab"
+          phx-value-tab="rules"
+          class={[
+            "px-5 py-2 text-xs font-medium rounded-md transition-colors cursor-pointer uppercase tracking-wide",
+            @active_tab == :rules &&
+              "bg-white text-neutral-900 shadow-sm dark:bg-neutral-700 dark:text-neutral-100",
+            @active_tab != :rules &&
+              "text-neutral-500 hover:text-neutral-700 dark:text-neutral-400"
+          ]}
+        >
+          Routing Matrix
+        </button>
+        <button
+          id="notif-tab-logs"
+          phx-click="set_tab"
+          phx-value-tab="logs"
+          class={[
+            "px-5 py-2 text-xs font-medium rounded-md transition-colors cursor-pointer uppercase tracking-wide",
+            @active_tab == :logs &&
+              "bg-white text-neutral-900 shadow-sm dark:bg-neutral-700 dark:text-neutral-100",
+            @active_tab != :logs &&
+              "text-neutral-500 hover:text-neutral-700 dark:text-neutral-400"
+          ]}
+        >
+          Delivery Log
+        </button>
+      </div>
+
+      <%= if @active_tab == :rules do %>
+        <button
+          id="reset-defaults-btn"
+          type="button"
+          phx-click="reset_defaults"
+          data-confirm="Restore all 8 notification rules to their recommended defaults?"
+          class="px-4 py-2 text-xs font-medium border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors dark:border-neutral-700 dark:hover:bg-neutral-800 cursor-pointer"
+        >
+          Reset to Recommended Defaults
+        </button>
+      <% end %>
+    </div>
+
+    <%!-- ROUTING MATRIX TAB --%>
+    <%= if @active_tab == :rules do %>
+      <div id="routing-matrix-panel" class="space-y-4">
+        <div class="border border-neutral-200 bg-neutral-50/70 px-5 py-3.5 text-xs text-neutral-600 dark:border-neutral-700 dark:bg-neutral-800/40 dark:text-neutral-300">
+          <strong>Functional Owners</strong>
+          = Project Manager &amp; Product Owner assigned to the domain/project.
+          <strong>Business Owners</strong>
+          = Organization Manager &amp; Brand Manager.
+          All rule edits are audited via <code>AshPaperTrail</code>.
+        </div>
+
+        <div
+          :for={rule <- @rules}
+          id={"rule-card-#{rule.event_type}"}
+          class="border border-neutral-200 p-5 dark:border-neutral-700"
+        >
+          <form id={"rule-form-#{rule.event_type}"} phx-submit="save_rule" class="space-y-4">
+            <input type="hidden" name="event_type" value={rule.event_type} />
+
+            <div class="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <div class="flex items-center gap-2.5">
+                  <h2 class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+                    {rule.label}
+                  </h2>
+                  <code class="text-2xs px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400">
+                    {rule.event_type}
+                  </code>
+                </div>
+                <p class="text-xs text-neutral-500 mt-0.5">{rule.description}</p>
+              </div>
+
+              <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
+                <input
+                  type="checkbox"
+                  name="enabled"
+                  value="true"
+                  checked={rule.enabled}
+                  class="rounded border-neutral-300 text-neutral-900 focus:ring-neutral-500 dark:border-neutral-600 dark:bg-neutral-800"
+                />
+                <span>{if(rule.enabled, do: "Enabled", else: "Disabled")}</span>
+              </label>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5 pt-2 border-t border-neutral-100 dark:border-neutral-800">
+              <%!-- Target Audiences --%>
+              <div>
+                <div class="text-3xs uppercase tracking-wide text-neutral-500 mb-2">
+                  Target Owners
+                </div>
+                <div class="space-y-1.5 text-xs">
+                  <label class="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      name="notify_functional_owners"
+                      value="true"
+                      checked={rule.notify_functional_owners}
+                      class="rounded border-neutral-300 dark:border-neutral-600 dark:bg-neutral-800"
+                    />
+                    <span>Functional Owners (PM / PO)</span>
+                  </label>
+                  <label class="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      name="notify_business_owners"
+                      value="true"
+                      checked={rule.notify_business_owners}
+                      class="rounded border-neutral-300 dark:border-neutral-600 dark:bg-neutral-800"
+                    />
+                    <span>Business Owners (Org / Brand)</span>
+                  </label>
+                  <label class="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      name="notify_security_admins"
+                      value="true"
+                      checked={rule.notify_security_admins}
+                      class="rounded border-neutral-300 dark:border-neutral-600 dark:bg-neutral-800"
+                    />
+                    <span>Security Admins</span>
+                  </label>
+                </div>
+              </div>
+
+              <%!-- Delivery Channels --%>
+              <div>
+                <div class="text-3xs uppercase tracking-wide text-neutral-500 mb-2">
+                  Channels
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <label
+                    :for={ch <- @allowed_channels}
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs border border-neutral-200 rounded-md cursor-pointer hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
+                  >
+                    <input
+                      type="checkbox"
+                      name="channels[]"
+                      value={ch}
+                      checked={ch in rule.channels}
+                      class="rounded border-neutral-300 dark:border-neutral-600 dark:bg-neutral-800"
+                    />
+                    <span>{channel_label(ch)}</span>
+                  </label>
+                </div>
+              </div>
+
+              <%!-- Timing & Save --%>
+              <div class="space-y-3">
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="text-3xs uppercase tracking-wide text-neutral-500">
+                      Cooldown (min)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="10080"
+                      name="cooldown_minutes"
+                      value={rule.cooldown_minutes}
+                      class="block w-full text-xs border border-neutral-200 rounded px-2.5 py-1.5 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+                    />
+                  </div>
+                  <div>
+                    <label class="text-3xs uppercase tracking-wide text-neutral-500">
+                      Escalate (min)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="1440"
+                      name="business_escalation_minutes"
+                      value={rule.business_escalation_minutes}
+                      class="block w-full text-xs border border-neutral-200 rounded px-2.5 py-1.5 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+                    />
+                  </div>
+                </div>
+                <div class="flex justify-end">
+                  <button
+                    id={"rule-save-#{rule.event_type}"}
+                    type="submit"
+                    class="px-4 py-1.5 text-xs font-medium bg-neutral-900 text-white rounded-lg hover:bg-neutral-800 transition-colors dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200 cursor-pointer"
+                  >
+                    Save Rule
+                  </button>
+                </div>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    <% end %>
+
+    <%!-- DELIVERY LOG TAB --%>
+    <%= if @active_tab == :logs do %>
+      <div id="delivery-logs-panel" class="space-y-4">
+        <form
+          id="log-filter-form"
+          phx-change="filter_logs"
+          class="flex flex-wrap items-center gap-3"
+        >
+          <select
+            name="channel"
+            class="text-xs border border-neutral-200 rounded-lg px-3 py-1.5 dark:border-neutral-700 dark:bg-neutral-800"
+          >
+            <option value="all" selected={@log_channel_filter == "all"}>All channels</option>
+            <option
+              :for={ch <- @allowed_channels}
+              value={ch}
+              selected={@log_channel_filter == ch}
+            >
+              {channel_label(ch)}
+            </option>
+          </select>
+
+          <select
+            name="status"
+            class="text-xs border border-neutral-200 rounded-lg px-3 py-1.5 dark:border-neutral-700 dark:bg-neutral-800"
+          >
+            <option value="all" selected={@log_status_filter == "all"}>All statuses</option>
+            <option value="sent" selected={@log_status_filter == "sent"}>Sent</option>
+            <option value="failed" selected={@log_status_filter == "failed"}>Failed</option>
+            <option value="skipped" selected={@log_status_filter == "skipped"}>Skipped</option>
+          </select>
+        </form>
+
+        <div class="border border-neutral-200 dark:border-neutral-700 overflow-x-auto">
+          <table id="delivery-logs-table" class="w-full text-left text-xs">
+            <thead class="bg-neutral-50 border-b border-neutral-200 text-3xs uppercase tracking-wide text-neutral-500 dark:bg-neutral-800/60 dark:border-neutral-700">
+              <tr>
+                <th class="px-4 py-3">Time (UTC)</th>
+                <th class="px-4 py-3">Event</th>
+                <th class="px-4 py-3">Channel</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3">Recipients / Target</th>
+                <th class="px-4 py-3">Error</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800">
+              <%= if @delivery_logs == [] do %>
+                <tr>
+                  <td colspan="6" class="px-4 py-8 text-center text-neutral-400">
+                    No delivery logs recorded yet.
+                  </td>
+                </tr>
+              <% else %>
+                <tr :for={log <- @delivery_logs} id={"delivery-log-#{log.id}"}>
+                  <td class="px-4 py-2.5 text-neutral-500 whitespace-nowrap">
+                    {Calendar.strftime(log.inserted_at, "%Y-%m-%d %H:%M:%S")}
+                  </td>
+                  <td class="px-4 py-2.5 font-mono text-2xs">{log.event_type}</td>
+                  <td class="px-4 py-2.5">{channel_label(log.channel)}</td>
+                  <td class="px-4 py-2.5">
+                    <span class={[
+                      "inline-flex px-2 py-0.5 rounded-full text-2xs font-medium",
+                      log.status == "sent" &&
+                        "bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300",
+                      log.status == "failed" &&
+                        "bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-300",
+                      log.status not in ["sent", "failed"] &&
+                        "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400"
+                    ]}>
+                      {log.status}
+                    </span>
+                  </td>
+                  <td class="px-4 py-2.5 text-neutral-600 dark:text-neutral-300">
+                    {log.recipient_summary || "—"}
+                  </td>
+                  <td class="px-4 py-2.5 text-red-600 dark:text-red-400">
+                    {log.error_message || "—"}
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</Layouts.app>

@@ -1,7 +1,9 @@
 defmodule Ravner.DeliverySettings do
   @moduledoc """
-  DB-backed configuration for email and SMS delivery providers.
-  Settings are stored encrypted and take precedence over env vars.
+  DB-backed configuration for email, SMS, and ChatOps (Slack, Microsoft Teams,
+  Discord, Telegram) delivery providers.
+  Secret credentials are stored encrypted with AES-256-GCM and take precedence
+  over environment variables.
   """
 
   use Boundary, top_level?: true, deps: [Ravner.Repo]
@@ -61,11 +63,67 @@ defmodule Ravner.DeliverySettings do
     "log" => %{label: "Log (dev/test)", fields: []}
   }
 
+  # --- ChatOps channels ---
+  @chatops_channels [
+    %{
+      id: "slack",
+      label: "Slack",
+      description: "Incoming Webhook URL for Slack Block Kit alerts",
+      secret_key: "chatops_slack_webhook_url",
+      secret_label: "Incoming Webhook URL",
+      secret_placeholder: "https://hooks.slack.com/services/T00000/B00000/XXXX",
+      enabled_key: "chatops_slack_enabled",
+      extra_fields: []
+    },
+    %{
+      id: "teams",
+      label: "Microsoft Teams",
+      description: "Incoming Webhook or Workflows URL for Adaptive Cards",
+      secret_key: "chatops_teams_webhook_url",
+      secret_label: "Webhook URL",
+      secret_placeholder: "https://example.webhook.office.com/webhookb2/...",
+      enabled_key: "chatops_teams_enabled",
+      extra_fields: []
+    },
+    %{
+      id: "discord",
+      label: "Discord",
+      description: "Channel Webhook URL for rich Discord embeds",
+      secret_key: "chatops_discord_webhook_url",
+      secret_label: "Webhook URL",
+      secret_placeholder: "https://discord.com/api/webhooks/...",
+      enabled_key: "chatops_discord_enabled",
+      extra_fields: []
+    },
+    %{
+      id: "telegram",
+      label: "Telegram",
+      description: "Telegram Bot API token and target Chat / Group ID",
+      secret_key: "chatops_telegram_bot_token",
+      secret_label: "Bot Token",
+      secret_placeholder: "123456789:AAH...",
+      enabled_key: "chatops_telegram_enabled",
+      extra_fields: [
+        %{
+          key: "chatops_telegram_chat_id",
+          name: "chat_id",
+          label: "Chat ID / Group ID",
+          placeholder: "-1001234567890"
+        }
+      ]
+    }
+  ]
+
+  @chatops_channels_by_id Map.new(@chatops_channels, &{&1.id, &1})
+
   @spec email_providers() :: map()
   def email_providers, do: @email_providers
 
   @spec sms_providers() :: map()
   def sms_providers, do: @sms_providers
+
+  @spec chatops_channels() :: [map()]
+  def chatops_channels, do: @chatops_channels
 
   # --- CRUD ---
 
@@ -91,6 +149,121 @@ defmodule Ravner.DeliverySettings do
 
       {s.key, val}
     end)
+  end
+
+  @doc """
+  Returns only non-secret (plaintext) settings for safe rendering in admin UI assigns.
+  Encrypted secrets are never included in the returned map.
+  """
+  @spec get_plain_settings() :: %{optional(String.t()) => String.t()}
+  def get_plain_settings do
+    Setting
+    |> Repo.all()
+    |> Enum.reduce(%{}, fn
+      %{key: key, value_plain: val}, acc when is_binary(val) and val != "" ->
+        Map.put(acc, key, val)
+
+      _, acc ->
+        acc
+    end)
+  end
+
+  @doc """
+  Returns true when a setting exists and has a non-empty (plain or decryptable secret) value.
+  """
+  @spec configured?(String.t()) :: boolean()
+  def configured?(key) when is_binary(key) do
+    case get(key) do
+      val when is_binary(val) and val != "" -> true
+      _ -> false
+    end
+  end
+
+  @doc """
+  Returns a UI-safe status summary for all ChatOps channels without exposing any secret values.
+  """
+  @spec chatops_status() :: %{optional(String.t()) => map()}
+  def chatops_status do
+    all_records = Repo.all(Setting) |> Map.new(&{&1.key, &1})
+
+    Map.new(@chatops_channels, fn channel ->
+      secret_configured? = record_configured?(Map.get(all_records, channel.secret_key))
+      enabled? = record_plain(Map.get(all_records, channel.enabled_key)) == "true"
+
+      extra =
+        Map.new(channel.extra_fields, fn field ->
+          {field.name, record_plain(Map.get(all_records, field.key)) || ""}
+        end)
+
+      extras_present? =
+        Enum.all?(channel.extra_fields, fn field ->
+          Map.get(extra, field.name, "") != ""
+        end)
+
+      {channel.id,
+       %{
+         enabled?: enabled?,
+         secret_configured?: secret_configured?,
+         ready?: secret_configured? and extras_present?,
+         extra: extra
+       }}
+    end)
+  end
+
+  @doc """
+  Returns true when the given ChatOps channel is both enabled and has valid credentials configured.
+  """
+  @spec chatops_channel_enabled?(String.t() | atom()) :: boolean()
+  def chatops_channel_enabled?(channel_id) do
+    id = to_string(channel_id)
+
+    case Map.get(chatops_status(), id) do
+      %{enabled?: true, ready?: true} -> true
+      _ -> false
+    end
+  end
+
+  @doc """
+  Saves configuration for a ChatOps channel. Secret values are encrypted with AES-256-GCM
+  and only overwritten when a non-empty value is submitted.
+  """
+  @spec save_chatops_channel(String.t(), map()) :: {:ok, :saved} | {:error, :unknown_channel}
+  def save_chatops_channel(channel_id, params) when is_binary(channel_id) and is_map(params) do
+    case Map.fetch(@chatops_channels_by_id, channel_id) do
+      {:ok, channel} ->
+        enabled_val = if params["enabled"] in ["true", "on", true], do: "true", else: "false"
+        set(channel.enabled_key, enabled_val)
+
+        secret_val = params["secret"] |> to_string() |> String.trim()
+        if secret_val != "", do: set(channel.secret_key, secret_val, secret: true)
+
+        Enum.each(channel.extra_fields, fn field ->
+          extra_val = params[field.name] |> to_string() |> String.trim()
+          set(field.key, extra_val)
+        end)
+
+        {:ok, :saved}
+
+      :error ->
+        {:error, :unknown_channel}
+    end
+  end
+
+  @doc """
+  Clears stored credentials and disables the specified ChatOps channel.
+  """
+  @spec clear_chatops_channel(String.t()) :: {:ok, :cleared} | {:error, :unknown_channel}
+  def clear_chatops_channel(channel_id) when is_binary(channel_id) do
+    case Map.fetch(@chatops_channels_by_id, channel_id) do
+      {:ok, channel} ->
+        delete(channel.secret_key)
+        set(channel.enabled_key, "false")
+        Enum.each(channel.extra_fields, fn field -> delete(field.key) end)
+        {:ok, :cleared}
+
+      :error ->
+        {:error, :unknown_channel}
+    end
   end
 
   @spec set(String.t(), String.t() | nil, keyword()) ::
@@ -193,6 +366,20 @@ defmodule Ravner.DeliverySettings do
   rescue
     _e in [ErlangError, ArgumentError] -> nil
   end
+
+  defp record_plain(%{value_plain: val}) when is_binary(val) and val != "", do: val
+  defp record_plain(_), do: nil
+
+  defp record_configured?(%{value_plain: val}) when is_binary(val) and val != "", do: true
+
+  defp record_configured?(%{value_encrypted: enc}) when is_binary(enc) do
+    case decrypt(enc) do
+      val when is_binary(val) and val != "" -> true
+      _ -> false
+    end
+  end
+
+  defp record_configured?(_), do: false
 
   defp gcm_key do
     secret_base = Application.fetch_env!(:ravner, :endpoint).config(:secret_key_base)

@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.24.0] - 2026-12-07
+
+### Added
+
+- **Encrypted Multi-Channel ChatOps Delivery & Telegram Dispatcher (ADR 0014)**:
+  - Extended `Ravner.DeliverySettings` (AEAD AES-256-GCM) with encrypted global channel configuration for **Slack**, **Microsoft Teams**, **Discord**, and **Telegram** (`chatops_status/0`, `save_chatops_channel/2`, `clear_chatops_channel/1`, `get_plain_settings/0`). Secrets are write-only and never exposed in LiveView assigns or HTML.
+  - Added `Ravner.Notifications.TelegramDispatcher` using `:req` (HTML formatting & escaping, bot token redacted from logs) and `Ravner.Notifications.send_test_channel/2`.
+  - Added the **ChatOps** tab in `/admin/settings/delivery` (`AdminLive.DeliverySettings`) with masked write-only secret inputs, enable toggles, **Send Test**, and **Clear credentials**.
+- **Configurable Notification Routing Rules (`NotificationRule` Ash Resource) & Dynamic Owner Resolution**:
+  - Added `Ravner.Notifications.AshDomain` and `Ravner.Notifications.Rule` (`20261207132833_create_notification_rules.exs`) with `Ash.Policy.Authorizer`, `AshPaperTrail` + `VersionActor` audit history, explicit `:update`, `:toggle_enabled`, and `:reset_rule` actions, and 8 recommended low-noise defaults (`uptime_down`, `uptime_recovered`, `secret_leak`, `critical_cve`, `high_cve`, `ssl_expiry_urgent`, `ssl_expiry_warning`, `breach_finding`).
+  - Added `Ravner.Notifications.AudienceResolver` dynamically mapping affected domains and projects to **Functional Owners** (PM/PO), **Business Owners** (Organization/Brand Managers), **Security Admins**, and enabled ChatOps channels, with two-stage business escalation support.
+- **Unified Notification Router, Cooldowns, Delivery Logs & Admin Routing Matrix UI**:
+  - Added pure-Ecto `notification_delivery_logs` (`20261207140522_create_notification_delivery_logs.exs`), `Ravner.Notifications.DeliveryLog`, `Ravner.Notifications.DeliveryLogs` (with cooldown window checks), `Ravner.Notifications.Router`, and `Ravner.Workers.NotificationDispatchWorker` on the `:notifications` Oban queue.
+  - Added `/admin/settings/notifications` (`AdminLive.NotificationRules`) behind `:require_admin` with a **Routing Matrix** tab (per-event owner groups, channels, cooldowns, escalation delays, and **Reset to Recommended Defaults**) and a filterable **Delivery Log** tab.
+- **Lightweight Incident Acknowledge for Escalation Control**:
+  - Added `acknowledged_by_id` and `acknowledged_at` to `downtime_windows` (`20261207141357_add_acknowledge_to_downtime_windows.exs`), `Uptime.acknowledge_downtime_window/2`, and `Uptime.downtime_window_acknowledged?/1`.
+  - Wired `NotificationDispatchWorker` to suppress delayed business-owner escalations when an incident has already been acknowledged or resolved, and added the **Acknowledge** action & status badge in `UptimeLive.Show`.
+- **Architecture Documentation**:
+  - Added `documentation/architecture/adr/0014-configurable-notification-routing-encrypted-channels-and-escalation-ack.md` and `documentation/architecture/notifications-and-routing.md`.
+
 ## [0.23.0] - 2026-12-07
 
 ### Added

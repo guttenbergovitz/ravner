@@ -214,6 +214,7 @@ defmodule RavnerWeb.Router do
       live("/invites/new", AdminLive.Invites, :new)
       live("/settings", AdminLive.Settings, :index)
       live("/settings/delivery", AdminLive.DeliverySettings, :index)
+      live("/settings/notifications", AdminLive.NotificationRules, :index)
       live("/settings/system", AdminLive.SystemStatus, :index)
       live("/settings/backup", AdminLive.Backup, :index)
       live("/breach-findings", AdminLive.BreachFindingsLive, :index)
