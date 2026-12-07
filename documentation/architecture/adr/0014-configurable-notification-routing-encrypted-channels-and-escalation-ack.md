@@ -3,7 +3,7 @@
 Date: 2026-12-07
 
 ## Status
-Accepted (Implementation on `feature/configurable-notifications`)
+Implemented (v0.24.0)
 
 ## Context
 At `v0.23.0`, Ravner has solid foundational building blocks for outbound alerts (`Ravner.DeliverySettings` with AEAD AES-256-GCM encryption for Email/SMS, `Ravner.Notifications.WebhookDispatcher` with Slack/Teams/Discord formatters and SSRF protection, `Domains.domain_escalation_chain/1` distinguishing functional and business owners), but four gaps limit operational usability:
