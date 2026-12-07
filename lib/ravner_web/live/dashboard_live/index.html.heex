@@ -12,7 +12,7 @@
       </div>
       <div class="flex gap-10">
         <div class="text-right">
-          <div class="text-[10px] font-normal uppercase tracking-widest text-neutral-400 mb-1">
+          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
             Total Assets
           </div>
           <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
@@ -20,7 +20,7 @@
           </div>
         </div>
         <div class="text-right border-l border-neutral-100 pl-10 dark:border-neutral-800">
-          <div class="text-[10px] font-normal uppercase tracking-widest text-neutral-400 mb-1">
+          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
             Apex Domains
           </div>
           <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
@@ -68,7 +68,7 @@
       >
         <span>🛡️ Security & Threats</span>
         <%= if @security_summary.critical > 0 do %>
-          <span class="px-1.5 py-0.5 text-[9px] font-bold bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-400 rounded-full">
+          <span class="px-1.5 py-0.5 text-4xs font-bold bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-400 rounded-full">
             {@security_summary.critical}
           </span>
         <% end %>
@@ -90,10 +90,10 @@
                   </div>
                   <div>
                     <div class="flex items-center gap-2 mb-1">
-                      <span class="px-2 py-0.5 text-[9px] font-mono font-semibold uppercase tracking-widest rounded bg-red-100 text-red-700 dark:bg-red-950/80 dark:text-red-300 border border-red-200 dark:border-red-800/60">
+                      <span class="px-2 py-0.5 text-4xs font-mono font-semibold uppercase tracking-widest rounded bg-red-100 text-red-700 dark:bg-red-950/80 dark:text-red-300 border border-red-200 dark:border-red-800/60">
                         Immediate Attention
                       </span>
-                      <span class="text-[11px] text-neutral-400 uppercase tracking-wider">
+                      <span class="text-2xs text-neutral-400 uppercase tracking-wider">
                         Threat Detection
                       </span>
                     </div>
@@ -110,7 +110,7 @@
                 <div class="flex flex-wrap sm:flex-nowrap items-center gap-4 sm:gap-6 self-start lg:self-center shrink-0">
                   <div class="flex items-center gap-4 sm:gap-6 border-l border-neutral-200 dark:border-neutral-700 pl-4 sm:pl-6">
                     <div class="text-center sm:text-right">
-                      <div class="text-[10px] font-mono uppercase tracking-widest text-red-600 dark:text-red-400 font-semibold">
+                      <div class="text-3xs font-mono uppercase tracking-widest text-red-600 dark:text-red-400 font-semibold">
                         Critical
                       </div>
                       <div class="text-2xl font-light text-red-600 dark:text-red-400">
@@ -118,7 +118,7 @@
                       </div>
                     </div>
                     <div class="text-center sm:text-right border-l border-neutral-100 dark:border-neutral-700/60 pl-4 sm:pl-6">
-                      <div class="text-[10px] font-mono uppercase tracking-widest text-amber-600 dark:text-amber-400 font-semibold">
+                      <div class="text-3xs font-mono uppercase tracking-widest text-amber-600 dark:text-amber-400 font-semibold">
                         High
                       </div>
                       <div class="text-2xl font-light text-amber-600 dark:text-amber-400">
@@ -126,7 +126,7 @@
                       </div>
                     </div>
                     <div class="text-center sm:text-right border-l border-neutral-100 dark:border-neutral-700/60 pl-4 sm:pl-6">
-                      <div class="text-[10px] font-mono uppercase tracking-widest text-neutral-400 font-medium">
+                      <div class="text-3xs font-mono uppercase tracking-widest text-neutral-400 font-medium">
                         At Risk
                       </div>
                       <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
@@ -182,7 +182,7 @@
                   <span class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
                     {ssl_total}
                   </span>
-                  <span class="text-[9px] uppercase tracking-wider text-neutral-400 font-normal">
+                  <span class="text-4xs uppercase tracking-wider text-neutral-400 font-normal">
                     Certs
                   </span>
                 </div>
@@ -262,7 +262,7 @@
                   <span class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
                     {@stats.http.http_200 + @stats.http.http_3xx + @stats.http.http_4xx_5xx}
                   </span>
-                  <span class="text-[9px] uppercase tracking-wider text-neutral-400 font-normal">
+                  <span class="text-4xs uppercase tracking-wider text-neutral-400 font-normal">
                     Active HTTP
                   </span>
                 </div>
@@ -320,7 +320,7 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
             <%!-- Domain Registration Summary --%>
             <div class="border border-neutral-200 bg-white p-6 dark:border-neutral-700 dark:bg-neutral-800">
-              <span class="text-[9px] font-normal uppercase tracking-widest text-neutral-400">
+              <span class="text-4xs font-normal uppercase tracking-widest text-neutral-400">
                 Domain Registration Overview
               </span>
               <div class="flex items-end justify-between mt-3 pb-3 border-b border-neutral-50 dark:border-neutral-700">
@@ -329,19 +329,19 @@
                 </span>
                 <span class="text-lg font-light">
                   {@stats.domain.total}
-                  <span class="text-[10px] opacity-40">/ {@stats.total_apex}</span>
+                  <span class="text-3xs opacity-40">/ {@stats.total_apex}</span>
                 </span>
               </div>
               <div class="grid grid-cols-3 gap-2 pt-4 text-center">
                 <div>
                   <div class="text-lg font-light text-red-600">{@stats.domain.expired}</div>
-                  <div class="text-[9px] uppercase tracking-tighter text-neutral-400 mt-0.5">
+                  <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-0.5">
                     Expired
                   </div>
                 </div>
                 <div class="border-l border-neutral-50 dark:border-neutral-700">
                   <div class="text-lg font-light text-amber-600">{@stats.domain.soon_7d}</div>
-                  <div class="text-[9px] uppercase tracking-tighter text-neutral-400 mt-0.5">
+                  <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-0.5">
                     Expires 7d
                   </div>
                 </div>
@@ -349,7 +349,7 @@
                   <div class="text-lg font-light text-neutral-700 dark:text-neutral-300">
                     {@stats.domain.soon_30d}
                   </div>
-                  <div class="text-[9px] uppercase tracking-tighter text-neutral-400 mt-0.5">
+                  <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-0.5">
                     Expires 30d
                   </div>
                 </div>
@@ -358,7 +358,7 @@
 
             <%!-- SSL Certificate Overview --%>
             <div class="border border-neutral-200 bg-white p-6 dark:border-neutral-700 dark:bg-neutral-800">
-              <span class="text-[9px] font-normal uppercase tracking-widest text-neutral-400">
+              <span class="text-4xs font-normal uppercase tracking-widest text-neutral-400">
                 SSL Health Summary
               </span>
               <div class="flex items-end justify-between mt-3 pb-3 border-b border-neutral-50 dark:border-neutral-700">
@@ -367,19 +367,19 @@
                 </span>
                 <span class="text-lg font-light">
                   {@stats.ssl.total}
-                  <span class="text-[10px] opacity-40">/ {@stats.total_apex}</span>
+                  <span class="text-3xs opacity-40">/ {@stats.total_apex}</span>
                 </span>
               </div>
               <div class="grid grid-cols-3 gap-2 pt-4 text-center">
                 <div>
                   <div class="text-lg font-light text-red-600">{@stats.ssl.expired}</div>
-                  <div class="text-[9px] uppercase tracking-tighter text-neutral-400 mt-0.5">
+                  <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-0.5">
                     Expired
                   </div>
                 </div>
                 <div class="border-l border-neutral-50 dark:border-neutral-700">
                   <div class="text-lg font-light text-amber-600">{@stats.ssl.soon_7d}</div>
-                  <div class="text-[9px] uppercase tracking-tighter text-neutral-400 mt-0.5">
+                  <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-0.5">
                     Expires 7d
                   </div>
                 </div>
@@ -387,7 +387,7 @@
                   <div class="text-lg font-light text-neutral-700 dark:text-neutral-300">
                     {@stats.ssl.soon_30d}
                   </div>
-                  <div class="text-[9px] uppercase tracking-tighter text-neutral-400 mt-0.5">
+                  <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-0.5">
                     Expires 30d
                   </div>
                 </div>
@@ -403,7 +403,7 @@
                 🚨 Urgent SSL Risk Alerts
                 <span class="h-px flex-1 bg-neutral-100 dark:bg-neutral-700"></span>
               </h3>
-              <p class="text-[10px] font-light text-neutral-400 leading-relaxed">
+              <p class="text-3xs font-light text-neutral-400 leading-relaxed">
                 Filtered strictly to show active, priority production assets returning 200 OK. Outdated redirectors and abandoned domain certs are hidden.
               </p>
               <%= if @stats.ssl_alerts == [] do %>
@@ -422,12 +422,12 @@
                           <div class="text-sm font-normal text-neutral-900 dark:text-neutral-100">
                             {alert.name}
                           </div>
-                          <div class="text-[10px] font-light text-neutral-400 mt-1 uppercase tracking-wider">
+                          <div class="text-3xs font-light text-neutral-400 mt-1 uppercase tracking-wider">
                             Expires {Calendar.strftime(alert.valid_until, "%d-%m-%Y")}
                           </div>
                         </div>
                         <span class={[
-                          "text-[9px] font-normal px-2.5 py-0.5 border uppercase tracking-widest",
+                          "text-4xs font-normal px-2.5 py-0.5 border uppercase tracking-widest",
                           if(alert.status == :expired,
                             do: "text-red-700 bg-red-50 border-red-100",
                             else: "text-amber-700 bg-amber-50 border-amber-100"
@@ -450,7 +450,7 @@
                 🚨 Urgent Domain Registrations
                 <span class="h-px flex-1 bg-neutral-100 dark:bg-neutral-700"></span>
               </h3>
-              <p class="text-[10px] font-light text-neutral-400 leading-relaxed">
+              <p class="text-3xs font-light text-neutral-400 leading-relaxed">
                 Filtered strictly to show expiring domain names under active or priority lifecycle management.
               </p>
               <%= if @stats.domain_alerts == [] do %>
@@ -469,12 +469,12 @@
                           <div class="text-sm font-normal text-neutral-900 dark:text-neutral-100">
                             {alert.name}
                           </div>
-                          <div class="text-[10px] font-light text-neutral-400 mt-1 uppercase tracking-wider">
+                          <div class="text-3xs font-light text-neutral-400 mt-1 uppercase tracking-wider">
                             Expires {Calendar.strftime(alert.expiration_date, "%d-%m-%Y")}
                           </div>
                         </div>
                         <span class={[
-                          "text-[9px] font-normal px-2.5 py-0.5 border uppercase tracking-widest",
+                          "text-4xs font-normal px-2.5 py-0.5 border uppercase tracking-widest",
                           if(alert.status == :expired,
                             do: "text-red-700 bg-red-50 border-red-100",
                             else: "text-amber-700 bg-amber-50 border-amber-100"
@@ -508,14 +508,14 @@
                 class="border border-neutral-100 p-6 flex flex-col justify-between hover:border-neutral-400 transition-colors group dark:border-neutral-700 dark:hover:border-neutral-500"
               >
                 <div>
-                  <h4 class="text-[9px] font-normal uppercase tracking-widest text-neutral-400 mb-1">
+                  <h4 class="text-4xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
                     Missing PM / PO
                   </h4>
                   <p class="text-2xl font-light text-neutral-900 group-hover:text-neutral-600 transition-colors dark:text-neutral-100 dark:group-hover:text-neutral-300">
                     {@stats.governance.missing_pm}
                   </p>
                 </div>
-                <div class="mt-4 text-[10px] font-light text-neutral-500">
+                <div class="mt-4 text-3xs font-light text-neutral-500">
                   Domains without assigned project managers or product owners.
                 </div>
               </.link>
@@ -524,14 +524,14 @@
                 class="border border-neutral-100 p-6 flex flex-col justify-between hover:border-neutral-400 transition-colors group dark:border-neutral-700 dark:hover:border-neutral-500"
               >
                 <div>
-                  <h4 class="text-[9px] font-normal uppercase tracking-widest text-neutral-400 mb-1">
+                  <h4 class="text-4xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
                     Unassigned Projects
                   </h4>
                   <p class="text-2xl font-light text-neutral-900 group-hover:text-neutral-600 transition-colors dark:text-neutral-100 dark:group-hover:text-neutral-300">
                     {@stats.governance.missing_project}
                   </p>
                 </div>
-                <div class="mt-4 text-[10px] font-light text-neutral-500">
+                <div class="mt-4 text-3xs font-light text-neutral-500">
                   Domains not connected to an active cost-center project.
                 </div>
               </.link>
@@ -540,14 +540,14 @@
                 class="border border-neutral-100 p-6 flex flex-col justify-between hover:border-neutral-400 transition-colors group dark:border-neutral-700 dark:hover:border-neutral-500"
               >
                 <div>
-                  <h4 class="text-[9px] font-normal uppercase tracking-widest text-neutral-400 mb-1">
+                  <h4 class="text-4xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
                     Orphaned Brands
                   </h4>
                   <p class="text-2xl font-light text-neutral-900 group-hover:text-neutral-600 transition-colors dark:text-neutral-100 dark:group-hover:text-neutral-300">
                     {@stats.governance.missing_brand}
                   </p>
                 </div>
-                <div class="mt-4 text-[10px] font-light text-neutral-500">
+                <div class="mt-4 text-3xs font-light text-neutral-500">
                   Domains not mapped to any corporate brand umbrella.
                 </div>
               </.link>
@@ -567,7 +567,7 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
               <%!-- Donut Category 1: SSL Issuers --%>
               <div class="border border-neutral-100 p-6 space-y-4 dark:border-neutral-700">
-                <h4 class="text-[10px] font-normal uppercase tracking-widest text-neutral-400">
+                <h4 class="text-3xs font-normal uppercase tracking-widest text-neutral-400">
                   Top Issuers
                 </h4>
                 <div class="space-y-3">
@@ -584,7 +584,7 @@
 
               <%!-- Donut Category 2: Hosting Platform --%>
               <div class="border border-neutral-100 p-6 space-y-4 dark:border-neutral-700">
-                <h4 class="text-[10px] font-normal uppercase tracking-widest text-neutral-400">
+                <h4 class="text-3xs font-normal uppercase tracking-widest text-neutral-400">
                   Hosting Reach
                 </h4>
                 <div class="space-y-3">
@@ -601,7 +601,7 @@
 
               <%!-- Donut Category 3: Registrars --%>
               <div class="border border-neutral-100 p-6 space-y-4 dark:border-neutral-700">
-                <h4 class="text-[10px] font-normal uppercase tracking-widest text-neutral-400">
+                <h4 class="text-3xs font-normal uppercase tracking-widest text-neutral-400">
                   Top Registrars
                 </h4>
                 <div class="space-y-3">
@@ -630,13 +630,13 @@
             <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
               <%= for s <- @stats.lifecycle_list do %>
                 <div class="border border-neutral-100 p-5 hover:border-neutral-900 transition-colors group cursor-default bg-white dark:border-neutral-700 dark:hover:border-neutral-100 dark:bg-neutral-800">
-                  <div class="text-[9px] font-normal uppercase tracking-widest text-neutral-400 mb-2 truncate group-hover:text-neutral-900 transition-colors dark:group-hover:text-neutral-100">
+                  <div class="text-4xs font-normal uppercase tracking-widest text-neutral-400 mb-2 truncate group-hover:text-neutral-900 transition-colors dark:group-hover:text-neutral-100">
                     {s.label}
                   </div>
                   <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
                     {s.total}
                   </div>
-                  <div class="flex items-center gap-2 mt-2 text-[9px] font-light text-neutral-400">
+                  <div class="flex items-center gap-2 mt-2 text-4xs font-light text-neutral-400">
                     <span>
                       Apex:
                       <span class="text-neutral-600 font-normal dark:text-neutral-300">
@@ -660,7 +660,7 @@
             <%!-- Largest Trees --%>
             <div class="border border-neutral-200 bg-white p-8 dark:border-neutral-700 dark:bg-neutral-800">
               <div class="flex items-center justify-between mb-6">
-                <h4 class="text-[10px] font-normal uppercase tracking-widest text-neutral-400">
+                <h4 class="text-3xs font-normal uppercase tracking-widest text-neutral-400">
                   Largest Subdomain Trees
                 </h4>
                 <.icon name="hero-sitemap" class="w-4 h-4 text-neutral-300" />
@@ -700,7 +700,7 @@
             <%!-- Performance Charts --%>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div class="border border-neutral-200 bg-white p-6 dark:border-neutral-700 dark:bg-neutral-800 flex flex-col justify-between">
-                <h4 class="text-[10px] font-normal uppercase tracking-widest text-neutral-400 mb-4">
+                <h4 class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-4">
                   HTTP Status Summary
                 </h4>
                 <div class="space-y-2 flex-1 flex flex-col justify-center">
@@ -708,7 +708,7 @@
                 </div>
               </div>
               <div class="border border-neutral-200 bg-white p-6 dark:border-neutral-700 dark:bg-neutral-800 flex flex-col justify-between">
-                <h4 class="text-[10px] font-normal uppercase tracking-widest text-neutral-400 mb-4">
+                <h4 class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-4">
                   Scan Freshness Summary
                 </h4>
                 <div class="space-y-2 flex-1 flex flex-col justify-center">

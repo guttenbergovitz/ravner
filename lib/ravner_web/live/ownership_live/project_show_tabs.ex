@@ -38,7 +38,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
         <%!-- Project Manager (Delivery Lead) --%>
         <div class="border border-neutral-200 bg-white p-5 rounded-none dark:border-neutral-700 dark:bg-neutral-800">
           <div class="flex items-center justify-between mb-3">
-            <span class="text-[10px] font-mono font-medium uppercase px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800">
+            <span class="text-3xs font-mono font-medium uppercase px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800">
               Delivery Lead
             </span>
             <span class="text-xs text-neutral-400">Project Manager</span>
@@ -74,7 +74,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
         <%!-- Product Owner (Client Lead) --%>
         <div class="border border-neutral-200 bg-white p-5 rounded-none dark:border-neutral-700 dark:bg-neutral-800">
           <div class="flex items-center justify-between mb-3">
-            <span class="text-[10px] font-mono font-medium uppercase px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800">
+            <span class="text-3xs font-mono font-medium uppercase px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800">
               Client Lead
             </span>
             <span class="text-xs text-neutral-400">Product Owner</span>
@@ -181,7 +181,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
               </div>
             </div>
             <div class="flex items-center gap-4">
-              <span class="text-[10px] uppercase tracking-widest text-neutral-600 bg-neutral-100 px-2 py-1">
+              <span class="text-3xs uppercase tracking-widest text-neutral-600 bg-neutral-100 px-2 py-1">
                 {member.role}
               </span>
               <.icon
@@ -215,7 +215,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
               href={~p"/admin/projects/#{@project.id}/sbom.cdx.json"}
               id="btn-export-project-sbom"
               title="Export Aggregated CycloneDX 1.5 SBOM for all project repositories"
-              class="btn-line text-[11px] py-1 px-2.5 inline-flex items-center gap-1.5 text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white"
+              class="btn-line text-2xs py-1 px-2.5 inline-flex items-center gap-1.5 text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white"
             >
               <.icon name="hero-arrow-down-tray" class="w-3.5 h-3.5" /> Export SBOM
             </.link>
@@ -225,7 +225,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
               type="button"
               phx-click="open_link_repo"
               id="open-link-repo-btn"
-              class="btn-line text-[11px] py-1 px-2.5 inline-flex items-center gap-1.5"
+              class="btn-line text-2xs py-1 px-2.5 inline-flex items-center gap-1.5"
             >
               <.icon name="hero-plus" class="w-3.5 h-3.5" /> Link Repository
             </button>
@@ -314,7 +314,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
                       </a>
 
                       <span class={[
-                        "text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded border font-mono",
+                        "text-4xs uppercase tracking-wider px-1.5 py-0.5 rounded border font-mono",
                         case repo.provider do
                           "bitbucket" ->
                             "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800"
@@ -332,7 +332,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
                         {repo.provider || "git"}
                       </span>
 
-                      <span class="text-[9px] uppercase tracking-widest text-neutral-500 border border-neutral-200 px-1.5 py-0.5 dark:text-neutral-400 dark:border-neutral-700">
+                      <span class="text-4xs uppercase tracking-widest text-neutral-500 border border-neutral-200 px-1.5 py-0.5 dark:text-neutral-400 dark:border-neutral-700">
                         {repo.kind}
                       </span>
 
@@ -340,7 +340,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
                         <.link
                           navigate={~p"/domains/#{repo.domain.id}"}
                           class={[
-                            "text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded border inline-flex items-center gap-1 transition-colors",
+                            "text-4xs uppercase tracking-wider px-1.5 py-0.5 rounded border inline-flex items-center gap-1 transition-colors",
                             if(repo.is_primary,
                               do:
                                 "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800",
@@ -357,14 +357,14 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
                           <.icon name="hero-globe-alt" class="w-3 h-3" />
                           <span>{repo.domain.name}</span>
                           <%= if repo.is_primary do %>
-                            <span class="font-semibold text-[8px] tracking-tight">
+                            <span class="font-semibold text-4xs tracking-tight">
                               (Primary)
                             </span>
                           <% end %>
                         </.link>
                       <% else %>
                         <span
-                          class="text-[9px] uppercase tracking-wider text-neutral-600 bg-neutral-100 border border-neutral-200 px-1.5 py-0.5 rounded dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700 inline-flex items-center gap-1"
+                          class="text-4xs uppercase tracking-wider text-neutral-600 bg-neutral-100 border border-neutral-200 px-1.5 py-0.5 rounded dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700 inline-flex items-center gap-1"
                           title="Direct project repository (shared across project domains)"
                         >
                           <.icon name="hero-folder" class="w-3 h-3 text-neutral-400" />
@@ -376,7 +376,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
                       <%= case repo.scan_status do %>
                         <% "clean" -> %>
                           <span
-                            class="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded border font-mono bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800 inline-flex items-center gap-1"
+                            class="text-4xs uppercase tracking-wider px-1.5 py-0.5 rounded border font-mono bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800 inline-flex items-center gap-1"
                             title="0 known dependencies vulnerabilities discovered"
                           >
                             <.icon name="hero-shield-check" class="w-3 h-3 text-emerald-600" /> Clean
@@ -386,7 +386,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
                             type="button"
                             phx-click="view_repo_vulnerabilities"
                             phx-value-id={repo.id}
-                            class="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded border font-mono bg-red-50 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800 hover:bg-red-100 dark:hover:bg-red-900 inline-flex items-center gap-1 transition-colors"
+                            class="text-4xs uppercase tracking-wider px-1.5 py-0.5 rounded border font-mono bg-red-50 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800 hover:bg-red-100 dark:hover:bg-red-900 inline-flex items-center gap-1 transition-colors"
                             title={"#{repo.vulnerability_count} vulnerabilities detected. Click to view details."}
                           >
                             <.icon
@@ -395,13 +395,13 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
                             />
                             <span>{repo.vulnerability_count} CVEs</span>
                             <%= if repo.critical_vuln_count > 0 do %>
-                              <span class="font-bold text-[8px]">
+                              <span class="font-bold text-4xs">
                                 ({repo.critical_vuln_count} crit)
                               </span>
                             <% end %>
                           </button>
                         <% "scanning" -> %>
-                          <span class="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded border font-mono bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800 inline-flex items-center gap-1 animate-pulse">
+                          <span class="text-4xs uppercase tracking-wider px-1.5 py-0.5 rounded border font-mono bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800 inline-flex items-center gap-1 animate-pulse">
                             <.icon
                               name="hero-arrow-path"
                               class="w-3 h-3 animate-spin text-amber-600"
@@ -409,7 +409,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
                           </span>
                         <% _ -> %>
                           <span
-                            class="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded border font-mono bg-neutral-100 text-neutral-500 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700 inline-flex items-center gap-1 opacity-70"
+                            class="text-4xs uppercase tracking-wider px-1.5 py-0.5 rounded border font-mono bg-neutral-100 text-neutral-500 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700 inline-flex items-center gap-1 opacity-70"
                             title="Dependencies not yet scanned for CVEs"
                           >
                             <.icon
@@ -421,7 +421,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
 
                       <%= if (repo.secrets_count || 0) > 0 do %>
                         <span
-                          class="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded border font-mono bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800 inline-flex items-center gap-1"
+                          class="text-4xs uppercase tracking-wider px-1.5 py-0.5 rounded border font-mono bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800 inline-flex items-center gap-1"
                           title={"#{repo.secrets_count} exposed credentials detected"}
                         >
                           <.icon name="hero-key" class="w-3 h-3 text-amber-600" />
@@ -433,13 +433,13 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
                     <%!-- Live commit pulse --%>
                     <%= if repo.last_commit_hash do %>
                       <div class="mt-2 flex items-center gap-2 text-xs text-neutral-600 dark:text-neutral-300 flex-wrap">
-                        <span class="font-mono text-[10px] bg-neutral-100 dark:bg-neutral-700 px-1.5 py-0.2 rounded border border-neutral-200 dark:border-neutral-600">
+                        <span class="font-mono text-3xs bg-neutral-100 dark:bg-neutral-700 px-1.5 py-0.2 rounded border border-neutral-200 dark:border-neutral-600">
                           {String.slice(repo.last_commit_hash, 0, 7)}
                         </span>
                         <span class="font-normal text-neutral-900 dark:text-neutral-100 truncate max-w-sm sm:max-w-md">
                           {repo.last_commit_message}
                         </span>
-                        <span class="text-neutral-400 text-[11px] flex items-center gap-1">
+                        <span class="text-neutral-400 text-2xs flex items-center gap-1">
                           by {repo.last_commit_author || "committer"}
                           <%= if repo.last_commit_at do %>
                             <span>• {format_relative_timestamp(repo.last_commit_at)}</span>
@@ -456,11 +456,11 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
                     <%!-- Tech Stack Chips --%>
                     <%= if repo.technology || repo.main_language do %>
                       <div class="mt-2.5 flex items-center gap-1.5 flex-wrap">
-                        <span class="text-[9px] uppercase tracking-wider text-neutral-400 font-medium mr-1">
+                        <span class="text-4xs uppercase tracking-wider text-neutral-400 font-medium mr-1">
                           Tech:
                         </span>
                         <%= for tech <- String.split(repo.technology || repo.main_language || "", ",", trim: true) do %>
-                          <span class="text-[10px] px-2 py-0.5 rounded border border-neutral-200 bg-neutral-50 text-neutral-700 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 font-mono">
+                          <span class="text-3xs px-2 py-0.5 rounded border border-neutral-200 bg-neutral-50 text-neutral-700 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 font-mono">
                             {String.trim(tech)}
                           </span>
                         <% end %>
@@ -544,7 +544,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
             type="button"
             phx-click="open_assign_domain"
             id="open-assign-domain-btn"
-            class="btn-line text-[11px] py-1 px-2.5 inline-flex items-center gap-1.5"
+            class="btn-line text-2xs py-1 px-2.5 inline-flex items-center gap-1.5"
           >
             <.icon name="hero-plus" class="w-3.5 h-3.5" /> Assign Domain
           </button>
@@ -594,18 +594,18 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
                 >
                   {domain.name}
                 </.link>
-                <div class="flex items-center gap-2 mt-1 text-[11px] text-neutral-500 dark:text-neutral-400">
+                <div class="flex items-center gap-2 mt-1 text-2xs text-neutral-500 dark:text-neutral-400">
                   <%= if not domain.has_custom_contacts? do %>
-                    <span class="inline-flex items-center gap-1 text-[10px] text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300 px-1.5 py-0.5 border border-emerald-200 dark:border-emerald-800 font-medium">
+                    <span class="inline-flex items-center gap-1 text-3xs text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300 px-1.5 py-0.5 border border-emerald-200 dark:border-emerald-800 font-medium">
                       <.icon name="hero-shield-check" class="w-3 h-3" /> Inherits PM/PO
                     </span>
                   <% else %>
-                    <span class="inline-flex items-center gap-1 text-[10px] text-neutral-600 bg-neutral-100 dark:bg-neutral-700 dark:text-neutral-300 px-1.5 py-0.5">
+                    <span class="inline-flex items-center gap-1 text-3xs text-neutral-600 bg-neutral-100 dark:bg-neutral-700 dark:text-neutral-300 px-1.5 py-0.5">
                       Custom Contacts
                     </span>
                   <% end %>
                   <%= if domain.lifecycle_state do %>
-                    <span class="text-[9px] uppercase tracking-widest text-neutral-500 border border-neutral-200 px-1.5 py-0.5 dark:text-neutral-400 dark:border-neutral-700">
+                    <span class="text-4xs uppercase tracking-widest text-neutral-500 border border-neutral-200 px-1.5 py-0.5 dark:text-neutral-400 dark:border-neutral-700">
                       {domain.lifecycle_state}
                     </span>
                   <% end %>
@@ -663,7 +663,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
               type="button"
               phx-click="open_create_app"
               id="project-add-app-btn"
-              class="btn-line text-[11px] py-1 px-3 inline-flex items-center gap-1.5 text-emerald-600 border-emerald-200 hover:bg-emerald-50 dark:border-emerald-800 dark:hover:bg-emerald-950/40 transition-colors"
+              class="btn-line text-2xs py-1 px-3 inline-flex items-center gap-1.5 text-emerald-600 border-emerald-200 hover:bg-emerald-50 dark:border-emerald-800 dark:hover:bg-emerald-950/40 transition-colors"
             >
               <.icon name="hero-plus" class="w-3.5 h-3.5" />
               <span>Add Application</span>
@@ -673,7 +673,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
             href={~p"/projects/#{@project.id}/export/archimate"}
             download
             id="export-archimate-btn"
-            class="btn-line text-[11px] py-1 px-3 inline-flex items-center gap-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+            class="btn-line text-2xs py-1 px-3 inline-flex items-center gap-1.5 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
             title="Download standard Open Group ArchiMate 3.1 Exchange XML (compatible with ADOIT, Archi, and enterprise GRC tools)"
           >
             <.icon name="hero-arrow-down-tray" class="w-3.5 h-3.5 text-neutral-500" />
@@ -709,7 +709,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
               <div>
                 <div class="flex items-start justify-between gap-2 mb-3">
                   <div>
-                    <span class="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded border font-mono bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800">
+                    <span class="text-4xs uppercase tracking-wider px-1.5 py-0.5 rounded border font-mono bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800">
                       {app.app_type}
                     </span>
                     <h4 class="text-base font-light text-neutral-900 mt-2 dark:text-neutral-100">
@@ -717,7 +717,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
                     </h4>
                   </div>
                   <span class={[
-                    "text-[9px] uppercase font-mono px-1.5 py-0.5 border rounded",
+                    "text-4xs uppercase font-mono px-1.5 py-0.5 border rounded",
                     if(app.criticality == "mission_critical" or app.criticality == "tier_1",
                       do:
                         "bg-red-50 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800",
@@ -737,7 +737,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
 
                 <div class="space-y-2 text-xs border-t border-neutral-100 pt-3 dark:border-neutral-700/60">
                   <div class="flex items-center justify-between text-neutral-500">
-                    <span class="text-[10px] uppercase font-mono text-neutral-400">
+                    <span class="text-3xs uppercase font-mono text-neutral-400">
                       Hosting
                     </span>
                     <span class="font-light text-neutral-700 dark:text-neutral-300">
@@ -747,7 +747,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
                     </span>
                   </div>
                   <div class="flex items-center justify-between text-neutral-500">
-                    <span class="text-[10px] uppercase font-mono text-neutral-400">
+                    <span class="text-3xs uppercase font-mono text-neutral-400">
                       Datastores
                     </span>
                     <span class="font-mono text-neutral-700 dark:text-neutral-300">
@@ -755,7 +755,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
                     </span>
                   </div>
                   <div class="flex items-center justify-between text-neutral-500">
-                    <span class="text-[10px] uppercase font-mono text-neutral-400">
+                    <span class="text-3xs uppercase font-mono text-neutral-400">
                       Assigned Domains
                     </span>
                     <span class="font-mono text-neutral-700 dark:text-neutral-300">
@@ -763,7 +763,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
                     </span>
                   </div>
                   <div class="flex items-center justify-between text-neutral-500">
-                    <span class="text-[10px] uppercase font-mono text-neutral-400">
+                    <span class="text-3xs uppercase font-mono text-neutral-400">
                       Policy Constraints
                     </span>
                     <span class="font-mono text-neutral-700 dark:text-neutral-300">
@@ -774,7 +774,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
               </div>
 
               <div class="mt-4 pt-3 border-t border-neutral-100 dark:border-neutral-700/60 flex items-center justify-between">
-                <span class="text-[10px] uppercase font-mono text-neutral-400">
+                <span class="text-3xs uppercase font-mono text-neutral-400">
                   Status: {app.lifecycle_state}
                 </span>
                 <.link
@@ -799,7 +799,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
               <.icon name="hero-chart-bar-square" class="w-4 h-4 text-neutral-400" />
               Live Topology &amp; Line of Sight Diagram
             </h3>
-            <span class="text-[10px] font-mono text-neutral-400 uppercase">
+            <span class="text-3xs font-mono text-neutral-400 uppercase">
               ArchiMate Flowchart (Mermaid)
             </span>
           </div>

@@ -148,37 +148,21 @@ defmodule RavnerWeb.DomainLive.ContactsModal do
   @impl true
   def render(assigns) do
     ~H"""
-    <div
-      class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
-      id="contacts-modal"
-    >
-      <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg max-w-lg w-full overflow-hidden shadow-xl flex flex-col">
-        <div class="flex items-center justify-between p-6 border-b border-neutral-200 dark:border-neutral-800">
-          <div>
-            <h2 class="text-base font-medium text-neutral-900 dark:text-neutral-100">
-              Assign Domain Contacts
-            </h2>
-            <p class="text-xs text-neutral-500 font-light mt-0.5">
-              Select project team members or enter contact emails.
-            </p>
-          </div>
-          <button
-            type="button"
-            phx-click="close_contacts_modal"
-            phx-target={@myself}
-            class="text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors"
-            aria-label="Close"
-          >
-            <.icon name="hero-x-mark" class="w-5 h-5" />
-          </button>
-        </div>
-
+    <div id="contacts-modal-component" class="contents">
+      <.synergy_modal
+        id="contacts-modal"
+        show={true}
+        title="Assign Domain Contacts"
+        subtitle="Select project team members or enter contact emails."
+        on_close="close_contacts_modal"
+        target={@myself}
+      >
         <form
           phx-change="update_contacts_draft"
           phx-submit="save_contacts"
           phx-target={@myself}
           id="contacts-form"
-          class="p-6 space-y-6"
+          class="space-y-6"
         >
           <div>
             <div class="flex items-center justify-between mb-1.5">
@@ -188,7 +172,7 @@ defmodule RavnerWeb.DomainLive.ContactsModal do
               >
                 Project Manager (PM)
               </label>
-              <span class="text-[11px] text-neutral-400 font-light">
+              <span class="text-2xs text-neutral-400 font-light">
                 Autocomplete by name, email or role
               </span>
             </div>
@@ -218,7 +202,7 @@ defmodule RavnerWeb.DomainLive.ContactsModal do
             <%!-- Candidate suggestions with avatars and role badges --%>
             <%= if @filtered_pm_candidates != [] do %>
               <div class="mt-2.5">
-                <span class="text-[11px] text-neutral-400 block mb-1.5">
+                <span class="text-2xs text-neutral-400 block mb-1.5">
                   Suggested PM candidates:
                 </span>
                 <div class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-1 border border-neutral-100 dark:border-neutral-800 rounded bg-neutral-50/50 dark:bg-neutral-800/30">
@@ -237,11 +221,11 @@ defmodule RavnerWeb.DomainLive.ContactsModal do
                       ]}
                       title={candidate.email}
                     >
-                      <span class="w-4 h-4 rounded-full bg-neutral-200 dark:bg-neutral-700 text-[9px] flex items-center justify-center font-bold">
+                      <span class="w-4 h-4 rounded-full bg-neutral-200 dark:bg-neutral-700 text-4xs flex items-center justify-center font-bold">
                         {String.first(candidate.name || candidate.email || "?")}
                       </span>
                       <span class="font-normal truncate max-w-[130px]">{candidate.name}</span>
-                      <span class="text-[10px] opacity-60">({candidate.badge})</span>
+                      <span class="text-3xs opacity-60">({candidate.badge})</span>
                     </button>
                   <% end %>
                 </div>
@@ -257,7 +241,7 @@ defmodule RavnerWeb.DomainLive.ContactsModal do
               >
                 Product Owner (PO)
               </label>
-              <span class="text-[11px] text-neutral-400 font-light">
+              <span class="text-2xs text-neutral-400 font-light">
                 Autocomplete by name, email or role
               </span>
             </div>
@@ -287,7 +271,7 @@ defmodule RavnerWeb.DomainLive.ContactsModal do
             <%!-- Candidate suggestions with avatars and role badges --%>
             <%= if @filtered_po_candidates != [] do %>
               <div class="mt-2.5">
-                <span class="text-[11px] text-neutral-400 block mb-1.5">
+                <span class="text-2xs text-neutral-400 block mb-1.5">
                   Suggested PO candidates:
                 </span>
                 <div class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-1 border border-neutral-100 dark:border-neutral-800 rounded bg-neutral-50/50 dark:bg-neutral-800/30">
@@ -306,11 +290,11 @@ defmodule RavnerWeb.DomainLive.ContactsModal do
                       ]}
                       title={candidate.email}
                     >
-                      <span class="w-4 h-4 rounded-full bg-neutral-200 dark:bg-neutral-700 text-[9px] flex items-center justify-center font-bold">
+                      <span class="w-4 h-4 rounded-full bg-neutral-200 dark:bg-neutral-700 text-4xs flex items-center justify-center font-bold">
                         {String.first(candidate.name || candidate.email || "?")}
                       </span>
                       <span class="font-normal truncate max-w-[130px]">{candidate.name}</span>
-                      <span class="text-[10px] opacity-60">({candidate.badge})</span>
+                      <span class="text-3xs opacity-60">({candidate.badge})</span>
                     </button>
                   <% end %>
                 </div>
@@ -342,7 +326,7 @@ defmodule RavnerWeb.DomainLive.ContactsModal do
             </button>
           </div>
         </form>
-      </div>
+      </.synergy_modal>
     </div>
     """
   end

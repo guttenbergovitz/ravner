@@ -60,17 +60,17 @@
                   <span class="text-xs font-light text-neutral-500">{invite.name}</span>
                 <% end %>
                 <%= if invite.target_project_id && @project_names[invite.target_project_id] do %>
-                  <span class="inline-flex items-center gap-1 text-[10px] text-primary-700 bg-primary-50 dark:bg-primary-950/40 dark:text-primary-300 px-1.5 py-0.5 border border-primary-200 dark:border-primary-800">
+                  <span class="inline-flex items-center gap-1 text-3xs text-primary-700 bg-primary-50 dark:bg-primary-950/40 dark:text-primary-300 px-1.5 py-0.5 border border-primary-200 dark:border-primary-800">
                     Project: {@project_names[invite.target_project_id]}
                   </span>
                 <% end %>
                 <%= if invite.target_brand_id && @brand_names[invite.target_brand_id] do %>
-                  <span class="inline-flex items-center gap-1 text-[10px] text-primary-700 bg-primary-50 dark:bg-primary-950/40 dark:text-primary-300 px-1.5 py-0.5 border border-primary-200 dark:border-primary-800">
+                  <span class="inline-flex items-center gap-1 text-3xs text-primary-700 bg-primary-50 dark:bg-primary-950/40 dark:text-primary-300 px-1.5 py-0.5 border border-primary-200 dark:border-primary-800">
                     Brand: {@brand_names[invite.target_brand_id]}
                   </span>
                 <% end %>
                 <%= if invite.target_organization_id && @org_names[invite.target_organization_id] do %>
-                  <span class="inline-flex items-center gap-1 text-[10px] text-primary-700 bg-primary-50 dark:bg-primary-950/40 dark:text-primary-300 px-1.5 py-0.5 border border-primary-200 dark:border-primary-800">
+                  <span class="inline-flex items-center gap-1 text-3xs text-primary-700 bg-primary-50 dark:bg-primary-950/40 dark:text-primary-300 px-1.5 py-0.5 border border-primary-200 dark:border-primary-800">
                     Company: {@org_names[invite.target_organization_id]}
                   </span>
                 <% end %>
@@ -111,142 +111,15 @@
     <% end %>
   </div>
 
-  <%= if @live_action == :new do %>
-    <div class="fixed inset-0 bg-black/20 z-40" phx-click="cancel"></div>
-    <div class="fixed inset-x-0 top-20 bottom-8 mx-auto max-w-lg bg-white border border-neutral-200 z-50 p-8 overflow-y-auto dark:bg-neutral-800 dark:border-neutral-700">
-      <h2 class="text-xl font-light tracking-tight mb-6">Send invite</h2>
+  <InviteModals.invite_form_modal
+    live_action={@live_action}
+    form={@form}
+    role_options={@role_options}
+    project_options={@project_options}
+    brand_options={@brand_options}
+    org_options={@org_options}
+    supervisor_options={@supervisor_options}
+  />
 
-      <.form
-        for={@form}
-        id="invite-form"
-        phx-change="validate"
-        phx-submit="send_invite"
-        class="space-y-6"
-      >
-        <.input
-          field={@form[:email]}
-          type="email"
-          label="Email"
-          placeholder="colleague@example.com"
-          required
-        />
-        <.input field={@form[:name]} type="text" label="Name (optional)" placeholder="Full name" />
-        <.input
-          field={@form[:role]}
-          type="select"
-          label="Role"
-          options={@role_options}
-        />
-
-        <%= if to_string(@form[:role].value) in ["project_manager", "product_owner"] do %>
-          <.input
-            field={@form[:target_project_id]}
-            type="select"
-            label="Assigned Project"
-            options={@project_options}
-          />
-          <p class="text-[11px] text-neutral-500 -mt-4">
-            Upon activation, the user will be automatically assigned as the {if to_string(
-                                                                                  @form[:role].value
-                                                                                ) ==
-                                                                                  "project_manager",
-                                                                                do:
-                                                                                  "Project Manager",
-                                                                                else:
-                                                                                  "Product Owner"} for this project.
-          </p>
-        <% end %>
-
-        <%= if to_string(@form[:role].value) == "brand_manager" do %>
-          <.input
-            field={@form[:target_brand_id]}
-            type="select"
-            label="Assigned Brand"
-            options={@brand_options}
-          />
-          <p class="text-[11px] text-neutral-500 -mt-4">
-            Upon activation, the user will be assigned as the Brand Manager.
-          </p>
-        <% end %>
-
-        <%= if to_string(@form[:role].value) == "organization_manager" do %>
-          <.input
-            field={@form[:target_organization_id]}
-            type="select"
-            label="Assigned Company / Organization"
-            options={@org_options}
-          />
-          <p class="text-[11px] text-neutral-500 -mt-4">
-            Upon activation, the user will be assigned as the Company Manager.
-          </p>
-        <% end %>
-
-        <%= if to_string(@form[:role].value) in ["project_manager", "pm_supervisor"] do %>
-          <.input
-            field={@form[:supervisor_id]}
-            type="select"
-            label="Supervisor (Optional)"
-            options={@supervisor_options}
-          />
-        <% end %>
-
-        <div class="flex items-center gap-3 pt-4">
-          <button type="submit" class="btn-line-filled flex-1 justify-center text-xs">
-            Send invite
-          </button>
-          <button type="button" phx-click="cancel" class="btn-line flex-1 justify-center text-xs">
-            Cancel
-          </button>
-        </div>
-      </.form>
-    </div>
-  <% end %>
-
-  <%!-- Modal showing generated / selected invite link --%>
-  <%= if @selected_invite_link do %>
-    <div class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-      <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg p-6 max-w-lg w-full shadow-xl">
-        <div class="flex items-center justify-between mb-4">
-          <div class="flex items-center gap-2">
-            <.icon name="hero-envelope" class="w-5 h-5 text-neutral-700 dark:text-neutral-300" />
-            <h3 class="text-base font-medium">Invite Link Generated</h3>
-          </div>
-          <button
-            type="button"
-            phx-click="close_invite_link"
-            class="text-neutral-400 hover:text-neutral-600 transition-colors"
-          >
-            <.icon name="hero-x-mark" class="w-5 h-5" />
-          </button>
-        </div>
-
-        <p class="text-xs text-neutral-500 dark:text-neutral-400 mb-4">
-          Share this invitation link with the user. It is valid for 48 hours and allows them to activate their account and set a password.
-        </p>
-
-        <div class="mb-4">
-          <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1.5 font-mono">
-            Invitation URL
-          </label>
-          <input
-            type="text"
-            id="invite-url-input"
-            value={@selected_invite_link}
-            readonly
-            class="w-full text-xs font-mono px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 rounded select-all"
-          />
-        </div>
-
-        <div class="flex justify-end gap-3 pt-2">
-          <button
-            type="button"
-            phx-click="close_invite_link"
-            class="btn-line text-xs"
-          >
-            Done
-          </button>
-        </div>
-      </div>
-    </div>
-  <% end %>
+  <InviteModals.invite_link_modal selected_invite_link={@selected_invite_link} />
 </Layouts.app>

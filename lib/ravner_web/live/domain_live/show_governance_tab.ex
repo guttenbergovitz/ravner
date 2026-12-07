@@ -42,7 +42,7 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
         <% else %>
           <span
             :if={!@can_manage?}
-            class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400"
+            class="text-3xs uppercase tracking-wider px-2 py-0.5 rounded bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400"
           >
             Read-only
           </span>
@@ -67,7 +67,7 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
           <div>
             <span class="text-xs font-light tracking-wide uppercase text-neutral-500 block mb-1">
-              Brand <span class="text-sky-500 text-[10px]">(inherited)</span>
+              Brand <span class="text-sky-500 text-3xs">(inherited)</span>
             </span>
             <div class="px-2 py-1.5 bg-neutral-50 border border-neutral-100 text-sm font-light text-neutral-700 rounded">
               <%= if @domain.redirect_target_domain.brand do %>
@@ -86,7 +86,7 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
 
           <div>
             <span class="text-xs font-light tracking-wide uppercase text-neutral-500 block mb-1">
-              Organization <span class="text-sky-500 text-[10px]">(inherited)</span>
+              Organization <span class="text-sky-500 text-3xs">(inherited)</span>
             </span>
             <div class="px-2 py-1.5 bg-neutral-50 border border-neutral-100 text-sm font-light text-neutral-700 rounded">
               <%= if @domain.redirect_target_domain.organization do %>
@@ -107,7 +107,7 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
 
           <div>
             <span class="text-xs font-light tracking-wide uppercase text-neutral-500 block mb-1">
-              Project <span class="text-sky-500 text-[10px]">(inherited)</span>
+              Project <span class="text-sky-500 text-3xs">(inherited)</span>
             </span>
             <div class="px-2 py-1.5 bg-neutral-50 border border-neutral-100 text-sm font-light text-neutral-700 rounded">
               <%= if @domain.redirect_target_domain.project do %>
@@ -133,7 +133,7 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
               <%= if @domain.brand_id do %>
                 <.link
                   navigate={~p"/ownership/brands/#{@domain.brand_id}"}
-                  class="text-[11px] text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200 inline-flex items-center gap-0.5"
+                  class="text-2xs text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200 inline-flex items-center gap-0.5"
                 >
                   View Brand <.icon name="hero-arrow-up-right" class="w-3 h-3" />
                 </.link>
@@ -167,7 +167,7 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
               <%= if @domain.organization_id do %>
                 <.link
                   navigate={~p"/ownership/organizations/#{@domain.organization_id}"}
-                  class="text-[11px] text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200 inline-flex items-center gap-0.5"
+                  class="text-2xs text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200 inline-flex items-center gap-0.5"
                 >
                   View Org <.icon name="hero-arrow-up-right" class="w-3 h-3" />
                 </.link>
@@ -242,13 +242,13 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
               </select>
             </form>
             <%= if filtered_projects == [] do %>
-              <p class="text-[10px] text-neutral-400 mt-0.5">
+              <p class="text-3xs text-neutral-400 mt-0.5">
                 No projects for selected org
               </p>
             <% end %>
             <%= if @domain.project do %>
-              <div class="mt-2 p-2.5 bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-100 dark:border-neutral-800 text-[11px] space-y-1.5">
-                <div class="text-[10px] font-mono uppercase tracking-wider text-neutral-400 flex items-center justify-between">
+              <div class="mt-2 p-2.5 bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-100 dark:border-neutral-800 text-2xs space-y-1.5">
+                <div class="text-3xs font-mono uppercase tracking-wider text-neutral-400 flex items-center justify-between">
                   <span class="flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-medium">
                     <.icon name="hero-shield-check" class="w-3.5 h-3.5" /> Inherited Project Roles
                   </span>
@@ -261,7 +261,7 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
                 </div>
                 <div class="grid grid-cols-2 gap-2 pt-1 border-t border-neutral-100 dark:border-neutral-700/50">
                   <div>
-                    <div class="text-[10px] text-neutral-400 uppercase">
+                    <div class="text-3xs text-neutral-400 uppercase">
                       Project Manager
                     </div>
                     <div class="font-medium text-neutral-800 dark:text-neutral-200 truncate">
@@ -273,7 +273,7 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
                     </div>
                   </div>
                   <div>
-                    <div class="text-[10px] text-neutral-400 uppercase">
+                    <div class="text-3xs text-neutral-400 uppercase">
                       Product Owner
                     </div>
                     <div class="font-medium text-neutral-800 dark:text-neutral-200 truncate">
@@ -302,7 +302,7 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
                     rel="noopener noreferrer"
                     class="font-light text-neutral-900 dark:text-neutral-100 hover:underline inline-flex items-center gap-1.5"
                   >
-                    <span class="text-[10px] font-mono uppercase bg-neutral-100 dark:bg-neutral-800 px-1 py-0.5 rounded text-neutral-600 dark:text-neutral-400">
+                    <span class="text-3xs font-mono uppercase bg-neutral-100 dark:bg-neutral-800 px-1 py-0.5 rounded text-neutral-600 dark:text-neutral-400">
                       {@primary_repo.provider || "git"}
                     </span>
                     <span>{@primary_repo.external_id || @primary_repo.url}</span>
@@ -353,7 +353,7 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
                   id="assign-pm-btn"
                   phx-click="open_contacts_modal"
                   phx-value-focus="pm"
-                  class="text-[11px] text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200 underline"
+                  class="text-2xs text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200 underline"
                 >
                   {if @domain.pm_email, do: "Change", else: "Assign"}
                 </button>
@@ -362,7 +362,7 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
             <div class="flex items-center gap-2">
               <%= if @pm_person do %>
                 <div class="flex items-center gap-1.5 min-w-0">
-                  <span class="w-5 h-5 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-[10px] font-medium text-neutral-700 dark:text-neutral-300 shrink-0">
+                  <span class="w-5 h-5 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-3xs font-medium text-neutral-700 dark:text-neutral-300 shrink-0">
                     {String.first(@pm_person.first_name || "")}{String.first(
                       @pm_person.last_name || ""
                     )}
@@ -405,7 +405,7 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
                   id="assign-po-btn"
                   phx-click="open_contacts_modal"
                   phx-value-focus="po"
-                  class="text-[11px] text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200 underline"
+                  class="text-2xs text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200 underline"
                 >
                   {if @domain.po_email, do: "Change", else: "Assign"}
                 </button>
@@ -414,7 +414,7 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
             <div class="flex items-center gap-2">
               <%= if @po_person do %>
                 <div class="flex items-center gap-1.5 min-w-0">
-                  <span class="w-5 h-5 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-[10px] font-medium text-neutral-700 dark:text-neutral-300 shrink-0">
+                  <span class="w-5 h-5 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-3xs font-medium text-neutral-700 dark:text-neutral-300 shrink-0">
                     {String.first(@po_person.first_name || "")}{String.first(
                       @po_person.last_name || ""
                     )}
@@ -458,7 +458,7 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
             Governance Escalation Hierarchy
           </h2>
         </div>
-        <span class="text-[10px] font-mono text-neutral-400 uppercase">
+        <span class="text-3xs font-mono text-neutral-400 uppercase">
           3-Tier Escalation
         </span>
       </div>
@@ -475,10 +475,10 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
         >
           <div>
             <div class="flex items-center justify-between mb-2">
-              <span class="text-[10px] font-mono font-medium uppercase px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800">
+              <span class="text-3xs font-mono font-medium uppercase px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800">
                 L1 · Operational
               </span>
-              <span class="text-[10px] text-neutral-400">Project</span>
+              <span class="text-3xs text-neutral-400">Project</span>
             </div>
             <div class="text-xs font-medium text-neutral-900 dark:text-neutral-100 mb-1 truncate">
               <%= if @escalation_chain.level_1_project.project do %>
@@ -489,7 +489,7 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
             </div>
             <div class="space-y-2 mt-3 text-xs">
               <div>
-                <span class="text-[10px] text-neutral-400 block uppercase tracking-wider">
+                <span class="text-3xs text-neutral-400 block uppercase tracking-wider">
                   Project Manager
                 </span>
                 <%= if @escalation_chain.level_1_project.pm_person do %>
@@ -499,7 +499,7 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
                     </span>
                     <%= if @escalation_chain.level_1_project.pm_inherited? do %>
                       <span
-                        class="text-[9px] font-mono text-neutral-400 bg-neutral-100 dark:bg-neutral-800 px-1 py-0.5 rounded shrink-0"
+                        class="text-4xs font-mono text-neutral-400 bg-neutral-100 dark:bg-neutral-800 px-1 py-0.5 rounded shrink-0"
                         title="Inherited from assigned project"
                       >
                         Project
@@ -529,7 +529,7 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
                 <% end %>
               </div>
               <div>
-                <span class="text-[10px] text-neutral-400 block uppercase tracking-wider">
+                <span class="text-3xs text-neutral-400 block uppercase tracking-wider">
                   Product Owner
                 </span>
                 <%= if @escalation_chain.level_1_project.po_person do %>
@@ -539,7 +539,7 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
                     </span>
                     <%= if @escalation_chain.level_1_project.po_inherited? do %>
                       <span
-                        class="text-[9px] font-mono text-neutral-400 bg-neutral-100 dark:bg-neutral-800 px-1 py-0.5 rounded shrink-0"
+                        class="text-4xs font-mono text-neutral-400 bg-neutral-100 dark:bg-neutral-800 px-1 py-0.5 rounded shrink-0"
                         title="Inherited from assigned project"
                       >
                         Project
@@ -579,10 +579,10 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
         >
           <div>
             <div class="flex items-center justify-between mb-2">
-              <span class="text-[10px] font-mono font-medium uppercase px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950 dark:text-indigo-300 dark:border-indigo-800">
+              <span class="text-3xs font-mono font-medium uppercase px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950 dark:text-indigo-300 dark:border-indigo-800">
                 L2 · Company
               </span>
-              <span class="text-[10px] text-neutral-400">Organization</span>
+              <span class="text-3xs text-neutral-400">Organization</span>
             </div>
             <div class="text-xs font-medium text-neutral-900 dark:text-neutral-100 mb-1 truncate">
               <%= if @escalation_chain.level_2_organization.organization do %>
@@ -600,7 +600,7 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
               <% end %>
             </div>
             <div class="mt-3 text-xs">
-              <span class="text-[10px] text-neutral-400 block uppercase tracking-wider">
+              <span class="text-3xs text-neutral-400 block uppercase tracking-wider">
                 Company / Org Manager
               </span>
               <%= if @escalation_chain.level_2_organization.manager do %>
@@ -637,7 +637,7 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
                 navigate={
                   ~p"/ownership/organizations/#{@escalation_chain.level_2_organization.organization.id}"
                 }
-                class="text-[11px] text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200 inline-flex items-center gap-1 transition-colors"
+                class="text-2xs text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200 inline-flex items-center gap-1 transition-colors"
               >
                 {if @escalation_chain.level_2_organization.manager,
                   do: "Change in Company",
@@ -655,10 +655,10 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
         >
           <div>
             <div class="flex items-center justify-between mb-2">
-              <span class="text-[10px] font-mono font-medium uppercase px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800">
+              <span class="text-3xs font-mono font-medium uppercase px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800">
                 L3 · Brand
               </span>
-              <span class="text-[10px] text-neutral-400">Executive Group</span>
+              <span class="text-3xs text-neutral-400">Executive Group</span>
             </div>
             <div class="text-xs font-medium text-neutral-900 dark:text-neutral-100 mb-1 truncate">
               <%= if @escalation_chain.level_3_brand.brand do %>
@@ -674,7 +674,7 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
               <% end %>
             </div>
             <div class="mt-3 text-xs">
-              <span class="text-[10px] text-neutral-400 block uppercase tracking-wider">
+              <span class="text-3xs text-neutral-400 block uppercase tracking-wider">
                 Brand Manager
               </span>
               <%= if @escalation_chain.level_3_brand.brand_manager do %>
@@ -709,7 +709,7 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
             <div class="mt-3 pt-2 border-t border-neutral-100 dark:border-neutral-800">
               <.link
                 navigate={~p"/ownership/brands/#{@escalation_chain.level_3_brand.brand.id}"}
-                class="text-[11px] text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200 inline-flex items-center gap-1 transition-colors"
+                class="text-2xs text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200 inline-flex items-center gap-1 transition-colors"
               >
                 {if @escalation_chain.level_3_brand.brand_manager,
                   do: "Change in Brand",

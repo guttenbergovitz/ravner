@@ -5,6 +5,7 @@ defmodule RavnerWeb.OwnershipLive.BrandShow do
   alias Ravner.Accounts.ScopeResolver
   alias Ravner.Inventory
   alias Ravner.Inventory.OwnershipStats
+  alias RavnerWeb.Components.BrandModals
   import RavnerWeb.DomainComponents, only: [governance_audit_trail: 1]
 
   @impl true

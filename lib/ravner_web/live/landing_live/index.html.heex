@@ -21,10 +21,10 @@
           <div class="text-3xl font-light text-neutral-900 dark:text-neutral-100">
             {@pulse.total_domains}
           </div>
-          <div class="text-[10px] uppercase tracking-wide text-neutral-400 mt-1 group-hover:text-neutral-600 transition-colors">
+          <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1 group-hover:text-neutral-600 transition-colors">
             Domains
           </div>
-          <div class="text-[10px] text-neutral-300 mt-2">{@pulse.total_apex} apex</div>
+          <div class="text-3xs text-neutral-300 mt-2">{@pulse.total_apex} apex</div>
         </.link>
 
         <.link
@@ -39,10 +39,10 @@
           ]}>
             {if @pulse.avg_uptime, do: "#{@pulse.avg_uptime}%", else: "—"}
           </div>
-          <div class="text-[10px] uppercase tracking-wide text-neutral-400 mt-1 group-hover:text-neutral-600 transition-colors">
+          <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1 group-hover:text-neutral-600 transition-colors">
             Uptime (30d)
           </div>
-          <div class="text-[10px] mt-2">
+          <div class="text-3xs mt-2">
             <span class="text-green-500">{@pulse.up_count} up</span>
             <%= if @pulse.down_count > 0 do %>
               <span class="text-red-500 ml-2">{@pulse.down_count} down</span>
@@ -58,9 +58,9 @@
           ]}>
             {@pulse.http_200}<span class="text-lg text-neutral-300">/{@pulse.http_total}</span>
           </div>
-          <div class="text-[10px] uppercase tracking-wide text-neutral-400 mt-1">HTTP OK</div>
+          <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1">HTTP OK</div>
           <%= if @pulse.http_errors > 0 do %>
-            <div class="text-[10px] text-red-500 mt-2">{@pulse.http_errors} errors</div>
+            <div class="text-3xs text-red-500 mt-2">{@pulse.http_errors} errors</div>
           <% end %>
         </div>
 
@@ -72,9 +72,9 @@
           ]}>
             {@pulse.ssl_healthy}<span class="text-lg text-neutral-300">/{@pulse.ssl_total}</span>
           </div>
-          <div class="text-[10px] uppercase tracking-wide text-neutral-400 mt-1">SSL Valid</div>
+          <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1">SSL Valid</div>
           <%= if @pulse.ssl_expiring > 0 do %>
-            <div class="text-[10px] text-amber-600 mt-2">{@pulse.ssl_expiring} expiring</div>
+            <div class="text-3xs text-amber-600 mt-2">{@pulse.ssl_expiring} expiring</div>
           <% end %>
         </div>
 
@@ -86,10 +86,10 @@
           ]}>
             {@pulse.security_findings}
           </div>
-          <div class="text-[10px] uppercase tracking-wide text-neutral-400 mt-1">
+          <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1">
             Security Findings
           </div>
-          <div class="text-[10px] text-neutral-300 mt-2">
+          <div class="text-3xs text-neutral-300 mt-2">
             {if @pulse.a11y_scanned > 0,
               do: "#{@pulse.a11y_compliant}/#{@pulse.a11y_scanned} EAA",
               else: "no a11y scans"}
@@ -105,7 +105,7 @@
             <h2 class="text-xs font-normal uppercase tracking-wide text-neutral-500">Uptime</h2>
             <.link
               navigate={~p"/uptime"}
-              class="text-[10px] text-neutral-400 hover:text-neutral-600 transition-colors"
+              class="text-3xs text-neutral-400 hover:text-neutral-600 transition-colors"
             >
               View all &rarr;
             </.link>
@@ -153,7 +153,7 @@
                       {incident.domain.name}
                     </.link>
                   </div>
-                  <span class="text-[10px] text-neutral-400 shrink-0">
+                  <span class="text-3xs text-neutral-400 shrink-0">
                     {Calendar.strftime(incident.started_at, "%b %d %H:%M")}
                   </span>
                 </div>
@@ -170,7 +170,7 @@
             </h2>
             <.link
               navigate={~p"/dashboard"}
-              class="text-[10px] text-neutral-400 hover:text-neutral-600 transition-colors"
+              class="text-3xs text-neutral-400 hover:text-neutral-600 transition-colors"
             >
               Full report &rarr;
             </.link>
@@ -186,7 +186,7 @@
                   <p class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
                     {@pulse.ssl_expiring} SSL certificates expiring
                   </p>
-                  <p class="text-[10px] text-neutral-400">Need renewal within 7 days</p>
+                  <p class="text-3xs text-neutral-400">Need renewal within 7 days</p>
                 </div>
               </div>
             <% end %>
@@ -200,7 +200,7 @@
                   <p class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
                     {@pulse.http_errors} domains unreachable
                   </p>
-                  <p class="text-[10px] text-neutral-400">HTTP 4xx/5xx errors detected</p>
+                  <p class="text-3xs text-neutral-400">HTTP 4xx/5xx errors detected</p>
                 </div>
               </div>
             <% end %>
@@ -214,7 +214,7 @@
                   <p class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
                     {@pulse.security_findings} security vulnerabilities
                   </p>
-                  <p class="text-[10px] text-neutral-400">From automated scanning</p>
+                  <p class="text-3xs text-neutral-400">From automated scanning</p>
                 </div>
               </div>
             <% end %>
@@ -228,7 +228,7 @@
                   <p class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
                     {@pulse.governance_gaps} governance gaps
                   </p>
-                  <p class="text-[10px] text-neutral-400">Missing project or PM assignment</p>
+                  <p class="text-3xs text-neutral-400">Missing project or PM assignment</p>
                 </div>
               </div>
             <% end %>
@@ -257,7 +257,7 @@
               </span>
               <div>
                 <p class="text-sm font-medium text-neutral-900 dark:text-neutral-100">Domains</p>
-                <p class="text-[10px] text-neutral-400">
+                <p class="text-3xs text-neutral-400">
                   {@pulse.total_domains} total, {@pulse.total_apex} apex
                 </p>
               </div>
@@ -274,7 +274,7 @@
                 <p class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
                   Uptime Monitor
                 </p>
-                <p class="text-[10px] text-neutral-400">
+                <p class="text-3xs text-neutral-400">
                   {@pulse.monitored_count} endpoints tracked
                 </p>
               </div>
@@ -291,7 +291,7 @@
                 <p class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
                   Analytics Dashboard
                 </p>
-                <p class="text-[10px] text-neutral-400">SSL, HTTP, scans, lifecycle</p>
+                <p class="text-3xs text-neutral-400">SSL, HTTP, scans, lifecycle</p>
               </div>
             </.link>
 
@@ -306,7 +306,7 @@
                 <p class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
                   Ownership
                 </p>
-                <p class="text-[10px] text-neutral-400">Brands, orgs, projects, people</p>
+                <p class="text-3xs text-neutral-400">Brands, orgs, projects, people</p>
               </div>
             </.link>
           </div>
@@ -375,116 +375,102 @@
           </div>
         </div>
 
-        <%= if @detail_popup do %>
-          <div
-            class="fixed inset-0 z-50 flex items-center justify-center"
-            phx-click="close_detail"
-          >
-            <div class="absolute inset-0 bg-black/10"></div>
-            <div
-              class="relative bg-white border border-neutral-200 max-w-lg w-full mx-4 p-8 dark:bg-neutral-800 dark:border-neutral-700"
-              phx-click="__stop__"
-            >
-              <button
-                phx-click="close_detail"
-                class="absolute top-4 right-4 text-neutral-400 hover:text-neutral-700 transition-colors"
-              >
-                <.icon name="hero-x-mark" class="w-5 h-5" />
-              </button>
-
-              <%= if @detail_popup == "domains" do %>
-                <div class="mb-6">
-                  <.icon name="hero-globe-alt" class="w-8 h-8 text-neutral-400 mb-4" />
-                  <h3 class="text-lg font-light tracking-tight mb-4">Domains</h3>
-                  <p class="text-sm font-light text-neutral-500 leading-relaxed mb-6">
-                    You manage domains across multiple registrars, teams, and environments.
-                  </p>
-                  <ul class="space-y-3">
-                    <li class="flex items-start gap-3 text-sm font-light text-neutral-600">
-                      <span class="text-neutral-300 shrink-0">—</span>
-                      Auto-discover apex domains and their subdomains through scanning
-                    </li>
-                    <li class="flex items-start gap-3 text-sm font-light text-neutral-600">
-                      <span class="text-neutral-300 shrink-0">—</span>
-                      Tag and classify by lifecycle: priority, active, placeholder, deprecated, decommissioned
-                    </li>
-                    <li class="flex items-start gap-3 text-sm font-light text-neutral-600">
-                      <span class="text-neutral-300 shrink-0">—</span>
-                      Bulk import from CSV, export anytime — no vendor lock-in
-                    </li>
-                    <li class="flex items-start gap-3 text-sm font-light text-neutral-600">
-                      <span class="text-neutral-300 shrink-0">—</span>
-                      Track redirect chains and detect orphaned or parked domains
-                    </li>
-                  </ul>
-                </div>
-              <% end %>
-
-              <%= if @detail_popup == "metadata" do %>
-                <div class="mb-6">
-                  <.icon name="hero-signal" class="w-8 h-8 text-neutral-400 mb-4" />
-                  <h3 class="text-lg font-light tracking-tight mb-4">Metadata</h3>
-                  <p class="text-sm font-light text-neutral-500 leading-relaxed mb-6">
-                    You need to know the technical state of your domains — HTTP status, DNS configuration, SSL health, WHOIS data.
-                  </p>
-                  <ul class="space-y-3">
-                    <li class="flex items-start gap-3 text-sm font-light text-neutral-600">
-                      <span class="text-neutral-300 shrink-0">—</span>
-                      Automated HTTP scans with status, redirects, and response tracking
-                    </li>
-                    <li class="flex items-start gap-3 text-sm font-light text-neutral-600">
-                      <span class="text-neutral-300 shrink-0">—</span>
-                      SSL certificate expiry monitoring — know before certificates expire
-                    </li>
-                    <li class="flex items-start gap-3 text-sm font-light text-neutral-600">
-                      <span class="text-neutral-300 shrink-0">—</span>
-                      Registrar and hosting provider identification via WHOIS and DNS heuristics
-                    </li>
-                    <li class="flex items-start gap-3 text-sm font-light text-neutral-600">
-                      <span class="text-neutral-300 shrink-0">—</span>
-                      Detect technology stacks: web servers, frameworks, and platforms
-                    </li>
-                  </ul>
-                </div>
-              <% end %>
-
-              <%= if @detail_popup == "ownership" do %>
-                <div class="mb-6">
-                  <.icon name="hero-user-group" class="w-8 h-8 text-neutral-400 mb-4" />
-                  <h3 class="text-lg font-light tracking-tight mb-4">Ownership</h3>
-                  <p class="text-sm font-light text-neutral-500 leading-relaxed mb-6">
-                    When a domain breaks or a project ends, you need to know who's responsible.
-                  </p>
-                  <ul class="space-y-3">
-                    <li class="flex items-start gap-3 text-sm font-light text-neutral-600">
-                      <span class="text-neutral-300 shrink-0">—</span>
-                      Brand → Organization → Project → Person with clear role assignments
-                    </li>
-                    <li class="flex items-start gap-3 text-sm font-light text-neutral-600">
-                      <span class="text-neutral-300 shrink-0">—</span>
-                      Assign PM (product manager) and PO (project owner) per project
-                    </li>
-                    <li class="flex items-start gap-3 text-sm font-light text-neutral-600">
-                      <span class="text-neutral-300 shrink-0">—</span>
-                      Link repositories to projects — know what code maps to what domain
-                    </li>
-                    <li class="flex items-start gap-3 text-sm font-light text-neutral-600">
-                      <span class="text-neutral-300 shrink-0">—</span>
-                      Filter domains by brand, org, or project — no more orphaned assets
-                    </li>
-                  </ul>
-                </div>
-              <% end %>
+        <.synergy_modal
+          :if={@detail_popup}
+          id="landing-detail-modal"
+          show={true}
+          title={String.capitalize(@detail_popup)}
+          on_close="close_detail"
+          size={:md}
+        >
+          <%= if @detail_popup == "domains" do %>
+            <div class="mb-6">
+              <.icon name="hero-globe-alt" class="w-8 h-8 text-neutral-400 mb-4" />
+              <p class="text-sm font-light text-neutral-500 leading-relaxed mb-6">
+                You manage domains across multiple registrars, teams, and environments.
+              </p>
+              <ul class="space-y-3">
+                <li class="flex items-start gap-3 text-sm font-light text-neutral-600">
+                  <span class="text-neutral-300 shrink-0">—</span>
+                  Auto-discover apex domains and their subdomains through scanning
+                </li>
+                <li class="flex items-start gap-3 text-sm font-light text-neutral-600">
+                  <span class="text-neutral-300 shrink-0">—</span>
+                  Tag and classify by lifecycle: priority, active, placeholder, deprecated, decommissioned
+                </li>
+                <li class="flex items-start gap-3 text-sm font-light text-neutral-600">
+                  <span class="text-neutral-300 shrink-0">—</span>
+                  Bulk import from CSV, export anytime — no vendor lock-in
+                </li>
+                <li class="flex items-start gap-3 text-sm font-light text-neutral-600">
+                  <span class="text-neutral-300 shrink-0">—</span>
+                  Track redirect chains and detect orphaned or parked domains
+                </li>
+              </ul>
             </div>
-          </div>
-        <% end %>
+          <% end %>
+
+          <%= if @detail_popup == "metadata" do %>
+            <div class="mb-6">
+              <.icon name="hero-signal" class="w-8 h-8 text-neutral-400 mb-4" />
+              <p class="text-sm font-light text-neutral-500 leading-relaxed mb-6">
+                You need to know the technical state of your domains — HTTP status, DNS configuration, SSL health, WHOIS data.
+              </p>
+              <ul class="space-y-3">
+                <li class="flex items-start gap-3 text-sm font-light text-neutral-600">
+                  <span class="text-neutral-300 shrink-0">—</span>
+                  Automated HTTP scans with status, redirects, and response tracking
+                </li>
+                <li class="flex items-start gap-3 text-sm font-light text-neutral-600">
+                  <span class="text-neutral-300 shrink-0">—</span>
+                  SSL certificate expiry monitoring — know before certificates expire
+                </li>
+                <li class="flex items-start gap-3 text-sm font-light text-neutral-600">
+                  <span class="text-neutral-300 shrink-0">—</span>
+                  Registrar and hosting provider identification via WHOIS and DNS heuristics
+                </li>
+                <li class="flex items-start gap-3 text-sm font-light text-neutral-600">
+                  <span class="text-neutral-300 shrink-0">—</span>
+                  Detect technology stacks: web servers, frameworks, and platforms
+                </li>
+              </ul>
+            </div>
+          <% end %>
+
+          <%= if @detail_popup == "ownership" do %>
+            <div class="mb-6">
+              <.icon name="hero-user-group" class="w-8 h-8 text-neutral-400 mb-4" />
+              <p class="text-sm font-light text-neutral-500 leading-relaxed mb-6">
+                When a domain breaks or a project ends, you need to know who's responsible.
+              </p>
+              <ul class="space-y-3">
+                <li class="flex items-start gap-3 text-sm font-light text-neutral-600">
+                  <span class="text-neutral-300 shrink-0">—</span>
+                  Brand → Organization → Project → Person with clear role assignments
+                </li>
+                <li class="flex items-start gap-3 text-sm font-light text-neutral-600">
+                  <span class="text-neutral-300 shrink-0">—</span>
+                  Assign PM (product manager) and PO (project owner) per project
+                </li>
+                <li class="flex items-start gap-3 text-sm font-light text-neutral-600">
+                  <span class="text-neutral-300 shrink-0">—</span>
+                  Link repositories to projects — know what code maps to what domain
+                </li>
+                <li class="flex items-start gap-3 text-sm font-light text-neutral-600">
+                  <span class="text-neutral-300 shrink-0">—</span>
+                  Filter domains by brand, org, or project — no more orphaned assets
+                </li>
+              </ul>
+            </div>
+          <% end %>
+        </.synergy_modal>
       </div>
     </div>
 
     <div class="bg-neutral-900 text-white dark:bg-neutral-950">
       <div class="max-w-6xl mx-auto px-6 py-20">
         <div class="max-w-2xl mb-16">
-          <p class="text-[11px] font-normal tracking-[0.25em] uppercase text-neutral-500 mb-6">
+          <p class="text-2xs font-normal tracking-[0.25em] uppercase text-neutral-500 mb-6">
             About the name
           </p>
           <h2 class="text-6xl font-thin tracking-tight leading-none mb-4">ravner</h2>
@@ -499,7 +485,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-16 border-t border-neutral-800 pt-16">
           <div>
-            <p class="text-[11px] font-normal tracking-[0.25em] uppercase text-neutral-500 mb-3">
+            <p class="text-2xs font-normal tracking-[0.25em] uppercase text-neutral-500 mb-3">
               ˈhuːɣɪn
             </p>
             <h3 class="text-3xl font-thin tracking-tight text-white mb-4">Huginn</h3>
@@ -512,7 +498,7 @@
             </p>
           </div>
           <div>
-            <p class="text-[11px] font-normal tracking-[0.25em] uppercase text-neutral-500 mb-3">
+            <p class="text-2xs font-normal tracking-[0.25em] uppercase text-neutral-500 mb-3">
               ˈmʊnɪn
             </p>
             <h3 class="text-3xl font-thin tracking-tight text-white mb-4">Muninn</h3>

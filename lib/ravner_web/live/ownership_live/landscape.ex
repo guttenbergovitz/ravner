@@ -5,6 +5,7 @@ defmodule RavnerWeb.OwnershipLive.Landscape do
   alias Ravner.Inventory.Application
   alias Ravner.Inventory.ValueStream
   alias Ravner.Inventory.BusinessCapability
+  alias RavnerWeb.Components.LandscapeModals
 
   @impl true
   def mount(_params, _session, socket) do

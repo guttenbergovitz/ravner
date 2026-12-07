@@ -269,7 +269,7 @@ defmodule RavnerWeb.UptimeComponents do
       <div class="grid grid-cols-7 gap-1">
         <span
           :for={day_name <- ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]}
-          class="text-center text-[10px] text-neutral-400 font-medium pb-1"
+          class="text-center text-3xs text-neutral-400 font-medium pb-1"
         >
           {day_name}
         </span>
@@ -280,14 +280,14 @@ defmodule RavnerWeb.UptimeComponents do
                 <div></div>
               <% Date.compare(day, @today) == :gt -> %>
                 <%!-- Future day: empty/muted --%>
-                <div class="aspect-square rounded-sm flex items-center justify-center text-[9px] text-neutral-300 dark:text-neutral-700">
+                <div class="aspect-square rounded-sm flex items-center justify-center text-4xs text-neutral-300 dark:text-neutral-700">
                   {day.day}
                 </div>
               <% true -> %>
                 <% pct = Map.get(@day_map, day) %>
                 <div
                   class={[
-                    "aspect-square rounded-sm flex items-center justify-center text-[9px] font-medium transition-colors",
+                    "aspect-square rounded-sm flex items-center justify-center text-4xs font-medium transition-colors",
                     calendar_cell_class(pct),
                     @on_click &&
                       "cursor-pointer hover:ring-2 hover:ring-neutral-300 dark:hover:ring-neutral-600"

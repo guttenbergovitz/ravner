@@ -4,6 +4,7 @@ defmodule RavnerWeb.AdminLive.Users do
   alias Ravner.Accounts
   alias Ravner.Accounts.User
   alias Ravner.Accounts.UserResource
+  alias RavnerWeb.Components.UserModals
 
   @impl true
   def mount(_params, _session, socket) do
@@ -19,6 +20,7 @@ defmodule RavnerWeb.AdminLive.Users do
      |> assign(:masquerade_matches, [])
      |> assign(:one_time_login_link, nil)
      |> assign(:one_time_login_user, nil)
+     |> assign(:manual_password_form, nil)
      |> assign(:page_title, "User Management")}
   end
 

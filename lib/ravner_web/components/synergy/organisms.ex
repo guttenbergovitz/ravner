@@ -100,6 +100,14 @@ defmodule RavnerWeb.Components.Synergy.Organisms do
   attr :title, :string, required: true
   attr :subtitle, :string, default: nil
   attr :on_close, :string, required: true
+
+  attr :target, :any,
+    default: nil,
+    doc: """
+    Optional `phx-target` for the close bindings (close button, click away, Escape).
+    Pass `@myself` when the modal is rendered inside a LiveComponent that owns the `on_close` event.
+    """
+
   attr :size, :atom, default: :md, values: [:sm, :md, :lg, :xl]
   slot :inner_block, required: true
   slot :footer
@@ -114,11 +122,13 @@ defmodule RavnerWeb.Components.Synergy.Organisms do
       aria-labelledby={"#{@id}-title"}
       phx-window-keydown={@on_close}
       phx-key="Escape"
+      phx-target={@target}
       class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
     >
       <div
         id={@dialog_id}
         phx-click-away={@on_close}
+        phx-target={@target}
         class={[
           "w-full bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 shadow-xl overflow-hidden",
           modal_size_classes(@size)
@@ -139,6 +149,7 @@ defmodule RavnerWeb.Components.Synergy.Organisms do
           <button
             type="button"
             phx-click={@on_close}
+            phx-target={@target}
             aria-label="Close modal"
             class="text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 transition-colors cursor-pointer"
           >
@@ -152,6 +163,7 @@ defmodule RavnerWeb.Components.Synergy.Organisms do
 
         <div
           :if={@footer != []}
+          id={"#{@id}-footer"}
           class="px-6 py-3.5 border-t border-neutral-100 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-800/40 flex items-center justify-end gap-2"
         >
           {render_slot(@footer)}

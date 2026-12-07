@@ -12,7 +12,9 @@
 
 @theme {
   --font-weight-light: 400;
-  /* Synergy micro-typography scale (replaces arbitrary text-[10px] / text-[11px]) */
+  /* Synergy micro-typography scale (replaces arbitrary text-[8px] / text-[9px] / text-[10px] / text-[11px]) */
+  --text-4xs: 0.5625rem;
+  --text-4xs--line-height: 0.75rem;
   --text-3xs: 0.625rem;
   --text-3xs--line-height: 0.875rem;
   --text-2xs: 0.6875rem;

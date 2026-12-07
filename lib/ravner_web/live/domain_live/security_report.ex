@@ -14,6 +14,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
   alias Ravner.Domains
   alias Ravner.Domains.Domain
   alias Ravner.SecurityScans
+  alias RavnerWeb.Components.DomainModals
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -378,13 +379,13 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-8">
           <%!-- Total Findings --%>
           <div class="card-line p-4">
-            <div class="text-[10px] uppercase tracking-wider text-neutral-500 mb-1">
+            <div class="text-3xs uppercase tracking-wider text-neutral-500 mb-1">
               Total Findings
             </div>
             <div class="text-2xl font-light text-neutral-900">
               {length(@all_findings)}
             </div>
-            <div class="flex items-center gap-2 mt-2 text-[11px]">
+            <div class="flex items-center gap-2 mt-2 text-2xs">
               <span class="text-red-600 font-medium font-mono">{@severity_counts.critical} crit</span>
               <span class="text-neutral-300">·</span>
               <span class="text-orange-600 font-medium font-mono">{@severity_counts.high} high</span>
@@ -395,44 +396,44 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
 
           <%!-- CVE Vulnerabilities --%>
           <div class="card-line p-4">
-            <div class="text-[10px] uppercase tracking-wider text-neutral-500 mb-1">Known CVEs</div>
+            <div class="text-3xs uppercase tracking-wider text-neutral-500 mb-1">Known CVEs</div>
             <div class="text-2xl font-light text-neutral-900">
               {length(@cve_findings)}
             </div>
-            <div class="text-[11px] text-neutral-400 font-light mt-2 truncate">
+            <div class="text-2xs text-neutral-400 font-light mt-2 truncate">
               Google OSV.dev Intelligence
             </div>
           </div>
 
           <%!-- Exposures & Probes --%>
           <div class="card-line p-4">
-            <div class="text-[10px] uppercase tracking-wider text-neutral-500 mb-1">
+            <div class="text-3xs uppercase tracking-wider text-neutral-500 mb-1">
               Exposed Files & Panels
             </div>
             <div class="text-2xl font-light text-neutral-900">
               {length(@exposure_findings)}
             </div>
-            <div class="text-[11px] text-neutral-400 font-light mt-2 truncate">
+            <div class="text-2xs text-neutral-400 font-light mt-2 truncate">
               .env, .git, actuators, debuggers
             </div>
           </div>
 
           <%!-- Open Ports --%>
           <div class="card-line p-4">
-            <div class="text-[10px] uppercase tracking-wider text-neutral-500 mb-1">
+            <div class="text-3xs uppercase tracking-wider text-neutral-500 mb-1">
               Exposed Ports
             </div>
             <div class="text-2xl font-light text-neutral-900">
               {length(@port_findings)}
             </div>
-            <div class="text-[11px] text-neutral-400 font-light mt-2 truncate">
+            <div class="text-2xs text-neutral-400 font-light mt-2 truncate">
               Databases & admin services
             </div>
           </div>
 
           <%!-- Dark Web Leaks --%>
           <div class="card-line p-4">
-            <div class="text-[10px] uppercase tracking-wider text-neutral-500 mb-1">
+            <div class="text-3xs uppercase tracking-wider text-neutral-500 mb-1">
               Dark Web Infostealers
             </div>
             <div class="flex items-center gap-2 mt-0.5">
@@ -459,7 +460,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
                 <span class="text-sm font-light text-neutral-400">Not checked</span>
               <% end %>
             </div>
-            <div class="text-[11px] text-neutral-400 font-light mt-2 truncate">
+            <div class="text-2xs text-neutral-400 font-light mt-2 truncate">
               Hudson Rock OSINT
             </div>
           </div>
@@ -633,9 +634,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
         <% end %>
 
         <%!-- Finding Detail Modal --%>
-        <%= if @selected_finding do %>
-          <.finding_modal finding={@selected_finding} />
-        <% end %>
+        <DomainModals.finding_detail_modal :if={@selected_finding} finding={@selected_finding} />
       </div>
     </Layouts.app>
     """
@@ -655,7 +654,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
       phx-click="filter_severity"
       phx-value-severity={@value}
       class={[
-        "text-[11px] font-medium px-2.5 py-1 rounded-full border transition-colors inline-flex items-center gap-1",
+        "text-2xs font-medium px-2.5 py-1 rounded-full border transition-colors inline-flex items-center gap-1",
         @active && @variant == "critical" && "bg-red-600 text-white border-red-600",
         @active && @variant == "high" && "bg-orange-600 text-white border-orange-600",
         @active && @variant == "medium" && "bg-yellow-500 text-white border-yellow-500",
@@ -667,7 +666,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
     >
       {@label}
       <%= if @count do %>
-        <span class="opacity-75 font-mono text-[10px]">({@count})</span>
+        <span class="opacity-75 font-mono text-3xs">({@count})</span>
       <% end %>
     </button>
     """
@@ -687,7 +686,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2 mb-1 flex-wrap">
             <span class={[
-              "text-[10px] uppercase tracking-wider px-2 py-0.5 rounded font-semibold",
+              "text-3xs uppercase tracking-wider px-2 py-0.5 rounded font-semibold",
               @finding.severity == "critical" && "bg-red-50 text-red-700 border border-red-200",
               @finding.severity == "high" && "bg-orange-50 text-orange-700 border border-orange-200",
               @finding.severity == "medium" && "bg-yellow-50 text-yellow-700 border border-yellow-200",
@@ -699,7 +698,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
             </span>
 
             <%= if category_label(@finding) do %>
-              <span class="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600 font-mono">
+              <span class="text-3xs uppercase tracking-wider px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600 font-mono">
                 {category_label(@finding)}
               </span>
             <% end %>
@@ -722,7 +721,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
             <% end %>
 
             <%= if detail["evidence"] do %>
-              <div class="mt-2 bg-neutral-50 border border-neutral-100 rounded px-2.5 py-1.5 font-mono text-[11px] text-neutral-700 truncate">
+              <div class="mt-2 bg-neutral-50 border border-neutral-100 rounded px-2.5 py-1.5 font-mono text-2xs text-neutral-700 truncate">
                 <span class="text-neutral-400 font-sans mr-1">Evidence:</span>
                 {detail["evidence"]}
               </div>
@@ -732,142 +731,6 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
 
         <div class="shrink-0 flex items-center text-neutral-400 hover:text-neutral-700 pt-1">
           <.icon name="hero-chevron-right" class="w-4 h-4" />
-        </div>
-      </div>
-    </div>
-    """
-  end
-
-  attr :finding, :map, required: true
-
-  defp finding_modal(assigns) do
-    assigns = assign(assigns, :detail, assigns.finding.detail || %{})
-
-    ~H"""
-    <div class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-      <div class="bg-white rounded-lg max-w-3xl w-full max-h-[85vh] overflow-hidden flex flex-col shadow-xl">
-        <div class="flex items-center justify-between p-6 border-b border-neutral-200">
-          <div class="flex items-center gap-2">
-            <span class={[
-              "text-[10px] uppercase tracking-wider px-2 py-0.5 rounded font-semibold",
-              @finding.severity == "critical" && "bg-red-50 text-red-700 border border-red-200",
-              @finding.severity == "high" && "bg-orange-50 text-orange-700 border border-orange-200",
-              @finding.severity == "medium" && "bg-yellow-50 text-yellow-700 border border-yellow-200",
-              @finding.severity == "low" && "bg-blue-50 text-blue-700 border border-blue-200",
-              @finding.severity == "info" &&
-                "bg-neutral-100 text-neutral-700 border border-neutral-200"
-            ]}>
-              {@finding.severity}
-            </span>
-            <h2 class="text-base font-medium text-neutral-900">
-              {@finding.title}
-            </h2>
-          </div>
-          <button
-            phx-click="close_finding_detail"
-            class="text-neutral-400 hover:text-neutral-900 transition-colors p-1"
-            aria-label="Close"
-          >
-            <.icon name="hero-x-mark" class="w-5 h-5" />
-          </button>
-        </div>
-
-        <div class="overflow-y-auto flex-1 p-6 space-y-5 text-xs">
-          <%!-- Target URL / Service --%>
-          <div>
-            <h4 class="font-medium text-neutral-500 uppercase tracking-wider text-[10px] mb-1">
-              Target
-            </h4>
-            <div class="bg-neutral-50 border border-neutral-200 rounded p-2.5 font-mono text-[11px] text-neutral-800 break-all select-all">
-              {@finding.target}
-            </div>
-          </div>
-
-          <%!-- Description --%>
-          <%= if @detail["description"] || @detail["summary"] do %>
-            <div>
-              <h4 class="font-medium text-neutral-500 uppercase tracking-wider text-[10px] mb-1">
-                Description
-              </h4>
-              <p class="text-neutral-700 leading-relaxed font-light text-sm">
-                {@detail["description"] || @detail["summary"]}
-              </p>
-            </div>
-          <% end %>
-
-          <%!-- Remediation --%>
-          <%= if @detail["remediation"] do %>
-            <div class="border-l-2 border-blue-500 pl-3 py-1 bg-blue-50/40 rounded-r">
-              <h4 class="font-medium text-blue-900 uppercase tracking-wider text-[10px] mb-0.5">
-                Recommended Remediation
-              </h4>
-              <p class="text-blue-950 leading-relaxed font-light">
-                {@detail["remediation"]}
-              </p>
-            </div>
-          <% end %>
-
-          <%!-- Evidence Snippet --%>
-          <%= if @detail["evidence"] do %>
-            <div>
-              <h4 class="font-medium text-neutral-500 uppercase tracking-wider text-[10px] mb-1">
-                Observed Evidence
-              </h4>
-              <pre class="bg-neutral-900 text-neutral-100 p-3 rounded font-mono text-[11px] overflow-x-auto whitespace-pre-wrap break-all">{@detail["evidence"]}</pre>
-            </div>
-          <% end %>
-
-          <%!-- CVE Specifics --%>
-          <%= if @detail["cve_id"] || @detail["package"] do %>
-            <div class="grid grid-cols-2 gap-3 bg-neutral-50 p-3 rounded border border-neutral-100">
-              <div>
-                <span class="text-neutral-400 block text-[10px] uppercase">Package Ecosystem</span>
-                <span class="font-mono text-neutral-800 font-medium">
-                  {@detail["ecosystem"]}: {@detail["package"]}
-                </span>
-              </div>
-              <div>
-                <span class="text-neutral-400 block text-[10px] uppercase">Affected Version</span>
-                <span class="font-mono text-neutral-800 font-medium">{@detail["version"]}</span>
-              </div>
-            </div>
-          <% end %>
-
-          <%!-- References --%>
-          <%= if @detail["references"] && @detail["references"] != [] do %>
-            <div>
-              <h4 class="font-medium text-neutral-500 uppercase tracking-wider text-[10px] mb-2">
-                Advisories & References
-              </h4>
-              <ul class="space-y-1.5">
-                <%= for ref_url <- @detail["references"] do %>
-                  <li>
-                    <a
-                      href={ref_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="text-blue-600 hover:underline font-mono text-[11px] inline-flex items-center gap-1 break-all"
-                    >
-                      {ref_url}
-                      <.icon
-                        name="hero-arrow-top-right-on-square"
-                        class="w-3 h-3 text-neutral-400 shrink-0"
-                      />
-                    </a>
-                  </li>
-                <% end %>
-              </ul>
-            </div>
-          <% end %>
-        </div>
-
-        <div class="p-4 border-t border-neutral-200 flex justify-end">
-          <button
-            phx-click="close_finding_detail"
-            class="btn-line text-xs"
-          >
-            Close
-          </button>
         </div>
       </div>
     </div>
@@ -904,7 +767,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
             </p>
           </div>
           <%= if @latest_breach_scan do %>
-            <span class="text-[10px] font-mono text-neutral-400">
+            <span class="text-3xs font-mono text-neutral-400">
               Scanned {Calendar.strftime(
                 @latest_breach_scan.completed_at || @latest_breach_scan.inserted_at,
                 "%Y-%m-%d %H:%M"
@@ -916,7 +779,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
         <%= if @stats != %{} do %>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
             <div class="bg-neutral-50 rounded-lg p-4 border border-neutral-100">
-              <span class="text-[10px] uppercase tracking-wider text-neutral-500 block mb-1">
+              <span class="text-3xs uppercase tracking-wider text-neutral-500 block mb-1">
                 Heat Status
               </span>
               <div class="flex items-center gap-2">
@@ -937,25 +800,25 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
             </div>
 
             <div class="bg-neutral-50 rounded-lg p-4 border border-neutral-100">
-              <span class="text-[10px] uppercase tracking-wider text-neutral-500 block mb-1">
+              <span class="text-3xs uppercase tracking-wider text-neutral-500 block mb-1">
                 Compromised Employees
               </span>
               <span class="text-2xl font-light text-neutral-900 font-mono">
                 {@stats["employees"] || 0}
               </span>
-              <span class="text-[10px] text-neutral-400 block mt-1">
+              <span class="text-3xs text-neutral-400 block mt-1">
                 Direct corporate email addresses in malware logs
               </span>
             </div>
 
             <div class="bg-neutral-50 rounded-lg p-4 border border-neutral-100">
-              <span class="text-[10px] uppercase tracking-wider text-neutral-500 block mb-1">
+              <span class="text-3xs uppercase tracking-wider text-neutral-500 block mb-1">
                 Compromised Users / Clients
               </span>
               <span class="text-2xl font-light text-neutral-900 font-mono">
                 {@stats["users"] || 0}
               </span>
-              <span class="text-[10px] text-neutral-400 block mt-1">
+              <span class="text-3xs text-neutral-400 block mt-1">
                 Clients whose machines were infected with stealers
               </span>
             </div>
@@ -1018,7 +881,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
     ~H"""
     <div class="card-line overflow-hidden">
       <table class="w-full text-xs text-left">
-        <thead class="bg-neutral-50 text-neutral-500 uppercase tracking-wider text-[10px] border-b border-neutral-200">
+        <thead class="bg-neutral-50 text-neutral-500 uppercase tracking-wider text-3xs border-b border-neutral-200">
           <tr>
             <th class="py-3 px-4">Tool</th>
             <th class="py-3 px-4">Status</th>
@@ -1035,7 +898,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
               </td>
               <td class="py-3 px-4">
                 <span class={[
-                  "text-[10px] uppercase tracking-wider px-2 py-0.5 rounded font-semibold",
+                  "text-3xs uppercase tracking-wider px-2 py-0.5 rounded font-semibold",
                   scan.status == "completed" && "bg-green-50 text-green-700",
                   scan.status == "running" && "bg-yellow-50 text-yellow-700",
                   scan.status == "failed" && "bg-red-50 text-red-700"
@@ -1046,7 +909,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
               <td class="py-3 px-4 font-mono font-medium">
                 {if Ecto.assoc_loaded?(scan.findings), do: length(scan.findings), else: "—"}
               </td>
-              <td class="py-3 px-4 text-neutral-500 font-mono text-[11px]">
+              <td class="py-3 px-4 text-neutral-500 font-mono text-2xs">
                 {if scan.started_at,
                   do: Calendar.strftime(scan.started_at, "%Y-%m-%d %H:%M:%S"),
                   else: "—"}

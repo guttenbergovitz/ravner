@@ -26,6 +26,7 @@ defmodule RavnerWeb.AdminLive.DesignSystemTest do
 
       assert html =~ "Synergy Design System"
       assert has_element?(view, "#synergy-tab-tokens")
+      assert has_element?(view, "#synergy-tab-tokens", "text-4xs (token)")
 
       view |> render_hook("set_tab", %{"tab" => "atoms"})
       assert has_element?(view, "#synergy-tab-atoms")
@@ -90,6 +91,31 @@ defmodule RavnerWeb.AdminLive.DesignSystemTest do
       # :actions slot buttons push their own events
       view |> element("#btn-toggle-demo-findings") |> render_click()
       assert has_element?(view, "#synergy-demo-filter-count", "3 of 5 rows match")
+    end
+
+    test "compact filter bar searches on every change and clears through the reset event", %{
+      conn: conn
+    } do
+      {:ok, view, _html} = live(conn, ~p"/admin/design-system")
+      view |> render_hook("set_tab", %{"tab" => "molecules"})
+
+      assert has_element?(view, "#synergy-demo-compact-filter-form")
+      assert has_element?(view, "#synergy-demo-compact-count", "5 of 5 rows match")
+      refute has_element?(view, "#synergy-demo-compact-filter-reset")
+
+      view
+      |> element("#synergy-demo-compact-filter-form")
+      |> render_change(%{"query" => "docs"})
+
+      assert has_element?(view, "#synergy-demo-compact-count", "1 of 5 rows match")
+      assert has_element?(view, "#synergy-demo-compact-filter-reset", "Clear")
+
+      # The reset button is part of the same form contract: it pushes on_reset with an empty query
+      view |> element("#synergy-demo-compact-filter-reset") |> render_click()
+
+      assert has_element?(view, "#synergy-demo-compact-count", "5 of 5 rows match")
+      assert has_element?(view, "#synergy-demo-filter-count", "5 of 5 rows match")
+      refute has_element?(view, "#synergy-demo-compact-filter-reset")
     end
   end
 end

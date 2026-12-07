@@ -64,7 +64,7 @@ defmodule RavnerWeb.DomainLive.ScanQualityPanels do
             </span>
           </div>
 
-          <div :if={@a11y_scan.completed_at} class="text-[10px] text-neutral-400">
+          <div :if={@a11y_scan.completed_at} class="text-3xs text-neutral-400">
             Scanned {Calendar.strftime(@a11y_scan.completed_at, "%Y-%m-%d %H:%M")} · {@a11y_scan.standard}
           </div>
 
@@ -127,29 +127,29 @@ defmodule RavnerWeb.DomainLive.ScanQualityPanels do
               ]}>
                 {@lighthouse_scan.performance_score || "—"}
               </div>
-              <div class="text-[9px] uppercase tracking-wide text-neutral-400">Perf</div>
+              <div class="text-4xs uppercase tracking-wide text-neutral-400">Perf</div>
             </div>
             <div>
               <div class="text-lg font-light text-neutral-600">
                 {@lighthouse_scan.seo_score || "—"}
               </div>
-              <div class="text-[9px] uppercase tracking-wide text-neutral-400">SEO</div>
+              <div class="text-4xs uppercase tracking-wide text-neutral-400">SEO</div>
             </div>
             <div>
               <div class="text-lg font-light text-neutral-600">
                 {@lighthouse_scan.best_practices_score || "—"}
               </div>
-              <div class="text-[9px] uppercase tracking-wide text-neutral-400">BP</div>
+              <div class="text-4xs uppercase tracking-wide text-neutral-400">BP</div>
             </div>
             <div>
               <div class="text-lg font-light text-neutral-600">
                 {@lighthouse_scan.accessibility_score || "—"}
               </div>
-              <div class="text-[9px] uppercase tracking-wide text-neutral-400">A11y</div>
+              <div class="text-4xs uppercase tracking-wide text-neutral-400">A11y</div>
             </div>
           </div>
 
-          <div :if={@lighthouse_scan.completed_at} class="text-[10px] text-neutral-400">
+          <div :if={@lighthouse_scan.completed_at} class="text-3xs text-neutral-400">
             Scanned {Calendar.strftime(@lighthouse_scan.completed_at, "%Y-%m-%d %H:%M")}
           </div>
 

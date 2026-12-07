@@ -7,7 +7,7 @@
           <h1 class="text-2xl font-light tracking-tight text-neutral-900 dark:text-neutral-100">
             Telemetry & OTel Inspector
           </h1>
-          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800">
+          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-2xs font-mono font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800">
             <span class={[
               "w-2 h-2 rounded-full",
               if(@paused?, do: "bg-amber-500", else: "bg-emerald-500 animate-pulse")
@@ -154,7 +154,7 @@
         id="stat-total-events"
         class="p-3 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800/60 rounded"
       >
-        <span class="text-[10px] uppercase font-mono tracking-wider text-neutral-400">
+        <span class="text-3xs uppercase font-mono tracking-wider text-neutral-400">
           Total Events
         </span>
         <div class="text-xl font-light text-neutral-900 dark:text-neutral-100 mt-1">
@@ -166,7 +166,7 @@
         id="stat-http-events"
         class="p-3 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800/60 rounded"
       >
-        <span class="text-[10px] uppercase font-mono tracking-wider text-neutral-400">
+        <span class="text-3xs uppercase font-mono tracking-wider text-neutral-400">
           HTTP Probes
         </span>
         <div class="text-xl font-light text-blue-600 dark:text-blue-400 mt-1">
@@ -178,7 +178,7 @@
         id="stat-sca-events"
         class="p-3 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800/60 rounded"
       >
-        <span class="text-[10px] uppercase font-mono tracking-wider text-neutral-400">
+        <span class="text-3xs uppercase font-mono tracking-wider text-neutral-400">
           SCA Scans
         </span>
         <div class="text-xl font-light text-purple-600 dark:text-purple-400 mt-1">
@@ -190,7 +190,7 @@
         id="stat-avg-latency"
         class="p-3 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800/60 rounded"
       >
-        <span class="text-[10px] uppercase font-mono tracking-wider text-neutral-400">
+        <span class="text-3xs uppercase font-mono tracking-wider text-neutral-400">
           Avg HTTP Latency
         </span>
         <div class="text-xl font-light text-neutral-900 dark:text-neutral-100 mt-1">
@@ -202,7 +202,7 @@
         id="stat-vulnerabilities"
         class="p-3 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800/60 rounded"
       >
-        <span class="text-[10px] uppercase font-mono tracking-wider text-neutral-400">
+        <span class="text-3xs uppercase font-mono tracking-wider text-neutral-400">
           CVEs Discovered
         </span>
         <div class="text-xl font-light text-amber-600 dark:text-amber-400 mt-1">
@@ -214,7 +214,7 @@
         id="stat-error-events"
         class="p-3 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800/60 rounded"
       >
-        <span class="text-[10px] uppercase font-mono tracking-wider text-neutral-400">
+        <span class="text-3xs uppercase font-mono tracking-wider text-neutral-400">
           Probe Errors
         </span>
         <div class={[
@@ -288,7 +288,7 @@
       <div class="overflow-x-auto">
         <table class="w-full text-left text-xs border-collapse">
           <thead>
-            <tr class="bg-neutral-50/80 dark:bg-neutral-800/60 border-b border-neutral-200 dark:border-neutral-700 text-neutral-500 uppercase font-mono text-[10px] tracking-wider">
+            <tr class="bg-neutral-50/80 dark:bg-neutral-800/60 border-b border-neutral-200 dark:border-neutral-700 text-neutral-500 uppercase font-mono text-3xs tracking-wider">
               <th class="py-2.5 px-4 w-28">Timestamp</th>
               <th class="py-2.5 px-4 w-24">Type</th>
               <th class="py-2.5 px-4">Target / Resource</th>
@@ -307,7 +307,7 @@
               id={dom_id}
               class="hover:bg-neutral-50/70 dark:hover:bg-neutral-800/40 transition-colors"
             >
-              <td class="py-3 px-4 text-neutral-400 whitespace-nowrap text-[11px]">
+              <td class="py-3 px-4 text-neutral-400 whitespace-nowrap text-2xs">
                 {Calendar.strftime(ev.timestamp, "%H:%M:%S")}.{String.pad_leading(
                   to_string(div(ev.timestamp.microsecond |> elem(0), 1000)),
                   3,
@@ -318,43 +318,43 @@
               <td class="py-3 px-4 whitespace-nowrap">
                 <%= case ev.type do %>
                   <% :http -> %>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-3xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800">
                       HTTP
                     </span>
                   <% :uptime -> %>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-3xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800">
                       UPTIME
                     </span>
                   <% :incident -> %>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-3xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800">
                       INCIDENT
                     </span>
                   <% :web_vitals -> %>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-800">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-3xs font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-800">
                       WEB VITALS
                     </span>
                   <% :a11y -> %>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-3xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800">
                       A11Y WCAG
                     </span>
                   <% :dns -> %>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-teal-50 text-teal-700 border border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-3xs font-semibold bg-teal-50 text-teal-700 border border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800">
                       DNS
                     </span>
                   <% :security_headers -> %>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/60 dark:text-orange-300 dark:border-orange-800">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-3xs font-semibold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/60 dark:text-orange-300 dark:border-orange-800">
                       SEC HEADERS
                     </span>
                   <% :sca -> %>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-3xs font-semibold bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800">
                       SCA REPO
                     </span>
                   <% :tls -> %>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-3xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800">
                       TLS SSL
                     </span>
                   <% _ -> %>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-neutral-100 text-neutral-700 border border-neutral-300 dark:bg-neutral-800 dark:text-neutral-300">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-3xs font-semibold bg-neutral-100 text-neutral-700 border border-neutral-300 dark:bg-neutral-800 dark:text-neutral-300">
                       PROBE
                     </span>
                 <% end %>
@@ -365,7 +365,7 @@
                   {ev.metadata["server.address"] || ev.metadata["vcs.repository.name"] ||
                     "Internal Target"}
                 </div>
-                <div class="text-[10px] text-neutral-400 truncate max-w-sm">
+                <div class="text-3xs text-neutral-400 truncate max-w-sm">
                   {ev.metadata["url.full"] || ev.metadata["vcs.repository.url"] ||
                     Enum.join(ev.event, ".")}
                 </div>
@@ -385,7 +385,7 @@
                 <% end %>
 
                 <%= if ev.type == :web_vitals do %>
-                  <div class="text-[11px] text-neutral-600 dark:text-neutral-400">
+                  <div class="text-2xs text-neutral-600 dark:text-neutral-400">
                     LCP:
                     <span class="font-medium text-neutral-800 dark:text-neutral-200">
                       {ev.measurements[:lcp_ms]}ms
@@ -398,7 +398,7 @@
                 <% end %>
 
                 <%= if ev.type == :a11y do %>
-                  <div class="text-[11px] text-neutral-600 dark:text-neutral-400">
+                  <div class="text-2xs text-neutral-600 dark:text-neutral-400">
                     <span class={
                       if((ev.measurements[:violations_count] || 0) > 0,
                         do: "text-red-600 font-semibold",
@@ -414,7 +414,7 @@
                 <% end %>
 
                 <%= if ev.type == :dns do %>
-                  <div class="text-[11px] text-neutral-600 dark:text-neutral-400">
+                  <div class="text-2xs text-neutral-600 dark:text-neutral-400">
                     {ev.measurements[:record_count]} Records | SPF: {if ev.measurements[
                                                                           :spf_valid
                                                                         ] == 1, do: "✓", else: "✗"}
@@ -422,7 +422,7 @@
                 <% end %>
 
                 <%= if ev.type == :security_headers do %>
-                  <div class="text-[11px] text-neutral-600 dark:text-neutral-400">
+                  <div class="text-2xs text-neutral-600 dark:text-neutral-400">
                     {ev.measurements[:findings_count]} Findings | HSTS: {if ev.measurements[
                                                                               :hsts_present
                                                                             ] == 1,
@@ -432,7 +432,7 @@
                 <% end %>
 
                 <%= if ev.type == :incident do %>
-                  <div class="text-[11px] text-neutral-600 dark:text-neutral-400">
+                  <div class="text-2xs text-neutral-600 dark:text-neutral-400">
                     <%= if ev.measurements[:duration_seconds] do %>
                       MTTR: <span class="font-medium">{ev.measurements[:duration_seconds]}s</span>
                     <% else %>
@@ -445,7 +445,7 @@
                 <% end %>
 
                 <%= if ev.measurements[:vulnerability_count] do %>
-                  <div class="text-[11px] text-neutral-500">
+                  <div class="text-2xs text-neutral-500">
                     {ev.measurements[:vulnerability_count]} CVEs
                     <%= if (ev.measurements[:critical_count] || 0) > 0 do %>
                       <span class="text-red-600 font-semibold">
@@ -456,7 +456,7 @@
                 <% end %>
 
                 <%= if ev.measurements[:days_until_expiry] do %>
-                  <div class="text-[11px] text-neutral-500">
+                  <div class="text-2xs text-neutral-500">
                     {ev.measurements[:days_until_expiry]} days valid
                   </div>
                 <% end %>
@@ -466,7 +466,7 @@
                 <%= if ev.metadata["incident.state"] do %>
                   <% state = ev.metadata["incident.state"] %>
                   <span class={[
-                    "inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border uppercase",
+                    "inline-flex items-center px-1.5 py-0.5 rounded text-3xs font-semibold border uppercase",
                     if(state == "resolved",
                       do:
                         "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300",
@@ -480,7 +480,7 @@
 
                 <%= if ev.metadata["is_up"] != nil do %>
                   <span class={[
-                    "inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border",
+                    "inline-flex items-center px-1.5 py-0.5 rounded text-3xs font-semibold border",
                     if(ev.metadata["is_up"],
                       do:
                         "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300",
@@ -495,7 +495,7 @@
                 <%= if ev.metadata["http.response.status_code"] do %>
                   <% status = ev.metadata["http.response.status_code"] %>
                   <span class={[
-                    "inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium border",
+                    "inline-flex items-center px-1.5 py-0.5 rounded text-3xs font-medium border",
                     if(status < 400,
                       do:
                         "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300",
@@ -508,13 +508,13 @@
                 <% end %>
 
                 <%= if ev.metadata["error.type"] do %>
-                  <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/50 dark:text-red-300">
+                  <span class="inline-flex items-center px-1.5 py-0.5 rounded text-3xs font-medium bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/50 dark:text-red-300">
                     {ev.metadata["error.type"]}
                   </span>
                 <% end %>
 
                 <%= if is_nil(ev.metadata["http.response.status_code"]) and is_nil(ev.metadata["error.type"]) and is_nil(ev.metadata["incident.state"]) and is_nil(ev.metadata["is_up"]) do %>
-                  <span class="text-emerald-600 dark:text-emerald-400 text-[11px]">
+                  <span class="text-emerald-600 dark:text-emerald-400 text-2xs">
                     ✓ OK
                   </span>
                 <% end %>
@@ -525,7 +525,7 @@
                   type="button"
                   phx-click="toggle_details"
                   phx-value-id={ev.id}
-                  class="text-[11px] text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 font-sans underline"
+                  class="text-2xs text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 font-sans underline"
                 >
                   {if @expanded_id == ev.id, do: "Hide", else: "OTel JSON"}
                 </button>
@@ -576,17 +576,17 @@
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <span class="text-neutral-400 uppercase text-[10px] tracking-wider block mb-1">
+              <span class="text-neutral-400 uppercase text-3xs tracking-wider block mb-1">
                 Measurements
               </span>
-              <pre class="bg-neutral-950 p-2.5 rounded text-[11px] text-emerald-400 overflow-x-auto">{Jason.encode!(expanded_ev.measurements, pretty: true)}</pre>
+              <pre class="bg-neutral-950 p-2.5 rounded text-2xs text-emerald-400 overflow-x-auto">{Jason.encode!(expanded_ev.measurements, pretty: true)}</pre>
             </div>
 
             <div>
-              <span class="text-neutral-400 uppercase text-[10px] tracking-wider block mb-1">
+              <span class="text-neutral-400 uppercase text-3xs tracking-wider block mb-1">
                 Metadata (OTel Attributes)
               </span>
-              <pre class="bg-neutral-950 p-2.5 rounded text-[11px] text-blue-300 overflow-x-auto">{Jason.encode!(expanded_ev.metadata, pretty: true)}</pre>
+              <pre class="bg-neutral-950 p-2.5 rounded text-2xs text-blue-300 overflow-x-auto">{Jason.encode!(expanded_ev.metadata, pretty: true)}</pre>
             </div>
           </div>
         </div>

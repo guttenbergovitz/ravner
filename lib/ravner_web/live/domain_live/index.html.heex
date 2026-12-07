@@ -161,7 +161,7 @@
                   class="absolute right-0 top-full mt-1 z-50 bg-white border border-neutral-200 shadow-lg min-w-[160px] py-1 dark:bg-neutral-800 dark:border-neutral-700"
                   phx-click-away="close_more_menu"
                 >
-                  <div class="px-3 py-1 text-[9px] uppercase tracking-widest text-neutral-400">
+                  <div class="px-3 py-1 text-4xs uppercase tracking-widest text-neutral-400">
                     Assign to
                   </div>
                   <%= for b <- Enum.take(@brands, 5) do %>
@@ -190,10 +190,10 @@
 
         <%!-- Regular Toolbar (always visible) --%>
         <div :if={MapSet.size(@selected_ids) == 0} class="flex items-center justify-between mb-6">
-          <div class="text-[10px] font-normal uppercase tracking-wider text-neutral-400">
+          <div class="text-3xs font-normal uppercase tracking-wider text-neutral-400">
             Page {@page} of {@total_pages}
           </div>
-          <div class="text-[10px] font-normal uppercase tracking-wider text-neutral-400">
+          <div class="text-3xs font-normal uppercase tracking-wider text-neutral-400">
             {@total} results
           </div>
         </div>
@@ -201,12 +201,12 @@
         <%!-- Active Filter Chips --%>
         <%= if @include_subdomains || @search != "" || @ip_filter != "" || @lifecycle_filter != [] || @technical_status_filter != [] || @project_filter != [] || @org_filter != [] || @brand_filter != [] do %>
           <div class="flex items-center gap-2 mb-6 flex-wrap animate-in fade-in duration-500">
-            <span class="text-[10px] font-normal text-neutral-400 uppercase tracking-widest mr-1">
+            <span class="text-3xs font-normal text-neutral-400 uppercase tracking-widest mr-1">
               Active:
             </span>
 
             <%= if @search != "" do %>
-              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-50 border border-neutral-200 text-[10px] font-normal text-neutral-600 uppercase tracking-wide dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
+              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-50 border border-neutral-200 text-3xs font-normal text-neutral-600 uppercase tracking-wide dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
                 Search: "{@search}"
                 <button
                   phx-click="clear_search"
@@ -218,7 +218,7 @@
             <% end %>
 
             <%= if @include_subdomains do %>
-              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-900 text-white border border-neutral-900 text-[10px] font-normal uppercase tracking-wide dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100">
+              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-900 text-white border border-neutral-900 text-3xs font-normal uppercase tracking-wide dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100">
                 <.icon name="hero-square-2-stack" class="w-3 h-3" />
                 <span>+ Subdomains</span>
                 <button
@@ -232,7 +232,7 @@
             <% end %>
 
             <%= if @ip_filter != "" do %>
-              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-50 border border-neutral-200 text-[10px] font-normal text-neutral-600 uppercase tracking-wide dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
+              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-50 border border-neutral-200 text-3xs font-normal text-neutral-600 uppercase tracking-wide dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
                 IP: "{@ip_filter}"
                 <button
                   phx-click="clear_ip"
@@ -246,7 +246,7 @@
             <%= for state <- @lifecycle_filter do %>
               <% {_, label, color} =
                 Enum.find(lifecycle_options(), fn {s, _, _} -> s == state end) %>
-              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-50 border border-neutral-200 text-[10px] font-normal text-neutral-600 uppercase tracking-wide dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
+              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-50 border border-neutral-200 text-3xs font-normal text-neutral-600 uppercase tracking-wide dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
                 <span class={["w-1.5 h-1.5 rounded-full", color]}></span>
                 {label}
                 <button
@@ -263,7 +263,7 @@
             <%= for status <- @technical_status_filter do %>
               <% {_, label, _icon} =
                 Enum.find(technical_status_options(), fn {s, _, _} -> s == status end) %>
-              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-50 border border-neutral-200 text-[10px] font-normal text-neutral-600 uppercase tracking-wide dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
+              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-50 border border-neutral-200 text-3xs font-normal text-neutral-600 uppercase tracking-wide dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
                 <.technical_status_indicator status={status} variant={:icon} class="size-3" />
                 {label}
                 <button
@@ -280,7 +280,7 @@
             <%= for id <- @brand_filter do %>
               <% {_, name, _} =
                 Enum.find(@facets.brands, fn {bid, _, _} -> bid == id end) || {0, "Brand", 0} %>
-              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-50 border border-neutral-200 text-[10px] font-normal text-neutral-600 uppercase tracking-wide dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
+              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-50 border border-neutral-200 text-3xs font-normal text-neutral-600 uppercase tracking-wide dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
                 Brand: {name}
                 <button
                   phx-click="toggle_facet"
@@ -296,7 +296,7 @@
             <%= for id <- @org_filter do %>
               <% {_, name, _} =
                 Enum.find(@facets.organizations, fn {oid, _, _} -> oid == id end) || {0, "Org", 0} %>
-              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-50 border border-neutral-200 text-[10px] font-normal text-neutral-600 uppercase tracking-wide dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
+              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-50 border border-neutral-200 text-3xs font-normal text-neutral-600 uppercase tracking-wide dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
                 Org: {name}
                 <button
                   phx-click="toggle_facet"
@@ -312,7 +312,7 @@
             <%= for id <- @project_filter do %>
               <% {_, name, _} =
                 Enum.find(@facets.projects, fn {pid, _, _} -> pid == id end) || {0, "Project", 0} %>
-              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-50 border border-neutral-200 text-[10px] font-normal text-neutral-600 uppercase tracking-wide dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
+              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-50 border border-neutral-200 text-3xs font-normal text-neutral-600 uppercase tracking-wide dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
                 Project: {name}
                 <button
                   phx-click="toggle_facet"
@@ -327,7 +327,7 @@
 
             <button
               phx-click="clear_filters"
-              class="text-[10px] font-normal text-neutral-400 hover:text-neutral-900 transition-colors underline underline-offset-4 decoration-neutral-200 ml-2 dark:hover:text-neutral-100 dark:decoration-neutral-700"
+              class="text-3xs font-normal text-neutral-400 hover:text-neutral-900 transition-colors underline underline-offset-4 decoration-neutral-200 ml-2 dark:hover:text-neutral-100 dark:decoration-neutral-700"
             >
               Clear all
             </button>
@@ -501,11 +501,14 @@
   </div>
 
   <%!-- Modals --%>
-  <.domain_index_modals
+  <DomainModals.bulk_action_modal
     bulk_action={@bulk_action}
     selected_ids={@selected_ids}
     facets={@facets}
     bulk_include_subdomains={@bulk_include_subdomains}
+  />
+
+  <DomainModals.domain_form_modal
     live_action={@live_action}
     form={@form}
     import_results={@import_results}

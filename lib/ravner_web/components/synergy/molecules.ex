@@ -137,18 +137,31 @@ defmodule RavnerWeb.Components.Synergy.Molecules do
       %{name: "provider", label: "Provider", value: @filter_provider,
         options: [{"all", "All Providers"}, {"github", "GitHub"}]}
 
-  When `on_reset` is set, a Reset button (pushing that event) is rendered while
-  the bar is active: `query` is not blank, or a filter `value` differs from its
-  first option — list the unfiltered option first.
+  When `on_reset` is set, a Reset button is rendered while the bar is active:
+  `query` is not blank, or a filter `value` differs from its first option — list
+  the unfiltered option first. The button pushes `on_reset` with `query` set to
+  `""` and sends no filter values, so the handler must treat missing filter keys
+  as their defaults (the same event as `event` works when it already does).
+
+  Two densities share this contract:
+
+    * boxed (default) — bordered toolbar for index pages with several filters;
+    * `compact` — borderless single row for detail pages with one search field,
+      with the reset button labelled "Clear" by default.
+
   """
   attr :id, :string, required: true
   attr :query, :string, required: true
   attr :label, :string, default: "Search"
   attr :placeholder, :string, default: "Search..."
   attr :event, :string, default: "filter"
-  attr :debounce, :integer, default: 200
+  # :any instead of :integer so callers may pass an explicit nil (disables debouncing)
+  attr :debounce, :any, default: 200
   attr :filters, :list, default: []
   attr :on_reset, :string, default: nil
+  attr :reset_label, :string, default: nil
+  attr :compact, :boolean, default: false
+  attr :autocomplete, :string, default: "off"
   attr :class, :any, default: nil
   slot :actions
 
@@ -157,7 +170,11 @@ defmodule RavnerWeb.Components.Synergy.Molecules do
     <div
       id={@id}
       class={[
-        "flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-neutral-50/50 p-4 border border-neutral-200 dark:bg-neutral-800/40 dark:border-neutral-700",
+        if(@compact,
+          do: "flex items-center gap-4",
+          else:
+            "flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-neutral-50/50 p-4 border border-neutral-200 dark:bg-neutral-800/40 dark:border-neutral-700"
+        ),
         @class
       ]}
     >
@@ -165,9 +182,14 @@ defmodule RavnerWeb.Components.Synergy.Molecules do
         id={"#{@id}-form"}
         phx-change={@event}
         phx-submit={@event}
-        class="flex flex-col sm:flex-row sm:items-center gap-3 flex-1"
+        class={
+          if(@compact,
+            do: "flex flex-wrap items-center gap-4 w-full sm:w-auto",
+            else: "flex flex-col sm:flex-row sm:items-center gap-3 flex-1"
+          )
+        }
       >
-        <div class="relative flex-1 max-w-md">
+        <div class={if(@compact, do: "relative w-full sm:w-96", else: "relative flex-1 max-w-md")}>
           <label for={"#{@id}-query"} class="sr-only">{@label}</label>
           <.icon
             name="hero-magnifying-glass"
@@ -179,8 +201,15 @@ defmodule RavnerWeb.Components.Synergy.Molecules do
             id={"#{@id}-query"}
             value={@query}
             placeholder={@placeholder}
+            autocomplete={@autocomplete}
             phx-debounce={@debounce}
-            class="w-full pl-9 pr-3 py-2 border border-neutral-200 bg-white text-xs font-light text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition-colors dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 dark:placeholder-neutral-500 dark:focus:border-neutral-300"
+            class={[
+              "w-full border border-neutral-200 bg-white text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition-colors dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 dark:placeholder-neutral-500 dark:focus:border-neutral-300",
+              if(@compact,
+                do: "pl-10 pr-4 py-2.5 text-sm font-light",
+                else: "pl-9 pr-3 py-2 text-xs font-light"
+              )
+            ]}
           />
         </div>
 
@@ -192,7 +221,13 @@ defmodule RavnerWeb.Components.Synergy.Molecules do
             <select
               name={filter.name}
               id={"#{@id}-#{filter.name}"}
-              class="text-xs py-1.5 px-2 border border-neutral-200 bg-white text-neutral-800 focus:outline-none focus:border-neutral-900 transition-colors dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200 dark:focus:border-neutral-300"
+              class={[
+                "border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900 transition-colors dark:border-neutral-700 dark:bg-neutral-800 dark:focus:border-neutral-300",
+                if(@compact,
+                  do: "pl-3 pr-8 py-2.5 text-sm font-light text-neutral-900 dark:text-neutral-100",
+                  else: "py-1.5 px-2 text-xs text-neutral-800 dark:text-neutral-200"
+                )
+              ]}
             >
               <option
                 :for={{value, label} <- filter.options}
@@ -210,9 +245,10 @@ defmodule RavnerWeb.Components.Synergy.Molecules do
           id={"#{@id}-reset"}
           type="button"
           phx-click={@on_reset}
+          phx-value-query=""
           class="text-xs font-normal text-neutral-500 hover:text-neutral-900 transition-colors cursor-pointer dark:text-neutral-400 dark:hover:text-neutral-100"
         >
-          Reset
+          {reset_label(@reset_label, @compact)}
         </button>
       </form>
 
@@ -262,6 +298,10 @@ defmodule RavnerWeb.Components.Synergy.Molecules do
 
   defp filter_active?(%{value: value, options: [{default, _} | _]}), do: value != default
   defp filter_active?(_filter), do: false
+
+  defp reset_label(nil, true), do: "Clear"
+  defp reset_label(nil, false), do: "Reset"
+  defp reset_label(label, _compact), do: label
 
   defp value_tone_classes(:neutral), do: "text-neutral-900 dark:text-neutral-100"
   defp value_tone_classes(:info), do: "text-blue-600 dark:text-blue-400"

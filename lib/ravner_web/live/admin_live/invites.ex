@@ -4,6 +4,7 @@ defmodule RavnerWeb.AdminLive.Invites do
   alias Ravner.Accounts
   alias Ravner.Accounts.User
   alias Ravner.Inventory
+  alias RavnerWeb.Components.InviteModals
 
   @impl true
   def mount(_params, _session, socket) do

@@ -20,19 +20,19 @@
     <%!-- Summary stats --%>
     <div class="grid grid-cols-4 gap-4 mb-8">
       <div class="card-line !p-4">
-        <p class="text-[10px] uppercase tracking-wide text-neutral-500 mb-1">Monitored</p>
+        <p class="text-3xs uppercase tracking-wide text-neutral-500 mb-1">Monitored</p>
         <p class="text-2xl font-light">{length(@monitors)}</p>
       </div>
       <div class="card-line !p-4">
-        <p class="text-[10px] uppercase tracking-wide text-neutral-500 mb-1">Up</p>
+        <p class="text-3xs uppercase tracking-wide text-neutral-500 mb-1">Up</p>
         <p class="text-2xl font-light text-green-600">{@up_count}</p>
       </div>
       <div class="card-line !p-4">
-        <p class="text-[10px] uppercase tracking-wide text-neutral-500 mb-1">Down</p>
+        <p class="text-3xs uppercase tracking-wide text-neutral-500 mb-1">Down</p>
         <p class="text-2xl font-light text-red-600">{@down_count}</p>
       </div>
       <div class="card-line !p-4">
-        <p class="text-[10px] uppercase tracking-wide text-neutral-500 mb-1">Avg Uptime (30d)</p>
+        <p class="text-3xs uppercase tracking-wide text-neutral-500 mb-1">Avg Uptime (30d)</p>
         <p class={[
           "text-2xl font-light",
           @avg_uptime && @avg_uptime >= 99.9 && "text-green-600",
@@ -95,7 +95,7 @@
             >
               {m.domain.name}
             </.link>
-            <p class="text-[11px] text-neutral-400 mt-0.5">
+            <p class="text-2xs text-neutral-400 mt-0.5">
               <%= cond do %>
                 <% m.status == :pending -> %>
                   <span class="text-neutral-300">Awaiting first check</span>
@@ -148,7 +148,7 @@
 
           <%!-- Interval --%>
           <div class="w-10 text-right shrink-0">
-            <span class="text-[10px] text-neutral-400 font-medium">
+            <span class="text-3xs text-neutral-400 font-medium">
               {m.meta.heartbeat_interval_minutes}m
             </span>
           </div>
