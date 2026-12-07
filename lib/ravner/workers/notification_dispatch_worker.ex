@@ -12,21 +12,35 @@ defmodule Ravner.Workers.NotificationDispatchWorker do
 
   alias Ravner.DeliverySettings
   alias Ravner.Notifications.{DeliveryLogs, Router, TelegramDispatcher, WebhookDispatcher}
+  alias Ravner.Uptime
   alias Ravner.Uptime.SmsAdapter
 
   @impl Oban.Worker
   def perform(%Oban.Job{args: %{"action" => "escalate"} = args}) do
-    event_type = args["event_type"]
-    payload = args["payload"] || %{}
+    downtime_window_id = args["downtime_window_id"]
 
-    context = %{
-      domain_id: args["domain_id"],
-      project_id: args["project_id"],
-      downtime_window_id: args["downtime_window_id"]
-    }
+    if Uptime.downtime_window_acknowledged?(downtime_window_id) do
+      log_delivery(
+        Map.put(args, "channel", "escalation"),
+        "skipped",
+        "Business escalation suppressed (incident ##{downtime_window_id} acknowledged or resolved)",
+        nil
+      )
 
-    {:ok, _result} = Router.route_event(event_type, context, payload, stage: :escalation)
-    :ok
+      :ok
+    else
+      event_type = args["event_type"]
+      payload = args["payload"] || %{}
+
+      context = %{
+        domain_id: args["domain_id"],
+        project_id: args["project_id"],
+        downtime_window_id: downtime_window_id
+      }
+
+      {:ok, _result} = Router.route_event(event_type, context, payload, stage: :escalation)
+      :ok
+    end
   end
 
   def perform(%Oban.Job{args: %{"channel" => "email"} = args}) do

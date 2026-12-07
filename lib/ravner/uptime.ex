@@ -189,7 +189,7 @@ defmodule Ravner.Uptime do
   end
 
   @doc """
-  Returns downtime windows for a domain within a time range.
+  Returns downtime windows for a domain within a time range (preloading `:acknowledged_by`).
   """
   @spec downtime_windows(integer(), DateTime.t(), DateTime.t()) :: [DowntimeWindow.t()]
   def downtime_windows(domain_id, from_dt, to_dt) do
@@ -198,7 +198,59 @@ defmodule Ravner.Uptime do
     |> where([w], w.started_at < ^to_dt)
     |> where([w], is_nil(w.ended_at) or w.ended_at > ^from_dt)
     |> order_by(desc: :started_at)
+    |> preload([:acknowledged_by])
     |> Repo.all()
+  end
+
+  @doc """
+  Acknowledges an active downtime window, recording the acting user and timestamp.
+  Acknowledging a downtime window suppresses scheduled business-owner escalation.
+  """
+  @spec acknowledge_downtime_window(integer(), map() | integer()) ::
+          {:ok, DowntimeWindow.t()}
+          | {:error, :not_found | :already_resolved | Ecto.Changeset.t()}
+  def acknowledge_downtime_window(window_id, %{id: user_id}) when is_integer(user_id) do
+    acknowledge_downtime_window(window_id, user_id)
+  end
+
+  def acknowledge_downtime_window(window_id, user_id)
+      when is_integer(window_id) and is_integer(user_id) do
+    case Repo.get(DowntimeWindow, window_id) do
+      nil ->
+        {:error, :not_found}
+
+      %DowntimeWindow{ended_at: ended_at} when not is_nil(ended_at) ->
+        {:error, :already_resolved}
+
+      %DowntimeWindow{acknowledged_at: ack_at} = window when not is_nil(ack_at) ->
+        {:ok, Repo.preload(window, :acknowledged_by)}
+
+      %DowntimeWindow{} = window ->
+        now = DateTime.utc_now(:second)
+
+        window
+        |> Ecto.Changeset.change(acknowledged_by_id: user_id, acknowledged_at: now)
+        |> Repo.update()
+        |> case do
+          {:ok, updated} -> {:ok, Repo.preload(updated, :acknowledged_by)}
+          error -> error
+        end
+    end
+  end
+
+  @doc """
+  Returns true when a downtime window has been acknowledged or already resolved,
+  indicating that delayed business-owner escalation should be suppressed.
+  """
+  @spec downtime_window_acknowledged?(integer() | nil) :: boolean()
+  def downtime_window_acknowledged?(nil), do: false
+
+  def downtime_window_acknowledged?(window_id) when is_integer(window_id) do
+    case Repo.get(DowntimeWindow, window_id) do
+      %DowntimeWindow{acknowledged_at: ack_at} when not is_nil(ack_at) -> true
+      %DowntimeWindow{ended_at: ended_at} when not is_nil(ended_at) -> true
+      _ -> false
+    end
   end
 
   @doc """

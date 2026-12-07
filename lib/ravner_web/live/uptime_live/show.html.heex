@@ -290,7 +290,7 @@
                 :for={w <- @windows}
                 class="border-b border-neutral-100 dark:border-neutral-800 pb-3 last:border-0"
               >
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between gap-2">
                   <div class="flex items-center gap-2 text-sm">
                     <span class="w-2 h-2 rounded-full bg-red-400"></span>
                     <span class="font-medium">
@@ -303,13 +303,38 @@
                       <span class="text-red-500 text-xs font-medium">ongoing</span>
                     <% end %>
                   </div>
-                  <span class="text-xs text-neutral-500">
-                    {format_duration(
-                      w.duration_seconds ||
-                        DateTime.diff(DateTime.utc_now(), w.started_at, :second)
-                    )}
-                  </span>
+                  <div class="flex items-center gap-2">
+                    <%= if is_nil(w.ended_at) and is_nil(w.acknowledged_at) and @current_scope.user.role in [:admin, :editor, :project_manager, :product_owner, :delivery_head, :pm_supervisor] do %>
+                      <button
+                        id={"ack-window-#{w.id}"}
+                        type="button"
+                        phx-click="acknowledge_window"
+                        phx-value-window_id={w.id}
+                        class="px-2 py-0.5 text-2xs font-medium border border-amber-300 text-amber-800 bg-amber-50 rounded hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-200 dark:hover:bg-amber-900/50 cursor-pointer"
+                      >
+                        Acknowledge
+                      </button>
+                    <% end %>
+                    <span class="text-xs text-neutral-500">
+                      {format_duration(
+                        w.duration_seconds ||
+                          DateTime.diff(DateTime.utc_now(), w.started_at, :second)
+                      )}
+                    </span>
+                  </div>
                 </div>
+
+                <%= if w.acknowledged_at do %>
+                  <div
+                    id={"ack-badge-#{w.id}"}
+                    class="mt-1 ml-4 text-2xs text-emerald-700 dark:text-emerald-300"
+                  >
+                    Acknowledged by {(w.acknowledged_by && w.acknowledged_by.email) || "Operator"} at {Calendar.strftime(
+                      w.acknowledged_at,
+                      "%H:%M UTC"
+                    )} &middot; business escalation paused
+                  </div>
+                <% end %>
 
                 <%= if Map.get(w, :notes, []) != [] do %>
                   <div class="mt-1.5 ml-4 pl-3 border-l-2 border-neutral-100 dark:border-neutral-700 space-y-1">

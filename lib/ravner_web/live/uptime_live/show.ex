@@ -131,6 +131,31 @@ defmodule RavnerWeb.UptimeLive.Show do
     {:noreply, push_event(socket, "download_csv", %{content: csv, filename: filename})}
   end
 
+  @ack_roles [:admin, :editor, :project_manager, :product_owner, :delivery_head, :pm_supervisor]
+
+  @impl true
+  def handle_event("acknowledge_window", %{"window_id" => window_id}, socket) do
+    user = socket.assigns.current_scope.user
+
+    if user.role in @ack_roles do
+      case Uptime.acknowledge_downtime_window(String.to_integer(window_id), user) do
+        {:ok, _window} ->
+          {:noreply,
+           socket
+           |> put_flash(:info, "Incident acknowledged — business escalation paused.")
+           |> load_data()}
+
+        {:error, :already_resolved} ->
+          {:noreply, put_flash(socket, :info, "Incident is already resolved.")}
+
+        {:error, _reason} ->
+          {:noreply, put_flash(socket, :error, "Could not acknowledge incident.")}
+      end
+    else
+      {:noreply, put_flash(socket, :error, "Insufficient permissions to acknowledge incidents.")}
+    end
+  end
+
   @impl true
   def handle_event(
         "add_note",
