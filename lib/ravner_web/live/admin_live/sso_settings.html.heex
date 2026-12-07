@@ -1,0 +1,204 @@
+<Layouts.admin_shell
+  flash={@flash}
+  current_scope={@current_scope}
+  current_path={assigns[:current_path]}
+>
+  <div class="max-w-4xl mx-auto px-6 py-8 space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-light tracking-tight">Single Sign-On (OIDC)</h1>
+        <p class="text-sm font-light text-neutral-500 mt-1">
+          Connect Microsoft Entra ID, Google Workspace, Okta, or Keycloak. Local password login remains available as break-glass.
+        </p>
+      </div>
+      <span
+        id="oidc-status-badge"
+        class={[
+          "inline-flex items-center px-2.5 py-1 rounded-full text-2xs font-medium border self-start",
+          @oidc.ready? &&
+            "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800",
+          !@oidc.ready? &&
+            "bg-neutral-100 text-neutral-500 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700"
+        ]}
+      >
+        {if @oidc.ready?, do: "Active", else: "Disabled / Incomplete"}
+      </span>
+    </div>
+
+    <%!-- Redirect URI Callout --%>
+    <div class="border border-neutral-200 dark:border-neutral-700 bg-neutral-50/70 dark:bg-neutral-900/50 rounded-lg p-4 space-y-1">
+      <div class="text-3xs uppercase font-mono tracking-widest text-neutral-400">
+        Callback / Redirect URI (register this in your Identity Provider)
+      </div>
+      <div class="text-xs font-mono text-neutral-800 dark:text-neutral-100 select-all">
+        {@redirect_uri}
+      </div>
+    </div>
+
+    <%= if @discovery_result do %>
+      <div class={[
+        "px-4 py-3 rounded-lg text-xs border",
+        elem(@discovery_result, 0) == :ok &&
+          "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800",
+        elem(@discovery_result, 0) == :error &&
+          "bg-red-50 text-red-800 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800"
+      ]}>
+        {elem(@discovery_result, 1)}
+      </div>
+    <% end %>
+
+    <form
+      id="oidc-settings-form"
+      phx-submit="save_oidc"
+      class="border border-neutral-200 dark:border-neutral-700 rounded-lg p-6 space-y-5"
+    >
+      <label class="inline-flex items-center gap-2 text-xs font-medium text-neutral-800 dark:text-neutral-200 cursor-pointer">
+        <input
+          type="checkbox"
+          name="oidc[enabled]"
+          value="true"
+          checked={@oidc.enabled?}
+          class="rounded border-neutral-300 text-neutral-900 dark:border-neutral-600 dark:bg-neutral-800"
+        />
+        <span>Enable OIDC Single Sign-On on /users/log-in</span>
+      </label>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-3xs uppercase tracking-wider text-neutral-500 mb-1">
+            Provider Label (Button Text)
+          </label>
+          <input
+            type="text"
+            name="oidc[provider_label]"
+            value={@oidc.provider_label}
+            placeholder="Microsoft Entra ID"
+            class="w-full text-sm border border-neutral-200 dark:border-neutral-700 rounded px-3 py-2 bg-white dark:bg-neutral-900"
+          />
+        </div>
+
+        <div>
+          <label class="block text-3xs uppercase tracking-wider text-neutral-500 mb-1">
+            Allowed Email Domains (comma-separated, optional)
+          </label>
+          <input
+            type="text"
+            name="oidc[allowed_domains]"
+            value={@oidc.allowed_domains}
+            placeholder="company.com, subsidiary.com"
+            class="w-full text-sm border border-neutral-200 dark:border-neutral-700 rounded px-3 py-2 bg-white dark:bg-neutral-900"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-3xs uppercase tracking-wider text-neutral-500 mb-1">
+          OIDC Issuer URL
+        </label>
+        <input
+          type="url"
+          name="oidc[issuer_url]"
+          value={@oidc.issuer_url}
+          placeholder="https://login.microsoftonline.com/<tenant-id>/v2.0"
+          class="w-full text-sm border border-neutral-200 dark:border-neutral-700 rounded px-3 py-2 bg-white dark:bg-neutral-900 font-mono"
+        />
+        <p class="text-2xs text-neutral-400 mt-1">
+          Google Workspace: https://accounts.google.com · Entra ID: https://login.microsoftonline.com/&lt;tenant&gt;/v2.0
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-3xs uppercase tracking-wider text-neutral-500 mb-1">
+            Client ID
+          </label>
+          <input
+            type="text"
+            name="oidc[client_id]"
+            value={@oidc.client_id}
+            placeholder="00000000-0000-0000-0000-000000000000"
+            class="w-full text-sm border border-neutral-200 dark:border-neutral-700 rounded px-3 py-2 bg-white dark:bg-neutral-900 font-mono"
+          />
+        </div>
+
+        <div>
+          <label class="block text-3xs uppercase tracking-wider text-neutral-500 mb-1">
+            Client Secret (AES-256-GCM Encrypted)
+          </label>
+          <input
+            type="password"
+            name="oidc[client_secret]"
+            autocomplete="off"
+            placeholder={
+              if(@oidc.secret_configured?,
+                do: "•••••••• (configured — leave blank to keep)",
+                else: "Paste Client Secret"
+              )
+            }
+            class="w-full text-sm border border-neutral-200 dark:border-neutral-700 rounded px-3 py-2 bg-white dark:bg-neutral-900"
+          />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-neutral-100 dark:border-neutral-800">
+        <label class="inline-flex items-center gap-2 text-xs text-neutral-700 dark:text-neutral-300 cursor-pointer">
+          <input
+            type="checkbox"
+            name="oidc[auto_provision]"
+            value="true"
+            checked={@oidc.auto_provision?}
+            class="rounded border-neutral-300 text-neutral-900 dark:border-neutral-600 dark:bg-neutral-800"
+          />
+          <span>Auto-provision new users &amp; link Governance Person profile</span>
+        </label>
+
+        <div>
+          <label class="block text-3xs uppercase tracking-wider text-neutral-500 mb-1">
+            Default Role for Auto-Provisioned Users
+          </label>
+          <select
+            name="oidc[default_role]"
+            class="w-full text-sm border border-neutral-200 dark:border-neutral-700 rounded px-3 py-2 bg-white dark:bg-neutral-900"
+          >
+            <%= for {label, val} <- [
+              {"Viewer (Recommended)", "viewer"},
+              {"Project Manager", "project_manager"},
+              {"Product Owner", "product_owner"},
+              {"Editor", "editor"}
+            ] do %>
+              <option value={val} selected={@oidc.default_role == val}>{label}</option>
+            <% end %>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-neutral-100 dark:border-neutral-800">
+        <div class="flex items-center gap-2">
+          <button type="submit" id="btn-save-oidc" class="btn-line-filled text-xs">
+            Save OIDC Settings
+          </button>
+          <button
+            type="button"
+            id="btn-test-oidc-discovery"
+            phx-click="test_discovery"
+            disabled={@oidc.issuer_url == ""}
+            class="btn-line text-xs"
+          >
+            Test Discovery
+          </button>
+        </div>
+
+        <%= if @oidc.secret_configured? do %>
+          <button
+            type="button"
+            id="btn-clear-oidc-secret"
+            phx-click="clear_secret"
+            class="text-xs text-red-600 hover:text-red-700 dark:text-red-400 cursor-pointer"
+          >
+            Clear Secret
+          </button>
+        <% end %>
+      </div>
+    </form>
+  </div>
+</Layouts.admin_shell>

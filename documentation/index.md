@@ -62,7 +62,7 @@ Ravner is built as a hybrid architecture balancing high-throughput asynchronous 
 | | [**ADR 0019: Noise-Free SSL Certificate Triage & Actionable Portfolio Dashboard**](architecture/adr/0019-ssl-certificate-triage-and-actionable-dashboard.md) | Accepted (Implemented in v0.29.0) — Default `Apex, www & Priority` SSL scope, inline domain lifecycle actions on `/admin/certificates`, and Needs Attention Action Center on `/dashboard`. |
 | | [**ADR 0020: ChatOps Owner Mentions, Unified Triage & Renewal Calendar**](architecture/adr/0020-chatops-owner-mentions-unified-triage-and-renewal-calendar.md) | Accepted (Implemented in v0.30.0) — Native owner `@mention` in ChatOps, unified admin triage for Domain Registrations & Breaches, and `/admin/renewals` calendar. |
 | | [**ADR 0021: Risk Acceptance Governance, Historical Risk Trends & Weekly Executive Digest**](architecture/adr/0021-risk-acceptance-historical-trends-and-executive-digest.md) | Accepted (Implemented in v0.31.0) — Time-bounded `RiskException` Ash resource, daily `portfolio_risk_snapshots` trend chart, and Weekly Executive Digest + printable report. |
-| | [**ADR 0022: Enterprise OIDC SSO, Issue Tracker Sync & Continuous Drift Detection**](architecture/adr/0022-enterprise-oidc-sso-and-issue-tracker-sync.md) | Accepted (Planned for v0.32.0) — OIDC SSO (Entra ID / Google / Okta), Jira & GitHub Issues 1-click ticketing, and continuous IP/DNS/Shadow-IT drift detection. |
+| | [**ADR 0022: Enterprise OIDC SSO, Issue Tracker Sync & Continuous Drift Detection**](architecture/adr/0022-enterprise-oidc-sso-and-issue-tracker-sync.md) | Accepted (Implemented in v0.32.0) — OIDC SSO (Entra ID / Google / Okta), Jira & GitHub Issues 1-click ticketing, and continuous IP/DNS/Shadow-IT drift detection. |
 
 ---
 

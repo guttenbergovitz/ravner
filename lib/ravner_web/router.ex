@@ -228,6 +228,8 @@ defmodule RavnerWeb.Router do
       live("/invites", AdminLive.Invites, :index)
       live("/invites/new", AdminLive.Invites, :new)
       live("/settings", AdminLive.Settings, :index)
+      live("/settings/sso", AdminLive.SsoSettings, :index)
+      live("/settings/ticketing", AdminLive.TicketingSettings, :index)
       live("/settings/delivery", AdminLive.DeliverySettings, :index)
       live("/settings/notifications", AdminLive.NotificationRules, :index)
       live("/settings/system", AdminLive.SystemStatus, :index)
@@ -259,6 +261,8 @@ defmodule RavnerWeb.Router do
     pipe_through([:browser])
 
     get("/users/log-in", UserSessionController, :new)
+    get("/auth/oidc/login", OidcAuthController, :login)
+    get("/auth/oidc/callback", OidcAuthController, :callback)
     get("/users/log-in/one-time/:token", UserSessionController, :one_time_login)
     get("/users/log-in/:token", UserSessionController, :confirm)
     post("/users/log-in", UserSessionController, :create)

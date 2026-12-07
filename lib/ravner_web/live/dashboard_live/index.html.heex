@@ -382,6 +382,62 @@
                   </div>
                 <% end %>
 
+                <%!-- Infrastructure & Shadow-IT Drift Events --%>
+                <%= if dashboard.drift_events != [] do %>
+                  <div
+                    id="dashboard-drift-events"
+                    class="border border-amber-200 dark:border-amber-900/60 bg-white dark:bg-neutral-800 p-6"
+                  >
+                    <div class="flex items-center justify-between mb-4 pb-3 border-b border-neutral-100 dark:border-neutral-700">
+                      <div>
+                        <h2 class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+                          Unacknowledged Infrastructure &amp; Shadow-IT Drift
+                        </h2>
+                        <p class="text-xs font-light text-neutral-400 mt-0.5">
+                          Unexpected IP, hosting provider, or subdomain changes detected during scans.
+                        </p>
+                      </div>
+                      <span class="text-3xs font-mono uppercase px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800">
+                        {length(dashboard.drift_events)} active
+                      </span>
+                    </div>
+                    <div class="divide-y divide-neutral-100 dark:divide-neutral-700">
+                      <%= for ev <- dashboard.drift_events do %>
+                        <div
+                          id={"drift-event-#{ev.id}"}
+                          class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                        >
+                          <div class="flex items-center gap-3 min-w-0">
+                            <span class="text-4xs font-mono uppercase px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-700 text-neutral-700 dark:text-neutral-200 shrink-0">
+                              {ev.drift_type}
+                            </span>
+                            <.link
+                              navigate={~p"/domains/#{ev.domain_id}"}
+                              class="font-medium text-neutral-900 dark:text-neutral-100 hover:underline shrink-0"
+                            >
+                              {ev.domain.name}
+                            </.link>
+                            <span class="text-neutral-400 font-mono text-2xs truncate">
+                              {ev.previous_value || "—"} &rarr; {ev.new_value || "—"}
+                            </span>
+                          </div>
+                          <%= if is_editor? do %>
+                            <button
+                              type="button"
+                              id={"btn-ack-drift-#{ev.id}"}
+                              phx-click="ack_drift"
+                              phx-value-id={ev.id}
+                              class="text-2xs px-2.5 py-1 border border-neutral-200 dark:border-neutral-700 rounded hover:border-neutral-500 transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
+                            >
+                              Acknowledge
+                            </button>
+                          <% end %>
+                        </div>
+                      <% end %>
+                    </div>
+                  </div>
+                <% end %>
+
                 <%!-- Risk & Hygiene 30-Day Trend --%>
                 <%= if dashboard.risk_snapshots != [] do %>
                   <% snaps = dashboard.risk_snapshots %>

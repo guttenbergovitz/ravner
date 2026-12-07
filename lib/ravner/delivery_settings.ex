@@ -299,6 +299,143 @@ defmodule Ravner.DeliverySettings do
     end
   end
 
+  # --- Enterprise OIDC SSO & Issue Trackers (ADR 0022) ---
+
+  @doc """
+  Returns a UI-safe status summary for Enterprise OIDC SSO without exposing the Client Secret.
+  """
+  @spec oidc_status() :: map()
+  def oidc_status do
+    enabled? = get("oidc_enabled") == "true"
+    provider_label = get("oidc_provider_label") || "Corporate SSO"
+    issuer_url = get("oidc_issuer_url") || ""
+    client_id = get("oidc_client_id") || ""
+    secret_configured? = configured?("oidc_client_secret")
+    allowed_domains = get("oidc_allowed_domains") || ""
+    auto_provision? = get("oidc_auto_provision") == "true"
+    default_role = get("oidc_default_role") || "viewer"
+
+    ready? =
+      enabled? and String.trim(issuer_url) != "" and String.trim(client_id) != "" and
+        secret_configured?
+
+    %{
+      enabled?: enabled?,
+      ready?: ready?,
+      provider_label: provider_label,
+      issuer_url: issuer_url,
+      client_id: client_id,
+      secret_configured?: secret_configured?,
+      allowed_domains: allowed_domains,
+      auto_provision?: auto_provision?,
+      default_role: default_role
+    }
+  end
+
+  @spec save_oidc_settings(map()) :: {:ok, :saved}
+  def save_oidc_settings(params) when is_map(params) do
+    enabled = if params["enabled"] in [true, "true", "on", "1"], do: "true", else: "false"
+
+    auto_prov =
+      if params["auto_provision"] in [true, "true", "on", "1"], do: "true", else: "false"
+
+    set("oidc_enabled", enabled)
+    set("oidc_provider_label", String.trim(params["provider_label"] || "Corporate SSO"))
+    set("oidc_issuer_url", String.trim(params["issuer_url"] || ""))
+    set("oidc_client_id", String.trim(params["client_id"] || ""))
+    set("oidc_allowed_domains", String.trim(params["allowed_domains"] || ""))
+    set("oidc_auto_provision", auto_prov)
+    set("oidc_default_role", String.trim(params["default_role"] || "viewer"))
+
+    secret = String.trim(params["client_secret"] || "")
+    if secret != "", do: set("oidc_client_secret", secret, secret: true)
+
+    {:ok, :saved}
+  end
+
+  @spec clear_oidc_secret() :: {:ok, :cleared}
+  def clear_oidc_secret do
+    delete("oidc_client_secret")
+    set("oidc_enabled", "false")
+    {:ok, :cleared}
+  end
+
+  @doc """
+  Returns a UI-safe status summary for Jira and GitHub Issues integrations.
+  """
+  @spec issue_tracker_status() :: map()
+  def issue_tracker_status do
+    jira_enabled? = get("jira_enabled") == "true"
+    jira_url = get("jira_base_url") || ""
+    jira_email = get("jira_email") || ""
+    jira_project = get("jira_project_key") || ""
+    jira_type = get("jira_issue_type") || "Task"
+    jira_token? = configured?("jira_api_token")
+
+    gh_enabled? = get("github_issues_enabled") == "true"
+    gh_repo = get("github_issues_default_repo") || ""
+    gh_token? = configured?("github_issues_token")
+
+    %{
+      jira: %{
+        enabled?: jira_enabled?,
+        ready?:
+          jira_enabled? and jira_url != "" and jira_email != "" and jira_project != "" and
+            jira_token?,
+        base_url: jira_url,
+        email: jira_email,
+        project_key: jira_project,
+        issue_type: jira_type,
+        token_configured?: jira_token?
+      },
+      github: %{
+        enabled?: gh_enabled?,
+        ready?: gh_enabled? and gh_repo != "" and gh_token?,
+        default_repo: gh_repo,
+        token_configured?: gh_token?
+      }
+    }
+  end
+
+  @spec save_jira_settings(map()) :: {:ok, :saved}
+  def save_jira_settings(params) when is_map(params) do
+    enabled = if params["enabled"] in [true, "true", "on", "1"], do: "true", else: "false"
+    set("jira_enabled", enabled)
+    set("jira_base_url", String.trim(params["base_url"] || "") |> String.trim_trailing("/"))
+    set("jira_email", String.trim(params["email"] || ""))
+    set("jira_project_key", String.trim(params["project_key"] || ""))
+    set("jira_issue_type", String.trim(params["issue_type"] || "Task"))
+
+    token = String.trim(params["api_token"] || "")
+    if token != "", do: set("jira_api_token", token, secret: true)
+    {:ok, :saved}
+  end
+
+  @spec clear_jira_settings() :: {:ok, :cleared}
+  def clear_jira_settings do
+    delete("jira_api_token")
+    set("jira_enabled", "false")
+    {:ok, :cleared}
+  end
+
+  @spec save_github_issues_settings(map()) :: {:ok, :saved}
+  def save_github_issues_settings(params) when is_map(params) do
+    enabled = if params["enabled"] in [true, "true", "on", "1"], do: "true", else: "false"
+    set("github_issues_enabled", enabled)
+    set("github_issues_default_repo", String.trim(params["default_repo"] || ""))
+
+    token = String.trim(params["token"] || "")
+    if token != "", do: set("github_issues_token", token, secret: true)
+    {:ok, :saved}
+  end
+
+  @spec clear_github_issues_settings() :: {:ok, :cleared}
+  def clear_github_issues_settings do
+    delete("github_issues_token")
+    set("github_issues_enabled", "false")
+    {:ok, :cleared}
+  end
+
   # --- Provider helpers ---
 
   @spec current_email_provider() :: String.t()
