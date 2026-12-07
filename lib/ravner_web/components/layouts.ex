@@ -259,12 +259,23 @@ defmodule RavnerWeb.Layouts do
             navigate={~p"/admin/repositories"}
             role="menuitem"
             tabindex="-1"
-            class="block px-4 py-2 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
+            class="block px-4 py-2 text-xs hover:bg-neutral-50 transition-colors border-b border-neutral-100 dark:hover:bg-neutral-700 dark:border-neutral-700"
           >
             <.icon
               name="hero-code-bracket"
               class="w-3.5 h-3.5 inline mr-1 text-neutral-400"
             /> Repositories
+          </.link>
+          <.link
+            navigate={~p"/admin/triage"}
+            role="menuitem"
+            tabindex="-1"
+            class="block px-4 py-2 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
+          >
+            <.icon
+              name="hero-funnel"
+              class="w-3.5 h-3.5 inline mr-1 text-neutral-400"
+            /> Asset Triage
           </.link>
         <% end %>
       </div>
@@ -471,6 +482,7 @@ defmodule RavnerWeb.Layouts do
   defp inventory_active?(path) do
     String.starts_with?(path, "/domains") ||
       String.starts_with?(path, "/admin/repositories") ||
+      String.starts_with?(path, "/admin/triage") ||
       String.starts_with?(path, "/ownership/applications")
   end
 

@@ -32,41 +32,60 @@
 
     <%!-- Sleek Minimal Tabs Navigation --%>
     <div class="flex items-center gap-6 border-b border-neutral-100 mb-10 pb-px dark:border-neutral-800">
-      <.tab_button active={@current_tab == "risks"} phx-click="select_tab" phx-value-tab="risks">
-        🚨 Operational Risks
+      <.tab_button
+        active={@current_tab == "risks"}
+        phx-click="select_tab"
+        phx-value-tab="risks"
+        class="flex items-center gap-1.5"
+      >
+        <.icon name="hero-exclamation-triangle" class="w-3.5 h-3.5" />
+        <span>Operational Risks</span>
       </.tab_button>
       <.tab_button
         active={@current_tab == "governance"}
         phx-click="select_tab"
         phx-value-tab="governance"
+        class="flex items-center gap-1.5"
       >
-        🏢 Governance & Gaps
+        <.icon name="hero-building-office-2" class="w-3.5 h-3.5" />
+        <span>Governance &amp; Gaps</span>
       </.tab_button>
       <.tab_button
         active={@current_tab == "infrastructure"}
         phx-click="select_tab"
         phx-value-tab="infrastructure"
+        class="flex items-center gap-1.5"
       >
-        🌐 Infrastructure & Vendors
+        <.icon name="hero-globe-alt" class="w-3.5 h-3.5" />
+        <span>Infrastructure &amp; Vendors</span>
       </.tab_button>
       <.tab_button
         active={@current_tab == "lifecycle"}
         phx-click="select_tab"
         phx-value-tab="lifecycle"
+        class="flex items-center gap-1.5"
       >
-        📊 Lifecycle Landscape
+        <.icon name="hero-chart-bar" class="w-3.5 h-3.5" />
+        <span>Lifecycle Landscape</span>
       </.tab_button>
-      <.tab_button active={@current_tab == "uptime"} phx-click="select_tab" phx-value-tab="uptime">
-        💓 Uptime & Alerts
+      <.tab_button
+        active={@current_tab == "uptime"}
+        phx-click="select_tab"
+        phx-value-tab="uptime"
+        class="flex items-center gap-1.5"
+      >
+        <.icon name="hero-heart" class="w-3.5 h-3.5" />
+        <span>Uptime &amp; Alerts</span>
       </.tab_button>
       <.tab_button
         active={@current_tab == "security"}
         phx-click="select_tab"
         phx-value-tab="security"
         id="dashboard-tab-security"
-        class="flex items-center gap-2"
+        class="flex items-center gap-1.5"
       >
-        <span>🛡️ Security & Threats</span>
+        <.icon name="hero-shield-check" class="w-3.5 h-3.5" />
+        <span>Security &amp; Threats</span>
         <%= if @security_summary.ok? && @security_summary.result.critical > 0 do %>
           <span class="px-1.5 py-0.5 text-4xs font-bold bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-400 rounded-full">
             {@security_summary.result.critical}
@@ -447,7 +466,8 @@
                   <%!-- Active SSL Expirations (Filtered) --%>
                   <div class="space-y-4">
                     <h3 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200 flex items-center gap-3">
-                      🚨 Urgent SSL Risk Alerts
+                      <.icon name="hero-exclamation-triangle" class="w-3.5 h-3.5 inline mr-1" />
+                      Urgent SSL Risk Alerts
                       <span class="h-px flex-1 bg-neutral-100 dark:bg-neutral-700"></span>
                     </h3>
                     <p class="text-3xs font-light text-neutral-400 leading-relaxed">
@@ -494,7 +514,8 @@
                   <%!-- Active Domain Expirations (Filtered) --%>
                   <div class="space-y-4">
                     <h3 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200 flex items-center gap-3">
-                      🚨 Urgent Domain Registrations
+                      <.icon name="hero-exclamation-triangle" class="w-3.5 h-3.5 inline mr-1" />
+                      Urgent Domain Registrations
                       <span class="h-px flex-1 bg-neutral-100 dark:bg-neutral-700"></span>
                     </h3>
                     <p class="text-3xs font-light text-neutral-400 leading-relaxed">
@@ -671,7 +692,8 @@
                 <%!-- Row 1: Cards --%>
                 <div class="space-y-4">
                   <h3 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200 flex items-center gap-3">
-                    📊 Portfolio Lifecycle Distribution
+                    <.icon name="hero-chart-bar" class="w-3.5 h-3.5 inline mr-1" />
+                    Portfolio Lifecycle Distribution
                     <span class="h-px flex-1 bg-neutral-100 dark:bg-neutral-700"></span>
                   </h3>
                   <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">

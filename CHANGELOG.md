@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.26.0] - 2026-12-07
+
+### Added
+
+- **Ash-Audited Bulk Ownership Classification APIs (ADR 0016)**:
+  - Added `Ravner.Inventory.BulkClassification` (`Inventory.bulk_assign_projects/3`, `bulk_classify_applications/3`, `bulk_assign_repositories/3`, `triage_summary/0`) and `Domains.bulk_attach_application/3`, enforcing `Ash.Policy.Authorizer` and per-record `AshPaperTrail` + `VersionActor` audit trails.
+- **Asset Triage & Bulk Classification Workbench (`/admin/triage`)**:
+  - Added `RavnerWeb.AdminLive.AssetTriage` behind `:require_editor` (`:admin` and `:editor`) with live orphan counters across 4 asset tabs (**Domains**, **Projects**, **Applications**, **Repositories**), ReDoS-free wildcard pattern search (e.g. `*.brand.com`), *Unclassified Only / All* toggle, **Select All Filtered**, and contextual one-pass **Assign Selected** forms.
+  - Added direct **Asset Triage** navigation links in the *Inventory* menu (`Layouts`) and `OwnershipLive.Index`.
+- **Architecture Documentation**:
+  - Added `documentation/architecture/adr/0016-asset-triage-workbench-and-bulk-ownership-classification.md` and `documentation/architecture/asset-triage-and-bulk-classification.md`.
+
+### Changed
+
+- **Line-Art Iconography Cleanup (Zero Emoji in UI)**:
+  - Replaced remaining Unicode emoji across `DashboardLive.Index`, `AdminLive.UptimeNotifications`, and `Ravner.Architecture.MermaidSerializer` with crisp line-art Heroicons (`<.icon name="hero-..." />`) and plain text labels.
+
 ## [0.25.0] - 2026-12-07
 
 ### Added

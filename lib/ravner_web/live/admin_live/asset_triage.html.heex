@@ -1,0 +1,504 @@
+<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
+  <div class="max-w-6xl mx-auto px-6 py-8">
+    <%!-- Header --%>
+    <div class="flex flex-wrap items-start justify-between gap-4 mb-8">
+      <div>
+        <div class="flex items-center gap-2 text-xs uppercase font-mono tracking-widest text-neutral-400 mb-1">
+          <.icon name="hero-funnel" class="w-4 h-4" />
+          <span>Governance Workbench</span>
+        </div>
+        <h1 class="text-2xl font-light tracking-tight text-neutral-900 dark:text-neutral-100">
+          Asset Triage &amp; Bulk Classification
+        </h1>
+        <p class="text-sm font-light text-neutral-500 mt-1">
+          Filter unclassified assets by name or wildcard (e.g. <code>*.brand.com</code>), select a batch, and assign ownership in one pass.
+        </p>
+      </div>
+      <div class="flex items-center gap-3">
+        <.link
+          navigate={~p"/ownership"}
+          class="px-3 py-1.5 text-xs font-medium border border-neutral-200 hover:bg-neutral-50 transition-colors dark:border-neutral-700 dark:hover:bg-neutral-800"
+        >
+          Ownership Overview
+        </.link>
+      </div>
+    </div>
+
+    <%!-- Summary Tabs --%>
+    <div id="triage-tabs" class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+      <button
+        id="triage-tab-domains"
+        type="button"
+        phx-click="set_tab"
+        phx-value-tab="domains"
+        class={[
+          "p-4 border text-left transition-colors cursor-pointer",
+          @active_tab == :domains &&
+            "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900",
+          @active_tab != :domains &&
+            "border-neutral-200 bg-white hover:border-neutral-400 dark:border-neutral-700 dark:bg-neutral-800"
+        ]}
+      >
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-3xs uppercase font-mono tracking-widest opacity-70">Domains</span>
+          <.icon name="hero-globe-alt" class="w-4 h-4 opacity-70" />
+        </div>
+        <div class="text-2xl font-light font-mono">{@summary.unassigned_domains}</div>
+        <div class="text-2xs opacity-60 mt-0.5">missing project</div>
+      </button>
+
+      <button
+        id="triage-tab-projects"
+        type="button"
+        phx-click="set_tab"
+        phx-value-tab="projects"
+        class={[
+          "p-4 border text-left transition-colors cursor-pointer",
+          @active_tab == :projects &&
+            "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900",
+          @active_tab != :projects &&
+            "border-neutral-200 bg-white hover:border-neutral-400 dark:border-neutral-700 dark:bg-neutral-800"
+        ]}
+      >
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-3xs uppercase font-mono tracking-widest opacity-70">Projects</span>
+          <.icon name="hero-folder" class="w-4 h-4 opacity-70" />
+        </div>
+        <div class="text-2xl font-light font-mono">{@summary.projects_missing_owners}</div>
+        <div class="text-2xs opacity-60 mt-0.5">missing PM or PO</div>
+      </button>
+
+      <button
+        id="triage-tab-applications"
+        type="button"
+        phx-click="set_tab"
+        phx-value-tab="applications"
+        class={[
+          "p-4 border text-left transition-colors cursor-pointer",
+          @active_tab == :applications &&
+            "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900",
+          @active_tab != :applications &&
+            "border-neutral-200 bg-white hover:border-neutral-400 dark:border-neutral-700 dark:bg-neutral-800"
+        ]}
+      >
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-3xs uppercase font-mono tracking-widest opacity-70">
+            Applications
+          </span>
+          <.icon name="hero-cube" class="w-4 h-4 opacity-70" />
+        </div>
+        <div class="text-2xl font-light font-mono">{@summary.unclassified_applications}</div>
+        <div class="text-2xs opacity-60 mt-0.5">missing project or docs</div>
+      </button>
+
+      <button
+        id="triage-tab-repositories"
+        type="button"
+        phx-click="set_tab"
+        phx-value-tab="repositories"
+        class={[
+          "p-4 border text-left transition-colors cursor-pointer",
+          @active_tab == :repositories &&
+            "border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900",
+          @active_tab != :repositories &&
+            "border-neutral-200 bg-white hover:border-neutral-400 dark:border-neutral-700 dark:bg-neutral-800"
+        ]}
+      >
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-3xs uppercase font-mono tracking-widest opacity-70">
+            Repositories
+          </span>
+          <.icon name="hero-code-bracket" class="w-4 h-4 opacity-70" />
+        </div>
+        <div class="text-2xl font-light font-mono">{@summary.unassigned_repositories}</div>
+        <div class="text-2xs opacity-60 mt-0.5">unlinked to app or project</div>
+      </button>
+    </div>
+
+    <%!-- Filter & Selection Toolbar --%>
+    <div class="flex flex-wrap items-center justify-between gap-3 border border-neutral-200 bg-white px-4 py-3 mb-4 dark:border-neutral-700 dark:bg-neutral-800">
+      <div class="flex flex-wrap items-center gap-3 flex-1">
+        <form id="triage-search-form" phx-change="search" class="flex-1 min-w-[220px] max-w-sm">
+          <input
+            id="triage-search-input"
+            type="text"
+            name="q"
+            value={@search_query}
+            placeholder="Filter by name or wildcard (e.g. *.brand.com)..."
+            phx-debounce="150"
+            class="w-full text-xs border border-neutral-200 px-3 py-1.5 dark:border-neutral-700 dark:bg-neutral-900"
+          />
+        </form>
+
+        <button
+          id="triage-toggle-unclassified"
+          type="button"
+          phx-click="toggle_unclassified"
+          class={[
+            "px-3 py-1.5 text-2xs font-mono uppercase border transition-colors cursor-pointer",
+            @unclassified_only? &&
+              "bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-700",
+            !@unclassified_only? &&
+              "bg-white text-neutral-500 border-neutral-200 dark:bg-neutral-900 dark:text-neutral-400 dark:border-neutral-700"
+          ]}
+        >
+          {if(@unclassified_only?, do: "Showing: Unclassified Only", else: "Showing: All Assets")}
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2 text-2xs font-mono">
+        <span class="text-neutral-500">
+          {map_size(@selected_ids)} / {length(@filtered_items)} selected
+        </span>
+        <button
+          id="triage-select-all"
+          type="button"
+          phx-click="select_all_filtered"
+          class="px-2.5 py-1 border border-neutral-200 hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-700 cursor-pointer"
+        >
+          Select All Filtered
+        </button>
+        <%= if map_size(@selected_ids) > 0 do %>
+          <button
+            id="triage-clear-selection"
+            type="button"
+            phx-click="clear_selection"
+            class="px-2.5 py-1 border border-neutral-200 text-neutral-500 hover:text-neutral-900 dark:border-neutral-700 cursor-pointer"
+          >
+            Clear
+          </button>
+        <% end %>
+      </div>
+    </div>
+
+    <%!-- Bulk Action Panel --%>
+    <%= if map_size(@selected_ids) > 0 do %>
+      <div
+        id="triage-bulk-panel"
+        class="border border-neutral-900 bg-neutral-50 p-4 mb-4 dark:border-neutral-300 dark:bg-neutral-800/80"
+      >
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-medium text-neutral-900 dark:text-neutral-100">
+            Assign {map_size(@selected_ids)} selected item(s) — leave any field blank to keep existing values
+          </span>
+        </div>
+
+        <form id="triage-bulk-form" phx-submit="apply_bulk" class="flex flex-wrap items-end gap-3">
+          <%= cond do %>
+            <% @active_tab == :domains -> %>
+              <div>
+                <label class="block text-3xs uppercase font-mono text-neutral-500 mb-1">
+                  Brand
+                </label>
+                <select
+                  name="brand_id"
+                  class="text-xs border border-neutral-200 px-2.5 py-1.5 bg-white dark:border-neutral-700 dark:bg-neutral-900"
+                >
+                  <option value="">— unchanged —</option>
+                  <option :for={b <- @brands} value={b.id}>{b.name}</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-3xs uppercase font-mono text-neutral-500 mb-1">
+                  Organization
+                </label>
+                <select
+                  name="organization_id"
+                  class="text-xs border border-neutral-200 px-2.5 py-1.5 bg-white dark:border-neutral-700 dark:bg-neutral-900"
+                >
+                  <option value="">— unchanged —</option>
+                  <option :for={o <- @organizations} value={o.id}>{o.name}</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-3xs uppercase font-mono text-neutral-500 mb-1">
+                  Project
+                </label>
+                <select
+                  name="project_id"
+                  class="text-xs border border-neutral-200 px-2.5 py-1.5 bg-white dark:border-neutral-700 dark:bg-neutral-900"
+                >
+                  <option value="">— unchanged —</option>
+                  <option :for={p <- @projects} value={p.id}>{p.name}</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-3xs uppercase font-mono text-neutral-500 mb-1">
+                  Attach Application
+                </label>
+                <select
+                  name="application_id"
+                  class="text-xs border border-neutral-200 px-2.5 py-1.5 bg-white dark:border-neutral-700 dark:bg-neutral-900"
+                >
+                  <option value="">— none —</option>
+                  <option :for={a <- @applications} value={a.id}>{a.name}</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-3xs uppercase font-mono text-neutral-500 mb-1">
+                  Lifecycle
+                </label>
+                <select
+                  name="lifecycle"
+                  class="text-xs border border-neutral-200 px-2.5 py-1.5 bg-white dark:border-neutral-700 dark:bg-neutral-900"
+                >
+                  <option value="">— unchanged —</option>
+                  <option value="priority">Priority</option>
+                  <option value="active">Active</option>
+                  <option value="under_review">Under Review</option>
+                  <option value="deprecated">Deprecated</option>
+                  <option value="abandoned">Abandoned</option>
+                </select>
+              </div>
+            <% @active_tab == :projects -> %>
+              <div>
+                <label class="block text-3xs uppercase font-mono text-neutral-500 mb-1">
+                  Project Manager (PM)
+                </label>
+                <select
+                  name="project_manager_id"
+                  class="text-xs border border-neutral-200 px-2.5 py-1.5 bg-white dark:border-neutral-700 dark:bg-neutral-900"
+                >
+                  <option value="">— unchanged —</option>
+                  <option :for={p <- @people} value={p.id}>{person_label(p)}</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-3xs uppercase font-mono text-neutral-500 mb-1">
+                  Product Owner (PO)
+                </label>
+                <select
+                  name="product_owner_id"
+                  class="text-xs border border-neutral-200 px-2.5 py-1.5 bg-white dark:border-neutral-700 dark:bg-neutral-900"
+                >
+                  <option value="">— unchanged —</option>
+                  <option :for={p <- @people} value={p.id}>{person_label(p)}</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-3xs uppercase font-mono text-neutral-500 mb-1">
+                  Organization
+                </label>
+                <select
+                  name="organization_id"
+                  class="text-xs border border-neutral-200 px-2.5 py-1.5 bg-white dark:border-neutral-700 dark:bg-neutral-900"
+                >
+                  <option value="">— unchanged —</option>
+                  <option :for={o <- @organizations} value={o.id}>{o.name}</option>
+                </select>
+              </div>
+            <% @active_tab == :applications -> %>
+              <div>
+                <label class="block text-3xs uppercase font-mono text-neutral-500 mb-1">
+                  Project
+                </label>
+                <select
+                  name="project_id"
+                  class="text-xs border border-neutral-200 px-2.5 py-1.5 bg-white dark:border-neutral-700 dark:bg-neutral-900"
+                >
+                  <option value="">— unchanged —</option>
+                  <option :for={p <- @projects} value={p.id}>{p.name}</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-3xs uppercase font-mono text-neutral-500 mb-1">
+                  Criticality
+                </label>
+                <select
+                  name="criticality"
+                  class="text-xs border border-neutral-200 px-2.5 py-1.5 bg-white dark:border-neutral-700 dark:bg-neutral-900"
+                >
+                  <option value="">— unchanged —</option>
+                  <option value="mission_critical">Mission Critical</option>
+                  <option value="tier_1">Tier 1</option>
+                  <option value="operational">Operational</option>
+                  <option value="internal">Internal</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-3xs uppercase font-mono text-neutral-500 mb-1">
+                  Code Custody
+                </label>
+                <select
+                  name="code_custody"
+                  class="text-xs border border-neutral-200 px-2.5 py-1.5 bg-white dark:border-neutral-700 dark:bg-neutral-900"
+                >
+                  <option value="">— unchanged —</option>
+                  <option value="internal">Internal</option>
+                  <option value="agency">Agency</option>
+                  <option value="vendor">Vendor</option>
+                  <option value="unknown">Unknown</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-3xs uppercase font-mono text-neutral-500 mb-1">
+                  Documentation
+                </label>
+                <select
+                  name="documentation_status"
+                  class="text-xs border border-neutral-200 px-2.5 py-1.5 bg-white dark:border-neutral-700 dark:bg-neutral-900"
+                >
+                  <option value="">— unchanged —</option>
+                  <option value="documented">Documented</option>
+                  <option value="partial">Partial</option>
+                  <option value="undocumented">Undocumented</option>
+                </select>
+              </div>
+            <% @active_tab == :repositories -> %>
+              <div>
+                <label class="block text-3xs uppercase font-mono text-neutral-500 mb-1">
+                  Project
+                </label>
+                <select
+                  name="project_id"
+                  class="text-xs border border-neutral-200 px-2.5 py-1.5 bg-white dark:border-neutral-700 dark:bg-neutral-900"
+                >
+                  <option value="">— unchanged —</option>
+                  <option :for={p <- @projects} value={p.id}>{p.name}</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-3xs uppercase font-mono text-neutral-500 mb-1">
+                  Link Application
+                </label>
+                <select
+                  name="application_id"
+                  class="text-xs border border-neutral-200 px-2.5 py-1.5 bg-white dark:border-neutral-700 dark:bg-neutral-900"
+                >
+                  <option value="">— none —</option>
+                  <option :for={a <- @applications} value={a.id}>{a.name}</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-3xs uppercase font-mono text-neutral-500 mb-1">
+                  Repo Role
+                </label>
+                <select
+                  name="role"
+                  class="text-xs border border-neutral-200 px-2.5 py-1.5 bg-white dark:border-neutral-700 dark:bg-neutral-900"
+                >
+                  <option value="primary">Primary</option>
+                  <option value="frontend">Frontend</option>
+                  <option value="backend">Backend</option>
+                  <option value="infra">Infra</option>
+                  <option value="webcomponent">Webcomponent</option>
+                  <option value="library">Library</option>
+                </select>
+              </div>
+          <% end %>
+
+          <button
+            id="triage-apply-btn"
+            type="submit"
+            class="px-4 py-1.5 text-xs font-medium bg-neutral-900 text-white hover:bg-neutral-800 transition-colors dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200 cursor-pointer"
+          >
+            Apply to Selected
+          </button>
+        </form>
+      </div>
+    <% end %>
+
+    <%!-- Asset Table --%>
+    <div class="border border-neutral-200 bg-white dark:border-neutral-700 dark:bg-neutral-800 overflow-x-auto">
+      <table id="triage-items-table" class="w-full text-left text-xs">
+        <thead class="bg-neutral-50 border-b border-neutral-200 text-3xs uppercase font-mono tracking-wide text-neutral-500 dark:bg-neutral-900/50 dark:border-neutral-700">
+          <tr>
+            <th class="px-4 py-3 w-10"></th>
+            <th class="px-4 py-3">Asset</th>
+            <th class="px-4 py-3">Current Classification</th>
+            <th class="px-4 py-3">Status / Details</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-100 dark:divide-neutral-700/60">
+          <%= if @filtered_items == [] do %>
+            <tr>
+              <td colspan="4" class="px-4 py-12 text-center text-neutral-400">
+                No assets match the current filter.
+              </td>
+            </tr>
+          <% else %>
+            <tr
+              :for={item <- @filtered_items}
+              id={"triage-row-#{item.id}"}
+              class={[
+                "hover:bg-neutral-50 dark:hover:bg-neutral-700/40 transition-colors",
+                Map.has_key?(@selected_ids, item.id) && "bg-neutral-100/70 dark:bg-neutral-700/60"
+              ]}
+            >
+              <td class="px-4 py-2.5">
+                <input
+                  id={"triage-check-#{item.id}"}
+                  type="checkbox"
+                  checked={Map.has_key?(@selected_ids, item.id)}
+                  phx-click="toggle_select"
+                  phx-value-id={item.id}
+                  class="rounded border-neutral-300 text-neutral-900 cursor-pointer dark:border-neutral-600 dark:bg-neutral-800"
+                />
+              </td>
+
+              <%= cond do %>
+                <% @active_tab == :domains -> %>
+                  <td class="px-4 py-2.5 font-medium text-neutral-900 dark:text-neutral-100">
+                    <.link navigate={~p"/domains/#{item.id}"} class="hover:underline">
+                      {item.name}
+                    </.link>
+                  </td>
+                  <td class="px-4 py-2.5 text-neutral-500">
+                    Project: {if(item.project_id, do: "##{item.project_id}", else: "Unassigned")}
+                  </td>
+                  <td class="px-4 py-2.5 font-mono text-2xs text-neutral-500">
+                    {item.lifecycle_state}
+                  </td>
+                <% @active_tab == :projects -> %>
+                  <td class="px-4 py-2.5 font-medium text-neutral-900 dark:text-neutral-100">
+                    <.link navigate={~p"/ownership/projects/#{item.id}"} class="hover:underline">
+                      {item.name}
+                    </.link>
+                  </td>
+                  <td class="px-4 py-2.5 text-neutral-500">
+                    PM: {if(item.project_manager,
+                      do: item.project_manager.email || item.project_manager.first_name,
+                      else: "Missing"
+                    )} &middot;
+                    PO: {if(item.product_owner,
+                      do: item.product_owner.email || item.product_owner.first_name,
+                      else: "Missing"
+                    )}
+                  </td>
+                  <td class="px-4 py-2.5 text-neutral-500">
+                    Org: {(item.organization && item.organization.name) || "—"}
+                  </td>
+                <% @active_tab == :applications -> %>
+                  <td class="px-4 py-2.5 font-medium text-neutral-900 dark:text-neutral-100">
+                    <.link
+                      navigate={~p"/ownership/applications/#{item.id}"}
+                      class="hover:underline"
+                    >
+                      {item.name}
+                    </.link>
+                  </td>
+                  <td class="px-4 py-2.5 text-neutral-500">
+                    Project: {(item.project && item.project.name) || "Unassigned"} &middot;
+                    Custody: {item.code_custody}
+                  </td>
+                  <td class="px-4 py-2.5 font-mono text-2xs text-neutral-500">
+                    {item.criticality} &middot; docs: {item.documentation_status}
+                  </td>
+                <% @active_tab == :repositories -> %>
+                  <td class="px-4 py-2.5 font-medium text-neutral-900 dark:text-neutral-100">
+                    {item.external_id || item.url}
+                  </td>
+                  <td class="px-4 py-2.5 text-neutral-500">
+                    Project: {(item.project && item.project.name) || "Unassigned"}
+                  </td>
+                  <td class="px-4 py-2.5 font-mono text-2xs text-neutral-500">
+                    {item.provider}
+                  </td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</Layouts.app>

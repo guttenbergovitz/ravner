@@ -78,6 +78,14 @@
       >
         <.icon name="hero-squares-plus" class="w-3.5 h-3.5" /> Digital Landscape
       </.link>
+      <%= if is_nil(@current_scope) or @current_scope.role in [:admin, :editor] do %>
+        <.link
+          navigate={~p"/admin/triage"}
+          class="text-xs font-normal uppercase tracking-widest pb-4 border-b-2 border-transparent text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 transition-all duration-200 flex items-center gap-1.5"
+        >
+          <.icon name="hero-funnel" class="w-3.5 h-3.5" /> Asset Triage
+        </.link>
+      <% end %>
     </div>
 
     <%!-- How it works --%>
