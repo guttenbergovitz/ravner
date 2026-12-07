@@ -3,7 +3,7 @@
 Date: 2026-12-07
 
 ## Status
-Accepted (Implemented — P1–P4 Done)
+Accepted (Implemented in `v0.21.0` — P1–P4 Done)
 
 ## Context
 Following the completion of the Synergy Design System and template modularization in `v0.20.0` (ADR 0010), an architectural audit of frontend responsiveness and perceived interaction latency in `lib/ravner_web/` and `assets/` identified four high-impact bottlenecks despite an otherwise lean LiveView stack (no heavy SPA framework, ~312 KB uncompressed dev JS bundle, `stream/3` on 4 large collections, 9 `phx-debounce` inputs):

@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.21.0] - 2026-12-07
+
+### Added
+
+- **Complete Governance Audit Trail Actor Attribution (18/18 Resources)**:
+  - Adopted `Ravner.Governance.VersionActor` across all 17 remaining `AshPaperTrail` governance resources (`UserResource`, `UserInviteResource`, `ApiToken`, `Domain`, `Brand`, `Organization`, `Project`, `Person`, `ProjectRole`, `Registrar`, `HostingEnvironment`, `NetworkAccess`, `ExternalService`, `ValueStream`, `BusinessCapability`, `Datastore`, `ArchitectureConstraint`) with migration `20261207073151_add_actor_id_to_remaining_governance_versions.exs` (`actor_id :bigint`, no FK).
+  - Updated all `AshRunner.list_versions/3` callers to pass `load: [:actor]` and rendered `actor: {VersionActor.label(version)}` in `RavnerWeb.DomainComponents.governance_audit_trail/1` (Domain, Brand, Organization timelines), backed by expanded unit and integration tests.
+- **ADR 0011 & Frontend Performance Architecture Guide**:
+  - Added `documentation/architecture/adr/0011-frontend-responsiveness-live-navigation-and-async-loading.md` and `documentation/architecture/frontend-performance.md`.
+  - Added `test/ravner_web/live/navigation_test.exs` regression coverage for LiveView `navigate=` transitions and active path highlighting.
+
+### Changed
+
+- **Frontend Responsiveness & Performance Overhaul (ADR 0011 P1–P4)**:
+  - **P1 — LiveView SPA Navigation**: Moved the top navigation bar and `.ThemeToggle`/`.Dropdown` hooks from `root.html.heex` into `Layouts.app`, tracked `@current_path` in `UserAuth` (plug + router-mounted `handle_params` hook), switched all LiveView nav links to `navigate=` (keeping `href=` only for controller/external endpoints), and added `destroyed()` listener cleanup to `.Dropdown`.
+  - **P2 — Non-Blocking Async Data & Lazy Tabs**: Switched `DashboardLive.Index` to parallel `assign_async/3` (`:dashboard`, `:security_summary`) with Synergy loading skeletons (`Tabs.loading_skeleton/1`), lazy-loaded `:uptime_summary` on first `"uptime"` tab activation, and eliminated redundant static-phase inventory queries in `DomainLive.Index`.
+  - **P3 — Self-Hosted Fonts**: Replaced the render-blocking Google Fonts `@import` (10 variants) in `assets/css/app.css` with self-hosted Lato `.woff2` (`300`, `400`, `700` — `latin` + `latin-ext`, ~51 KB total) in `priv/static/fonts/` with `font-display: swap` and `<link rel="preload">` in `root.html.heex`.
+  - **P4 — Instant JS Modal Dismiss & PubSub Coalescing**: Upgraded `synergy_modal/1` with `JS.hide` + `JS.push` for 0 ms client-side dismiss transitions across all 44 modals, and coalesced rapid PubSub scan broadcasts in `DomainLive.Index` (350 ms) and `DomainLive.Show` (250 ms).
+
 ## [0.20.0] - 2026-12-07
 
 ### Added
