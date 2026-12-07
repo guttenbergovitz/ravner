@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.20.0] - 2026-12-07
+
+### Added
+
+- **Synergy Atomic Design System & Live Showcase (ADR 0010)**:
+  - Defined `@theme` tokens in `assets/css/app.css` (`--text-4xs`, `--text-3xs`, `--text-2xs`, `--synergy-*`) while preserving Ravner's existing minimalist hairline look and feel.
+  - Added atomic component layers in `RavnerWeb.Components.Synergy.{Atoms,Molecules,Organisms}` (`synergy_badge/1`, `synergy_status_pill/1`, `synergy_card/1`, `synergy_modal/1`, `synergy_filter_bar/1`, etc.), auto-imported via `RavnerWeb.html_helpers/0`.
+  - Added live interactive `/admin/design-system` component showcase (`AdminLive.DesignSystem` + `test/ravner_web/live/admin_live/design_system_test.exs`) and architecture documentation (`documentation/architecture/adr/0010-atomic-design-system-synergy-and-live-component-showcase.md`, `documentation/architecture/design-system.md`).
+- **Governance Audit Trail Actor Attribution (`Ravner.Governance.VersionActor`)**:
+  - Added `Ravner.Governance.VersionActor` mixin for `AshPaperTrail` resources storing `actor_id` without a foreign key so audit history survives user deletion, with `belongs_to :actor` and human-readable `label/1` formatting (loaded user, deleted `"User #id"`, virtual `"API / MCP service"`, `"System"`).
+  - Wired `VersionActor` into `Ravner.Inventory.Application` (migration `20261206224520_add_actor_id_to_application_versions.exs`), `AshRunner.list_versions/3` (`load: [:actor]`), and `ApplicationShowTabs`, backed by unit and LiveView tests.
+
+### Changed
+
+- **Full UI Modularization & Synergy Adoption**:
+  - Eliminated all 16 hand-rolled `fixed inset-0` modal overlays in favor of 44 `<.synergy_modal>` usages extracted into 11 dedicated modal component modules (`api_token_modals`, `application_modals`, `brand_modals`, `delivery_modals`, `domain_modals`, `invite_modals`, `landscape_modals`, `organization_modals`, `project_modals`, `repository_modals`, `user_modals`).
+  - Replaced all 829 arbitrary `text-[*px]` micro-font classes under `lib/ravner_web` with Synergy typography tokens and standard Tailwind scale classes.
+  - Adopted `<.synergy_filter_bar>` across 10 inventory and ownership views.
+  - Modularized oversized HEEx templates into focused tab and modal components (`project_show`: 1,854 → 274 LOC, `application_show`: 1,514 → 289 LOC, `repositories`: 1,311 → 553 LOC, `dashboard_live/index`: 1,253 → 727 LOC) and migrated admin repositories and application audit trail to LiveView `stream/3`.
+
+### Fixed
+
+- **Bearer Session Token Whitespace Handling (`RavnerWeb.Plugs.RequireApiAuth`)**:
+  - Preserved raw 32-byte binary session tokens containing leading/trailing whitespace bytes (`0x09..0x0D`, `0x20`) before falling back to `String.trim/1`, matching `RequireMcpAuth` and preventing ~5% random session token auth failures; added regression test in `test/ravner_web/api/json_api_test.exs`.
+
 ## [0.19.3] - 2026-12-06
 
 ### Added
