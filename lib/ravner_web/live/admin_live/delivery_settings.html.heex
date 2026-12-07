@@ -7,12 +7,20 @@
           Configure encrypted email, SMS, and ChatOps (Slack, Teams, Discord, Telegram) delivery providers.
         </p>
       </div>
-      <.link
-        navigate={~p"/admin/settings"}
-        class="text-xs text-neutral-400 hover:text-neutral-600 transition-colors"
-      >
-        &larr; Settings
-      </.link>
+      <div class="flex items-center gap-3">
+        <.link
+          navigate={~p"/admin/settings/notifications"}
+          class="px-3 py-1.5 text-xs font-medium border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors dark:border-neutral-700 dark:hover:bg-neutral-800"
+        >
+          Routing Rules &rarr;
+        </.link>
+        <.link
+          navigate={~p"/admin/settings"}
+          class="text-xs text-neutral-400 hover:text-neutral-600 transition-colors"
+        >
+          &larr; Settings
+        </.link>
+      </div>
     </div>
 
     <%!-- Tabs --%>

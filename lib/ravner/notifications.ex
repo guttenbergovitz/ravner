@@ -11,6 +11,9 @@ defmodule Ravner.Notifications do
 
   alias Ravner.Notifications.{
     AudienceResolver,
+    DeliveryLog,
+    DeliveryLogs,
+    Router,
     Rule,
     Rules,
     TelegramDispatcher,
@@ -63,6 +66,19 @@ defmodule Ravner.Notifications do
   """
   @spec resolve_audience(map(), Rule.t(), keyword()) :: AudienceResolver.resolved_audience()
   defdelegate resolve_audience(context, rule, opts \\ []), to: AudienceResolver, as: :resolve
+
+  @doc """
+  Routes an event through its configured `NotificationRule`, applies cooldown suppression,
+  resolves functional/business owners and enabled ChatOps channels, and enqueues Oban jobs.
+  """
+  @spec route_event(atom() | String.t(), map(), map(), keyword()) :: {:ok, Router.route_result()}
+  defdelegate route_event(event_type, context, payload, opts \\ []), to: Router
+
+  @doc """
+  Lists recent notification delivery logs, newest first.
+  """
+  @spec list_delivery_logs(keyword()) :: [DeliveryLog.t()]
+  defdelegate list_delivery_logs(opts \\ []), to: DeliveryLogs, as: :list_logs
 
   @doc """
   Dispatches a security event alert to all relevant notification policy recipients
