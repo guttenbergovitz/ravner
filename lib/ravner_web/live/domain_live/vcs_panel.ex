@@ -40,7 +40,22 @@ defmodule RavnerWeb.DomainLive.VcsPanel do
 
   @impl true
   def update(assigns, socket) do
-    {:ok, assign(socket, assigns)}
+    app_repo_ids =
+      case assigns[:domain] do
+        %{id: _} = domain ->
+          domain
+          |> Inventory.resolve_repositories_for_domain_with_source()
+          |> Enum.filter(&(&1.source == :application))
+          |> MapSet.new(& &1.repository.id)
+
+        _ ->
+          MapSet.new()
+      end
+
+    {:ok,
+     socket
+     |> assign(assigns)
+     |> assign(:app_repo_ids, app_repo_ids)}
   end
 
   # ─── Modal open/close & tab navigation ─────────────────────────────────────
@@ -519,20 +534,28 @@ defmodule RavnerWeb.DomainLive.VcsPanel do
                           Primary
                         </span>
                       <% else %>
-                        <%= if repo.domain_id == @domain.id do %>
-                          <span
-                            class="text-4xs uppercase tracking-wider px-1.5 py-0.5 rounded border bg-neutral-100 text-neutral-600 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700"
-                            title="Domain component repository"
-                          >
-                            Component
-                          </span>
-                        <% else %>
-                          <span
-                            class="text-4xs uppercase tracking-wider px-1.5 py-0.5 rounded border bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800"
-                            title="Shared from assigned project"
-                          >
-                            Project Repo
-                          </span>
+                        <%= cond do %>
+                          <% MapSet.member?(@app_repo_ids, repo.id) -> %>
+                            <span
+                              class="text-4xs uppercase tracking-wider px-1.5 py-0.5 rounded border bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950 dark:text-indigo-300 dark:border-indigo-800"
+                              title="Inherited from assigned Application"
+                            >
+                              Application Repo
+                            </span>
+                          <% repo.domain_id == @domain.id -> %>
+                            <span
+                              class="text-4xs uppercase tracking-wider px-1.5 py-0.5 rounded border bg-neutral-100 text-neutral-600 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700"
+                              title="Domain component repository"
+                            >
+                              Component
+                            </span>
+                          <% true -> %>
+                            <span
+                              class="text-4xs uppercase tracking-wider px-1.5 py-0.5 rounded border bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800"
+                              title="Shared from assigned project"
+                            >
+                              Project Repo
+                            </span>
                         <% end %>
                       <% end %>
 

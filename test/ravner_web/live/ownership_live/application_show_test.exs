@@ -180,6 +180,8 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTest do
     pickers = [
       {"domains", "#btn-open-attach-domain", "#modal-attach-domain", "close_add_domain"},
       {"services", "#btn-open-link-service", "#modal-link-service", "close_link_service"},
+      {"repositories", "#btn-link-app-repository", "#modal-link-repository",
+       "close_link_repository"},
       {"architecture", "#btn-open-link-value-stream", "#modal-link-value-stream",
        "close_link_value_stream"},
       {"architecture", "#btn-open-link-capability", "#modal-link-capability",
@@ -196,5 +198,35 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTest do
       render_hook(view, close_event, %{})
       refute has_element?(view, modal)
     end
+  end
+
+  test "links and unlinks a repository via M:N application_repositories", %{
+    conn: conn,
+    admin: admin,
+    app: app
+  } do
+    {:ok, repo} =
+      Inventory.create_project_repository(
+        %{
+          url: "https://github.com/acme/commerce-storefront",
+          external_id: "acme/commerce-storefront",
+          kind: "app",
+          provider: "github",
+          project_id: app.project_id
+        },
+        actor: admin
+      )
+
+    {:ok, view, _html} = live(conn, ~p"/ownership/applications/#{app.id}?tab=repositories")
+
+    view |> element("#btn-link-app-repository") |> render_click()
+    assert has_element?(view, "#modal-link-repository")
+
+    view |> element("#btn-modal-link-repo-#{repo.id}") |> render_click()
+    assert has_element?(view, "#app-repo-#{repo.id}")
+    assert render(view) =~ "acme/commerce-storefront"
+
+    view |> element("#btn-unlink-app-repo-#{repo.id}") |> render_click()
+    refute has_element?(view, "#app-repo-#{repo.id}")
   end
 end

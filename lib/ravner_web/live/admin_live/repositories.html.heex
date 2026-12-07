@@ -372,6 +372,19 @@
                       <% end %>
                     </div>
                   <% end %>
+
+                  <%= if is_list(repo.applications) && repo.applications != [] do %>
+                    <div class="flex flex-wrap items-center gap-1 pt-0.5">
+                      <.link
+                        :for={app <- repo.applications}
+                        navigate={~p"/ownership/applications/#{app.id}?tab=repositories"}
+                        class="inline-flex items-center gap-1 text-4xs uppercase tracking-wider px-1.5 py-0.5 rounded border bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800 transition-colors"
+                      >
+                        <.icon name="hero-cube-transparent" class="w-3 h-3" />
+                        {app.name}
+                      </.link>
+                    </div>
+                  <% end %>
                 </div>
               </td>
 

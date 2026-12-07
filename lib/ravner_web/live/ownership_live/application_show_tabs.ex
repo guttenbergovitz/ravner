@@ -690,6 +690,94 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
     """
   end
 
+  @doc "Renders the Source Code Repositories tab (M:N `application_repositories`, ADR 0012)."
+  attr :app, :map, required: true
+  attr :can_manage?, :boolean, required: true
+
+  def repositories_tab(assigns) do
+    ~H"""
+    <div class="space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xs font-medium uppercase tracking-widest text-neutral-500">
+            Linked Source Repositories
+          </h2>
+          <p class="text-2xs text-neutral-400 mt-1">
+            All domains attached to this application inherit these repositories for SCA and secret scanning.
+          </p>
+        </div>
+        <.synergy_button
+          :if={@can_manage?}
+          id="btn-link-app-repository"
+          variant={:filled}
+          size={:xs}
+          phx-click="open_link_repository"
+        >
+          <.icon name="hero-plus" class="w-3.5 h-3.5" /> Link Repository
+        </.synergy_button>
+      </div>
+
+      <%= if (@app.repositories || []) == [] do %>
+        <div class="border border-dashed border-neutral-200 dark:border-neutral-700 p-10 text-center">
+          <p class="text-xs text-neutral-400">
+            No repositories linked to this application yet.
+          </p>
+        </div>
+      <% else %>
+        <div
+          id="app-repositories-list"
+          class="border border-neutral-200 dark:border-neutral-700 divide-y divide-neutral-100 dark:divide-neutral-800 bg-white dark:bg-neutral-900"
+        >
+          <div
+            :for={repo <- @app.repositories}
+            id={"app-repo-#{repo.id}"}
+            class="p-4 flex items-center justify-between gap-4"
+          >
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-mono text-sm font-medium text-neutral-900 dark:text-neutral-100 truncate">
+                  {repo.external_id || repo.url}
+                </span>
+                <.synergy_badge tone={:neutral}>{repo.provider || "other"}</.synergy_badge>
+                <.synergy_badge tone={:neutral}>{repo.kind}</.synergy_badge>
+                <.synergy_badge
+                  :if={(repo.vulnerability_count || 0) > 0}
+                  tone={:danger}
+                >
+                  {repo.vulnerability_count} CVEs
+                </.synergy_badge>
+                <.synergy_badge
+                  :if={(repo.secrets_count || 0) > 0}
+                  tone={:warning}
+                >
+                  {repo.secrets_count} secrets
+                </.synergy_badge>
+              </div>
+              <a
+                href={repo.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-2xs font-mono text-neutral-400 hover:underline mt-1 inline-block truncate max-w-lg"
+              >
+                {repo.url}
+              </a>
+            </div>
+            <.synergy_button
+              :if={@can_manage?}
+              id={"btn-unlink-app-repo-#{repo.id}"}
+              size={:xs}
+              phx-click="unlink_repository"
+              phx-value-repository_id={repo.id}
+            >
+              Unlink
+            </.synergy_button>
+          </div>
+        </div>
+      <% end %>
+    </div>
+    """
+  end
+
   # Attributes touched by the revision; the actor itself comes from
   # `Ravner.Governance.VersionActor.label/1`.
   defp changed_fields(%{changes: changes}) when is_map(changes) do

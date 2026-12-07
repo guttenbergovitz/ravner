@@ -264,15 +264,7 @@ defmodule Ravner.Inventory.Repositories do
 
     target = get_project_repository!(repo_id)
 
-    with {:ok, updated} <-
-           update_project_repository(target, %{is_primary: true, domain_id: domain_id},
-             actor: actor
-           ),
-         domain <- Ravner.Domains.get_domain!(domain_id),
-         {:ok, _} <-
-           Ravner.Domains.update_domain(domain, %{repository_url: updated.url}, actor: actor) do
-      {:ok, updated}
-    end
+    update_project_repository(target, %{is_primary: true, domain_id: domain_id}, actor: actor)
   end
 
   @spec get_project_repository!(integer() | String.t()) :: ProjectRepository.t()

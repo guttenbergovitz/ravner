@@ -265,6 +265,12 @@ defmodule Ravner.Inventory.ApplicationRepositoryTest do
       assert {:ok, risk_b} = Ravner.Governance.RiskScore.recalculate_for_domain(domain_b.id)
       assert risk_a.deductions.vulnerabilities > 0
       assert risk_b.deductions.vulnerabilities > 0
+
+      # Project B (which only references shared_repo via app_b) sees it in list_project_repositories/1 (used by SBOM)
+      assert shared_repo.id in Enum.map(
+               Inventory.list_project_repositories(project_b.id),
+               & &1.id
+             )
     end
   end
 end

@@ -26,6 +26,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
 
     hosting_environments = Inventory.list_hosting_environments()
     all_services = Inventory.list_external_services()
+    all_repositories = Inventory.list_all_repositories()
     all_value_streams = Inventory.list_value_streams()
     all_capabilities = Inventory.list_business_capabilities()
     candidate_domains = Domains.list_domains_filtered_all()
@@ -38,6 +39,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
      |> assign(:can_manage?, can_manage?)
      |> assign(:hosting_environments, hosting_environments)
      |> assign(:all_services, all_services)
+     |> assign(:all_repositories, all_repositories)
      |> assign(:all_value_streams, all_value_streams)
      |> assign(:all_capabilities, all_capabilities)
      |> assign(:candidate_domains, candidate_domains)
@@ -49,6 +51,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
      |> assign(:adding_datastore?, false)
      |> assign(:adding_domain?, false)
      |> assign(:linking_service?, false)
+     |> assign(:linking_repository?, false)
      |> assign(:adding_constraint?, false)
      |> assign(:linking_value_stream?, false)
      |> assign(:linking_capability?, false)
@@ -105,6 +108,65 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
   @impl true
   def handle_event("close_link_service", _params, socket) do
     {:noreply, assign(socket, :linking_service?, false)}
+  end
+
+  @impl true
+  def handle_event("open_link_repository", _params, socket) do
+    {:noreply, assign(socket, :linking_repository?, true)}
+  end
+
+  @impl true
+  def handle_event("close_link_repository", _params, socket) do
+    {:noreply, assign(socket, :linking_repository?, false)}
+  end
+
+  @impl true
+  def handle_event("link_repository", %{"repository_id" => repo_id}, socket) do
+    if socket.assigns.can_manage? do
+      actor = get_actor(socket)
+      app = socket.assigns.app
+
+      case Inventory.link_application_repository(app.id, String.to_integer(repo_id), actor: actor) do
+        {:ok, _} ->
+          refreshed = Inventory.get_application!(app.id)
+
+          {:noreply,
+           socket
+           |> assign(:app, refreshed)
+           |> assign(:linking_repository?, false)
+           |> put_flash(:info, "Repository linked to #{app.name}.")}
+
+        {:error, _} ->
+          {:noreply, put_flash(socket, :error, "Failed to link repository.")}
+      end
+    else
+      {:noreply, put_flash(socket, :error, "Permission denied.")}
+    end
+  end
+
+  @impl true
+  def handle_event("unlink_repository", %{"repository_id" => repo_id}, socket) do
+    if socket.assigns.can_manage? do
+      actor = get_actor(socket)
+      app = socket.assigns.app
+
+      case Inventory.unlink_application_repository(app.id, String.to_integer(repo_id),
+             actor: actor
+           ) do
+        :ok ->
+          refreshed = Inventory.get_application!(app.id)
+
+          {:noreply,
+           socket
+           |> assign(:app, refreshed)
+           |> put_flash(:info, "Repository unlinked from #{app.name}.")}
+
+        {:error, _} ->
+          {:noreply, put_flash(socket, :error, "Failed to unlink repository.")}
+      end
+    else
+      {:noreply, put_flash(socket, :error, "Permission denied.")}
+    end
   end
 
   @impl true

@@ -413,6 +413,67 @@ defmodule RavnerWeb.Components.ApplicationModals do
   end
 
   @doc """
+  Links an existing `ProjectRepository` to the Application via M:N `application_repositories`.
+  """
+  attr :all_repositories, :list, required: true
+  attr :app, :map, required: true
+  attr :linking_repository?, :boolean, required: true
+
+  def link_repository_modal(assigns) do
+    ~H"""
+    <.synergy_modal
+      :if={@linking_repository?}
+      id="modal-link-repository"
+      show={true}
+      title="Link Source Code Repository"
+      on_close="close_link_repository"
+    >
+      <%= if @all_repositories == [] do %>
+        <p class="text-xs text-neutral-400 py-6 text-center">
+          No repositories registered yet. Add one under Admin → Repositories first.
+        </p>
+      <% else %>
+        <div class="border border-neutral-100 dark:border-neutral-800 divide-y divide-neutral-100 dark:divide-neutral-800 max-h-64 overflow-y-auto">
+          <%= for repo <- @all_repositories do %>
+            <% already_linked? =
+              Enum.any?(@app.repositories || [], fn r -> r.id == repo.id end) %>
+            <div class="p-3 flex items-center justify-between gap-3 hover:bg-neutral-50 dark:hover:bg-neutral-800">
+              <div class="min-w-0">
+                <div class="text-sm font-mono font-medium text-neutral-900 dark:text-neutral-100 truncate">
+                  {repo.external_id || repo.url}
+                </div>
+                <div class="text-3xs text-neutral-400">
+                  {repo.provider || "other"} • {repo.kind}
+                </div>
+              </div>
+              <%= if already_linked? do %>
+                <.synergy_badge tone={:success}>Linked</.synergy_badge>
+              <% else %>
+                <.synergy_button
+                  id={"btn-modal-link-repo-#{repo.id}"}
+                  variant={:filled}
+                  size={:xs}
+                  phx-click="link_repository"
+                  phx-value-repository_id={repo.id}
+                >
+                  Link
+                </.synergy_button>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+
+      <:footer>
+        <.synergy_button phx-click="close_link_repository">
+          Done
+        </.synergy_button>
+      </:footer>
+    </.synergy_modal>
+    """
+  end
+
+  @doc """
   Registers a regulatory / architecture policy constraint.
   """
   attr :adding_constraint?, :boolean, required: true
