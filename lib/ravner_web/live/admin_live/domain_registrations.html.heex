@@ -1,109 +1,182 @@
-<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
+<Layouts.admin_shell
+  flash={@flash}
+  current_scope={@current_scope}
+  current_path={assigns[:current_path]}
+>
   <div class="max-w-6xl mx-auto px-6 py-8">
-    <div class="flex items-center justify-between mb-8">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
       <div>
         <h1 class="text-2xl font-light tracking-tight">Domain Registrations</h1>
         <p class="text-sm font-light text-neutral-500 mt-1">
-          Global overview of monitored domain registration expiry
+          WHOIS / RDAP registration expiry across operational domains. Deprecate retired domains inline.
         </p>
       </div>
-      <div class="flex items-center gap-3">
+      <div class="flex flex-wrap items-center gap-2">
         <div class="flex items-center gap-1">
-          <button
-            phx-click="bulk_scan"
-            phx-value-limit="10"
-            class="text-xs font-light uppercase tracking-wider px-3 py-2 border border-neutral-200 hover:border-neutral-900 hover:text-neutral-900 text-neutral-500 transition-colors"
-          >
+          <button phx-click="bulk_scan" phx-value-limit="10" class="btn-line text-xs">
             Scan top 10
           </button>
-          <button
-            phx-click="bulk_scan"
-            phx-value-limit="50"
-            class="text-xs font-light uppercase tracking-wider px-3 py-2 border border-neutral-200 hover:border-neutral-900 hover:text-neutral-900 text-neutral-500 transition-colors"
-          >
-            50
-          </button>
-          <button
-            phx-click="bulk_scan"
-            phx-value-limit="100"
-            class="text-xs font-light uppercase tracking-wider px-3 py-2 border border-neutral-200 hover:border-neutral-900 hover:text-neutral-900 text-neutral-500 transition-colors"
-          >
-            100
-          </button>
+          <button phx-click="bulk_scan" phx-value-limit="50" class="btn-line text-xs">50</button>
         </div>
         <button
           phx-click="export_csv"
           phx-hook="CsvDownload"
           id="domain-csv-export"
-          class="text-xs font-light uppercase tracking-wider px-4 py-2 border border-neutral-200 hover:border-neutral-900 hover:text-neutral-900 text-neutral-500 transition-colors"
+          class="btn-line text-xs"
         >
-          Export CSV
+          <.icon name="hero-arrow-down-tray" class="w-3.5 h-3.5" /> Export CSV
         </button>
       </div>
     </div>
 
-    <div class="border border-neutral-200">
+    <%!-- Filter Bar --%>
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-5">
+      <form phx-change="search" phx-submit="search" class="relative flex-1 max-w-sm">
+        <input
+          type="text"
+          id="reg-search-input"
+          name="query"
+          value={@search_query}
+          phx-debounce="150"
+          placeholder="Search domain or registrar..."
+          class="w-full pl-9 pr-3 py-2 text-xs border border-neutral-200 dark:border-neutral-700 rounded bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100"
+        />
+        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-400">
+          <.icon name="hero-magnifying-glass" class="w-4 h-4" />
+        </div>
+      </form>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <%= for {id, label} <- [
+            {"all", "All"},
+            {"expired", "Expired"},
+            {"expiring_30d", "<= 30d"},
+            {"expiring_90d", "<= 90d"},
+            {"healthy", "Healthy"}
+          ] do %>
+            <button
+              type="button"
+              id={"reg-status-#{id}"}
+              phx-click="set_status"
+              phx-value-status={id}
+              class={[
+                "text-3xs uppercase font-mono px-2.5 py-1.5 rounded border transition-colors cursor-pointer",
+                @status_filter == id &&
+                  "bg-neutral-900 text-white border-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100",
+                @status_filter != id &&
+                  "bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700 hover:border-neutral-400"
+              ]}
+            >
+              {label}
+            </button>
+          <% end %>
+        </div>
+
+        <label class="inline-flex items-center gap-2 text-xs text-neutral-500 cursor-pointer">
+          <input
+            type="checkbox"
+            id="reg-toggle-retired"
+            checked={@include_retired?}
+            phx-click="toggle_retired"
+            class="rounded border-neutral-300 text-neutral-900 dark:border-neutral-600 dark:bg-neutral-800"
+          />
+          <span>Include retired</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="border border-neutral-200 dark:border-neutral-700 overflow-x-auto">
       <%= if @domains == [] do %>
         <div class="p-12 text-center text-sm font-light text-neutral-400">
-          No domain registrations captured yet.
+          No domain registrations match your current filter.
         </div>
       <% else %>
         <table class="w-full text-sm">
           <thead>
-            <tr class="border-b border-neutral-200 text-left text-3xs font-normal text-neutral-400 uppercase tracking-wider">
-              <th class="px-6 py-4">Domain</th>
-              <th class="px-6 py-4">Status</th>
-              <th class="px-6 py-4">Expires</th>
-              <th class="px-6 py-4">Registrar</th>
-              <th class="px-6 py-4">Registered</th>
+            <tr class="border-b border-neutral-200 dark:border-neutral-700 text-left text-3xs font-normal text-neutral-400 uppercase tracking-wider">
+              <th class="px-5 py-3.5">Domain</th>
+              <th class="px-5 py-3.5">Status</th>
+              <th class="px-5 py-3.5">Expires</th>
+              <th class="px-5 py-3.5">Registrar</th>
+              <th class="px-5 py-3.5">Lifecycle</th>
+              <th class="px-5 py-3.5 text-right">Quick Action</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-neutral-100">
+          <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800">
             <%= for domain <- @domains do %>
-              <% expiring_soon = domain.days_remaining != nil && domain.days_remaining <= 14 %>
+              <% expiring_soon = domain.days_remaining != nil && domain.days_remaining <= 30 %>
               <% expired = domain.days_remaining != nil && domain.days_remaining < 0 %>
-              <tr class="hover:bg-neutral-50 transition-colors group dark:hover:bg-neutral-800">
-                <td class="px-6 py-4">
+              <% retired? = domain.lifecycle_state in [:deprecated, :decommissioned, :abandoned] %>
+              <tr
+                id={"reg-row-#{domain.id}"}
+                class="hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-800/50"
+              >
+                <td class="px-5 py-3.5">
                   <.link
                     navigate={~p"/domains/#{domain.id}"}
-                    class="font-normal text-neutral-700 hover:underline"
+                    class="font-normal text-neutral-800 dark:text-neutral-100 hover:underline"
                   >
                     {domain.name}
                   </.link>
                 </td>
-                <td class="px-6 py-4">
+                <td class="px-5 py-3.5 whitespace-nowrap">
                   <span class={[
                     "text-3xs font-normal px-2 py-0.5 border uppercase tracking-wider",
-                    expired && "text-red-700 bg-red-50 border-red-200",
-                    expiring_soon && !expired && "text-amber-700 bg-amber-50 border-amber-200",
-                    !expiring_soon && "text-green-700 bg-green-50 border-green-200"
+                    expired &&
+                      "text-red-700 bg-red-50 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-800",
+                    expiring_soon && !expired &&
+                      "text-amber-700 bg-amber-50 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800",
+                    !expiring_soon &&
+                      "text-green-700 bg-green-50 border-green-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800"
                   ]}>
                     <%= if expired do %>
-                      Expired
+                      Expired ({abs(domain.days_remaining)}d ago)
                     <% else %>
                       {domain.days_remaining} days
                     <% end %>
                   </span>
                 </td>
-                <td class={[
-                  "px-6 py-4 font-light whitespace-nowrap",
-                  expired && "text-red-600",
-                  expiring_soon && !expired && "text-amber-600",
-                  !expiring_soon && "text-neutral-500"
-                ]}>
-                  {Calendar.strftime(domain.expiration_date, "%Y-%m-%d")}
+                <td class="px-5 py-3.5 font-light text-xs whitespace-nowrap text-neutral-500">
+                  {if domain.expiration_date,
+                    do: Calendar.strftime(domain.expiration_date, "%Y-%m-%d"),
+                    else: "—"}
                 </td>
                 <td
-                  class="px-6 py-4 text-neutral-500 font-light truncate max-w-[250px]"
+                  class="px-5 py-3.5 text-neutral-500 font-light text-xs truncate max-w-[200px]"
                   title={domain.registrar}
                 >
-                  {domain.registrar}
+                  {domain.registrar || "—"}
                 </td>
-                <td class="px-6 py-4 text-neutral-400 font-light whitespace-nowrap">
-                  <%= if domain.registration_date do %>
-                    {Calendar.strftime(domain.registration_date, "%Y-%m-%d")}
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  <form id={"reg-lifecycle-form-#{domain.id}"} phx-change="change_lifecycle">
+                    <input type="hidden" name="domain_id" value={domain.id} />
+                    <select
+                      name="lifecycle_state"
+                      class="text-2xs py-1 pl-2 pr-6 border border-neutral-200 dark:border-neutral-700 rounded bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-200"
+                    >
+                      <%= for {label, val} <- @lifecycle_options do %>
+                        <option value={val} selected={to_string(domain.lifecycle_state) == val}>
+                          {label}
+                        </option>
+                      <% end %>
+                    </select>
+                  </form>
+                </td>
+                <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                  <%= if !retired? do %>
+                    <button
+                      type="button"
+                      id={"btn-deprecate-reg-#{domain.id}"}
+                      phx-click="deprecate_domain"
+                      phx-value-id={domain.id}
+                      class="inline-flex items-center gap-1 text-2xs text-neutral-500 hover:text-red-600 dark:hover:text-red-400 border border-neutral-200 dark:border-neutral-700 hover:border-red-300 px-2 py-1 rounded transition-colors cursor-pointer"
+                    >
+                      <.icon name="hero-archive-box-x-mark" class="w-3.5 h-3.5" />
+                      <span>Deprecate</span>
+                    </button>
                   <% else %>
-                    —
+                    <span class="text-3xs font-mono text-neutral-400 uppercase">Retired</span>
                   <% end %>
                 </td>
               </tr>
@@ -113,4 +186,4 @@
       <% end %>
     </div>
   </div>
-</Layouts.app>
+</Layouts.admin_shell>

@@ -718,6 +718,9 @@ defmodule Ravner.Domains do
   @spec list_domain_registrations([atom()]) :: [map()]
   defdelegate list_domain_registrations(states), to: Query
 
+  @spec list_renewals(keyword()) :: [Ravner.Domains.Renewals.renewal_item()]
+  defdelegate list_renewals(opts \\ []), to: Ravner.Domains.Renewals
+
   @doc "Returns aggregate scan compliance and security finding counts for the landing pulse dashboard."
   @spec landing_pulse_counts() :: %{
           a11y_scanned: non_neg_integer(),
