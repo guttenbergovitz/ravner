@@ -218,12 +218,20 @@ defmodule Ravner.Domains.DashboardStats do
   end
 
   defp get_ssl_stats(now) do
-    # Expiration Buckets — collapsed into a single aggregate query.
+    # Expiration Buckets — scoped to operational Primary domains (Apex, www.*, or :priority)
+    # so deprecated/abandoned domains and noisy technical subdomains (mx.*, mail.*) do not pollute KPIs.
     exp_7d = DateTime.add(now, 7 * 24 * 60 * 60, :second)
+    exp_14d = DateTime.add(now, 14 * 24 * 60 * 60, :second)
     exp_30d = DateTime.add(now, 30 * 24 * 60 * 60, :second)
+    operational_states = Domain.operational_states()
 
     counts =
       from(m in DomainMetadata,
+        join: d in Domain,
+        on: m.domain_id == d.id,
+        where: d.lifecycle_state in ^operational_states,
+        where:
+          is_nil(d.parent_domain_id) or ilike(d.name, "www.%") or d.lifecycle_state == :priority,
         select: %{
           total: count(fragment("CASE WHEN ? IS NOT NULL THEN 1 END", m.ssl_valid_until)),
           expired: count(fragment("CASE WHEN ? < ? THEN 1 END", m.ssl_valid_until, ^now)),
@@ -235,6 +243,16 @@ defmodule Ravner.Domains.DashboardStats do
                 ^now,
                 m.ssl_valid_until,
                 ^exp_7d
+              )
+            ),
+          soon_14d:
+            count(
+              fragment(
+                "CASE WHEN ? >= ? AND ? < ? THEN 1 END",
+                m.ssl_valid_until,
+                ^now,
+                m.ssl_valid_until,
+                ^exp_14d
               )
             ),
           soon_30d:
@@ -250,16 +268,22 @@ defmodule Ravner.Domains.DashboardStats do
         }
       )
       |> Repo.one() ||
-        %{total: 0, expired: 0, soon_7d: 0, soon_30d: 0}
+        %{total: 0, expired: 0, soon_7d: 0, soon_14d: 0, soon_30d: 0}
 
-    # Issuer Distribution — separate query (GROUP BY ssl_issuer).
+    # Issuer Distribution — same operational Primary scope.
     issuers =
-      DomainMetadata
-      |> where([m], not is_nil(m.ssl_issuer))
-      |> group_by([m], m.ssl_issuer)
-      |> select([m], {m.ssl_issuer, count(m.id)})
-      |> order_by([m], desc: count(m.id))
-      |> limit(5)
+      from(m in DomainMetadata,
+        join: d in Domain,
+        on: m.domain_id == d.id,
+        where: d.lifecycle_state in ^operational_states,
+        where:
+          is_nil(d.parent_domain_id) or ilike(d.name, "www.%") or d.lifecycle_state == :priority,
+        where: not is_nil(m.ssl_issuer),
+        group_by: m.ssl_issuer,
+        select: {m.ssl_issuer, count(m.id)},
+        order_by: [desc: count(m.id)],
+        limit: 5
+      )
       |> Repo.all()
       |> Enum.map(fn {raw, count} -> {simplify_issuer(raw), count} end)
 
