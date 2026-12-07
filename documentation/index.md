@@ -55,6 +55,7 @@ Ravner is built as a hybrid architecture balancing high-throughput asynchronous 
 | | [**ADR 0015: Interactive Application Topology Graph & Infrastructure Nodes**](architecture/adr/0015-interactive-application-topology-graph-and-infrastructure-nodes.md) | Accepted (Implemented in v0.25.0) — `InfrastructureNode` (LB/WAF/CDN/VPN/Broker), Cytoscape+Dagre interactive topology map, Blast Radius, D2/Mermaid/PNG export, and Critical Readiness checks. |
 | | [**ADR 0016: Asset Triage Workbench, Bulk Classification & Line-Art Iconography**](architecture/adr/0016-asset-triage-workbench-and-bulk-ownership-classification.md) | Accepted (Implemented in v0.26.0) — Bulk assignment for Domains, Projects, Applications, and Repositories via `/admin/triage`, plus strict line-art Heroicons policy (zero emoji). |
 | | [**ADR 0017: Admin Information Architecture & Person/User Single Source of Truth**](architecture/adr/0017-admin-information-architecture-and-person-user-single-source-of-truth.md) | Accepted (Implemented in v0.27.0) — 4-section Admin sidebar shell, `Person` ChatOps contact fields, `DirectorySync`, and actionable Users/People directory UX. |
+| | [**ADR 0018: Full-Page Application Onboarding Workbench & Technical Owners**](architecture/adr/0018-application-onboarding-workbench-and-technical-owners.md) | Accepted (In Progress on `feature/application-form-and-technical-owners`) — Full-page `/ownership/applications/new` & `/edit` workbench with Repo/Domain wiring and `Person` technical owners on Applications & Repositories. |
 
 ---
 
