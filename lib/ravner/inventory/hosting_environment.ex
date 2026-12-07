@@ -79,6 +79,7 @@ defmodule Ravner.Inventory.HostingEnvironment do
   relationships do
     has_many :applications, Ravner.Inventory.Application
     has_many :datastores, Ravner.Inventory.Datastore
+    has_many :infrastructure_nodes, Ravner.Inventory.InfrastructureNode
   end
 
   identities do

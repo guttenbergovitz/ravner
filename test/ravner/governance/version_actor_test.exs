@@ -16,6 +16,7 @@ defmodule Ravner.Governance.VersionActorTest do
     Datastore,
     ExternalService,
     HostingEnvironment,
+    InfrastructureNode,
     NetworkAccess,
     Organization,
     Person,
@@ -45,6 +46,7 @@ defmodule Ravner.Governance.VersionActorTest do
     ValueStream.Version,
     BusinessCapability.Version,
     Datastore.Version,
+    InfrastructureNode.Version,
     ArchitectureConstraint.Version,
     Rule.Version
   ]

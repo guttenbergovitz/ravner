@@ -43,6 +43,58 @@ defmodule Ravner.Architecture.MermaidSerializer do
   end
 
   @doc """
+  Serializes a canonical 5-layer `Ravner.Architecture.TopologyGraph` map into
+  a Mermaid flowchart diagram.
+  """
+  @spec serialize_graph(map()) :: String.t()
+  def serialize_graph(%{nodes: nodes, edges: edges}) do
+    header = [
+      "flowchart LR",
+      "  classDef core fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#92400e;",
+      "  classDef governance fill:#e0f2fe,stroke:#0284c7,stroke-width:1.5px,color:#075985;",
+      "  classDef domains fill:#dcfce7,stroke:#16a34a,stroke-width:1.5px,color:#166534;",
+      "  classDef infrastructure fill:#f3e8ff,stroke:#9333ea,stroke-width:1.5px,color:#6b21a8;",
+      "  classDef repositories fill:#f1f5f9,stroke:#475569,stroke-width:1.5px,color:#1e293b;",
+      "  classDef dependencies fill:#ffedd5,stroke:#ea580c,stroke-width:1.5px,color:#9a3412;",
+      ""
+    ]
+
+    node_lines =
+      Enum.flat_map(nodes, fn node ->
+        id = mermaid_id(node.id)
+        label = sanitize("#{node.label} (#{node.subtitle})")
+
+        shape =
+          if node.kind == "datastore",
+            do: "  #{id}[(\"#{label}\")]",
+            else: "  #{id}[\"#{label}\"]"
+
+        [shape, "  class #{id} #{node.layer}"]
+      end)
+
+    edge_lines =
+      Enum.map(edges, fn edge ->
+        src = mermaid_id(edge.source)
+        dst = mermaid_id(edge.target)
+        lbl = sanitize(edge.label)
+
+        if edge.style == "dashed" do
+          "  #{src} -. \"#{lbl}\" .-> #{dst}"
+        else
+          "  #{src} -->|\"#{lbl}\"| #{dst}"
+        end
+      end)
+
+    Enum.join(header ++ node_lines ++ [""] ++ edge_lines, "\n")
+  end
+
+  defp mermaid_id(raw_id) do
+    raw_id
+    |> to_string()
+    |> String.replace(~r/[^a-zA-Z0-9_]/, "_")
+  end
+
+  @doc """
   Generates a Mermaid flowchart string for a single `Ravner.Inventory.Application` struct.
   """
   @spec serialize_application(Application.t()) :: String.t()

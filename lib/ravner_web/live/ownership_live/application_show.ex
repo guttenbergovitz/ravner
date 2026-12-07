@@ -8,10 +8,12 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
   use RavnerWeb, :live_view
 
   alias Ravner.Accounts.ScopeResolver
+  alias Ravner.Architecture.{D2Serializer, MermaidSerializer, TopologyGraph}
   alias Ravner.Domains
   alias Ravner.Inventory
   alias Ravner.Inventory.ArchitectureConstraint
   alias Ravner.Inventory.Datastore
+  alias Ravner.Inventory.InfrastructureNode
   alias RavnerWeb.Components.ApplicationModals
   alias RavnerWeb.OwnershipLive.ApplicationShowTabs
 
@@ -52,9 +54,20 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
      |> assign(:versions_count, length(versions))
      |> stream(:versions, versions)
      |> assign(:current_tab, "overview")
+     |> assign(:topology_graph, nil)
+     |> assign(:topology_layers, [
+       "governance",
+       "domains",
+       "infrastructure",
+       "repositories",
+       "dependencies"
+     ])
+     |> assign(:topology_direction, "LR")
+     |> assign(:selected_topology_node, nil)
      # Modals state
      |> assign(:editing_metadata?, false)
      |> assign(:adding_datastore?, false)
+     |> assign(:adding_infrastructure_node?, false)
      |> assign(:adding_domain?, false)
      |> assign(:linking_service?, false)
      |> assign(:linking_dependency?, false)
@@ -69,13 +82,132 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
      # Forms
      |> assign_app_edit_form(app)
      |> assign_datastore_form()
+     |> assign_infrastructure_node_form()
      |> assign_constraint_form()}
   end
 
   @impl true
   def handle_params(params, _url, socket) do
     tab = Map.get(params, "tab", "overview")
-    {:noreply, assign(socket, :current_tab, tab)}
+
+    socket =
+      socket
+      |> assign(:current_tab, tab)
+      |> maybe_load_topology_graph(tab)
+
+    {:noreply, socket}
+  end
+
+  defp maybe_load_topology_graph(socket, "topology") do
+    if is_nil(socket.assigns.topology_graph) do
+      assign(socket, :topology_graph, TopologyGraph.build_for_application(socket.assigns.app.id))
+    else
+      socket
+    end
+  end
+
+  defp maybe_load_topology_graph(socket, _tab), do: socket
+
+  # ─── Topology Graph Events ──────────────────────────────────────────────────
+
+  @impl true
+  def handle_event("topology_toggle_layer", %{"layer" => layer}, socket) do
+    layers = socket.assigns.topology_layers
+
+    updated_layers =
+      if layer in layers do
+        List.delete(layers, layer)
+      else
+        layers ++ [layer]
+      end
+
+    {:noreply,
+     socket
+     |> assign(:topology_layers, updated_layers)
+     |> push_event("topology_update", %{
+       layers: updated_layers,
+       direction: socket.assigns.topology_direction
+     })}
+  end
+
+  @impl true
+  def handle_event("topology_set_direction", %{"direction" => dir}, socket)
+      when dir in ["LR", "TB"] do
+    {:noreply,
+     socket
+     |> assign(:topology_direction, dir)
+     |> push_event("topology_update", %{
+       layers: socket.assigns.topology_layers,
+       direction: dir
+     })}
+  end
+
+  @impl true
+  def handle_event("topology_fit", _params, socket) do
+    {:noreply, push_event(socket, "topology_fit", %{})}
+  end
+
+  @impl true
+  def handle_event("topology_zoom_in", _params, socket) do
+    {:noreply, push_event(socket, "topology_zoom", %{factor: 1.25})}
+  end
+
+  @impl true
+  def handle_event("topology_zoom_out", _params, socket) do
+    {:noreply, push_event(socket, "topology_zoom", %{factor: 0.8})}
+  end
+
+  @impl true
+  def handle_event("topology_select_node", %{"id" => nil}, socket) do
+    {:noreply, assign(socket, :selected_topology_node, nil)}
+  end
+
+  def handle_event("topology_select_node", %{"id" => node_id}, socket) do
+    node =
+      case socket.assigns.topology_graph do
+        %{nodes: nodes} -> Enum.find(nodes, &(&1.id == node_id))
+        _ -> nil
+      end
+
+    {:noreply, assign(socket, :selected_topology_node, node)}
+  end
+
+  @impl true
+  def handle_event("topology_export_d2", _params, socket) do
+    graph =
+      socket.assigns.topology_graph || TopologyGraph.build_for_application(socket.assigns.app.id)
+
+    content = D2Serializer.serialize_graph(graph)
+
+    {:noreply,
+     push_event(socket, "topology_download_text", %{
+       filename: "#{socket.assigns.app.slug}-topology.d2",
+       content: content,
+       mime: "text/plain;charset=utf-8;"
+     })}
+  end
+
+  @impl true
+  def handle_event("topology_export_mermaid", _params, socket) do
+    graph =
+      socket.assigns.topology_graph || TopologyGraph.build_for_application(socket.assigns.app.id)
+
+    content = MermaidSerializer.serialize_graph(graph)
+
+    {:noreply,
+     push_event(socket, "topology_download_text", %{
+       filename: "#{socket.assigns.app.slug}-topology.mmd",
+       content: content,
+       mime: "text/plain;charset=utf-8;"
+     })}
+  end
+
+  @impl true
+  def handle_event("topology_export_png", _params, socket) do
+    {:noreply,
+     push_event(socket, "topology_export_png", %{
+       filename: "#{socket.assigns.app.slug}-topology.png"
+     })}
   end
 
   # ─── Modals Visibility Events ───────────────────────────────────────────────
@@ -98,6 +230,16 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
   @impl true
   def handle_event("close_add_datastore", _params, socket) do
     {:noreply, assign(socket, :adding_datastore?, false)}
+  end
+
+  @impl true
+  def handle_event("open_add_infrastructure_node", _params, socket) do
+    {:noreply, assign(socket, :adding_infrastructure_node?, true)}
+  end
+
+  @impl true
+  def handle_event("close_add_infrastructure_node", _params, socket) do
+    {:noreply, assign(socket, :adding_infrastructure_node?, false)}
   end
 
   @impl true
@@ -516,6 +658,78 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
   end
 
   @impl true
+  def handle_event("save_infrastructure_node", %{"infrastructure_node" => params}, socket) do
+    if socket.assigns.can_manage? do
+      actor = get_actor(socket)
+      app = socket.assigns.app
+
+      params_with_app =
+        params
+        |> Map.put("application_id", app.id)
+        |> then(fn p ->
+          if Map.get(p, "slug", "") == "" do
+            slug =
+              p
+              |> Map.get("name", "node")
+              |> String.downcase()
+              |> String.replace(~r/[^a-z0-9]+/, "-")
+              |> String.trim("-")
+
+            Map.put(p, "slug", "#{app.slug}-#{slug}-#{System.unique_integer([:positive])}")
+          else
+            p
+          end
+        end)
+
+      case Inventory.create_infrastructure_node(params_with_app, actor: actor) do
+        {:ok, _node} ->
+          refreshed = Inventory.get_application!(app.id)
+
+          {:noreply,
+           socket
+           |> assign(:app, refreshed)
+           |> assign(:adding_infrastructure_node?, false)
+           |> assign_infrastructure_node_form()
+           |> put_flash(:info, "Infrastructure node added.")}
+
+        {:error, changeset} ->
+          {:noreply,
+           assign(
+             socket,
+             :infrastructure_node_form,
+             to_form(changeset, as: :infrastructure_node)
+           )}
+      end
+    else
+      {:noreply, put_flash(socket, :error, "Unauthorized.")}
+    end
+  end
+
+  @impl true
+  def handle_event("delete_infrastructure_node", %{"id" => node_id}, socket) do
+    if socket.assigns.can_manage? do
+      actor = get_actor(socket)
+      app = socket.assigns.app
+      node = Inventory.get_infrastructure_node!(node_id)
+
+      case Inventory.delete_infrastructure_node(node, actor: actor) do
+        {:ok, _} ->
+          refreshed = Inventory.get_application!(app.id)
+
+          {:noreply,
+           socket
+           |> assign(:app, refreshed)
+           |> put_flash(:info, "Infrastructure node removed.")}
+
+        {:error, _} ->
+          {:noreply, put_flash(socket, :error, "Failed to remove infrastructure node.")}
+      end
+    else
+      {:noreply, put_flash(socket, :error, "Unauthorized.")}
+    end
+  end
+
+  @impl true
   def handle_event("link_external_service", %{"service_id" => service_id}, socket) do
     if socket.assigns.can_manage? do
       actor = get_actor(socket)
@@ -759,6 +973,17 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
       |> to_form()
 
     assign(socket, :datastore_form, form)
+  end
+
+  defp assign_infrastructure_node_form(socket) do
+    form =
+      AshPhoenix.Form.for_create(InfrastructureNode, :create,
+        as: "infrastructure_node",
+        actor: get_actor(socket)
+      )
+      |> to_form()
+
+    assign(socket, :infrastructure_node_form, form)
   end
 
   defp assign_constraint_form(socket) do

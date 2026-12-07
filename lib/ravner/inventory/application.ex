@@ -184,6 +184,9 @@ defmodule Ravner.Inventory.Application do
 
     has_many :datastores, Ravner.Inventory.Datastore, destination_attribute: :application_id
 
+    has_many :infrastructure_nodes, Ravner.Inventory.InfrastructureNode,
+      destination_attribute: :application_id
+
     has_many :constraints, Ravner.Inventory.ArchitectureConstraint,
       destination_attribute: :application_id
 
