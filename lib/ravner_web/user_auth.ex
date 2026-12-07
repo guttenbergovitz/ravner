@@ -79,6 +79,7 @@ defmodule RavnerWeb.UserAuth do
          {user, token_inserted_at} <- Accounts.get_user_by_session_token(token) do
       conn
       |> assign(:current_scope, Scope.for_user(user))
+      |> assign(:current_path, conn.request_path)
       |> assign(:masquerading?, masquerading?)
       |> assign(:masquerading_admin_email, masquerading_admin_email)
       |> maybe_reissue_user_session_token(user, token_inserted_at)
@@ -86,6 +87,7 @@ defmodule RavnerWeb.UserAuth do
       nil ->
         conn
         |> assign(:current_scope, Scope.for_user(nil))
+        |> assign(:current_path, conn.request_path)
         |> assign(:masquerading?, false)
         |> assign(:masquerading_admin_email, nil)
     end
@@ -306,6 +308,8 @@ defmodule RavnerWeb.UserAuth do
       socket
       |> Phoenix.Component.assign(:masquerading?, masquerading?)
       |> Phoenix.Component.assign(:masquerading_admin_email, masquerading_admin_email)
+      |> Phoenix.Component.assign_new(:current_path, fn -> "/" end)
+      |> maybe_attach_current_path_hook()
 
     case session do
       %{"user_token" => token} ->
@@ -316,6 +320,16 @@ defmodule RavnerWeb.UserAuth do
         Phoenix.Component.assign(socket, :current_scope, Scope.for_user(nil))
     end
   end
+
+  defp maybe_attach_current_path_hook(%{router: router} = socket) when not is_nil(router) do
+    Phoenix.LiveView.attach_hook(socket, :track_current_path, :handle_params, fn _params,
+                                                                                 uri,
+                                                                                 socket ->
+      {:cont, Phoenix.Component.assign(socket, :current_path, URI.parse(uri).path || "/")}
+    end)
+  end
+
+  defp maybe_attach_current_path_hook(socket), do: socket
 
   defp maybe_store_return_to(%{method: "GET"} = conn) do
     put_session(conn, :user_return_to, current_path(conn))
