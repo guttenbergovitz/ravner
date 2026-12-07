@@ -452,25 +452,40 @@ defmodule RavnerWeb.DomainLive.Index do
     {:noreply, push_patch(socket, to: ~p"/domains")}
   end
 
+  @scan_refresh_debounce_ms 350
+
   @impl true
   def handle_info({:quick_scan_done, domain_id}, socket) do
-    SelectionCoordinator.handle_scan_done(socket, domain_id, fn s ->
-      push_patch(s, to: ~p"/domains?#{build_params(s)}")
-    end)
+    SelectionCoordinator.handle_scan_done(socket, domain_id, &schedule_scan_refresh/1)
   end
 
   @impl true
   def handle_info({:security_scan_done, domain_id}, socket) do
-    SelectionCoordinator.handle_scan_done(socket, domain_id, fn s ->
-      push_patch(s, to: ~p"/domains?#{build_params(s)}")
-    end)
+    SelectionCoordinator.handle_scan_done(socket, domain_id, &schedule_scan_refresh/1)
   end
 
   @impl true
   def handle_info({:bulk_scan_done, domain_id, _scan_type, _status}, socket) do
-    SelectionCoordinator.handle_scan_done(socket, domain_id, fn s ->
-      push_patch(s, to: ~p"/domains?#{build_params(s)}")
-    end)
+    SelectionCoordinator.handle_scan_done(socket, domain_id, &schedule_scan_refresh/1)
+  end
+
+  @impl true
+  def handle_info(:flush_scan_refresh, socket) do
+    socket =
+      socket
+      |> assign(:pending_scan_refresh_ref, nil)
+      |> push_patch(to: ~p"/domains?#{build_params(socket)}")
+
+    {:noreply, socket}
+  end
+
+  defp schedule_scan_refresh(socket) do
+    if socket.assigns[:pending_scan_refresh_ref] do
+      socket
+    else
+      ref = Process.send_after(self(), :flush_scan_refresh, @scan_refresh_debounce_ms)
+      assign(socket, :pending_scan_refresh_ref, ref)
+    end
   end
 
   defp refresh_after_bulk(socket) do

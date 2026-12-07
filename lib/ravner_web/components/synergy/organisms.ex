@@ -10,6 +10,8 @@ defmodule RavnerWeb.Components.Synergy.Organisms do
 
   import RavnerWeb.CoreComponents, only: [icon: 1]
 
+  alias Phoenix.LiveView.JS
+
   @doc """
   Renders a standardized page header with optional eyebrow, title, subtitle,
   `:badge`, `:back`, and `:actions` slots.
@@ -113,6 +115,9 @@ defmodule RavnerWeb.Components.Synergy.Organisms do
   slot :footer
 
   def synergy_modal(assigns) do
+    assigns =
+      assign(assigns, :close_cmd, modal_close_js(assigns.id, assigns.on_close, assigns.target))
+
     ~H"""
     <div
       :if={@show}
@@ -120,15 +125,13 @@ defmodule RavnerWeb.Components.Synergy.Organisms do
       role="dialog"
       aria-modal="true"
       aria-labelledby={"#{@id}-title"}
-      phx-window-keydown={@on_close}
+      phx-window-keydown={@close_cmd}
       phx-key="Escape"
-      phx-target={@target}
       class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
     >
       <div
         id={@dialog_id}
-        phx-click-away={@on_close}
-        phx-target={@target}
+        phx-click-away={@close_cmd}
         class={[
           "w-full bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 shadow-xl overflow-hidden",
           modal_size_classes(@size)
@@ -148,8 +151,7 @@ defmodule RavnerWeb.Components.Synergy.Organisms do
           </div>
           <button
             type="button"
-            phx-click={@on_close}
-            phx-target={@target}
+            phx-click={@close_cmd}
             aria-label="Close modal"
             class="text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 transition-colors cursor-pointer"
           >
@@ -222,6 +224,22 @@ defmodule RavnerWeb.Components.Synergy.Organisms do
       </div>
     </div>
     """
+  end
+
+  defp modal_close_js(id, on_close, nil) do
+    JS.hide(
+      to: "##{id}",
+      transition: {"transition-opacity ease-in duration-100", "opacity-100", "opacity-0"}
+    )
+    |> JS.push(on_close)
+  end
+
+  defp modal_close_js(id, on_close, target) do
+    JS.hide(
+      to: "##{id}",
+      transition: {"transition-opacity ease-in duration-100", "opacity-100", "opacity-0"}
+    )
+    |> JS.push(on_close, target: target)
   end
 
   defp modal_size_classes(:sm), do: "max-w-sm"

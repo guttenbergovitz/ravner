@@ -345,10 +345,28 @@ defmodule RavnerWeb.DomainLive.Show do
      |> refresh_security_scan_assigns()}
   end
 
+  @scan_progress_debounce_ms 250
+
   @impl true
   def handle_info({:scan_progress, _scan_id, _progress}, socket) do
-    # Re-load running scan to surface latest progress in the UI.
-    {:noreply, refresh_security_scan_assigns(socket)}
+    # Coalesce rapid scan progress broadcasts so each probe doesn't trigger a DB reload.
+    socket =
+      if socket.assigns[:pending_scan_progress_ref] do
+        socket
+      else
+        ref = Process.send_after(self(), :flush_scan_progress, @scan_progress_debounce_ms)
+        assign(socket, :pending_scan_progress_ref, ref)
+      end
+
+    {:noreply, socket}
+  end
+
+  @impl true
+  def handle_info(:flush_scan_progress, socket) do
+    {:noreply,
+     socket
+     |> assign(:pending_scan_progress_ref, nil)
+     |> refresh_security_scan_assigns()}
   end
 
   @impl true

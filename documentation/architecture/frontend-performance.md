@@ -21,7 +21,7 @@ See also: [ADR 0011: Frontend Responsiveness, Live Navigation & Async Loading](a
 | **P1** *(Done)* | Top navbar triggers full HTTP reloads | Moved navbar to `Layouts.app`, tracked `@current_path` in `UserAuth`, switched LiveView links to `navigate=` (`test/ravner_web/live/navigation_test.exs`) | Keep `href=` only for controller/external endpoints |
 | **P2** *(Done)* | Doubled synchronous queries in `mount/3` | `DashboardLive.Index` now uses `assign_async/3` (`:dashboard`, `:security_summary`) with Synergy skeletons + lazy `:uptime_summary` on tab select; `DomainLive.Index` skips static-phase inventory lists | Extend `assign_async` to any future heavy aggregation mounts |
 | **P3** *(Done)* | Render-blocking font cascade | Self-hosted Lato `.woff2` (`300`, `400`, `700` — latin + latin-ext, ~51 KB total) in `priv/static/fonts/` with `font-display: swap` + `<link rel="preload">` for `lato-400-latin.woff2` | Zero external font requests |
-| **P4** | Server RTT on pure UI toggles & PubSub churn | `JS.show/hide/toggle` unused outside flash; 37 `handle_info` handlers across LiveViews | `Phoenix.LiveView.JS` for instant UI transitions + targeted `stream_insert` / throttled scan updates |
+| **P4** *(Done)* | Server RTT on pure UI toggles & PubSub churn | `synergy_modal/1` uses `JS.hide` + `JS.push` for 0 ms dismiss across all 44 modals; `DomainLive.Index` (350 ms) and `DomainLive.Show` (250 ms) coalesce PubSub scan broadcasts | Keep new overlays on `synergy_modal/1` and coalesce bursty PubSub events |
 
 ---
 
