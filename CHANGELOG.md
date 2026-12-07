@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.28.0] - 2026-12-07
+
+### Added
+
+- **Technical Ownership on Applications & Repositories (ADR 0018)**:
+  - Added `technical_owner_id` and optional `backup_contact_id` to `applications` and `technical_owner_id` to `project_repositories` (`20261207193723_add_technical_owners_to_applications_and_repositories.exs`), referencing `people` (`Ravner.Inventory.Person`) with `AshPaperTrail` auditing.
+  - Enriched `Ravner.Architecture.TopologyGraph` with `technical_owner` metadata and a `missing_technical_owner` readiness gap check.
+  - Extended `Ravner.Notifications.AudienceResolver` to include repository/application `technical_owner` and `backup_contact` in functional notification recipients.
+- **Full-Page Application Onboarding & Editing Workbench (`/ownership/applications/new`, `/ownership/applications/:id/edit`)**:
+  - Added `RavnerWeb.OwnershipLive.ApplicationForm` behind `:require_editor` replacing the cramped creation modal in `OwnershipLive.Landscape` and `OwnershipLive.ProjectShow`.
+  - Features a 2-column layout with 5 structured sections (*Identity & Classification* with interactive Criticality cards, *Ownership & Technical Contacts* with live email/Teams/Slack preview, *Infrastructure & Documentation*, *Code Repositories & Mounted Domains* with searchable pickers and inline new repository URL registration, and *Enterprise Architecture*) alongside a sticky **Governance Readiness & Summary** sidebar.
+- **Technical Contacts UI on `ApplicationShow` & `ProjectShow`**:
+  - Added the **Technical Contacts** strip and **Edit Application** workbench link to `OwnershipLive.ApplicationShow`.
+  - Added repository **Maintainer** display on `ApplicationShow` and an inline 1-click **Technical Owner** selector per repository on `ProjectShow`.
+- **Architecture Documentation**:
+  - Added `documentation/architecture/adr/0018-application-onboarding-workbench-and-technical-owners.md`.
+
 ## [0.27.0] - 2026-12-07
 
 ### Added

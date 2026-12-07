@@ -3,7 +3,7 @@
 Date: 2026-12-07
 
 ## Status
-Accepted (Implementation on `feature/application-form-and-technical-owners`)
+Accepted (Implemented in `v0.28.0`)
 
 ## Context
 Creating and governing Applications in Ravner had two structural gaps:
