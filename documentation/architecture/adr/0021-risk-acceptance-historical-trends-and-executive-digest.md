@@ -3,7 +3,7 @@
 Date: 2026-12-07
 
 ## Status
-Accepted (Planned for `v0.31.0` — Beads: `ravner-base-8rx`, `ravner-base-i0x`, `ravner-base-0e4`)
+Accepted (Implemented in `v0.31.0`)
 
 ## Context
 To satisfy executive leadership (CTO, CISO, Brand Managers) and compliance frameworks (ISO 27001, NIS2, DORA), Ravner must move beyond point-in-time detection to auditable risk governance and trend reporting:

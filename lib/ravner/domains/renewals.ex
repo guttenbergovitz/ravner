@@ -6,16 +6,17 @@ defmodule Ravner.Domains.Renewals do
   """
 
   alias Ravner.Domains.{Domain, Query}
+  alias Ravner.Governance.RiskExceptions
 
   @type renewal_item :: %{
           id: String.t(),
-          kind: :ssl | :whois,
-          domain_id: integer(),
+          kind: :ssl | :whois | :risk_exception,
+          domain_id: integer() | nil,
           title: String.t(),
           subtitle: String.t() | nil,
           expires_at: DateTime.t(),
           days_remaining: integer(),
-          lifecycle_state: atom(),
+          lifecycle_state: atom() | String.t(),
           href: String.t()
         }
 
@@ -62,7 +63,23 @@ defmodule Ravner.Domains.Renewals do
         }
       end)
 
-    (ssl_items ++ whois_items)
+    risk_items =
+      RiskExceptions.list_active_risk_exceptions()
+      |> Enum.map(fn ex ->
+        %{
+          id: "risk:#{ex.id}",
+          kind: :risk_exception,
+          domain_id: nil,
+          title: ex.title,
+          subtitle: "Risk Exception (#{ex.finding_ref})",
+          expires_at: ex.expires_at,
+          days_remaining: DateTime.diff(ex.expires_at, now, :day),
+          lifecycle_state: ex.status,
+          href: "/admin/risk-exceptions"
+        }
+      end)
+
+    (ssl_items ++ whois_items ++ risk_items)
     |> Enum.sort_by(&DateTime.to_unix(&1.expires_at))
   end
 

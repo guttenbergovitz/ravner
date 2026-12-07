@@ -1,0 +1,251 @@
+<Layouts.admin_shell
+  flash={@flash}
+  current_scope={@current_scope}
+  current_path={assigns[:current_path]}
+>
+  <div class="max-w-6xl mx-auto px-6 py-8">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+      <div>
+        <h1 class="text-2xl font-light tracking-tight">Risk Acceptance &amp; Exceptions</h1>
+        <p class="text-sm font-light text-neutral-500 mt-1">
+          Time-bounded, Ash-audited risk acceptances for CVEs, readiness gaps, and compliance waivers.
+        </p>
+      </div>
+      <button
+        type="button"
+        id="btn-new-risk-exception"
+        phx-click="toggle_create"
+        class="btn-line-filled text-xs self-start sm:self-auto"
+      >
+        <.icon name={if @creating?, do: "hero-x-mark", else: "hero-plus"} class="w-4 h-4" />
+        <span>{if @creating?, do: "Close Form", else: "New Risk Exception"}</span>
+      </button>
+    </div>
+
+    <%!-- Create Form --%>
+    <%= if @creating? do %>
+      <div class="mb-8 border border-neutral-200 dark:border-neutral-700 bg-neutral-50/70 dark:bg-neutral-900/50 rounded-lg p-6">
+        <h2 class="text-sm font-medium mb-4 text-neutral-900 dark:text-neutral-100">
+          Approve Time-Bounded Risk Exception
+        </h2>
+        <.form
+          for={@form}
+          id="risk-exception-form"
+          phx-submit="create_exception"
+          class="space-y-4 max-w-2xl"
+        >
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <.input
+              field={@form[:target_type]}
+              type="select"
+              label="Target Type"
+              options={[
+                {"Application", "application"},
+                {"Domain", "domain"},
+                {"Repository", "repository"}
+              ]}
+            />
+            <.input
+              field={@form[:target_id]}
+              type="number"
+              label="Target Asset ID *"
+              placeholder="e.g. 42"
+              required
+            />
+            <.input
+              field={@form[:duration_days]}
+              type="select"
+              label="Expiry Window"
+              options={[
+                {"30 days", "30"},
+                {"60 days", "60"},
+                {"90 days (Recommended)", "90"},
+                {"180 days", "180"},
+                {"365 days (Max)", "365"}
+              ]}
+            />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <.input
+              field={@form[:finding_ref]}
+              type="text"
+              label="Finding / Gap Reference *"
+              placeholder="e.g. CVE-2026-1234 or missing_documentation"
+              required
+            />
+            <.input
+              field={@form[:owner_person_id]}
+              type="select"
+              label="Accountable Owner (Person)"
+              prompt="Select Person..."
+              options={Enum.map(@people, &{"#{&1.first_name} #{&1.last_name}", &1.id})}
+            />
+          </div>
+
+          <.input
+            field={@form[:title]}
+            type="text"
+            label="Summary Title *"
+            placeholder="e.g. Legacy TLS 1.2 exception pending Q3 gateway migration"
+            required
+          />
+
+          <.input
+            field={@form[:justification]}
+            type="textarea"
+            label="Business & Technical Justification *"
+            placeholder="Document compensating controls and remediation plan..."
+            required
+          />
+
+          <div class="flex items-center gap-2 pt-2">
+            <button type="submit" id="btn-submit-risk-exception" class="btn-line-filled text-xs">
+              Approve Exception
+            </button>
+            <button type="button" phx-click="toggle_create" class="btn-line text-xs">
+              Cancel
+            </button>
+          </div>
+        </.form>
+      </div>
+    <% end %>
+
+    <%!-- Filters --%>
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-5">
+      <form phx-change="search" phx-submit="search" class="relative flex-1 max-w-sm">
+        <input
+          type="text"
+          id="risk-ex-search-input"
+          name="query"
+          value={@search_query}
+          phx-debounce="150"
+          placeholder="Search title, reference, or justification..."
+          class="w-full pl-9 pr-3 py-2 text-xs border border-neutral-200 dark:border-neutral-700 rounded bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100"
+        />
+        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-400">
+          <.icon name="hero-magnifying-glass" class="w-4 h-4" />
+        </div>
+      </form>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <%= for {id, label} <- [
+          {"active", "Active"},
+          {"all", "All"},
+          {"expired", "Expired"},
+          {"revoked", "Revoked"}
+        ] do %>
+          <button
+            type="button"
+            id={"risk-ex-status-#{id}"}
+            phx-click="set_status"
+            phx-value-status={id}
+            class={[
+              "text-3xs uppercase font-mono px-2.5 py-1.5 rounded border transition-colors cursor-pointer",
+              @status_filter == id &&
+                "bg-neutral-900 text-white border-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100",
+              @status_filter != id &&
+                "bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700 hover:border-neutral-400"
+            ]}
+          >
+            {label}
+          </button>
+        <% end %>
+      </div>
+    </div>
+
+    <%!-- Exceptions Table --%>
+    <div class="border border-neutral-200 dark:border-neutral-700 overflow-x-auto">
+      <%= if @exceptions == [] do %>
+        <div class="p-12 text-center text-sm font-light text-neutral-400">
+          No risk exceptions recorded in this view.
+        </div>
+      <% else %>
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="border-b border-neutral-200 dark:border-neutral-700 text-left text-3xs font-normal text-neutral-400 uppercase tracking-wider">
+              <th class="px-5 py-3.5">Exception &amp; Justification</th>
+              <th class="px-5 py-3.5">Target / Ref</th>
+              <th class="px-5 py-3.5">Owner</th>
+              <th class="px-5 py-3.5">Expires</th>
+              <th class="px-5 py-3.5">Status</th>
+              <th class="px-5 py-3.5 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800">
+            <%= for ex <- @exceptions do %>
+              <tr
+                id={"risk-ex-row-#{ex.id}"}
+                class="hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-800/50"
+              >
+                <td class="px-5 py-3.5 max-w-md">
+                  <div class="font-medium text-neutral-900 dark:text-neutral-100">{ex.title}</div>
+                  <div class="text-xs font-light text-neutral-500 mt-0.5 line-clamp-2">
+                    {ex.justification}
+                  </div>
+                </td>
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  <div class="text-2xs font-mono text-neutral-700 dark:text-neutral-200">
+                    {ex.finding_ref}
+                  </div>
+                  <div class="text-3xs text-neutral-400 uppercase font-mono">
+                    {ex.target_type} #{ex.target_id}
+                  </div>
+                </td>
+                <td class="px-5 py-3.5 text-xs text-neutral-600 dark:text-neutral-300 whitespace-nowrap">
+                  <%= if match?(%Ravner.Inventory.Person{}, ex.owner_person) do %>
+                    {ex.owner_person.first_name} {ex.owner_person.last_name}
+                  <% else %>
+                    <span class="text-neutral-400">—</span>
+                  <% end %>
+                </td>
+                <td class="px-5 py-3.5 text-xs text-neutral-500 whitespace-nowrap">
+                  {Calendar.strftime(ex.expires_at, "%Y-%m-%d")}
+                </td>
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  <span class={[
+                    "text-3xs font-mono uppercase px-2 py-0.5 border rounded",
+                    ex.status == "active" &&
+                      "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800",
+                    ex.status == "expired" &&
+                      "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-800",
+                    ex.status == "revoked" &&
+                      "bg-neutral-100 text-neutral-500 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700"
+                  ]}>
+                    {ex.status}
+                  </span>
+                </td>
+                <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-1.5">
+                    <%= if ex.status != "revoked" do %>
+                      <button
+                        type="button"
+                        id={"btn-renew-ex-#{ex.id}"}
+                        phx-click="renew_exception"
+                        phx-value-id={ex.id}
+                        class="text-2xs px-2 py-1 border border-neutral-200 dark:border-neutral-700 rounded hover:border-neutral-500 transition-colors cursor-pointer"
+                      >
+                        +90d
+                      </button>
+                    <% end %>
+                    <%= if ex.status == "active" do %>
+                      <button
+                        type="button"
+                        id={"btn-revoke-ex-#{ex.id}"}
+                        phx-click="revoke_exception"
+                        phx-value-id={ex.id}
+                        class="text-2xs px-2 py-1 border border-red-200 text-red-600 rounded hover:bg-red-50 dark:border-red-900 dark:text-red-400 transition-colors cursor-pointer"
+                      >
+                        Revoke
+                      </button>
+                    <% end %>
+                  </div>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% end %>
+    </div>
+  </div>
+</Layouts.admin_shell>

@@ -382,6 +382,77 @@
                   </div>
                 <% end %>
 
+                <%!-- Risk & Hygiene 30-Day Trend --%>
+                <%= if dashboard.risk_snapshots != [] do %>
+                  <% snaps = dashboard.risk_snapshots %>
+                  <% latest = List.last(snaps) %>
+                  <% delta = dashboard.risk_score_delta %>
+                  <div
+                    id="dashboard-risk-trend"
+                    class="border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 p-6"
+                  >
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-neutral-100 dark:border-neutral-700">
+                      <div>
+                        <h2 class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+                          30-Day Composite Risk Trend
+                        </h2>
+                        <p class="text-xs font-light text-neutral-400 mt-0.5">
+                          Daily portfolio risk trajectory (0 = clean, 100 = critical exposure).
+                        </p>
+                      </div>
+                      <div class="flex items-center gap-3">
+                        <span class="text-xs font-mono text-neutral-700 dark:text-neutral-200">
+                          Current: <strong>{latest.composite_risk_score}</strong>/100
+                        </span>
+                        <%= if delta != nil do %>
+                          <span class={[
+                            "text-3xs font-mono px-2 py-0.5 rounded border",
+                            delta < 0 &&
+                              "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800",
+                            delta > 0 &&
+                              "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-800",
+                            delta == 0 &&
+                              "bg-neutral-100 text-neutral-600 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700"
+                          ]}>
+                            {if delta > 0, do: "+#{delta}", else: "#{delta}"} pts
+                          </span>
+                        <% end %>
+                        <%= if is_editor? do %>
+                          <.link
+                            navigate={~p"/admin/reports/executive"}
+                            class="text-2xs text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200 underline decoration-neutral-300"
+                          >
+                            Executive Report &rarr;
+                          </.link>
+                        <% end %>
+                      </div>
+                    </div>
+                    <div class="flex items-end gap-1 h-20 pt-2">
+                      <%= for snap <- snaps do %>
+                        <% height_pct = max(6, snap.composite_risk_score) %>
+                        <div
+                          class="flex-1 flex flex-col justify-end h-full group relative"
+                          title={"#{snap.snapshot_date}: score #{snap.composite_risk_score}/100 (SSL exp: #{snap.primary_ssl_expired}, Crit: #{snap.critical_findings})"}
+                        >
+                          <div
+                            class={[
+                              "w-full rounded-t transition-all",
+                              snap.composite_risk_score >= 60 &&
+                                "bg-red-500/80 dark:bg-red-400/80",
+                              (snap.composite_risk_score >= 25 and snap.composite_risk_score < 60) &&
+                                "bg-amber-500/80 dark:bg-amber-400/80",
+                              snap.composite_risk_score < 25 &&
+                                "bg-emerald-500/80 dark:bg-emerald-400/80"
+                            ]}
+                            style={"height: #{height_pct}%"}
+                          >
+                          </div>
+                        </div>
+                      <% end %>
+                    </div>
+                  </div>
+                <% end %>
+
                 <%!-- Critical Applications & Ownership Readiness --%>
                 <%= if dashboard.critical_apps != [] do %>
                   <div
