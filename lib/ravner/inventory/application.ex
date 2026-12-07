@@ -59,6 +59,9 @@ defmodule Ravner.Inventory.Application do
         :app_type,
         :lifecycle_state,
         :criticality,
+        :code_custody,
+        :custody_notes,
+        :documentation_status,
         :description,
         :notes,
         :project_id,
@@ -76,6 +79,9 @@ defmodule Ravner.Inventory.Application do
         :app_type,
         :lifecycle_state,
         :criticality,
+        :code_custody,
+        :custody_notes,
+        :documentation_status,
         :description,
         :notes,
         :project_id,
@@ -120,6 +126,20 @@ defmodule Ravner.Inventory.Application do
       public?(true)
     end
 
+    attribute :code_custody, :string do
+      default("internal")
+      allow_nil?(false)
+      public?(true)
+    end
+
+    attribute(:custody_notes, :string, public?: true)
+
+    attribute :documentation_status, :string do
+      default("undocumented")
+      allow_nil?(false)
+      public?(true)
+    end
+
     attribute(:description, :string, public?: true)
     attribute(:notes, :string, public?: true)
     attribute(:project_id, :integer, public?: true)
@@ -146,7 +166,14 @@ defmodule Ravner.Inventory.Application do
       define_attribute?: false,
       source_attribute: :network_access_id
 
-    has_many :domains, Ravner.Domains.Domain, destination_attribute: :application_id
+    has_many :application_domains, Ravner.Inventory.ApplicationDomain
+
+    many_to_many :domains, Ravner.Domains.Domain,
+      domain: Ravner.Domains.AshDomain,
+      through: Ravner.Inventory.ApplicationDomain,
+      join_relationship: :application_domains,
+      source_attribute_on_join_resource: :application_id,
+      destination_attribute_on_join_resource: :domain_id
 
     has_many :application_repositories, Ravner.Inventory.ApplicationRepository
 
@@ -158,6 +185,9 @@ defmodule Ravner.Inventory.Application do
     has_many :datastores, Ravner.Inventory.Datastore, destination_attribute: :application_id
 
     has_many :constraints, Ravner.Inventory.ArchitectureConstraint,
+      destination_attribute: :application_id
+
+    has_many :documentation_links, Ravner.Inventory.ApplicationDocumentationLink,
       destination_attribute: :application_id
 
     has_many :application_value_streams, Ravner.Inventory.ApplicationValueStream
@@ -194,6 +224,9 @@ defmodule Ravner.Inventory.Application do
       :app_type,
       :lifecycle_state,
       :criticality,
+      :code_custody,
+      :custody_notes,
+      :documentation_status,
       :description,
       :notes,
       :project_id,

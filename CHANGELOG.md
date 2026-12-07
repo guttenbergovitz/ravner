@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.23.0] - 2026-12-07
+
+### Added
+
+- **Multi-App Domain Topology (`application_domains`, ADR 0013)**:
+  - Added `application_domains` M:N join table (`20261207115109_create_application_domains.exs`, with `mount_path`, `role`, and automatic backfill from `domains.application_id`) and `Ravner.Inventory.ApplicationDomain` Ash resource.
+  - Added `Inventory.link_application_domain/3`, `unlink_application_domain/3`, `list_domain_applications/1`, and `list_application_domains/1`, enabling multiple applications (e.g., Payload CMS `/`, Headless Magento `/shop`, Storelocator `/locator`) to mount on a single domain.
+- **Internal Application Dependencies (`application_dependencies`)**:
+  - Added `application_dependencies` M:N table (`20261207120546_create_application_dependencies.exs`, with `dependency_type`, `notes`, and `no_self_dependency` constraint) and `Ravner.Inventory.ApplicationDependency` Ash resource.
+  - Added `Inventory.list_upstream_dependencies/1`, `list_downstream_dependencies/1`, `link_application_dependency/3`, and `unlink_application_dependency/2`, surfaced in the unified **Dependencies & Integrations** tab on `OwnershipLive.ApplicationShow` (*Depends On*, *Used By / Blast Radius*, and *External SaaS Services*).
+- **Code Custody & Multi-Link Documentation Governance**:
+  - Added `code_custody` (`internal`, `agency`, `vendor`, `unknown`), `custody_notes`, and `documentation_status` (`documented`, `partial`, `undocumented`) to `Ravner.Inventory.Application`, plus `application_documentation_links` (`20261207121503_add_custody_and_documentation_to_applications.exs`) and `Ravner.Inventory.ApplicationDocumentationLink` for Confluence/runbook/architecture links.
+  - Added header custody/docs badges, Overview **Documentation & Reference Links** card, agency-aware empty state on the Repositories tab, and documentation/custody fields in `Edit Metadata`.
+- **Domain-First Serving Applications Card & Repository Linking UX Polish**:
+  - Added the **Serving Applications** card and `+ Attach Application` modal on `DomainLive.Show` (Governance tab), surfacing `mount_path`, `role`, custody/docs badges, clickable Confluence links, and upstream dependencies directly from the domain view.
+  - Upgraded `ApplicationModals.link_repository_modal/1` with live search, same-project prioritization, and repository role selection (`primary`, `frontend`, `backend`, `infra`, `webcomponent`, `library`).
+- **Architecture Documentation**:
+  - Added `documentation/architecture/adr/0013-multi-app-domain-topology-dependencies-and-documentation-governance.md` and `documentation/architecture/application-topology-and-documentation.md`.
+
+### Changed
+
+- **Multi-App Repository & Risk Resolution**:
+  - Updated `Inventory.resolve_repositories_for_domain/1` and `list_affected_domain_ids_for_repository/1` to traverse all applications mounted on a domain via `application_domains` (in addition to legacy `domains.application_id`), so `RepoScanner`, `SecretsScanner`, `DomainLive.SecurityReport`, and `RiskScore` automatically cover every application serving a domain.
+
 ## [0.22.0] - 2026-12-07
 
 ### Added
