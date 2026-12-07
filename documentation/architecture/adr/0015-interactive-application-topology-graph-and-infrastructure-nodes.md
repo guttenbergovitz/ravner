@@ -3,7 +3,7 @@
 Date: 2026-12-07
 
 ## Status
-Accepted (Implementation on `feature/interactive-application-topology`)
+Implemented (v0.25.0)
 
 ## Context
 By `v0.24.0`, Ravner models a rich enterprise governance and technical inventory graph for applications:
