@@ -284,6 +284,158 @@ defmodule RavnerWeb.Components.ApplicationModals do
   end
 
   @doc """
+  Registers a new intermediate infrastructure component (Load Balancer, WAF/CDN,
+  Reverse Proxy, VPN Gateway, Message Broker, Bastion) for the application.
+  """
+  attr :adding_infrastructure_node?, :boolean, required: true
+  attr :infrastructure_node_form, :any, required: true
+  attr :hosting_environments, :list, default: []
+
+  def add_infrastructure_node_modal(assigns) do
+    ~H"""
+    <.synergy_modal
+      :if={@adding_infrastructure_node?}
+      id="modal-add-infrastructure-node"
+      show={true}
+      title="Add Infrastructure Node"
+      on_close="close_add_infrastructure_node"
+    >
+      <.form
+        for={@infrastructure_node_form}
+        id="form-add-infrastructure-node"
+        phx-submit="save_infrastructure_node"
+        class="space-y-4"
+      >
+        <div>
+          <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+            Node Name *
+          </label>
+          <.input
+            field={@infrastructure_node_form[:name]}
+            type="text"
+            placeholder="e.g. Cloudflare WAF / AWS ALB Primary"
+            required
+            class="w-full text-sm font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+              Component Type
+            </label>
+            <.input
+              field={@infrastructure_node_form[:node_type]}
+              type="select"
+              options={[
+                {"Load Balancer", "load_balancer"},
+                {"WAF / CDN", "waf_cdn"},
+                {"Reverse Proxy", "reverse_proxy"},
+                {"VPN Gateway", "vpn_gateway"},
+                {"Message Broker", "message_broker"},
+                {"Cache Cluster", "cache_cluster"},
+                {"Bastion Host", "bastion"},
+                {"Other", "other"}
+              ]}
+              class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            />
+          </div>
+          <div>
+            <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+              Traffic Role
+            </label>
+            <.input
+              field={@infrastructure_node_form[:role]}
+              type="select"
+              options={[
+                {"Ingress", "ingress"},
+                {"Security / Edge", "security"},
+                {"Internal", "internal"},
+                {"Messaging / Queue", "messaging"},
+                {"Egress", "egress"}
+              ]}
+              class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+              Provider / Vendor
+            </label>
+            <.input
+              field={@infrastructure_node_form[:provider]}
+              type="text"
+              placeholder="e.g. AWS, Cloudflare, WireGuard, Nginx"
+              class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            />
+          </div>
+          <div>
+            <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+              Endpoint / Hostname
+            </label>
+            <.input
+              field={@infrastructure_node_form[:endpoint]}
+              type="text"
+              placeholder="e.g. alb-prod-eu.internal"
+              class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+            Hosting Environment
+          </label>
+          <.input
+            field={@infrastructure_node_form[:hosting_environment_id]}
+            type="select"
+            prompt="Inherit from Application / Global"
+            options={
+              Enum.map(@hosting_environments, fn env ->
+                {"#{env.name} (#{env.provider})", env.id}
+              end)
+            }
+            class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+            Notes
+          </label>
+          <.input
+            field={@infrastructure_node_form[:notes]}
+            type="textarea"
+            rows="2"
+            placeholder="Routing rules, VIPs, failover notes..."
+            class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+          />
+        </div>
+
+        <div class="flex justify-end gap-3 pt-4 border-t border-neutral-100 dark:border-neutral-800">
+          <button
+            type="button"
+            phx-click="close_add_infrastructure_node"
+            class="btn-line text-xs py-1.5 px-4"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            id="btn-submit-infrastructure-node"
+            class="btn-line text-xs py-1.5 px-4 bg-neutral-900 text-white border-neutral-900 hover:bg-neutral-800 dark:bg-white dark:text-neutral-900 dark:border-white"
+          >
+            Add Node
+          </button>
+        </div>
+      </.form>
+    </.synergy_modal>
+    """
+  end
+
+  @doc """
   Provisions a new datastore owned by the application.
   """
   attr :adding_datastore?, :boolean, required: true

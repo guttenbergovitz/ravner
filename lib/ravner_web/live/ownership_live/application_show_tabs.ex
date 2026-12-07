@@ -379,6 +379,97 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
           <% end %>
         </div>
       <% end %>
+
+      <%!-- Network & Infrastructure Nodes --%>
+      <div class="pt-6 border-t border-neutral-200 dark:border-neutral-800 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
+              Network &amp; Infrastructure Nodes
+            </h2>
+            <p class="text-xs font-light text-neutral-400 mt-0.5">
+              Load balancers, WAF/CDN edge layers, reverse proxies, VPN gateways, and message brokers in the request path.
+            </p>
+          </div>
+          <%= if @can_manage? do %>
+            <button
+              type="button"
+              phx-click="open_add_infrastructure_node"
+              id="btn-open-add-infrastructure-node"
+              class="btn-line text-2xs py-1 px-3 inline-flex items-center gap-1.5 text-purple-700 border-purple-200 hover:bg-purple-50 dark:text-purple-300 dark:border-purple-800 dark:hover:bg-purple-950/40"
+            >
+              <.icon name="hero-plus" class="w-3.5 h-3.5" /> Add Infrastructure Node
+            </button>
+          <% end %>
+        </div>
+
+        <%= if (@app.infrastructure_nodes || []) == [] do %>
+          <div class="py-10 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
+            <.icon name="hero-server-stack" class="w-8 h-8 text-neutral-300 mx-auto mb-2" />
+            <h4 class="text-sm font-light text-neutral-500 mb-1">No infrastructure nodes mapped</h4>
+            <p class="text-xs font-light text-neutral-400 max-w-md mx-auto">
+              Register Load Balancers, WAF/CDN, VPN Gateways, or Message Brokers so they appear in the interactive Topology Map.
+            </p>
+          </div>
+        <% else %>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <%= for node <- @app.infrastructure_nodes do %>
+              <div
+                id={"infra-node-#{node.id}"}
+                class="border border-neutral-200 bg-white p-5 dark:border-neutral-700 dark:bg-neutral-800 flex flex-col justify-between"
+              >
+                <div>
+                  <div class="flex items-start justify-between gap-2 mb-2">
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-4xs uppercase font-mono px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800">
+                        {Ravner.Inventory.InfrastructureNode.node_type_label(node.node_type)}
+                      </span>
+                      <span class="text-4xs uppercase font-mono px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300">
+                        {node.role}
+                      </span>
+                    </div>
+                    <%= if @can_manage? do %>
+                      <button
+                        type="button"
+                        id={"btn-delete-infra-node-#{node.id}"}
+                        phx-click="delete_infrastructure_node"
+                        phx-value-id={node.id}
+                        data-confirm={"Remove infrastructure node #{node.name}?"}
+                        class="text-neutral-400 hover:text-red-600 transition-colors p-1"
+                        title="Remove infrastructure node"
+                      >
+                        <.icon name="hero-trash" class="w-3.5 h-3.5" />
+                      </button>
+                    <% end %>
+                  </div>
+                  <h4 class="text-base font-light text-neutral-900 dark:text-neutral-100">
+                    {node.name}
+                  </h4>
+                  <%= if node.provider do %>
+                    <p class="text-xs font-mono text-neutral-400 mt-0.5">
+                      Provider: {node.provider}
+                    </p>
+                  <% end %>
+                  <%= if node.endpoint do %>
+                    <p class="text-2xs font-mono text-neutral-500 mt-1 truncate" title={node.endpoint}>
+                      {node.endpoint}
+                    </p>
+                  <% end %>
+                  <%= if node.notes do %>
+                    <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-2 font-light">
+                      {node.notes}
+                    </p>
+                  <% end %>
+                </div>
+                <div class="mt-4 pt-3 border-t border-neutral-100 dark:border-neutral-700 text-3xs text-neutral-400 flex items-center justify-between font-mono">
+                  <span>ID: #{node.id}</span>
+                  <span>{node.slug}</span>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
     </div>
     """
   end

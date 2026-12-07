@@ -12,6 +12,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
   alias Ravner.Inventory
   alias Ravner.Inventory.ArchitectureConstraint
   alias Ravner.Inventory.Datastore
+  alias Ravner.Inventory.InfrastructureNode
   alias RavnerWeb.Components.ApplicationModals
   alias RavnerWeb.OwnershipLive.ApplicationShowTabs
 
@@ -55,6 +56,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
      # Modals state
      |> assign(:editing_metadata?, false)
      |> assign(:adding_datastore?, false)
+     |> assign(:adding_infrastructure_node?, false)
      |> assign(:adding_domain?, false)
      |> assign(:linking_service?, false)
      |> assign(:linking_dependency?, false)
@@ -69,6 +71,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
      # Forms
      |> assign_app_edit_form(app)
      |> assign_datastore_form()
+     |> assign_infrastructure_node_form()
      |> assign_constraint_form()}
   end
 
@@ -98,6 +101,16 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
   @impl true
   def handle_event("close_add_datastore", _params, socket) do
     {:noreply, assign(socket, :adding_datastore?, false)}
+  end
+
+  @impl true
+  def handle_event("open_add_infrastructure_node", _params, socket) do
+    {:noreply, assign(socket, :adding_infrastructure_node?, true)}
+  end
+
+  @impl true
+  def handle_event("close_add_infrastructure_node", _params, socket) do
+    {:noreply, assign(socket, :adding_infrastructure_node?, false)}
   end
 
   @impl true
@@ -516,6 +529,78 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
   end
 
   @impl true
+  def handle_event("save_infrastructure_node", %{"infrastructure_node" => params}, socket) do
+    if socket.assigns.can_manage? do
+      actor = get_actor(socket)
+      app = socket.assigns.app
+
+      params_with_app =
+        params
+        |> Map.put("application_id", app.id)
+        |> then(fn p ->
+          if Map.get(p, "slug", "") == "" do
+            slug =
+              p
+              |> Map.get("name", "node")
+              |> String.downcase()
+              |> String.replace(~r/[^a-z0-9]+/, "-")
+              |> String.trim("-")
+
+            Map.put(p, "slug", "#{app.slug}-#{slug}-#{System.unique_integer([:positive])}")
+          else
+            p
+          end
+        end)
+
+      case Inventory.create_infrastructure_node(params_with_app, actor: actor) do
+        {:ok, _node} ->
+          refreshed = Inventory.get_application!(app.id)
+
+          {:noreply,
+           socket
+           |> assign(:app, refreshed)
+           |> assign(:adding_infrastructure_node?, false)
+           |> assign_infrastructure_node_form()
+           |> put_flash(:info, "Infrastructure node added.")}
+
+        {:error, changeset} ->
+          {:noreply,
+           assign(
+             socket,
+             :infrastructure_node_form,
+             to_form(changeset, as: :infrastructure_node)
+           )}
+      end
+    else
+      {:noreply, put_flash(socket, :error, "Unauthorized.")}
+    end
+  end
+
+  @impl true
+  def handle_event("delete_infrastructure_node", %{"id" => node_id}, socket) do
+    if socket.assigns.can_manage? do
+      actor = get_actor(socket)
+      app = socket.assigns.app
+      node = Inventory.get_infrastructure_node!(node_id)
+
+      case Inventory.delete_infrastructure_node(node, actor: actor) do
+        {:ok, _} ->
+          refreshed = Inventory.get_application!(app.id)
+
+          {:noreply,
+           socket
+           |> assign(:app, refreshed)
+           |> put_flash(:info, "Infrastructure node removed.")}
+
+        {:error, _} ->
+          {:noreply, put_flash(socket, :error, "Failed to remove infrastructure node.")}
+      end
+    else
+      {:noreply, put_flash(socket, :error, "Unauthorized.")}
+    end
+  end
+
+  @impl true
   def handle_event("link_external_service", %{"service_id" => service_id}, socket) do
     if socket.assigns.can_manage? do
       actor = get_actor(socket)
@@ -759,6 +844,17 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
       |> to_form()
 
     assign(socket, :datastore_form, form)
+  end
+
+  defp assign_infrastructure_node_form(socket) do
+    form =
+      AshPhoenix.Form.for_create(InfrastructureNode, :create,
+        as: "infrastructure_node",
+        actor: get_actor(socket)
+      )
+      |> to_form()
+
+    assign(socket, :infrastructure_node_form, form)
   end
 
   defp assign_constraint_form(socket) do

@@ -28,6 +28,7 @@ defmodule Ravner.Inventory.AshDomain do
     resource(Ravner.Inventory.BusinessCapability)
     resource(Ravner.Inventory.ArchitectureConstraint)
     resource(Ravner.Inventory.Datastore)
+    resource(Ravner.Inventory.InfrastructureNode)
     resource(Ravner.Inventory.Application)
     resource(Ravner.Inventory.ApplicationValueStream)
     resource(Ravner.Inventory.ApplicationCapability)
