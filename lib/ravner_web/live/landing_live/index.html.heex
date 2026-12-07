@@ -1,4 +1,4 @@
-<Layouts.app flash={@flash} current_scope={@current_scope}>
+<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
   <%= if @current_scope && @current_scope.user do %>
     <%!-- ═══ AUTHENTICATED: Command Center ═══ --%>
     <div class="max-w-[1400px] mx-auto px-6 py-10">

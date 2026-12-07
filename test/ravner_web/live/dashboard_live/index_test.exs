@@ -50,15 +50,15 @@ defmodule RavnerWeb.DashboardLive.IndexTest do
 
       {:ok, view, _html} = live(conn, ~p"/dashboard")
 
-      # Should show high-risk security alert banner on risks tab
-      assert render(view) =~ "High Risk Security Vulnerabilities Detected"
+      # Should show high-risk security alert banner on risks tab once async assigns resolve
+      assert render_async(view, 5_000) =~ "High Risk Security Vulnerabilities Detected"
 
       # Click "Inspect Threats" from the alert banner
       view
       |> element("button[phx-click='select_tab'][phx-value-tab='security']", "Inspect Threats")
       |> render_click()
 
-      content = render(view)
+      content = render_async(view, 5_000)
       assert content =~ "Portfolio Severity Distribution"
       assert content =~ "Priority Remediation: Vulnerable Domains"
       assert content =~ "sec-test.example.com"
@@ -68,14 +68,28 @@ defmodule RavnerWeb.DashboardLive.IndexTest do
 
     test "renders empty state when no security vulnerabilities exist", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/dashboard")
+      _ = render_async(view, 5_000)
 
       view
       |> element("#dashboard-tab-security")
       |> render_click()
 
-      content = render(view)
+      content = render_async(view, 5_000)
       assert content =~ "No active vulnerabilities detected!"
       assert content =~ "Run Bulk Security Scan"
+    end
+
+    test "lazily loads uptime summary only when the uptime tab is selected", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/dashboard")
+      _ = render_async(view, 5_000)
+
+      view
+      |> element("button[phx-value-tab='uptime']")
+      |> render_click()
+
+      content = render_async(view, 5_000)
+      assert content =~ "Monitored"
+      assert content =~ "Avg Uptime (30d)"
     end
   end
 end

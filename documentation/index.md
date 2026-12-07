@@ -42,7 +42,7 @@ Ravner is built as a hybrid architecture balancing high-throughput asynchronous 
 | | [**ADR 0008: API Token Governance (Source IP & URL Scoping)**](architecture/adr/0008-api-token-governance-source-and-url-scoping.md) | Accepted (Implemented) — SHA-256 hashed enterprise API tokens with CIDR allowlists, URL path scoping, and role delegation. |
 | | [**ADR 0009: Unified DX Quality Gates, Compile-Time Boundaries & Modular Consolidation**](architecture/adr/0009-dx-quality-gates-compile-time-boundaries-and-modular-consolidation.md) | Accepted (Phase 1 & Phase 2 Backend Implemented in v0.19.0–v0.19.3) — 6-gate `mix precommit` + CI, `:boundary` enforcement, AES-256-GCM encryption, `AshRunner`, and modular domain facades. |
 | | [**ADR 0010: Atomic Design System ("Synergy") & Live Showcase**](architecture/adr/0010-atomic-design-system-synergy-and-live-component-showcase.md) | Accepted (Implemented in v0.20.0) — `@theme` tokens, Atomic Design components (`Atoms`, `Molecules`, `Organisms`), and live `/admin/design-system` showcase. |
-| | [**ADR 0011: Frontend Responsiveness, Live Navigation & Async Loading**](architecture/adr/0011-frontend-responsiveness-live-navigation-and-async-loading.md) | Proposed — LiveView `navigate=` shell, `assign_async` & lazy tabs, self-hosted Lato `.woff2`, and `Phoenix.LiveView.JS` responsiveness. |
+| | [**ADR 0011: Frontend Responsiveness, Live Navigation & Async Loading**](architecture/adr/0011-frontend-responsiveness-live-navigation-and-async-loading.md) | Accepted (Implemented) — LiveView `navigate=` shell, `assign_async` & lazy tabs, self-hosted Lato `.woff2`, and `Phoenix.LiveView.JS` + PubSub coalescing. |
 
 ---
 

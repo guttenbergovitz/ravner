@@ -142,7 +142,7 @@ defmodule RavnerWeb.DomainLive.LighthouseReport do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope}>
+    <Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
       <div class="max-w-5xl mx-auto px-6 py-8">
         <%!-- Breadcrumb --%>
         <nav class="flex items-center gap-1 text-xs font-light text-neutral-500 mb-4">

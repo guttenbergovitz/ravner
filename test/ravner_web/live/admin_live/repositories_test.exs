@@ -222,7 +222,7 @@ defmodule RavnerWeb.AdminLive.RepositoriesTest do
 
       # Close modal
       view
-      |> element("#link-repo-dialog button[phx-click='close_link_repo']")
+      |> element("#link-repo-dialog button[aria-label='Close modal']")
       |> render_click()
 
       refute has_element?(view, "#link-repo-modal")
@@ -308,7 +308,7 @@ defmodule RavnerWeb.AdminLive.RepositoriesTest do
 
       # Close modal
       view
-      |> element("#secrets-dialog button[phx-click='close_secrets']")
+      |> element("#secrets-dialog button[aria-label='Close modal']")
       |> render_click()
 
       refute has_element?(view, "#secrets-modal")
