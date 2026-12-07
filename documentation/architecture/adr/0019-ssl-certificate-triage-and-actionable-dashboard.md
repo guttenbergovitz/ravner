@@ -3,7 +3,7 @@
 Date: 2026-12-07
 
 ## Status
-Accepted (Implementation on `feature/ssl-triage-and-actionable-dashboard`)
+Accepted (Implemented in `v0.29.0`)
 
 ## Context
 Two high-visibility operational surfaces suffered from low signal-to-noise ratio:
