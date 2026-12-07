@@ -51,6 +51,38 @@
           <span class="text-3xs uppercase font-mono px-2 py-0.5 rounded border bg-neutral-100 text-neutral-600 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700">
             Status: {@app.lifecycle_state}
           </span>
+          <span
+            id="app-custody-badge"
+            class={[
+              "text-3xs uppercase font-mono px-2 py-0.5 rounded border",
+              if(@app.code_custody == "agency",
+                do:
+                  "bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800",
+                else:
+                  "bg-neutral-50 text-neutral-600 border-neutral-200 dark:bg-neutral-900 dark:text-neutral-300 dark:border-neutral-700"
+              )
+            ]}
+          >
+            Code: {@app.code_custody || "internal"}
+          </span>
+          <span
+            id="app-doc-status-badge"
+            class={[
+              "text-3xs uppercase font-mono px-2 py-0.5 rounded border",
+              case @app.documentation_status do
+                "documented" ->
+                  "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800"
+
+                "partial" ->
+                  "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800"
+
+                _ ->
+                  "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800"
+              end
+            ]}
+          >
+            Docs: {@app.documentation_status || "undocumented"}
+          </span>
           <%= if @can_manage? do %>
             <button
               type="button"
@@ -241,7 +273,7 @@
     <%!-- Tab Content --%>
     <%= cond do %>
       <% @current_tab == "overview" -> %>
-        <ApplicationShowTabs.overview_tab app={@app} />
+        <ApplicationShowTabs.overview_tab app={@app} can_manage?={@can_manage?} />
       <% @current_tab == "domains" -> %>
         <ApplicationShowTabs.domains_tab app={@app} can_manage?={@can_manage?} />
       <% @current_tab == "datastores" -> %>
@@ -303,6 +335,11 @@
     all_repositories={@all_repositories}
     app={@app}
     linking_repository?={@linking_repository?}
+  />
+
+  <ApplicationModals.add_doc_link_modal
+    adding_doc_link?={@adding_doc_link?}
+    app={@app}
   />
 
   <ApplicationModals.add_constraint_modal

@@ -120,6 +120,52 @@ defmodule RavnerWeb.Components.ApplicationModals do
           </div>
         </div>
 
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+              Code Custody
+            </label>
+            <.input
+              field={@app_edit_form[:code_custody]}
+              type="select"
+              options={[
+                {"Internal (In-House Git)", "internal"},
+                {"External Agency (No Internal Repo)", "agency"},
+                {"Vendor / SaaS", "vendor"},
+                {"Unknown", "unknown"}
+              ]}
+              class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            />
+          </div>
+          <div>
+            <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+              Documentation Status
+            </label>
+            <.input
+              field={@app_edit_form[:documentation_status]}
+              type="select"
+              options={[
+                {"Documented", "documented"},
+                {"Partial", "partial"},
+                {"Undocumented", "undocumented"}
+              ]}
+              class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+            Custody / Agency Notes
+          </label>
+          <.input
+            field={@app_edit_form[:custody_notes]}
+            type="text"
+            placeholder="e.g. Maintained by Agency XYZ (no GitHub access)"
+            class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+          />
+        </div>
+
         <div>
           <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
             Description
@@ -551,6 +597,76 @@ defmodule RavnerWeb.Components.ApplicationModals do
           Done
         </.synergy_button>
       </:footer>
+    </.synergy_modal>
+    """
+  end
+
+  @doc """
+  Adds a Confluence / Runbook / Architecture documentation link to an Application (ADR 0013).
+  """
+  attr :adding_doc_link?, :boolean, required: true
+  attr :app, :map, required: true
+
+  def add_doc_link_modal(assigns) do
+    ~H"""
+    <.synergy_modal
+      :if={@adding_doc_link?}
+      id="modal-add-doc-link"
+      show={true}
+      title="Add Documentation Link"
+      subtitle={"Attach a Confluence page, runbook, or spec to #{@app.name}."}
+      on_close="close_add_doc_link"
+    >
+      <form id="form-add-doc-link" phx-submit="save_doc_link" class="space-y-4">
+        <div>
+          <label class="block text-3xs uppercase tracking-widest text-neutral-500 mb-1.5">
+            Title
+          </label>
+          <input
+            type="text"
+            name="title"
+            required
+            placeholder="e.g. Green Petfood Frontend — Confluence Architecture"
+            class="input-line w-full text-xs"
+          />
+        </div>
+
+        <div>
+          <label class="block text-3xs uppercase tracking-widest text-neutral-500 mb-1.5">
+            URL
+          </label>
+          <input
+            type="url"
+            name="url"
+            required
+            placeholder="https://company.atlassian.net/wiki/spaces/..."
+            class="input-line w-full text-xs"
+          />
+        </div>
+
+        <div>
+          <label class="block text-3xs uppercase tracking-widest text-neutral-500 mb-1.5">
+            Kind
+          </label>
+          <select name="kind" required class="input-line w-full text-xs">
+            <option value="confluence">Confluence / Wiki</option>
+            <option value="runbook">Runbook / Operations</option>
+            <option value="architecture">Architecture / ADR</option>
+            <option value="api_docs">API Docs / OpenAPI</option>
+            <option value="design">Design / Figma</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <.synergy_button type="button" phx-click="close_add_doc_link">
+            Cancel
+          </.synergy_button>
+          <.synergy_button type="submit" variant={:filled} id="btn-submit-doc-link">
+            Add Link
+          </.synergy_button>
+        </div>
+      </form>
     </.synergy_modal>
     """
   end

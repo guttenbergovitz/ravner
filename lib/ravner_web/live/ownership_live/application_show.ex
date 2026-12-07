@@ -59,6 +59,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
      |> assign(:linking_service?, false)
      |> assign(:linking_dependency?, false)
      |> assign(:linking_repository?, false)
+     |> assign(:adding_doc_link?, false)
      |> assign(:adding_constraint?, false)
      |> assign(:linking_value_stream?, false)
      |> assign(:linking_capability?, false)
@@ -105,6 +106,73 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
   @impl true
   def handle_event("close_add_domain", _params, socket) do
     {:noreply, assign(socket, :adding_domain?, false)}
+  end
+
+  @impl true
+  def handle_event("open_add_doc_link", _params, socket) do
+    {:noreply, assign(socket, :adding_doc_link?, true)}
+  end
+
+  @impl true
+  def handle_event("close_add_doc_link", _params, socket) do
+    {:noreply, assign(socket, :adding_doc_link?, false)}
+  end
+
+  @impl true
+  def handle_event("save_doc_link", %{"title" => title, "url" => url, "kind" => kind}, socket) do
+    if socket.assigns.can_manage? do
+      actor = get_actor(socket)
+      app = socket.assigns.app
+
+      case Inventory.create_application_documentation_link(
+             %{
+               application_id: app.id,
+               title: String.trim(title),
+               url: String.trim(url),
+               kind: kind
+             },
+             actor: actor
+           ) do
+        {:ok, _} ->
+          refreshed = Inventory.get_application!(app.id)
+
+          {:noreply,
+           socket
+           |> assign(:app, refreshed)
+           |> assign(:adding_doc_link?, false)
+           |> put_flash(:info, "Documentation link added.")}
+
+        {:error, _} ->
+          {:noreply, put_flash(socket, :error, "Failed to add documentation link.")}
+      end
+    else
+      {:noreply, put_flash(socket, :error, "Permission denied.")}
+    end
+  end
+
+  @impl true
+  def handle_event("delete_doc_link", %{"link_id" => link_id}, socket) do
+    if socket.assigns.can_manage? do
+      actor = get_actor(socket)
+      app = socket.assigns.app
+
+      case Inventory.delete_application_documentation_link(String.to_integer(link_id),
+             actor: actor
+           ) do
+        :ok ->
+          refreshed = Inventory.get_application!(app.id)
+
+          {:noreply,
+           socket
+           |> assign(:app, refreshed)
+           |> put_flash(:info, "Documentation link removed.")}
+
+        {:error, _} ->
+          {:noreply, put_flash(socket, :error, "Failed to remove documentation link.")}
+      end
+    else
+      {:noreply, put_flash(socket, :error, "Permission denied.")}
+    end
   end
 
   @impl true

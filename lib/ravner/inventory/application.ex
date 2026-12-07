@@ -59,6 +59,9 @@ defmodule Ravner.Inventory.Application do
         :app_type,
         :lifecycle_state,
         :criticality,
+        :code_custody,
+        :custody_notes,
+        :documentation_status,
         :description,
         :notes,
         :project_id,
@@ -76,6 +79,9 @@ defmodule Ravner.Inventory.Application do
         :app_type,
         :lifecycle_state,
         :criticality,
+        :code_custody,
+        :custody_notes,
+        :documentation_status,
         :description,
         :notes,
         :project_id,
@@ -116,6 +122,20 @@ defmodule Ravner.Inventory.Application do
 
     attribute :criticality, :string do
       default("operational")
+      allow_nil?(false)
+      public?(true)
+    end
+
+    attribute :code_custody, :string do
+      default("internal")
+      allow_nil?(false)
+      public?(true)
+    end
+
+    attribute(:custody_notes, :string, public?: true)
+
+    attribute :documentation_status, :string do
+      default("undocumented")
       allow_nil?(false)
       public?(true)
     end
@@ -167,6 +187,9 @@ defmodule Ravner.Inventory.Application do
     has_many :constraints, Ravner.Inventory.ArchitectureConstraint,
       destination_attribute: :application_id
 
+    has_many :documentation_links, Ravner.Inventory.ApplicationDocumentationLink,
+      destination_attribute: :application_id
+
     has_many :application_value_streams, Ravner.Inventory.ApplicationValueStream
 
     many_to_many :value_streams, Ravner.Inventory.ValueStream,
@@ -201,6 +224,9 @@ defmodule Ravner.Inventory.Application do
       :app_type,
       :lifecycle_state,
       :criticality,
+      :code_custody,
+      :custody_notes,
+      :documentation_status,
       :description,
       :notes,
       :project_id,

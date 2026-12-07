@@ -16,6 +16,7 @@ defmodule Ravner.Inventory.Architecture do
     Application,
     ApplicationCapability,
     ApplicationDependency,
+    ApplicationDocumentationLink,
     ApplicationExternalService,
     ApplicationValueStream,
     ArchitectureConstraint,
@@ -72,7 +73,8 @@ defmodule Ravner.Inventory.Architecture do
         :value_streams,
         :capabilities,
         :external_services,
-        :constraints
+        :constraints,
+        :documentation_links
       ],
       AshRunner.auth_opts()
     )
@@ -477,6 +479,30 @@ defmodule Ravner.Inventory.Architecture do
     case Ash.get(ApplicationDependency, dependency_id, AshRunner.auth_opts()) do
       {:ok, %ApplicationDependency{} = dep} ->
         dep |> Ash.destroy(actor: actor) |> normalize_dependency_result()
+
+      _ ->
+        {:error, :not_found}
+    end
+  end
+
+  @spec create_application_documentation_link(map(), keyword()) ::
+          {:ok, ApplicationDocumentationLink.t()} | {:error, term()}
+  def create_application_documentation_link(attrs, opts \\ []) do
+    actor = Keyword.get(opts, :actor)
+
+    ApplicationDocumentationLink
+    |> Ash.Changeset.for_create(:create, attrs, actor: actor)
+    |> Ash.create()
+    |> normalize_dependency_result()
+  end
+
+  @spec delete_application_documentation_link(integer(), keyword()) :: :ok | {:error, term()}
+  def delete_application_documentation_link(link_id, opts \\ []) do
+    actor = Keyword.get(opts, :actor)
+
+    case Ash.get(ApplicationDocumentationLink, link_id, AshRunner.auth_opts()) do
+      {:ok, %ApplicationDocumentationLink{} = link} ->
+        link |> Ash.destroy(actor: actor) |> normalize_dependency_result()
 
       _ ->
         {:error, :not_found}

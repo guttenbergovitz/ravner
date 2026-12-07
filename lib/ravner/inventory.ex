@@ -849,6 +849,13 @@ defmodule Ravner.Inventory do
   @spec unlink_application_dependency(integer(), keyword()) :: :ok | {:error, term()}
   defdelegate unlink_application_dependency(dependency_id, opts \\ []), to: Architecture
 
+  @spec create_application_documentation_link(map(), keyword()) ::
+          {:ok, Ravner.Inventory.ApplicationDocumentationLink.t()} | {:error, term()}
+  defdelegate create_application_documentation_link(attrs, opts \\ []), to: Architecture
+
+  @spec delete_application_documentation_link(integer(), keyword()) :: :ok | {:error, term()}
+  defdelegate delete_application_documentation_link(link_id, opts \\ []), to: Architecture
+
   @spec delete_application_value_stream(integer(), integer(), keyword()) ::
           :ok | {:error, term()}
   defdelegate delete_application_value_stream(app_id, value_stream_id, opts \\ []),

@@ -14,8 +14,9 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
 
   use RavnerWeb, :html
 
-  @doc "Renders the application Overview tab."
+  @doc "Renders the application Overview tab (hosting, network, compliance notes, documentation links)."
   attr :app, :map, required: true
+  attr :can_manage?, :boolean, default: false
 
   def overview_tab(assigns) do
     ~H"""
@@ -107,6 +108,85 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
           <p class="text-xs text-neutral-400 italic font-light">
             No technical notes or regulatory constraints entered for this workload yet.
           </p>
+        <% end %>
+      </div>
+
+      <%!-- Documentation & Reference Links (Confluence, Runbooks, Architecture — ADR 0013) --%>
+      <div
+        id="app-documentation-card"
+        class="col-span-1 md:col-span-2 border border-neutral-200 bg-white p-6 dark:border-neutral-700 dark:bg-neutral-800 space-y-4"
+      >
+        <div class="flex items-center justify-between gap-3 border-b border-neutral-100 pb-3 dark:border-neutral-700">
+          <div>
+            <h3 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
+              Documentation & Reference Links
+            </h3>
+            <p class="text-2xs text-neutral-400 mt-0.5">
+              Confluence spaces, deployment runbooks, architecture diagrams, and API specs.
+            </p>
+          </div>
+          <.synergy_button
+            :if={@can_manage?}
+            id="btn-open-add-doc-link"
+            variant={:filled}
+            size={:xs}
+            phx-click="open_add_doc_link"
+          >
+            <.icon name="hero-plus" class="w-3.5 h-3.5" /> Add Link
+          </.synergy_button>
+        </div>
+
+        <%= if @app.custody_notes && @app.custody_notes != "" do %>
+          <div class="text-2xs text-neutral-500 dark:text-neutral-400">
+            <span class="uppercase font-mono text-3xs text-neutral-400">Code custody:</span>
+            <span class="font-medium text-neutral-700 dark:text-neutral-200 ml-1">
+              {@app.code_custody} — {@app.custody_notes}
+            </span>
+          </div>
+        <% end %>
+
+        <%= if (@app.documentation_links || []) == [] do %>
+          <p class="text-xs text-neutral-400 italic font-light">
+            No documentation links attached yet.
+          </p>
+        <% else %>
+          <div
+            id="app-documentation-links-list"
+            class="divide-y divide-neutral-100 dark:divide-neutral-700 border border-neutral-100 dark:border-neutral-700"
+          >
+            <div
+              :for={link <- @app.documentation_links}
+              id={"doc-link-#{link.id}"}
+              class="p-3 flex items-center justify-between gap-3"
+            >
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <.synergy_badge tone={:neutral}>{link.kind}</.synergy_badge>
+                  <a
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-xs font-medium text-neutral-900 dark:text-neutral-100 hover:underline inline-flex items-center gap-1"
+                  >
+                    {link.title}
+                    <.icon name="hero-arrow-top-right-on-square" class="w-3 h-3 text-neutral-400" />
+                  </a>
+                </div>
+                <div class="text-3xs font-mono text-neutral-400 truncate max-w-xl mt-0.5">
+                  {link.url}
+                </div>
+              </div>
+              <.synergy_button
+                :if={@can_manage?}
+                id={"btn-delete-doc-link-#{link.id}"}
+                size={:xs}
+                phx-click="delete_doc_link"
+                phx-value-link_id={link.id}
+              >
+                Remove
+              </.synergy_button>
+            </div>
+          </div>
         <% end %>
       </div>
     </div>
@@ -828,10 +908,21 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
       </div>
 
       <%= if (@app.repositories || []) == [] do %>
-        <div class="border border-dashed border-neutral-200 dark:border-neutral-700 p-10 text-center">
-          <p class="text-xs text-neutral-400">
-            No repositories linked to this application yet.
-          </p>
+        <div class="border border-dashed border-neutral-200 dark:border-neutral-700 p-10 text-center space-y-1">
+          <%= if @app.code_custody in ["agency", "vendor"] do %>
+            <p class="text-xs font-medium text-neutral-600 dark:text-neutral-300">
+              Source code is maintained externally ({@app.code_custody})
+            </p>
+            <p class="text-2xs text-neutral-400">
+              {if @app.custody_notes && @app.custody_notes != "",
+                do: @app.custody_notes,
+                else: "No internal Git repository is required for this workload."}
+            </p>
+          <% else %>
+            <p class="text-xs text-neutral-400">
+              No repositories linked to this application yet.
+            </p>
+          <% end %>
         </div>
       <% else %>
         <div

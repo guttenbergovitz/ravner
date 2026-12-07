@@ -266,4 +266,48 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTest do
     assert pim_html =~ app.name
     assert has_element?(pim_view, "#app-downstream-deps")
   end
+
+  test "updates code custody / documentation status and manages Confluence links", %{
+    conn: conn,
+    app: app
+  } do
+    {:ok, view, _html} = live(conn, ~p"/ownership/applications/#{app.id}")
+
+    view |> element("#btn-edit-app-metadata") |> render_click()
+
+    view
+    |> form("#form-edit-app", %{
+      "application" => %{
+        "code_custody" => "agency",
+        "custody_notes" => "Maintained by Agency Partner",
+        "documentation_status" => "documented"
+      }
+    })
+    |> render_submit()
+
+    html = render(view)
+    assert html =~ "Code: agency"
+    assert html =~ "Docs: documented"
+    assert html =~ "Maintained by Agency Partner"
+
+    view |> element("#btn-open-add-doc-link") |> render_click()
+    assert has_element?(view, "#modal-add-doc-link")
+
+    view
+    |> form("#form-add-doc-link", %{
+      "title" => "Green Petfood Frontend — Confluence",
+      "url" => "https://acme.atlassian.net/wiki/spaces/GPF",
+      "kind" => "confluence"
+    })
+    |> render_submit()
+
+    assert render(view) =~ "Green Petfood Frontend — Confluence"
+    assert has_element?(view, "#app-documentation-links-list")
+
+    {:ok, repo_view, repo_html} =
+      live(conn, ~p"/ownership/applications/#{app.id}?tab=repositories")
+
+    assert repo_html =~ "Source code is maintained externally (agency)"
+    assert has_element?(repo_view, "#app-custody-badge")
+  end
 end
