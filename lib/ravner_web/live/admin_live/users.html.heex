@@ -4,12 +4,30 @@
   current_path={assigns[:current_path]}
 >
   <div class="max-w-6xl mx-auto px-6 py-8">
-    <div class="flex items-center justify-between mb-6">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
       <div>
         <h1 class="text-2xl font-light tracking-tight">Users</h1>
-        <p class="text-sm font-light text-neutral-500 mt-1">Manage accounts, roles and access</p>
+        <p class="text-sm font-light text-neutral-500 mt-1">
+          Login accounts and system permissions. Ownership and contact details live in
+          <.link
+            navigate={~p"/admin/people"}
+            class="underline decoration-neutral-300 hover:text-neutral-800 dark:hover:text-neutral-200 transition-colors"
+          >
+            People (Governance)
+          </.link>
+          .
+        </p>
       </div>
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2 flex-wrap">
+        <button
+          type="button"
+          id="btn-auto-link-people"
+          phx-click="auto_link_people"
+          class="btn-line text-xs"
+          title="Link unlinked People profiles whose email matches a User account"
+        >
+          <.icon name="hero-link" class="w-4 h-4" /> Auto-link by Email
+        </button>
         <.link navigate={~p"/admin/invites/new"} class="btn-line text-xs">
           <.icon name="hero-envelope" class="w-4 h-4" /> Send invite
         </.link>
@@ -164,8 +182,9 @@
     </div>
 
     <div class="border border-neutral-200 divide-y divide-neutral-100 dark:border-neutral-700 dark:divide-neutral-700">
-      <div class="grid grid-cols-[1fr_auto_auto_auto_auto] gap-4 px-6 py-3 text-xs font-light tracking-wide uppercase text-neutral-400">
+      <div class="grid grid-cols-[1.2fr_1.4fr_auto_auto_auto_auto] gap-4 px-6 py-3 text-xs font-light tracking-wide uppercase text-neutral-400">
         <span>User</span>
+        <span>Ownership Profile & Scope</span>
         <span>Role</span>
         <span>Status</span>
         <span>Joined</span>
@@ -173,19 +192,22 @@
       </div>
 
       <%= for user <- @users do %>
+        <% preview = Map.get(@scope_previews, user.id) %>
         <div
           id={"user-#{user.id}"}
-          class="grid grid-cols-[1fr_auto_auto_auto_auto] gap-4 items-center px-6 py-4 hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-800"
+          class="grid grid-cols-[1.2fr_1.4fr_auto_auto_auto_auto] gap-4 items-center px-6 py-4 hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-800"
         >
           <div>
             <div class="text-sm font-normal">{user.name || "—"}</div>
             <div class="text-xs font-light text-neutral-500">{user.email}</div>
+          </div>
+          <div id={"user-scope-#{user.id}"} class="space-y-1">
             <%= if user.person do %>
-              <div class="mt-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
                 <.link
                   navigate={~p"/admin/people/#{user.person.id}/edit"}
                   class="inline-flex items-center gap-1 text-2xs font-normal text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300 px-1.5 py-0.5 border border-emerald-200 dark:border-emerald-800 rounded hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors"
-                  title="View linked Person profile in Governance"
+                  title="Edit linked Person profile in Governance"
                 >
                   <.icon name="hero-user" class="w-3 h-3 text-emerald-600" />
                   <span>{user.person.first_name} {user.person.last_name}</span>
@@ -196,21 +218,50 @@
                   <% end %>
                 </.link>
               </div>
+              <%= if preview do %>
+                <div class="text-2xs text-neutral-500 dark:text-neutral-400 flex items-center gap-1">
+                  <%= if preview.global? do %>
+                    <.icon name="hero-globe-alt" class="w-3 h-3 text-neutral-400" />
+                    <span>Global access</span>
+                  <% else %>
+                    <.icon name="hero-funnel" class="w-3 h-3 text-neutral-400" />
+                    <span>
+                      {preview.projects_count} {if preview.projects_count == 1,
+                        do: "project",
+                        else: "projects"} · {preview.domains_count} {if preview.domains_count == 1,
+                        do: "domain",
+                        else: "domains"}
+                    </span>
+                  <% end %>
+                </div>
+              <% end %>
             <% else %>
-              <div class="mt-1">
-                <.link
-                  navigate={~p"/admin/people/new?user_id=#{user.id}"}
-                  id={"create-person-user-#{user.id}"}
-                  class="inline-flex items-center gap-1 text-3xs text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 transition-colors"
-                  title="Create Governance Person profile for this user"
+              <div class="flex flex-col items-start gap-1">
+                <%= if preview && !preview.global? do %>
+                  <span class="inline-flex items-center gap-1 text-2xs font-medium text-amber-800 bg-amber-50 dark:bg-amber-950/50 dark:text-amber-300 px-1.5 py-0.5 border border-amber-200 dark:border-amber-800 rounded">
+                    <.icon name="hero-exclamation-triangle" class="w-3 h-3 text-amber-600" />
+                    <span>No linked profile — sees 0 assets</span>
+                  </span>
+                <% else %>
+                  <span class="inline-flex items-center gap-1 text-2xs text-neutral-500 dark:text-neutral-400">
+                    <.icon name="hero-globe-alt" class="w-3 h-3 text-neutral-400" />
+                    <span>Global access (unlinked)</span>
+                  </span>
+                <% end %>
+                <button
+                  type="button"
+                  id={"btn-link-person-#{user.id}"}
+                  phx-click="ensure_person"
+                  phx-value-id={user.id}
+                  class="inline-flex items-center gap-1 text-2xs font-medium text-neutral-700 dark:text-neutral-200 hover:text-neutral-950 dark:hover:text-white underline decoration-neutral-300 hover:decoration-neutral-700 transition-colors"
                 >
-                  <.icon name="hero-user-plus" class="w-3 h-3 text-neutral-400" />
-                  <span>+ Create Person profile</span>
-                </.link>
+                  <.icon name="hero-link" class="w-3 h-3" />
+                  <span>Create &amp; Link Profile</span>
+                </button>
               </div>
             <% end %>
           </div>
-          <div class="text-xs font-light text-neutral-600 w-16 text-center">
+          <div class="text-xs font-light text-neutral-600 w-24 text-center">
             {user.role}
           </div>
           <div class="w-16 text-center">

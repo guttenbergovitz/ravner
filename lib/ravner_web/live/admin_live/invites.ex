@@ -67,12 +67,12 @@ defmodule RavnerWeb.AdminLive.Invites do
     socket |> assign(:form, nil)
   end
 
-  defp apply_action(socket, :new, _params) do
+  defp apply_action(socket, :new, params) do
     form =
       to_form(
         %{
-          "email" => "",
-          "name" => "",
+          "email" => params["email"] || "",
+          "name" => params["name"] || "",
           "role" => "viewer",
           "supervisor_id" => "",
           "target_project_id" => "",
