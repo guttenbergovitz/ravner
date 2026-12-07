@@ -7,6 +7,32 @@ defmodule RavnerWeb.DashboardLive.Tabs do
 
   use RavnerWeb, :html
 
+  @doc "Renders a Synergy-styled loading skeleton while async dashboard data resolves."
+  attr :label, :string, default: "Loading..."
+
+  def loading_skeleton(assigns) do
+    ~H"""
+    <div class="space-y-6 animate-pulse" role="status" aria-label={@label}>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div
+          :for={_ <- 1..4}
+          class="border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 p-5 space-y-3"
+        >
+          <div class="h-2.5 w-20 bg-neutral-200 dark:bg-neutral-700 rounded"></div>
+          <div class="h-7 w-16 bg-neutral-100 dark:bg-neutral-700/70 rounded"></div>
+        </div>
+      </div>
+      <div class="border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 p-8 space-y-4">
+        <div class="h-3 w-40 bg-neutral-200 dark:bg-neutral-700 rounded"></div>
+        <div class="h-24 w-full bg-neutral-100 dark:bg-neutral-700/50 rounded"></div>
+      </div>
+      <p class="text-2xs uppercase tracking-widest text-neutral-400 text-center">
+        {@label}
+      </p>
+    </div>
+    """
+  end
+
   @doc "Renders the Dashboard Uptime & Alerts tab."
   attr :uptime_summary, :map, required: true
 

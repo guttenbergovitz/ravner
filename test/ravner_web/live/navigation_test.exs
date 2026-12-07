@@ -12,6 +12,7 @@ defmodule RavnerWeb.NavigationTest do
   describe "LiveView top navigation bar (ADR 0011 P1)" do
     test "uses navigate= for LiveView links and keeps href= for controller links", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/dashboard")
+      _ = render_async(view, 5_000)
 
       assert has_element?(view, "#app-header")
       assert has_element?(view, "#nav-dashboard[data-phx-link='redirect']")
@@ -27,6 +28,7 @@ defmodule RavnerWeb.NavigationTest do
 
     test "updates active highlight across live navigations within :authenticated", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/dashboard")
+      _ = render_async(view, 5_000)
       assert has_element?(view, "#nav-dashboard.font-normal")
       refute has_element?(view, "#nav-uptime.font-normal")
 

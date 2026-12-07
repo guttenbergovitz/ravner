@@ -19,7 +19,7 @@ See also: [ADR 0011: Frontend Responsiveness, Live Navigation & Async Loading](a
 | Priority | Bottleneck | Current State | Target Pattern |
 |---|---|---|---|
 | **P1** *(Done)* | Top navbar triggers full HTTP reloads | Moved navbar to `Layouts.app`, tracked `@current_path` in `UserAuth`, switched LiveView links to `navigate=` (`test/ravner_web/live/navigation_test.exs`) | Keep `href=` only for controller/external endpoints |
-| **P2** | Doubled synchronous queries in `mount/3` | 0 usages of `assign_async/3`; `DashboardLive.Index` computes all 3 tabs twice (static + WS) | `assign_async/3` with `<.async_result>` skeletons + lazy loading for inactive tabs |
+| **P2** *(Done)* | Doubled synchronous queries in `mount/3` | `DashboardLive.Index` now uses `assign_async/3` (`:dashboard`, `:security_summary`) with Synergy skeletons + lazy `:uptime_summary` on tab select; `DomainLive.Index` skips static-phase inventory lists | Extend `assign_async` to any future heavy aggregation mounts |
 | **P3** | Render-blocking font cascade | `@import url('https://fonts.googleapis.com/...')` with 10 Lato weights/styles in `app.css` | Self-hosted `.woff2` (`300`, `400`, `700`) with `font-display: swap` |
 | **P4** | Server RTT on pure UI toggles & PubSub churn | `JS.show/hide/toggle` unused outside flash; 37 `handle_info` handlers across LiveViews | `Phoenix.LiveView.JS` for instant UI transitions + targeted `stream_insert` / throttled scan updates |
 
