@@ -51,6 +51,8 @@ defmodule Ravner.Inventory.Architecture do
         :project,
         :hosting_environment,
         :network_access,
+        :technical_owner,
+        :backup_contact,
         :datastores,
         :infrastructure_nodes,
         :domains,
@@ -69,15 +71,17 @@ defmodule Ravner.Inventory.Architecture do
         :project,
         :hosting_environment,
         :network_access,
+        :technical_owner,
+        :backup_contact,
         :datastores,
         :infrastructure_nodes,
         :domains,
-        :repositories,
-        :value_streams,
-        :capabilities,
-        :external_services,
-        :constraints,
-        :documentation_links
+        repositories: [:technical_owner],
+        value_streams: [],
+        capabilities: [],
+        external_services: [],
+        constraints: [],
+        documentation_links: []
       ],
       AshRunner.auth_opts()
     )

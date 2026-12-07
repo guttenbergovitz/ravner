@@ -41,6 +41,7 @@ defmodule Ravner.Inventory.ProjectRepository do
         :notes,
         :project_id,
         :domain_id,
+        :technical_owner_id,
         :provider,
         :external_id,
         :default_branch,
@@ -72,6 +73,7 @@ defmodule Ravner.Inventory.ProjectRepository do
         :project_id,
         :domain_id,
         :application_id,
+        :technical_owner_id,
         :provider,
         :external_id,
         :default_branch,
@@ -128,6 +130,7 @@ defmodule Ravner.Inventory.ProjectRepository do
     attribute(:low_vuln_count, :integer, default: 0)
     attribute(:secrets_count, :integer, default: 0)
     attribute(:application_id, :integer)
+    attribute(:technical_owner_id, :integer)
 
     create_timestamp(:inserted_at, type: :utc_datetime)
     update_timestamp(:updated_at, type: :utc_datetime)
@@ -141,6 +144,11 @@ defmodule Ravner.Inventory.ProjectRepository do
       attribute_type: :integer,
       define_attribute?: false,
       source_attribute: :application_id
+
+    belongs_to :technical_owner, Ravner.Inventory.Person,
+      attribute_type: :integer,
+      define_attribute?: false,
+      source_attribute: :technical_owner_id
 
     has_many :application_repositories, Ravner.Inventory.ApplicationRepository
 
@@ -162,6 +170,7 @@ defmodule Ravner.Inventory.ProjectRepository do
       :project_id,
       :domain_id,
       :application_id,
+      :technical_owner_id,
       :provider,
       :external_id,
       :default_branch,

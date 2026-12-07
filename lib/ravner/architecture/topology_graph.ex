@@ -157,6 +157,11 @@ defmodule Ravner.Architecture.TopologyGraph do
         lifecycle_state: app.lifecycle_state,
         code_custody: app.code_custody,
         documentation_status: app.documentation_status,
+        technical_owner:
+          if(app.technical_owner,
+            do: "#{app.technical_owner.first_name} #{app.technical_owner.last_name}",
+            else: nil
+          ),
         critical_cves: total_cves,
         active_secrets: total_secrets
       }
@@ -542,6 +547,14 @@ defmodule Ravner.Architecture.TopologyGraph do
         code: "missing_repositories",
         severity: default_sev,
         message: "No source repositories linked to this application."
+      }
+    )
+    |> maybe_add_gap(
+      is_nil(app.technical_owner_id),
+      %{
+        code: "missing_technical_owner",
+        severity: default_sev,
+        message: "No Technical Owner / Maintainer assigned to this application."
       }
     )
     |> maybe_add_gap(
