@@ -1,0 +1,35 @@
+# Frontend Performance & Responsiveness Guide
+
+This document tracks Ravner's frontend performance posture, concrete bottlenecks identified after the `v0.20.0` Synergy Design System release, and the engineering patterns required to keep LiveView interactions fast and responsive.
+
+See also: [ADR 0011: Frontend Responsiveness, Live Navigation & Async Loading](adr/0011-frontend-responsiveness-live-navigation-and-async-loading.md).
+
+---
+
+## 1. Baseline Assessment (v0.20.0)
+
+### Strengths
+- **Lean JavaScript footprint**: `assets/js/app.js` bundles `phoenix_live_view`, `topbar`, `CsvDownload`, and colocated hooks (~312 KB uncompressed dev bundle, no SPA runtime overhead).
+- **Zero dark-mode FOUC**: An inline pre-paint script in `root.html.heex` applies `.dark` before first paint.
+- **Streamed large collections**: LiveView `stream/3` is active on `AdminLive.Repositories`, `DomainLive.Index`, `OwnershipLive.ApplicationShow` (audit trail), and `AdminLive.TelemetryLive`.
+- **Debounced inputs**: `phx-debounce` is applied on 9 search/filter inputs.
+
+### Identified Bottlenecks
+
+| Priority | Bottleneck | Current State | Target Pattern |
+|---|---|---|---|
+| **P1** | Top navbar triggers full HTTP reloads | ~25 `<.link href={...}>` in `root.html.heex` using `@conn.request_path` | Move navbar to `Layouts.app`, track `@current_path` in `on_mount`, use `<.link navigate={...}>` for LiveView routes |
+| **P2** | Doubled synchronous queries in `mount/3` | 0 usages of `assign_async/3`; `DashboardLive.Index` computes all 3 tabs twice (static + WS) | `assign_async/3` with `<.async_result>` skeletons + lazy loading for inactive tabs |
+| **P3** | Render-blocking font cascade | `@import url('https://fonts.googleapis.com/...')` with 10 Lato weights/styles in `app.css` | Self-hosted `.woff2` (`300`, `400`, `700`) with `font-display: swap` |
+| **P4** | Server RTT on pure UI toggles & PubSub churn | `JS.show/hide/toggle` unused outside flash; 37 `handle_info` handlers across LiveViews | `Phoenix.LiveView.JS` for instant UI transitions + targeted `stream_insert` / throttled scan updates |
+
+---
+
+## 2. LiveView Responsiveness Rules
+
+1. **Prefer `navigate=` over `href=` for LiveView routes**: Only use `href=` for controller endpoints (`/users/log-out`, `/admin/unmasquerade`, `/api/swagger-ui`, file exports) or intentional cross-session reloads.
+2. **Avoid heavy synchronous DB work in `mount/3`**: Because LiveView invokes `mount/3` twice (static HTTP + WebSocket connect), expensive aggregations must use `assign_async/3` or be deferred until `connected?(socket)` / tab activation.
+3. **Never block first paint on external CSS `@import`**: Fonts must be self-hosted (`.woff2` + `font-display: swap`) or preconnected with minimal weight subsets.
+4. **Use `Phoenix.LiveView.JS` for purely visual feedback**: Local toggles, popovers, and modal exit transitions should respond on the client in 0 ms without waiting for a WebSocket round-trip.
+5. **Keep PubSub updates surgical**: When handling scan progress or status broadcasts, prefer `stream_insert/3` on the affected item or coalesced timers instead of re-querying entire lists on every event.
+6. **Verify async views in tests**: Use `Phoenix.LiveViewTest.render_async/1` when testing views that adopt `assign_async/3`.
