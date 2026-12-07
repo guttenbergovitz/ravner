@@ -1,4 +1,8 @@
-<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
+<Layouts.admin_shell
+  flash={@flash}
+  current_scope={@current_scope}
+  current_path={assigns[:current_path]}
+>
   <div class="max-w-6xl mx-auto px-6 py-8">
     <%= if @live_action == :index do %>
       <div class="flex items-center justify-between mb-6">
@@ -345,4 +349,4 @@
       </div>
     <% end %>
   </div>
-</Layouts.app>
+</Layouts.admin_shell>

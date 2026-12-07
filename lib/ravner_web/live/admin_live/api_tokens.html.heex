@@ -1,4 +1,8 @@
-<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
+<Layouts.admin_shell
+  flash={@flash}
+  current_scope={@current_scope}
+  current_path={assigns[:current_path]}
+>
   <div class="max-w-6xl mx-auto px-6 py-8">
     <div class="flex items-center justify-between mb-8 pb-4 border-b border-neutral-200 dark:border-neutral-800">
       <div>
@@ -157,4 +161,4 @@
     show_secret_modal={@show_secret_modal}
     generated_secret={@generated_secret}
   />
-</Layouts.app>
+</Layouts.admin_shell>

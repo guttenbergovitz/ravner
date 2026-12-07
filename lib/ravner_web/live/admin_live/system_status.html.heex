@@ -1,4 +1,8 @@
-<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
+<Layouts.admin_shell
+  flash={@flash}
+  current_scope={@current_scope}
+  current_path={assigns[:current_path]}
+>
   <div class="max-w-4xl mx-auto px-6 py-8">
     <div class="flex items-center justify-between mb-8">
       <h1 class="text-2xl font-light tracking-tight">System Status</h1>
@@ -101,4 +105,4 @@
       </div>
     </div>
   </div>
-</Layouts.app>
+</Layouts.admin_shell>
