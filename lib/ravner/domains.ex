@@ -592,12 +592,21 @@ defmodule Ravner.Domains do
         |> Map.keys()
         |> Enum.reject(&(&1 in [:id, :domain_id, :inserted_at]))
 
+      drift_check? =
+        Map.has_key?(explicit_attrs, :ip_v4) or Map.has_key?(explicit_attrs, :hosting_platform)
+
+      prev_meta =
+        if drift_check?, do: Repo.get_by(DomainMetadata, domain_id: domain_id), else: nil
+
       Repo.insert_all(DomainMetadata, [changes],
         on_conflict: {:replace, replace_fields},
         conflict_target: [:domain_id]
       )
 
-      {:ok, Repo.get_by!(DomainMetadata, domain_id: domain_id)}
+      saved = Repo.get_by!(DomainMetadata, domain_id: domain_id)
+      if drift_check?, do: Ravner.Domains.DriftDetector.detect_metadata_drift(prev_meta, saved)
+
+      {:ok, saved}
     else
       {:error, changeset}
     end

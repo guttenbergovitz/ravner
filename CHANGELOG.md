@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.32.0] - 2026-12-07
+
+### Added
+
+- **Enterprise OIDC Single Sign-On (Entra ID / Google Workspace / Okta, ADR 0022)**:
+  - Added AES-256-GCM encrypted OIDC configuration (`oidc_status/0`, `save_oidc_settings/1`, `clear_oidc_secret/0`) in `Ravner.DeliverySettings` and `/admin/settings/sso` (`RavnerWeb.AdminLive.SsoSettings` inside `<Layouts.admin_shell>`) with copyable Redirect URI and live **Test Discovery**.
+  - Added pure-`:req`/`:crypto` `Ravner.Accounts.OidcClient` (Discovery, PKCE S256, `state`/`nonce`, ID token claim validation, email domain allowlist, optional auto-provisioning + `DirectorySync` `Person` linking) and `RavnerWeb.OidcAuthController` (`/auth/oidc/login`, `/auth/oidc/callback`).
+  - Added dynamic **"Sign in with <Provider>"** button to `/users/log-in` while preserving local password break-glass login.
+- **Jira & GitHub Issues Integration**:
+  - Added encrypted Jira & GitHub Issues settings in `DeliverySettings` + `/admin/settings/ticketing` (`RavnerWeb.AdminLive.TicketingSettings`).
+  - Added pure-Ecto `external_tickets` (`Ravner.Integrations.ExternalTicket`) and `Ravner.Integrations.IssueTracker` (`create_ticket/3` via `:req` with deduplication).
+- **Continuous Drift Detection (IP / Hosting / Shadow IT)**:
+  - Added pure-Ecto `domain_drift_events` (`Ravner.Domains.DriftEvent`) and `Ravner.Domains.DriftDetector`, hooked automatically into `Domains.upsert_domain_metadata/3`.
+  - Added the **Unacknowledged Infrastructure & Shadow-IT Drift** panel (`#dashboard-drift-events`) with 1-click **Acknowledge** on `/dashboard`.
+
 ## [0.31.0] - 2026-12-07
 
 ### Added

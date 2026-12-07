@@ -3,7 +3,7 @@
 Date: 2026-12-07
 
 ## Status
-Accepted (Planned for `v0.32.0` — Beads: `ravner-base-7nl`, `ravner-base-wfq`, `ravner-base-p9h`)
+Accepted (Implemented in `v0.32.0`)
 
 ## Context
 For enterprise B2B adoption and day-to-day engineering workflow integration, three capabilities are decisive:

@@ -14,6 +14,26 @@
       <p>Visit <.link href="/dev/mailbox" class="underline">the mailbox</.link> to see emails.</p>
     </div>
 
+    <% oidc = Ravner.DeliverySettings.oidc_status() %>
+    <div :if={oidc.ready?} class="mb-6">
+      <.link
+        href={~p"/auth/oidc/login"}
+        id="btn-oidc-login"
+        class="w-full inline-flex items-center justify-center gap-2 px-6 py-3 border border-neutral-900 bg-neutral-900 text-white text-sm font-light tracking-wide uppercase transition-all duration-200 hover:bg-neutral-700 hover:border-neutral-700"
+      >
+        <.icon name="hero-key" class="w-4 h-4" />
+        <span>Sign in with {oidc.provider_label}</span>
+      </.link>
+      <div class="relative my-6 text-center">
+        <div class="absolute inset-0 flex items-center">
+          <div class="w-full border-t border-neutral-200"></div>
+        </div>
+        <span class="relative bg-white px-3 text-3xs uppercase tracking-widest text-neutral-400">
+          Or local account
+        </span>
+      </div>
+    </div>
+
     <div class="border border-neutral-200 divide-y divide-neutral-200">
       <div :if={mailer_configured?()} class="px-8 py-6">
         <.form

@@ -588,6 +588,18 @@ defmodule RavnerWeb.Layouts do
                 label="Scanners & VCS Keys"
                 active={@resolved_path == "/admin/settings"}
               />
+              <.admin_nav_link
+                to={~p"/admin/settings/sso"}
+                icon="hero-finger-print"
+                label="Single Sign-On (OIDC)"
+                active={String.starts_with?(@resolved_path, "/admin/settings/sso")}
+              />
+              <.admin_nav_link
+                to={~p"/admin/settings/ticketing"}
+                icon="hero-ticket"
+                label="Issue Trackers"
+                active={String.starts_with?(@resolved_path, "/admin/settings/ticketing")}
+              />
             </nav>
           </div>
 
