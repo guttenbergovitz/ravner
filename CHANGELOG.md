@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.35.0] - 2026-12-08
+
+### Added
+
+- **Enterprise MCP API Token Authentication & Expanded Governance Tools (ADR 0025)**:
+  - Integrated `Ravner.Accounts.ApiToken` (`verify_api_token/1`, `allowed_ips` CIDR perimeter, `allowed_paths` scoping, expiry, immediate revocation, and least-privilege role actor propagation) into `RavnerWeb.Plugs.RequireMcpAuth` so top-level admins can mint read-only MCP keys from `/admin/api-tokens` without configuring `RAVNER_MCP_API_KEY` in ENV.
+  - Added a 1-click **"Claude / MCP (Read-Only)"** preset (`#btn-preset-claude-mcp`) in `/admin/api-tokens` pre-filling `:viewer` + `POST /mcp` / `GET /mcp`, plus a copyable `claude mcp add --transport http ...` snippet inside the one-time secret modal.
+  - Expanded read-only MCP tool catalog: added `list_applications`, `get_application`, and `technical_owner_id` on `list_project_repositories` in `Ravner.Inventory.AshDomain`, and enabled `AshAi` with `list_risk_exceptions` / `get_risk_exception` on `Ravner.Governance.AshDomain`.
+
 ## [0.34.0] - 2026-12-08
 
 ### Improved
