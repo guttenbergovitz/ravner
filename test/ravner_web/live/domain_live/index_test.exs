@@ -222,9 +222,9 @@ defmodule RavnerWeb.DomainLive.IndexTest do
 
       refute has_element?(view, "#domain-#{subdomain.id}")
 
-      # Toggle subdomains via search bar toggle
+      # Toggle subdomains via sidebar scope toggle
       view
-      |> element("#search-subdomains-toggle")
+      |> element("#sidebar-subdomains-toggle")
       |> render_click()
 
       assert has_element?(view, "#domain-#{subdomain.id}")
@@ -256,6 +256,55 @@ defmodule RavnerWeb.DomainLive.IndexTest do
         |> render_click()
 
       assert html =~ "Scanning 2 domains..."
+    end
+
+    test "renders detected technology pills in rows, shows active tech chips, and supports sidebar tech search/sort",
+         %{conn: conn} do
+      wp_domain = DomainsFixtures.domain_fixture(%{name: "wp-site.com"})
+      nginx_domain = DomainsFixtures.domain_fixture(%{name: "api-site.com"})
+
+      {:ok, _} =
+        Domains.upsert_domain_metadata(wp_domain.id, %{
+          tech_stack: ["WordPress/6.5", "nginx/1.24", "Cloudflare", "PHP/8.3", "MySQL"]
+        })
+
+      {:ok, _} =
+        Domains.upsert_domain_metadata(nginx_domain.id, %{
+          tech_stack: ["nginx/1.24", "Elixir"]
+        })
+
+      {:ok, view, html} = live(conn, ~p"/domains")
+
+      # Row shows detected tech pills and +1 overflow badge for 5 technologies
+      assert has_element?(view, "#domain-#{wp_domain.id} [data-row-techs]")
+      assert html =~ "WordPress/6.5"
+      assert html =~ "+1"
+
+      # Rows without subdomains are not click-expandable
+      refute has_element?(view, "#domain-#{wp_domain.id} div[phx-click='toggle_expand']")
+
+      # Clicking a detected tech pill filters the list and displays an active chip
+      view
+      |> element("#domain-#{wp_domain.id} [data-row-techs] button[phx-value-id='WordPress/6.5']")
+      |> render_click()
+
+      assert has_element?(view, "#active-filters-bar")
+      assert has_element?(view, "[data-tech-chip='WordPress/6.5']")
+      assert has_element?(view, "#domain-#{wp_domain.id}")
+      refute has_element?(view, "#domain-#{nginx_domain.id}")
+
+      # Sidebar tech search & sort toggle work smoothly
+      assert has_element?(view, "#tech-facet-search")
+      assert has_element?(view, "#tech-facet-sort")
+
+      view |> element("#tech-facet-sort") |> render_click()
+      assert render(view) =~ "A-Z"
+
+      view
+      |> form("#tech-facet-search-form", %{q: "WordPress"})
+      |> render_change()
+
+      assert render(view) =~ "WordPress"
     end
   end
 

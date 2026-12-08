@@ -11,6 +11,8 @@
         org_filter={@org_filter}
         project_filter={@project_filter}
         technology_filter={@technology_filter}
+        tech_search={@tech_search}
+        tech_sort={@tech_sort}
         include_subdomains={@include_subdomains}
         show_empty_facets={@show_empty_facets}
         monitored_only={@monitored_only}
@@ -44,21 +46,8 @@
                 phx-keydown="dismiss_suggestions"
                 phx-key="Escape"
                 autocomplete="off"
-                class="w-full pl-9 pr-28 py-2.5 border border-neutral-200 bg-neutral-50 text-sm font-light text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 focus:bg-white transition-all dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 dark:placeholder-neutral-500 dark:focus:border-neutral-300 dark:focus:bg-neutral-900"
+                class="w-full pl-9 pr-4 py-2.5 border border-neutral-200 bg-neutral-50 text-sm font-light text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 focus:bg-white transition-all dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 dark:placeholder-neutral-500 dark:focus:border-neutral-300 dark:focus:bg-neutral-900"
               />
-              <div class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                <.toggle_badge
-                  active={@include_subdomains}
-                  phx-click="toggle_filter_subdomains"
-                  aria-pressed={@include_subdomains}
-                  title="Toggle search and filter across subdomains"
-                  class="cursor-pointer font-mono"
-                  id="search-subdomains-toggle"
-                >
-                  <.icon name="hero-square-2-stack" class="w-3 h-3" />
-                  <span>Subdomains</span>
-                </.toggle_badge>
-              </div>
             </form>
             <%= if @suggestions != [] do %>
               <div class="absolute left-0 right-0 top-full z-30 bg-white border border-neutral-200 border-t-0 divide-y divide-neutral-100 shadow-xl dark:bg-neutral-800 dark:border-neutral-700 dark:divide-neutral-700">
@@ -199,8 +188,11 @@
         </div>
 
         <%!-- Active Filter Chips --%>
-        <%= if @include_subdomains || @search != "" || @ip_filter != "" || @lifecycle_filter != [] || @technical_status_filter != [] || @project_filter != [] || @org_filter != [] || @brand_filter != [] do %>
-          <div class="flex items-center gap-2 mb-6 flex-wrap animate-in fade-in duration-500">
+        <%= if @include_subdomains || @monitored_only || @show_archived || @hide_placeholders || @search != "" || @ip_filter != "" || @lifecycle_filter != [] || @technical_status_filter != [] || @project_filter != [] || @org_filter != [] || @brand_filter != [] || @technology_filter != [] do %>
+          <div
+            id="active-filters-bar"
+            class="flex items-center gap-2 mb-6 flex-wrap animate-in fade-in duration-500"
+          >
             <span class="text-3xs font-normal text-neutral-400 uppercase tracking-widest mr-1">
               Active:
             </span>
@@ -325,6 +317,64 @@
               </span>
             <% end %>
 
+            <%= if @monitored_only do %>
+              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-50 border border-neutral-200 text-3xs font-normal text-neutral-600 uppercase tracking-wide dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
+                <.icon name="hero-heart" class="w-3 h-3 text-emerald-600" />
+                <span>Monitored</span>
+                <button
+                  phx-click="toggle_monitored_only"
+                  class="text-neutral-400 hover:text-neutral-900 transition-colors cursor-pointer"
+                >
+                  <.icon name="hero-x-mark" class="w-3 h-3" />
+                </button>
+              </span>
+            <% end %>
+
+            <%= if @show_archived do %>
+              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-50 border border-neutral-200 text-3xs font-normal text-neutral-600 uppercase tracking-wide dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
+                <.icon name="hero-archive-box" class="w-3 h-3" />
+                <span>+ Archived</span>
+                <button
+                  phx-click="toggle_show_archived"
+                  class="text-neutral-400 hover:text-neutral-900 transition-colors cursor-pointer"
+                >
+                  <.icon name="hero-x-mark" class="w-3 h-3" />
+                </button>
+              </span>
+            <% end %>
+
+            <%= if @hide_placeholders do %>
+              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-50 border border-neutral-200 text-3xs font-normal text-neutral-600 uppercase tracking-wide dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
+                <.icon name="hero-eye-slash" class="w-3 h-3" />
+                <span>No placeholders</span>
+                <button
+                  phx-click="toggle_hide_placeholders"
+                  class="text-neutral-400 hover:text-neutral-900 transition-colors cursor-pointer"
+                >
+                  <.icon name="hero-x-mark" class="w-3 h-3" />
+                </button>
+              </span>
+            <% end %>
+
+            <%= for tech <- @technology_filter do %>
+              <span
+                data-tech-chip={tech}
+                class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-indigo-50 border border-indigo-200 text-3xs font-mono text-indigo-800 dark:bg-indigo-950/50 dark:border-indigo-800 dark:text-indigo-200"
+              >
+                <.icon name="hero-cpu-chip" class="w-3 h-3 opacity-70" />
+                <span>{tech}</span>
+                <button
+                  phx-click="toggle_facet"
+                  phx-value-type="technology"
+                  phx-value-id={tech}
+                  class="text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-100 transition-colors cursor-pointer"
+                  title={"Remove #{tech} filter"}
+                >
+                  <.icon name="hero-x-mark" class="w-3 h-3" />
+                </button>
+              </span>
+            <% end %>
+
             <button
               phx-click="clear_filters"
               class="text-3xs font-normal text-neutral-400 hover:text-neutral-900 transition-colors underline underline-offset-4 decoration-neutral-200 ml-2 dark:hover:text-neutral-100 dark:decoration-neutral-700"
@@ -359,6 +409,7 @@
                 scanning_ids={@scanning_ids}
                 expanded_domains={@expanded_domains}
                 lifecycle_menu_open={@lifecycle_menu_open}
+                technology_filter={@technology_filter}
                 a11y_violations={@a11y_violations}
                 lighthouse_scores={@lighthouse_scores}
               />
