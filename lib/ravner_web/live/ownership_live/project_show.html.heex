@@ -99,37 +99,41 @@
       </div>
     </div>
 
-    <%!-- Context info --%>
-    <div class={[
-      "mb-8 border p-4",
-      if(@stats.team_size == 0,
-        do: "border-amber-200 bg-amber-50/30",
-        else: "border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50"
-      )
-    ]}>
-      <div class="flex items-start gap-3">
-        <.icon
-          name="hero-information-circle"
-          class="w-4 h-4 text-neutral-400 flex-shrink-0 mt-0.5"
-        />
-        <div>
-          <p class="text-xs font-light text-neutral-500 leading-relaxed">
-            A <span class="font-normal text-neutral-700 dark:text-neutral-300">Project</span>
-            represents a specific work effort — a website, an application, a migration, etc.
-            Each project belongs to an Organization and has a
-            <span class="font-normal text-neutral-700 dark:text-neutral-300">Team</span>
-            with defined roles,
-            linked <span class="font-normal text-neutral-700 dark:text-neutral-300">Repositories</span>, and assigned <span class="font-normal text-neutral-700 dark:text-neutral-300">Domains</span>.
-            Domains without a project assignment appear as "unassigned" in the governance dashboard.
-          </p>
-          <%= if @stats.team_size == 0 do %>
-            <p class="text-xs font-light text-amber-600 mt-2">
-              No team members yet. Add people and assign roles to build your project team.
-            </p>
-          <% end %>
-        </div>
+    <%!-- Real gap warning (always visible when team is empty) --%>
+    <%= if @stats.team_size == 0 do %>
+      <div class="mb-4 border border-amber-200 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-950/30 px-4 py-3 flex items-center gap-2.5 text-xs text-amber-800 dark:text-amber-300">
+        <.icon name="hero-exclamation-triangle" class="w-4 h-4 shrink-0" />
+        <span>No team members yet. Add people and assign roles to build your project team.</span>
       </div>
-    </div>
+    <% end %>
+
+    <%!-- Context info (collapsible) --%>
+    <details
+      id="project-onboarding-details"
+      class="mb-6 border border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50 group"
+    >
+      <summary class="flex items-center justify-between px-4 py-2.5 cursor-pointer select-none list-none text-xs text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200">
+        <span class="flex items-center gap-2">
+          <.icon name="hero-information-circle" class="w-4 h-4 text-neutral-400" />
+          <span>About Projects &amp; Ownership</span>
+        </span>
+        <.icon
+          name="hero-chevron-down"
+          class="w-3.5 h-3.5 text-neutral-400 transition-transform group-open:rotate-180"
+        />
+      </summary>
+      <div class="px-4 pb-3 pt-2 border-t border-neutral-100 dark:border-neutral-700/60">
+        <p class="text-xs font-light text-neutral-500 leading-relaxed">
+          A <span class="font-normal text-neutral-700 dark:text-neutral-300">Project</span>
+          represents a specific work effort — a website, an application, a migration, etc.
+          Each project belongs to an Organization and has a
+          <span class="font-normal text-neutral-700 dark:text-neutral-300">Team</span>
+          with defined roles,
+          linked <span class="font-normal text-neutral-700 dark:text-neutral-300">Repositories</span>, and assigned <span class="font-normal text-neutral-700 dark:text-neutral-300">Domains</span>.
+          Domains without a project assignment appear as "unassigned" in the governance dashboard.
+        </p>
+      </div>
+    </details>
 
     <%!-- Search & Filter --%>
     <.synergy_filter_bar

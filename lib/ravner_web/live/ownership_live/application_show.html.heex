@@ -87,7 +87,7 @@
             <.link
               navigate={~p"/ownership/applications/#{@app.id}/edit"}
               id="btn-edit-app-workbench"
-              class="text-3xs uppercase tracking-widest text-neutral-700 hover:text-neutral-950 border border-neutral-300 px-2 py-1 transition-colors dark:border-neutral-600 dark:text-neutral-200 dark:hover:text-white inline-flex items-center gap-1"
+              class="text-3xs uppercase tracking-widest bg-neutral-900 text-white hover:bg-neutral-800 border border-neutral-900 px-2.5 py-1 transition-colors dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100 inline-flex items-center gap-1"
             >
               <.icon name="hero-pencil-square" class="w-3 h-3" /> Edit Application
             </.link>
@@ -95,9 +95,10 @@
               type="button"
               phx-click="open_edit_metadata"
               id="btn-edit-app-metadata"
-              class="text-3xs uppercase tracking-widest text-neutral-500 hover:text-neutral-900 border border-neutral-200 px-2 py-1 transition-colors dark:border-neutral-700 dark:hover:text-neutral-200"
+              title="Quick edit metadata"
+              class="text-neutral-400 hover:text-neutral-800 border border-neutral-200 p-1 transition-colors dark:border-neutral-700 dark:hover:text-neutral-200 cursor-pointer"
             >
-              <.icon name="hero-pencil" class="w-3 h-3 inline mr-1" /> Quick Edit
+              <.icon name="hero-adjustments-horizontal" class="w-3.5 h-3.5" />
             </button>
           <% end %>
         </div>
@@ -201,8 +202,32 @@
       </div>
     </div>
 
+    <%!-- Readiness Gaps Attention Banner (surfaced before tabs so gaps are visible on Overview) --%>
+    <%= if @quick_readiness_gaps != [] do %>
+      <div
+        id="app-readiness-attention-banner"
+        class="mb-6 border border-amber-200 bg-amber-50/60 dark:border-amber-800/80 dark:bg-amber-950/30 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+      >
+        <div class="flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
+          <.icon name="hero-exclamation-triangle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <div>
+            <span class="font-medium">
+              {length(@quick_readiness_gaps)} Readiness Gap(s):
+            </span>
+            <span class="font-light ml-1">{Enum.join(@quick_readiness_gaps, " · ")}</span>
+          </div>
+        </div>
+        <.link
+          patch={~p"/ownership/applications/#{@app.id}?tab=topology"}
+          class="text-3xs font-mono uppercase tracking-wider text-amber-800 dark:text-amber-300 hover:underline shrink-0"
+        >
+          Inspect &amp; Remediate &rarr;
+        </.link>
+      </div>
+    <% end %>
+
     <%!-- Tabs --%>
-    <div class="flex items-center gap-6 border-b border-neutral-100 mb-8 pb-px dark:border-neutral-800">
+    <div class="flex items-center gap-6 border-b border-neutral-100 mb-8 pb-px dark:border-neutral-800 overflow-x-auto whitespace-nowrap">
       <.link
         patch={~p"/ownership/applications/#{@app.id}?tab=overview"}
         class={[
@@ -231,6 +256,12 @@
         ]}
       >
         Topology Map
+        <span
+          :if={@quick_readiness_gaps != []}
+          class="ml-1 px-1.5 py-px text-4xs font-mono rounded bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200"
+        >
+          {length(@quick_readiness_gaps)}
+        </span>
       </.link>
       <.link
         patch={~p"/ownership/applications/#{@app.id}?tab=domains"}

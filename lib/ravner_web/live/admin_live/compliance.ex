@@ -16,6 +16,7 @@ defmodule RavnerWeb.AdminLive.Compliance do
      |> assign(:page_title, "Compliance Readiness")
      |> assign(:framework, "all")
      |> assign(:status_filter, "all")
+     |> assign(:expanded_controls, MapSet.new())
      |> evaluate_and_assign()}
   end
 
@@ -27,6 +28,18 @@ defmodule RavnerWeb.AdminLive.Compliance do
   @impl true
   def handle_event("set_status", %{"status" => st}, socket) when st in @valid_statuses do
     {:noreply, socket |> assign(:status_filter, st) |> filter_controls()}
+  end
+
+  @impl true
+  def handle_event("toggle_control_details", %{"id" => id}, socket) do
+    expanded = socket.assigns.expanded_controls
+
+    next =
+      if MapSet.member?(expanded, id),
+        do: MapSet.delete(expanded, id),
+        else: MapSet.put(expanded, id)
+
+    {:noreply, assign(socket, :expanded_controls, next)}
   end
 
   @impl true

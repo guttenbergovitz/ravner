@@ -74,7 +74,10 @@ defmodule RavnerWeb.Layouts do
                 active?={inventory_active?(@current_path)}
               />
 
-              <.governance_dropdown active?={governance_active?(@current_path)} />
+              <.governance_dropdown
+                current_scope={@current_scope}
+                active?={governance_active?(@current_path)}
+              />
 
               <li>
                 <.link
@@ -283,6 +286,7 @@ defmodule RavnerWeb.Layouts do
     """
   end
 
+  attr(:current_scope, :any, required: true)
   attr(:active?, :boolean, required: true)
 
   defp governance_dropdown(assigns) do
@@ -302,18 +306,21 @@ defmodule RavnerWeb.Layouts do
       </button>
       <div
         id="governance-dropdown-menu"
-        class="absolute top-full left-0 mt-1 w-52 border border-neutral-200 bg-white opacity-0 invisible transition-all duration-150 z-50 dark:border-neutral-700 dark:bg-neutral-800 shadow-md"
+        class="absolute top-full left-0 mt-1 w-60 border border-neutral-200 bg-white opacity-0 invisible transition-all duration-150 z-50 dark:border-neutral-700 dark:bg-neutral-800 shadow-md py-1.5"
         role="menu"
       >
+        <div class="px-4 py-1 text-4xs uppercase tracking-widest text-neutral-400">
+          Ownership &amp; Architecture
+        </div>
         <.link
           navigate={~p"/ownership/landscape"}
           role="menuitem"
           tabindex="-1"
-          class="block px-4 py-2 text-xs hover:bg-neutral-50 transition-colors border-b border-neutral-100 dark:hover:bg-neutral-700 dark:border-neutral-700"
+          class="block px-4 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
         >
           <.icon
             name="hero-squares-plus"
-            class="w-3.5 h-3.5 inline mr-1 text-neutral-400"
+            class="w-3.5 h-3.5 inline mr-1.5 text-neutral-400"
           /> Digital Landscape (BDAT)
         </.link>
         <.link
@@ -321,22 +328,71 @@ defmodule RavnerWeb.Layouts do
           navigate={~p"/ownership"}
           role="menuitem"
           tabindex="-1"
-          class="block px-4 py-2 text-xs hover:bg-neutral-50 transition-colors border-b border-neutral-100 dark:hover:bg-neutral-700 dark:border-neutral-700"
+          class="block px-4 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
         >
           <.icon
             name="hero-building-office"
-            class="w-3.5 h-3.5 inline mr-1 text-neutral-400"
-          /> Brands & Organizations
+            class="w-3.5 h-3.5 inline mr-1.5 text-neutral-400"
+          /> Brands &amp; Organizations
         </.link>
         <.link
           navigate={~p"/ownership/delivery"}
           role="menuitem"
           tabindex="-1"
-          class="block px-4 py-2 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
+          class="block px-4 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
         >
-          <.icon name="hero-briefcase" class="w-3.5 h-3.5 inline mr-1 text-neutral-400" />
-          Delivery Hierarchy & Projects
+          <.icon name="hero-briefcase" class="w-3.5 h-3.5 inline mr-1.5 text-neutral-400" />
+          Delivery &amp; PM Hierarchy
         </.link>
+
+        <%= if @current_scope.user.role in [:admin, :editor] do %>
+          <div class="border-t border-neutral-100 dark:border-neutral-700 my-1.5"></div>
+          <div class="px-4 py-1 text-4xs uppercase tracking-widest text-neutral-400">
+            Compliance &amp; Risk
+          </div>
+          <.link
+            id="nav-governance-compliance"
+            navigate={~p"/admin/compliance"}
+            role="menuitem"
+            tabindex="-1"
+            class="block px-4 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
+          >
+            <.icon
+              name="hero-clipboard-document-check"
+              class="w-3.5 h-3.5 inline mr-1.5 text-neutral-400"
+            /> Compliance Readiness
+          </.link>
+          <.link
+            id="nav-governance-risk-exceptions"
+            navigate={~p"/admin/risk-exceptions"}
+            role="menuitem"
+            tabindex="-1"
+            class="block px-4 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
+          >
+            <.icon name="hero-shield-exclamation" class="w-3.5 h-3.5 inline mr-1.5 text-neutral-400" />
+            Risk Exceptions
+          </.link>
+          <.link
+            id="nav-governance-renewals"
+            navigate={~p"/admin/renewals"}
+            role="menuitem"
+            tabindex="-1"
+            class="block px-4 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
+          >
+            <.icon name="hero-calendar-days" class="w-3.5 h-3.5 inline mr-1.5 text-neutral-400" />
+            Renewal Calendar
+          </.link>
+          <.link
+            id="nav-governance-executive"
+            navigate={~p"/admin/reports/executive"}
+            role="menuitem"
+            tabindex="-1"
+            class="block px-4 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
+          >
+            <.icon name="hero-document-chart-bar" class="w-3.5 h-3.5 inline mr-1.5 text-neutral-400" />
+            Executive Report
+          </.link>
+        <% end %>
       </div>
     </li>
     """
@@ -730,8 +786,12 @@ defmodule RavnerWeb.Layouts do
   end
 
   defp governance_active?(path) do
-    String.starts_with?(path, "/ownership") &&
-      not String.starts_with?(path, "/ownership/applications")
+    (String.starts_with?(path, "/ownership") &&
+       not String.starts_with?(path, "/ownership/applications")) ||
+      String.starts_with?(path, "/admin/compliance") ||
+      String.starts_with?(path, "/admin/risk-exceptions") ||
+      String.starts_with?(path, "/admin/renewals") ||
+      String.starts_with?(path, "/admin/reports/executive")
   end
 
   defp nav_link_class(active?) do

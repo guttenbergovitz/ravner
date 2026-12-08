@@ -55,6 +55,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
      |> assign(:candidate_domains, candidate_domains)
      |> assign(:versions_count, length(versions))
      |> stream(:versions, versions)
+     |> assign(:quick_readiness_gaps, compute_quick_readiness_gaps(app))
      |> assign(:current_tab, "overview")
      |> assign(:topology_graph, nil)
      |> assign(:topology_layers, [
@@ -134,6 +135,24 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
   end
 
   defp maybe_load_topology_graph(socket, _tab), do: socket
+
+  defp compute_quick_readiness_gaps(app) do
+    critical? = app.criticality in ["mission_critical", "tier_1"]
+
+    [
+      if(critical? and is_nil(app.technical_owner_id),
+        do: "Missing Technical Owner on critical application"
+      ),
+      if(critical? and app.documentation_status in [nil, "undocumented"],
+        do: "Critical application is undocumented"
+      ),
+      if(app.code_custody == "agency" and app.documentation_status != "documented",
+        do: "Agency-custody code lacks full handover documentation"
+      ),
+      if(is_nil(app.project_id), do: "Application is not assigned to a Project")
+    ]
+    |> Enum.reject(&is_nil/1)
+  end
 
   @impl true
   def handle_event("create_gap_ticket", %{"code" => code, "message" => message}, socket) do
