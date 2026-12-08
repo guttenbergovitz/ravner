@@ -68,15 +68,15 @@ defmodule RavnerWeb.OwnershipLive.LandscapeTest do
 
     # Filter to storefront (should hide API)
     view
-    |> element("button[phx-click='filter_type'][phx-value-type='storefront']")
-    |> render_click()
+    |> form("#landscape-type-form", %{type: "storefront"})
+    |> render_change()
 
     refute has_element?(view, "h3", "Global API")
 
     # Filter back to all
     view
-    |> element("button[phx-click='filter_type'][phx-value-type='all']")
-    |> render_click()
+    |> form("#landscape-type-form", %{type: "all"})
+    |> render_change()
 
     assert has_element?(view, "h3", "Global API")
   end

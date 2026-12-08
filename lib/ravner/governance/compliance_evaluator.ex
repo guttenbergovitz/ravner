@@ -144,7 +144,8 @@ defmodule Ravner.Governance.ComplianceEvaluator do
 
   defp eval_critical_app_owners(apps) do
     critical = Enum.filter(apps, &(&1.criticality in ["mission_critical", "tier_1"]))
-    missing = Enum.count(critical, &is_nil(&1.technical_owner_id))
+    missing_apps = Enum.filter(critical, &is_nil(&1.technical_owner_id))
+    missing = length(missing_apps)
     total = length(critical)
 
     status =
@@ -154,6 +155,19 @@ defmodule Ravner.Governance.ComplianceEvaluator do
         missing < total -> :partial
         true -> :fail
       end
+
+    items =
+      missing_apps
+      |> Enum.take(10)
+      |> Enum.map(fn app ->
+        %{
+          label: app.name,
+          detail: "#{app.criticality} · Missing Technical Owner",
+          href: "/ownership/applications/#{app.id}/edit",
+          accept_risk_href:
+            "/admin/risk-exceptions?target_type=application&target_id=#{app.id}&finding_ref=missing_technical_owner&title=#{URI.encode_www_form("Missing Technical Owner: #{app.name}")}"
+        }
+      end)
 
     %{
       id: "critical_app_owners",
@@ -167,6 +181,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       status: status,
       evidence:
         "#{total - missing}/#{total} Mission Critical / Tier 1 app(s) have a Technical Owner.",
+      items: items,
       remediate_label: "Review Landscape",
       remediate_href: "/ownership/landscape"
     }
@@ -309,7 +324,10 @@ defmodule Ravner.Governance.ComplianceEvaluator do
         app.criticality in ["mission_critical", "tier_1"] or app.code_custody != "internal"
       end)
 
-    undoc = Enum.count(scoped, &(&1.documentation_status in ["undocumented", "outdated"]))
+    undoc_apps =
+      Enum.filter(scoped, &(&1.documentation_status in [nil, "undocumented", "outdated"]))
+
+    undoc = length(undoc_apps)
     total = length(scoped)
 
     status =
@@ -319,6 +337,20 @@ defmodule Ravner.Governance.ComplianceEvaluator do
         undoc < total -> :partial
         true -> :fail
       end
+
+    items =
+      undoc_apps
+      |> Enum.take(10)
+      |> Enum.map(fn app ->
+        %{
+          label: app.name,
+          detail:
+            "#{app.criticality} · #{app.code_custody || "internal"} · #{app.documentation_status || "undocumented"}",
+          href: "/ownership/applications/#{app.id}/edit",
+          accept_risk_href:
+            "/admin/risk-exceptions?target_type=application&target_id=#{app.id}&finding_ref=missing_documentation&title=#{URI.encode_www_form("Missing Documentation: #{app.name}")}"
+        }
+      end)
 
     %{
       id: "supply_chain_docs",
@@ -331,6 +363,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       },
       status: status,
       evidence: "#{total - undoc}/#{total} critical or external-custody app(s) documented.",
+      items: items,
       remediate_label: "Review Applications",
       remediate_href: "/ownership/landscape"
     }
@@ -359,7 +392,8 @@ defmodule Ravner.Governance.ComplianceEvaluator do
 
   defp eval_scoped_directory_sync(users) do
     scoped_users = Enum.reject(users, &(&1.role in [:admin, :editor, :viewer]))
-    unlinked = Enum.count(scoped_users, &is_nil(&1.person))
+    unlinked_users = Enum.filter(scoped_users, &is_nil(&1.person))
+    unlinked = length(unlinked_users)
     total = length(scoped_users)
 
     status =
@@ -369,6 +403,18 @@ defmodule Ravner.Governance.ComplianceEvaluator do
         unlinked < total -> :partial
         true -> :fail
       end
+
+    items =
+      unlinked_users
+      |> Enum.take(10)
+      |> Enum.map(fn u ->
+        %{
+          label: u.email,
+          detail: "Role: #{u.role} · No linked Person profile",
+          href: "/admin/users",
+          accept_risk_href: nil
+        }
+      end)
 
     %{
       id: "rbac_directory_sync",
@@ -382,14 +428,28 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       status: status,
       evidence:
         "#{total - unlinked}/#{total} scoped user(s) linked to a Governance Person profile.",
+      items: items,
       remediate_label: "Sync Users",
       remediate_href: "/admin/users"
     }
   end
 
   defp eval_risk_exceptions(all_exceptions) do
-    expired = Enum.count(all_exceptions, &(&1.status == "expired"))
+    expired_list = Enum.filter(all_exceptions, &(&1.status == "expired"))
+    expired = length(expired_list)
     active = Enum.count(all_exceptions, &(&1.status == "active"))
+
+    items =
+      expired_list
+      |> Enum.take(10)
+      |> Enum.map(fn ex ->
+        %{
+          label: ex.title,
+          detail: "#{ex.finding_ref} · Expired",
+          href: "/admin/risk-exceptions",
+          accept_risk_href: nil
+        }
+      end)
 
     %{
       id: "risk_exception_hygiene",
@@ -403,6 +463,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       status: if(expired == 0, do: :pass, else: :fail),
       evidence:
         "#{active} active risk exception(s); #{expired} expired exception(s) awaiting review.",
+      items: items,
       remediate_label: "Manage Exceptions",
       remediate_href: "/admin/risk-exceptions"
     }
@@ -419,6 +480,20 @@ defmodule Ravner.Governance.ComplianceEvaluator do
         true -> :pass
       end
 
+    items =
+      drift_events
+      |> Enum.take(10)
+      |> Enum.map(fn ev ->
+        domain_name = (ev.domain && ev.domain.name) || "Domain ##{ev.domain_id}"
+
+        %{
+          label: domain_name,
+          detail: "#{ev.drift_type} · #{ev.summary}",
+          href: "/domains/#{ev.domain_id}",
+          accept_risk_href: nil
+        }
+      end)
+
     %{
       id: "drift_and_trends",
       pillar: "Change & Drift Monitoring",
@@ -431,6 +506,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       status: status,
       evidence:
         "#{unacked} unacknowledged drift event(s); #{length(snapshots)} daily risk snapshot(s) in last 14d.",
+      items: items,
       remediate_label: "Review Dashboard",
       remediate_href: "/dashboard"
     }

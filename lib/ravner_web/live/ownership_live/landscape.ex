@@ -38,6 +38,10 @@ defmodule RavnerWeb.OwnershipLive.Landscape do
      |> assign(:creating_app?, false)
      |> assign(:filter_type, "all")
      |> assign(:filter_criticality, "all")
+     |> assign(:filter_missing_owner?, false)
+     |> assign(:filter_agency_code?, false)
+     |> assign(:filter_undocumented?, false)
+     |> assign(:view_mode, "cards")
      |> assign(:search_query, "")
      # Value Stream CRUD state
      |> assign(:creating_value_stream?, false)
@@ -83,6 +87,16 @@ defmodule RavnerWeb.OwnershipLive.Landscape do
   end
 
   @impl true
+  def handle_event("search", %{"value" => query}, socket) do
+    {:noreply, assign(socket, :search_query, query)}
+  end
+
+  @impl true
+  def handle_event("clear_search", _params, socket) do
+    {:noreply, assign(socket, :search_query, "")}
+  end
+
+  @impl true
   def handle_event("filter_type", %{"type" => type}, socket) do
     {:noreply, assign(socket, :filter_type, type)}
   end
@@ -90,6 +104,26 @@ defmodule RavnerWeb.OwnershipLive.Landscape do
   @impl true
   def handle_event("filter_criticality", %{"criticality" => criticality}, socket) do
     {:noreply, assign(socket, :filter_criticality, criticality)}
+  end
+
+  @impl true
+  def handle_event("toggle_gov_filter", %{"filter" => "missing_owner"}, socket) do
+    {:noreply, assign(socket, :filter_missing_owner?, !socket.assigns.filter_missing_owner?)}
+  end
+
+  @impl true
+  def handle_event("toggle_gov_filter", %{"filter" => "agency_code"}, socket) do
+    {:noreply, assign(socket, :filter_agency_code?, !socket.assigns.filter_agency_code?)}
+  end
+
+  @impl true
+  def handle_event("toggle_gov_filter", %{"filter" => "undocumented"}, socket) do
+    {:noreply, assign(socket, :filter_undocumented?, !socket.assigns.filter_undocumented?)}
+  end
+
+  @impl true
+  def handle_event("set_view_mode", %{"mode" => mode}, socket) when mode in ["cards", "table"] do
+    {:noreply, assign(socket, :view_mode, mode)}
   end
 
   @impl true
@@ -402,31 +436,39 @@ defmodule RavnerWeb.OwnershipLive.Landscape do
     assign(socket, :capability_form, form)
   end
 
-  defp filter_apps(applications, search, type, criticality) do
-    applications
-    |> Enum.filter(fn app ->
-      matches_search? =
-        if search == "" do
-          true
-        else
-          pattern = String.downcase(search)
+  defp filter_apps(applications, search, type, criticality, gov_opts) do
+    pattern = String.downcase(search)
 
-          String.contains?(String.downcase(app.name || ""), pattern) or
-            String.contains?(String.downcase(app.slug || ""), pattern)
-        end
-
-      matches_type? =
-        type == "all" or app.app_type == type
-
-      matches_crit? =
-        case criticality do
-          "all" -> true
-          "critical" -> app.criticality in ["mission_critical", "tier_1"]
-          other -> app.criticality == other
-        end
-
-      matches_search? and matches_type? and matches_crit?
+    Enum.filter(applications, fn app ->
+      matches_app_search?(app, pattern) and
+        (type == "all" or app.app_type == type) and
+        matches_app_criticality?(app, criticality) and
+        matches_gov_filters?(app, gov_opts)
     end)
+  end
+
+  defp matches_app_search?(_app, ""), do: true
+
+  defp matches_app_search?(app, pattern) do
+    String.contains?(String.downcase(app.name || ""), pattern) or
+      String.contains?(String.downcase(app.slug || ""), pattern)
+  end
+
+  defp matches_app_criticality?(_app, "all"), do: true
+
+  defp matches_app_criticality?(app, "critical"),
+    do: app.criticality in ["mission_critical", "tier_1"]
+
+  defp matches_app_criticality?(app, other), do: app.criticality == other
+
+  defp matches_gov_filters?(app, gov_opts) do
+    missing_owner? = Keyword.get(gov_opts, :missing_owner?, false)
+    agency_code? = Keyword.get(gov_opts, :agency_code?, false)
+    undocumented? = Keyword.get(gov_opts, :undocumented?, false)
+
+    (not missing_owner? or is_nil(app.technical_owner_id)) and
+      (not agency_code? or app.code_custody == "agency") and
+      (not undocumented? or app.documentation_status in [nil, "undocumented", "partial"])
   end
 
   # Matrix helper: find apps at intersection of value stream and capability

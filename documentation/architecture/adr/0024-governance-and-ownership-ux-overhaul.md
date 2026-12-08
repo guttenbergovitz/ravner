@@ -3,7 +3,7 @@
 Date: 2026-12-08
 
 ## Status
-Accepted (Implementation on `feature/v0.34-governance-and-ownership-ux-overhaul`)
+Accepted (Implemented in `v0.34.0`)
 
 ## Context
 Between `v0.25.0` and `v0.33.0`, Ravner added substantial governance capabilities — Digital Landscape (BDAT), Delivery & PM Hierarchy, Application Topology & Readiness Gaps, Asset Triage, Renewal Calendar, Risk Exceptions, Executive Report, and Evidence-Based Compliance Readiness.

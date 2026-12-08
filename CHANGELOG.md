@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.34.0] - 2026-12-08
+
+### Improved
+
+- **Governance & Ownership UX Overhaul and Compliance Drill-Down (ADR 0024)**:
+  - **Unified Governance Navigation & Shared Ownership Tabs**: Exposed `Compliance Readiness`, `Risk Exceptions`, `Renewal Calendar`, and `Executive Report` inside the top-bar `Governance` dropdown for `:admin` and `:editor` roles, and extracted a shared `RavnerWeb.Components.OwnershipNav.ownership_tabs/1` used consistently across `/ownership`, `/ownership/delivery`, and `/ownership/landscape`.
+  - **Collapsible Onboarding Banners**: Wrapped static explanation cards on `/ownership`, `/ownership/delivery`, and `/ownership/projects/:id` in native `<details>` toggles (collapsed by default when records exist) while keeping actionable gap warnings prominent.
+  - **Digital Landscape Governance Filters & Compact Table**: Replaced the 10-button type strip with a compact `<select>`, added `Missing Owner`, `Agency Code`, and `Undocumented` quick-filters, added search clear (`X`), and added a **Cards / Table** view switcher on `/ownership/landscape`.
+  - **ApplicationShow UX Polish**: Made the 9-tab strip horizontally scrollable, surfaced a `Readiness Gaps` attention banner directly on `Overview` + gap count badge on `Topology Map`, and unified the header around a primary `Edit Application` CTA.
+  - **Ownership Overview Gap Filter**: Added an `Only with gaps` toggle (`#ownership-gaps-toggle`) on `/ownership`.
+  - **Compliance Readiness Inline Drill-Down**: Extended `Ravner.Governance.ComplianceEvaluator` with bounded offending asset lists (`items`) and added expandable `Details (N)` sub-rows on `/admin/compliance` with 1-click `Open` and `Accept Risk` actions.
+
 ## [0.33.1] - 2026-12-08
 
 ### Improved
