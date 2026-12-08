@@ -3,7 +3,7 @@
 Date: 2026-12-08
 
 ## Status
-Accepted (Implementation on `feature/v0.36-security-scanning-consistency-and-deduplication`)
+Accepted (Implemented in `v0.36.0`)
 
 ## Context
 An operational audit of Ravner's security scanning pipeline identified several root causes of duplicate findings and inconsistent counts across domain scans and repository scans:

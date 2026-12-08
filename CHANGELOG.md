@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.36.0] - 2026-12-08
+
+### Fixed & Improved
+
+- **Security Scanning Consistency, Deduplication & Single Source of Truth (ADR 0026)**:
+  - Decoupled domain surface scans (`security_scans`: `light_scan`, `security_scan`, `naabu`, `nuclei`, `breach_lookup`) from repository tables (`project_repository_vulnerabilities`, `project_repository_secrets`) so repository scans never overwrite or erase domain TLS/Header/Port/Exposure findings.
+  - Added canonical `Ravner.SecurityScans.unified_findings_for_domain/1` combining surface scans, breach lookups, and live resolved repository vulnerabilities/secrets with deterministic CVE deduplication (`repo_sca` lockfile findings supersede duplicate passive `osv.dev` CVEs) and wired `SecurityScans.severity_counts_for_domain/1` + `SecurityReport` to this single source of truth.
+  - Fixed `SecretsScanner` to auto-resolve previously active secrets removed from code on rescan (preserving `false_positive`), prevented pattern+entropy double matches on the same line, and classified `repo_secrets` under `Exposures` (`Repo Secret`) in `SecurityReport`.
+  - Tagged distro-mapped passive CVEs (`Debian`, `Bitnami`) in `CveLookup` with `confidence: "low"` and a backport advisory note, and propagated OSV lookup failures instead of silently returning `{:ok, []}`.
+
 ## [0.35.0] - 2026-12-08
 
 ### Added

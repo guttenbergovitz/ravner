@@ -85,7 +85,7 @@ defmodule Ravner.Scans.CveLookup do
   Disabled feature and no mappable evidence yield `{:ok, []}`. External source
   failures are returned so callers do not record a false clean result.
   """
-  @spec lookup(integer(), String.t()) :: {:ok, [map()]}
+  @spec lookup(integer(), String.t()) :: {:ok, [map()]} | {:error, term()}
   def lookup(domain_id, domain_name) do
     if enabled?() do
       do_lookup(domain_id, domain_name)
@@ -101,7 +101,7 @@ defmodule Ravner.Scans.CveLookup do
       RuntimeError
     ] ->
       Logger.warning("CVE lookup failed for #{domain_name}: #{inspect(e)}")
-      {:ok, []}
+      {:error, {:lookup_failed, Exception.message(e)}}
   end
 
   defp do_lookup(domain_id, domain_name) do
@@ -133,11 +133,11 @@ defmodule Ravner.Scans.CveLookup do
 
           vulns_by_key ->
             findings =
-              Enum.flat_map(queries, fn {name, version, _eco, _pkg} ->
+              Enum.flat_map(queries, fn {name, version, ecosystem, _pkg} ->
                 vulns_by_key
                 |> Map.get({name, version}, [])
                 |> Enum.filter(&actionable_vuln?/1)
-                |> Enum.map(&finding_for(&1, name, version, domain_name))
+                |> Enum.map(&finding_for(&1, name, version, domain_name, ecosystem))
               end)
 
             {:ok, findings}
@@ -237,7 +237,7 @@ defmodule Ravner.Scans.CveLookup do
 
   # ─── Finding shape ───────────────────────────────────────────────────────
 
-  defp finding_for(vuln, tech, version, domain_name) do
+  defp finding_for(vuln, tech, version, domain_name, ecosystem) do
     id = vuln["id"] || "unknown"
     cve_id = canonical_cve_id(vuln, id)
     summary = extract_vuln_summary(vuln, tech)
@@ -267,6 +267,16 @@ defmodule Ravner.Scans.CveLookup do
       |> Enum.reject(&(&1 == cve_id))
       |> Enum.uniq()
 
+    distro_mapped? = ecosystem in ["Debian", "Bitnami"]
+    confidence = if distro_mapped?, do: "low", else: "medium"
+
+    advisory_note =
+      if distro_mapped? do
+        "Matched via #{ecosystem} ecosystem from HTTP fingerprint. OS package backports may already patch this version; verify against lockfile or server package manager."
+      else
+        nil
+      end
+
     %{
       severity: map_severity(cvss_severity),
       title: "#{cve_id} — #{display_tech}: #{summary}",
@@ -276,6 +286,9 @@ defmodule Ravner.Scans.CveLookup do
         "osv_id" => id,
         "tech" => tech,
         "version" => version,
+        "ecosystem" => ecosystem,
+        "confidence" => confidence,
+        "advisory_note" => advisory_note,
         "summary" => summary,
         "description" => vuln["details"],
         "aliases" => all_aliases,

@@ -138,30 +138,32 @@ defmodule RavnerWeb.DomainLive.SecurityReportTest do
   end
 
   test "displays repository SCA vulnerabilities in CVE tab", %{conn: conn, domain: domain} do
-    {:ok, scan} =
-      SecurityScans.create_scan(%{
-        domain_id: domain.id,
-        tool: "repo_sca",
-        status: "completed",
-        target: "https://bitbucket.org/acme/portal-api",
-        summary: "1 dependency vulnerability detected"
-      })
+    admin = Ravner.AccountsFixtures.user_fixture(%{role: :admin})
 
-    {:ok, finding} =
-      SecurityScans.create_finding(%{
-        security_scan_id: scan.id,
+    {:ok, repo} =
+      Ravner.Inventory.create_project_repository(
+        %{
+          domain_id: domain.id,
+          url: "https://bitbucket.org/acme/portal-api",
+          external_id: "acme/portal-api",
+          provider: "bitbucket",
+          kind: "api"
+        },
+        actor: admin
+      )
+
+    vuln =
+      Ravner.Repo.insert!(%Ravner.Scans.ProjectRepositoryVulnerability{
+        project_repository_id: repo.id,
+        ecosystem: "Packagist",
+        package_name: "zlib",
+        package_version: "1.2.11",
+        cve_id: "CVE-2023-45853",
+        osv_id: "GHSA-test-45853",
         severity: "critical",
-        title: "CVE-2023-45853 — zlib v1.2.11 (Packagist): Minizip integer overflow",
-        target: "https://bitbucket.org/acme/portal-api",
-        detail: %{
-          "source" => "repo_sca",
-          "cve" => "CVE-2023-45853",
-          "ecosystem" => "Packagist",
-          "tech" => "zlib",
-          "version" => "1.2.11",
-          "fixed_version" => "1.3",
-          "manifest_file" => "composer.lock"
-        }
+        summary: "Minizip integer overflow",
+        fixed_version: "1.3",
+        manifest_file: "composer.lock"
       })
 
     {:ok, view, _html} = live(conn, ~p"/domains/#{domain.id}/security")
@@ -171,7 +173,7 @@ defmodule RavnerWeb.DomainLive.SecurityReportTest do
     |> element("button[phx-click='set_tab'][phx-value-tab='cves']")
     |> render_click()
 
-    assert has_element?(view, "#finding-#{finding.id}")
+    assert has_element?(view, "#finding-repo-vuln-#{vuln.id}")
     assert render(view) =~ "CVE-2023-45853"
     assert render(view) =~ "Repo SCA"
   end
