@@ -16,6 +16,9 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
 
   @doc "Renders the interactive Cytoscape + Dagre Topology Map tab."
   attr :app, :map, required: true
+  attr :can_manage?, :boolean, default: false
+  attr :gap_tickets, :map, default: %{}
+  attr :active_ticket_provider, :string, default: nil
   attr :topology_graph, :map, required: true
   attr :topology_layers, :list, required: true
   attr :topology_direction, :string, required: true
@@ -261,15 +264,51 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
               <ul class="space-y-2">
                 <li
                   :for={gap <- @topology_graph.readiness_gaps}
+                  id={"readiness-gap-#{gap.code}"}
                   class={[
-                    "p-2 text-2xs border-l-2",
+                    "p-2.5 text-2xs border-l-2 space-y-1.5",
                     gap.severity == "critical" &&
                       "border-red-500 bg-red-50/70 text-red-800 dark:bg-red-950/30 dark:text-red-300",
                     gap.severity != "critical" &&
                       "border-amber-500 bg-amber-50/70 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300"
                   ]}
                 >
-                  {gap.message}
+                  <div>{gap.message}</div>
+                  <%= if @can_manage? do %>
+                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                      <.link
+                        navigate={
+                          ~p"/admin/risk-exceptions?#{%{target_type: "application", target_id: @app.id, finding_ref: gap.code, title: gap.message}}"
+                        }
+                        class="text-3xs font-mono uppercase tracking-wider px-1.5 py-0.5 border border-current/30 hover:bg-white/60 dark:hover:bg-neutral-900/40 transition-colors"
+                      >
+                        Accept Risk
+                      </.link>
+                      <%= if ticket = Map.get(@gap_tickets, gap.code) do %>
+                        <a
+                          href={ticket.external_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="text-3xs font-mono uppercase tracking-wider px-1.5 py-0.5 border border-emerald-400/60 bg-emerald-50/80 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 inline-flex items-center gap-1"
+                        >
+                          {ticket.external_key}
+                          <.icon name="hero-arrow-top-right-on-square" class="w-2.5 h-2.5" />
+                        </a>
+                      <% else %>
+                        <%= if @active_ticket_provider do %>
+                          <button
+                            type="button"
+                            phx-click="create_gap_ticket"
+                            phx-value-code={gap.code}
+                            phx-value-message={gap.message}
+                            class="text-3xs font-mono uppercase tracking-wider px-1.5 py-0.5 border border-current/30 hover:bg-white/60 dark:hover:bg-neutral-900/40 transition-colors cursor-pointer"
+                          >
+                            Create {String.upcase(@active_ticket_provider)} Ticket
+                          </button>
+                        <% end %>
+                      <% end %>
+                    </div>
+                  <% end %>
                 </li>
               </ul>
             <% end %>

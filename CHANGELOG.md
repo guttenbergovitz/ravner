@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.33.0] - 2026-12-07
+
+### Added
+
+- **Evidence-Based Compliance Readiness View (ISO 27001:2022 / NIS2 / DORA, ADR 0023)**:
+  - Added pure-Ecto `Ravner.Governance.ComplianceEvaluator` (`evaluate/1`, `to_markdown/1`) computing 12 live, evidence-backed controls directly from Ravner's inventory, ownership, SSL/TLS, security, repository, uptime, alerting, SSO, risk-exception, and drift telemetry.
+  - Added `/admin/compliance` (`RavnerWeb.AdminLive.Compliance` inside `<Layouts.admin_shell>`, behind `:require_editor`) with framework tabs (`All / ISO 27001:2022 / NIS2 / DORA`), status filters (`All / Failing / Partial / Passing`), readiness progress bar, Audit Pack Markdown export, and Print/PDF support.
+  - Added `Compliance Readiness` link under the Governance & Reports section of the admin sidebar.
+- **1-Click Remediation Actions**:
+  - Wired inline **Accept Risk** (pre-filling `/admin/risk-exceptions` via query params) and **Create JIRA/GITHUB Ticket** (with deduplicated external ticket badges via `IssueTracker`) directly inside the `Readiness Gaps` panel on `ApplicationShow`.
+  - Added `handle_params/3` query-parameter prefill (`target_type`, `target_id`, `finding_ref`, `title`) to `/admin/risk-exceptions`.
+  - Added a dedicated **Weekly Executive Digest** toggle card (`#weekly-digest-card`) on `/admin/settings/notifications`.
+
 ## [0.32.0] - 2026-12-07
 
 ### Added

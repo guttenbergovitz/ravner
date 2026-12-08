@@ -27,6 +27,52 @@
       </div>
     </div>
 
+    <%!-- Weekly Executive Digest schedule toggle (ADR 0021 / ADR 0023) --%>
+    <div
+      id="weekly-digest-card"
+      class="flex flex-wrap items-center justify-between gap-4 border border-neutral-200 bg-white px-5 py-4 mb-6 dark:border-neutral-700 dark:bg-neutral-800"
+    >
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-medium text-neutral-900 dark:text-neutral-100">
+            Weekly Executive Digest
+          </span>
+          <span class={[
+            "text-3xs font-mono uppercase px-2 py-0.5 border",
+            @weekly_digest_enabled &&
+              "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300",
+            !@weekly_digest_enabled &&
+              "border-neutral-200 bg-neutral-50 text-neutral-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-400"
+          ]}>
+            {if @weekly_digest_enabled, do: "Enabled", else: "Paused"}
+          </span>
+        </div>
+        <p class="text-xs text-neutral-500 mt-1">
+          Automatically emails the weekly portfolio posture summary to admin users every Monday at 07:30 UTC.
+          <.link
+            navigate={~p"/admin/reports/executive"}
+            class="underline hover:text-neutral-800 dark:hover:text-neutral-200 ml-1"
+          >
+            View Executive Report &rarr;
+          </.link>
+        </p>
+      </div>
+      <button
+        id="btn-toggle-weekly-digest"
+        type="button"
+        phx-click="toggle_weekly_digest"
+        class={[
+          "px-4 py-2 text-xs font-medium border transition-colors cursor-pointer",
+          @weekly_digest_enabled &&
+            "border-neutral-300 text-neutral-700 hover:bg-neutral-50 dark:border-neutral-600 dark:text-neutral-200 dark:hover:bg-neutral-700",
+          !@weekly_digest_enabled &&
+            "bg-neutral-900 text-white border-neutral-900 hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100"
+        ]}
+      >
+        {if @weekly_digest_enabled, do: "Pause Digest", else: "Enable Weekly Digest"}
+      </button>
+    </div>
+
     <%!-- Tabs & Reset action --%>
     <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
       <div

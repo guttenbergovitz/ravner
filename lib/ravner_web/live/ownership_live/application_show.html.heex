@@ -341,6 +341,9 @@
       <% @current_tab == "topology" -> %>
         <ApplicationShowTabs.topology_tab
           app={@app}
+          can_manage?={@can_manage?}
+          gap_tickets={@gap_tickets}
+          active_ticket_provider={@active_ticket_provider}
           topology_graph={@topology_graph}
           topology_layers={@topology_layers}
           topology_direction={@topology_direction}

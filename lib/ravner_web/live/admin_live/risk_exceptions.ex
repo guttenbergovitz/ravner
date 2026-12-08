@@ -25,6 +25,25 @@ defmodule RavnerWeb.AdminLive.RiskExceptions do
   end
 
   @impl true
+  def handle_params(params, _url, socket) do
+    if Enum.any?(~w(target_type target_id finding_ref title), &Map.has_key?(params, &1)) do
+      prefill = %{
+        "target_type" => params["target_type"] || "application",
+        "target_id" => params["target_id"] || "",
+        "finding_ref" => params["finding_ref"] || "",
+        "title" => params["title"] || ""
+      }
+
+      {:noreply,
+       socket
+       |> assign(:creating?, true)
+       |> assign(:form, blank_form(prefill))}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  @impl true
   def handle_event("set_status", %{"status" => status}, socket) when status in @valid_statuses do
     {:noreply, socket |> assign(:status_filter, status) |> apply_filters()}
   end
@@ -142,19 +161,18 @@ defmodule RavnerWeb.AdminLive.RiskExceptions do
     assign(socket, :exceptions, filtered)
   end
 
-  defp blank_form do
-    to_form(
-      %{
-        "target_type" => "application",
-        "target_id" => "",
-        "finding_ref" => "",
-        "title" => "",
-        "justification" => "",
-        "duration_days" => "90",
-        "owner_person_id" => ""
-      },
-      as: :exception
-    )
+  defp blank_form(overrides \\ %{}) do
+    defaults = %{
+      "target_type" => "application",
+      "target_id" => "",
+      "finding_ref" => "",
+      "title" => "",
+      "justification" => "",
+      "duration_days" => "90",
+      "owner_person_id" => ""
+    }
+
+    to_form(Map.merge(defaults, overrides), as: :exception)
   end
 
   defp parse_days(val) do

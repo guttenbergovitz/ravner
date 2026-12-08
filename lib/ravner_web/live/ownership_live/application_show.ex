@@ -9,7 +9,9 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
 
   alias Ravner.Accounts.ScopeResolver
   alias Ravner.Architecture.{D2Serializer, MermaidSerializer, TopologyGraph}
+  alias Ravner.DeliverySettings
   alias Ravner.Domains
+  alias Ravner.Integrations.IssueTracker
   alias Ravner.Inventory
   alias Ravner.Inventory.ArchitectureConstraint
   alias Ravner.Inventory.Datastore
@@ -64,6 +66,8 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
      ])
      |> assign(:topology_direction, "LR")
      |> assign(:selected_topology_node, nil)
+     |> assign(:gap_tickets, %{})
+     |> assign(:active_ticket_provider, nil)
      # Modals state
      |> assign(:editing_metadata?, false)
      |> assign(:adding_datastore?, false)
@@ -99,14 +103,78 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
   end
 
   defp maybe_load_topology_graph(socket, "topology") do
-    if is_nil(socket.assigns.topology_graph) do
-      assign(socket, :topology_graph, TopologyGraph.build_for_application(socket.assigns.app.id))
-    else
-      socket
-    end
+    socket =
+      if is_nil(socket.assigns.topology_graph) do
+        assign(
+          socket,
+          :topology_graph,
+          TopologyGraph.build_for_application(socket.assigns.app.id)
+        )
+      else
+        socket
+      end
+
+    tickets =
+      "application"
+      |> IssueTracker.list_tickets_for_target(socket.assigns.app.id)
+      |> Map.new(&{&1.finding_ref, &1})
+
+    tracker_status = DeliverySettings.issue_tracker_status()
+
+    provider =
+      cond do
+        tracker_status.jira.ready? -> "jira"
+        tracker_status.github.ready? -> "github"
+        true -> nil
+      end
+
+    socket
+    |> assign(:gap_tickets, tickets)
+    |> assign(:active_ticket_provider, provider)
   end
 
   defp maybe_load_topology_graph(socket, _tab), do: socket
+
+  @impl true
+  def handle_event("create_gap_ticket", %{"code" => code, "message" => message}, socket) do
+    app = socket.assigns.app
+    provider = socket.assigns.active_ticket_provider
+    user_id = socket.assigns[:current_scope] && socket.assigns.current_scope.user.id
+
+    cond do
+      not socket.assigns.can_manage? ->
+        {:noreply, put_flash(socket, :error, "You do not have permission to create tickets.")}
+
+      is_nil(provider) ->
+        {:noreply, put_flash(socket, :error, "No issue tracker is configured.")}
+
+      true ->
+        attrs = %{
+          target_type: "application",
+          target_id: app.id,
+          finding_ref: code,
+          title: "[#{app.name}] #{message}",
+          description:
+            "Readiness gap detected by Ravner for application #{app.name} (#{app.slug}): #{message}"
+        }
+
+        case IssueTracker.create_ticket(provider, attrs, created_by_id: user_id) do
+          {:ok, ticket} ->
+            tickets = Map.put(socket.assigns.gap_tickets, code, ticket)
+
+            {:noreply,
+             socket
+             |> assign(:gap_tickets, tickets)
+             |> put_flash(
+               :info,
+               "Created #{String.upcase(provider)} ticket #{ticket.external_key}."
+             )}
+
+          {:error, reason} ->
+            {:noreply, put_flash(socket, :error, "Failed to create ticket: #{inspect(reason)}")}
+        end
+    end
+  end
 
   # ─── Topology Graph Events ──────────────────────────────────────────────────
 

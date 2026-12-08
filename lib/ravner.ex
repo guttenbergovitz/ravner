@@ -44,6 +44,7 @@ defmodule Ravner do
       Domains.DriftDetector,
       Domains.DriftEvent,
       Governance.AshDomain,
+      Governance.ComplianceEvaluator,
       Governance.ExecutiveReport,
       Governance.PortfolioRiskSnapshot,
       Governance.RiskException,
