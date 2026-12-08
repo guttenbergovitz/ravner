@@ -4,7 +4,7 @@ defmodule Ravner.MixProject do
   def project do
     [
       app: :ravner,
-      version: "0.33.1",
+      version: "0.34.0",
       elixir: "~> 1.16",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
