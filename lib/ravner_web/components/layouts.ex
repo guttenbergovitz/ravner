@@ -628,6 +628,12 @@ defmodule RavnerWeb.Layouts do
                 active={String.starts_with?(@resolved_path, "/admin/risk-exceptions")}
               />
               <.admin_nav_link
+                to={~p"/admin/compliance"}
+                icon="hero-clipboard-document-check"
+                label="Compliance Readiness"
+                active={String.starts_with?(@resolved_path, "/admin/compliance")}
+              />
+              <.admin_nav_link
                 to={~p"/admin/reports/executive"}
                 icon="hero-document-chart-bar"
                 label="Executive Report"

@@ -1,0 +1,490 @@
+defmodule Ravner.Governance.ComplianceEvaluator do
+  @moduledoc """
+  Evaluates live, evidence-backed compliance readiness controls mapped to
+  **ISO 27001:2022**, **NIS2 (EU 2022/2555)**, and **DORA** directly from
+  Ravner's operational and governance tables (ADR 0023).
+  """
+
+  alias Ravner.{Accounts, DeliverySettings, Domains, Inventory, SecurityScans, Uptime}
+  alias Ravner.Domains.DriftDetector
+  alias Ravner.Governance.{RiskExceptions, RiskSnapshots}
+  alias Ravner.Notifications.Rules
+
+  @type status :: :pass | :partial | :fail
+
+  @type control :: %{
+          id: String.t(),
+          pillar: String.t(),
+          title: String.t(),
+          frameworks: %{
+            iso27001: String.t() | nil,
+            nis2: String.t() | nil,
+            dora: String.t() | nil
+          },
+          status: status(),
+          evidence: String.t(),
+          remediate_label: String.t(),
+          remediate_href: String.t()
+        }
+
+  @type evaluation :: %{
+          evaluated_at: DateTime.t(),
+          framework: String.t(),
+          overall_score: non_neg_integer(),
+          passing_count: non_neg_integer(),
+          partial_count: non_neg_integer(),
+          failing_count: non_neg_integer(),
+          controls: [control()]
+        }
+
+  @doc """
+  Evaluates all 12 live controls and optionally filters by framework
+  (`"all"`, `"iso27001"`, `"nis2"`, or `"dora"`).
+  """
+  @spec evaluate(String.t()) :: evaluation()
+  def evaluate(framework \\ "all") do
+    controls =
+      build_all_controls()
+      |> filter_by_framework(framework)
+
+    summarize(controls, framework)
+  end
+
+  @doc """
+  Serializes an evaluation into an auditor-ready Markdown Audit Evidence Pack.
+  """
+  @spec to_markdown(evaluation()) :: String.t()
+  def to_markdown(eval) do
+    ts = Calendar.strftime(eval.evaluated_at, "%Y-%m-%d %H:%M UTC")
+    fw_label = framework_label(eval.framework)
+
+    rows =
+      Enum.map_join(eval.controls, "\n", fn c ->
+        badge = String.upcase(to_string(c.status))
+        clauses = format_clauses(c.frameworks)
+        "| #{badge} | **#{c.title}** | #{clauses} | #{c.evidence} |"
+      end)
+
+    """
+    # Ravner Compliance Readiness Audit Pack (#{fw_label})
+    Generated: #{ts}
+
+    ## Executive Summary
+    - **Overall Readiness**: #{eval.overall_score}%
+    - **Passing Controls**: #{eval.passing_count}
+    - **Partial Controls**: #{eval.partial_count}
+    - **Failing Controls**: #{eval.failing_count}
+
+    ## Control Evidence Matrix
+
+    | Status | Control | Framework Clauses | Live Evidence |
+    |---|---|---|---|
+    #{rows}
+    """
+  end
+
+  # ── Control Evaluators ──────────────────────────────────────────────────────
+
+  defp build_all_controls do
+    stats = Domains.dashboard_stats()
+    sec = SecurityScans.portfolio_security_summary()
+    triage = Inventory.triage_summary()
+    repo_stats = Inventory.repository_stats()
+    apps = Inventory.list_applications()
+    monitors = Uptime.list_monitored_domains()
+    oidc = DeliverySettings.oidc_status()
+    chatops = DeliverySettings.chatops_status()
+    users = Accounts.list_users(preload: [:person])
+    drift_events = DriftDetector.list_unacknowledged(50)
+    snapshots = RiskSnapshots.list_recent_snapshots(14)
+
+    _ = RiskExceptions.expire_overdue_exceptions()
+    all_exceptions = RiskExceptions.list_risk_exceptions()
+
+    [
+      eval_inventory_classification(triage),
+      eval_critical_app_owners(apps),
+      eval_ssl_hygiene(stats.ssl),
+      eval_vulnerability_remediation(sec, repo_stats),
+      eval_secret_leakage(repo_stats),
+      eval_uptime_availability(monitors),
+      eval_alert_routing(chatops),
+      eval_agency_and_critical_docs(apps),
+      eval_oidc_sso(oidc),
+      eval_scoped_directory_sync(users),
+      eval_risk_exceptions(all_exceptions),
+      eval_drift_and_trends(drift_events, snapshots)
+    ]
+  end
+
+  defp eval_inventory_classification(triage) do
+    status =
+      cond do
+        triage.total == 0 -> :pass
+        triage.total <= 10 -> :partial
+        true -> :fail
+      end
+
+    %{
+      id: "asset_inventory",
+      pillar: "Inventory & Ownership",
+      title: "Asset Classification & Ownership Coverage",
+      frameworks: %{
+        iso27001: "A.5.9, A.5.10",
+        nis2: "Art. 21(2)(a)",
+        dora: "Art. 8"
+      },
+      status: status,
+      evidence:
+        "#{triage.total} unclassified asset(s) (#{triage.unassigned_domains} domains, #{triage.unclassified_applications} apps, #{triage.unassigned_repositories} repos).",
+      remediate_label: "Open Asset Triage",
+      remediate_href: "/admin/triage"
+    }
+  end
+
+  defp eval_critical_app_owners(apps) do
+    critical = Enum.filter(apps, &(&1.criticality in ["mission_critical", "tier_1"]))
+    missing = Enum.count(critical, &is_nil(&1.technical_owner_id))
+    total = length(critical)
+
+    status =
+      cond do
+        total == 0 -> :pass
+        missing == 0 -> :pass
+        missing < total -> :partial
+        true -> :fail
+      end
+
+    %{
+      id: "critical_app_owners",
+      pillar: "Inventory & Ownership",
+      title: "Critical Application Technical Ownership",
+      frameworks: %{
+        iso27001: "A.5.9, A.5.2",
+        nis2: "Art. 21(2)(a)",
+        dora: "Art. 8(4)"
+      },
+      status: status,
+      evidence:
+        "#{total - missing}/#{total} Mission Critical / Tier 1 app(s) have a Technical Owner.",
+      remediate_label: "Review Landscape",
+      remediate_href: "/ownership/landscape"
+    }
+  end
+
+  defp eval_ssl_hygiene(ssl) do
+    expired = ssl.expired || 0
+    soon_14d = Map.get(ssl, :soon_14d, 0) || 0
+
+    status =
+      cond do
+        expired > 0 -> :fail
+        soon_14d > 0 -> :partial
+        true -> :pass
+      end
+
+    %{
+      id: "ssl_hygiene",
+      pillar: "Cryptography & Transport",
+      title: "Primary SSL / TLS Certificate Hygiene",
+      frameworks: %{
+        iso27001: "A.8.24",
+        nis2: "Art. 21(2)(h)",
+        dora: "Art. 9(3)"
+      },
+      status: status,
+      evidence:
+        "#{expired} expired and #{soon_14d} expiring <= 14d across #{ssl.total || 0} Primary operational domain(s).",
+      remediate_label: "Triage SSL",
+      remediate_href: "/admin/certificates?status=attention"
+    }
+  end
+
+  defp eval_vulnerability_remediation(sec, repo_stats) do
+    crit = sec.critical + repo_stats.critical_count
+    high = sec.high + repo_stats.high_count
+
+    status =
+      cond do
+        crit > 0 -> :fail
+        high > 0 -> :partial
+        true -> :pass
+      end
+
+    %{
+      id: "vulnerability_management",
+      pillar: "Vulnerability Management",
+      title: "Critical & High Vulnerability Remediation",
+      frameworks: %{
+        iso27001: "A.8.8",
+        nis2: "Art. 21(2)(e)",
+        dora: "Art. 10"
+      },
+      status: status,
+      evidence:
+        "#{crit} critical and #{high} high open findings across domains and repositories.",
+      remediate_label: "Inspect Security",
+      remediate_href: "/dashboard"
+    }
+  end
+
+  defp eval_secret_leakage(repo_stats) do
+    secrets = repo_stats.secrets_count
+
+    %{
+      id: "secret_leakage",
+      pillar: "Vulnerability Management",
+      title: "Zero Active Hardcoded Secrets in Repositories",
+      frameworks: %{
+        iso27001: "A.8.24, A.8.28",
+        nis2: "Art. 21(2)(e)",
+        dora: "Art. 9(4)"
+      },
+      status: if(secrets == 0, do: :pass, else: :fail),
+      evidence:
+        "#{secrets} active secret(s) detected across #{repo_stats.total} tracked repo(s).",
+      remediate_label: "Review Repos",
+      remediate_href: "/admin/repositories"
+    }
+  end
+
+  defp eval_uptime_availability(monitors) do
+    down = Enum.count(monitors, &(&1.is_up == false))
+    total = length(monitors)
+
+    status =
+      cond do
+        down > 0 -> :fail
+        total == 0 -> :partial
+        true -> :pass
+      end
+
+    %{
+      id: "uptime_availability",
+      pillar: "Continuity & Incident Response",
+      title: "Continuous Availability Monitoring & Zero Active Outages",
+      frameworks: %{
+        iso27001: "A.5.29, A.5.30",
+        nis2: "Art. 21(2)(c)",
+        dora: "Art. 11"
+      },
+      status: status,
+      evidence: "#{total} monitored endpoint(s); #{down} active outage(s).",
+      remediate_label: "Open Uptime",
+      remediate_href: "/uptime"
+    }
+  end
+
+  defp eval_alert_routing(chatops) do
+    enabled_rules = Rules.list_rules() |> Enum.count(& &1.enabled)
+    active_chatops = chatops |> Map.values() |> Enum.count(&(&1.enabled? and &1.ready?))
+
+    status =
+      cond do
+        enabled_rules > 0 and active_chatops > 0 -> :pass
+        enabled_rules > 0 -> :partial
+        true -> :fail
+      end
+
+    %{
+      id: "alert_routing",
+      pillar: "Continuity & Incident Response",
+      title: "Automated Incident Alerting & Escalation Routing",
+      frameworks: %{
+        iso27001: "A.5.24, A.5.25",
+        nis2: "Art. 21(2)(b)",
+        dora: "Art. 17"
+      },
+      status: status,
+      evidence:
+        "#{enabled_rules} active routing rule(s); #{active_chatops} active ChatOps channel(s).",
+      remediate_label: "Configure Routing",
+      remediate_href: "/admin/settings/notifications"
+    }
+  end
+
+  defp eval_agency_and_critical_docs(apps) do
+    scoped =
+      Enum.filter(apps, fn app ->
+        app.criticality in ["mission_critical", "tier_1"] or app.code_custody != "internal"
+      end)
+
+    undoc = Enum.count(scoped, &(&1.documentation_status in ["undocumented", "outdated"]))
+    total = length(scoped)
+
+    status =
+      cond do
+        total == 0 -> :pass
+        undoc == 0 -> :pass
+        undoc < total -> :partial
+        true -> :fail
+      end
+
+    %{
+      id: "supply_chain_docs",
+      pillar: "Supply Chain & Third-Party",
+      title: "Critical & Agency Application Runbook Documentation",
+      frameworks: %{
+        iso27001: "A.5.19, A.5.22",
+        nis2: "Art. 21(2)(d)",
+        dora: "Art. 28"
+      },
+      status: status,
+      evidence: "#{total - undoc}/#{total} critical or external-custody app(s) documented.",
+      remediate_label: "Review Applications",
+      remediate_href: "/ownership/landscape"
+    }
+  end
+
+  defp eval_oidc_sso(oidc) do
+    %{
+      id: "oidc_sso",
+      pillar: "Identity & Access Control",
+      title: "Enterprise Single Sign-On (OIDC) Enabled",
+      frameworks: %{
+        iso27001: "A.5.15, A.8.5",
+        nis2: "Art. 21(2)(j)",
+        dora: "Art. 9(4)(c)"
+      },
+      status: if(oidc.ready?, do: :pass, else: :partial),
+      evidence:
+        if(oidc.ready?,
+          do: "Active via #{oidc.provider_label}.",
+          else: "OIDC SSO not enabled (local password auth only)."
+        ),
+      remediate_label: "Configure SSO",
+      remediate_href: "/admin/settings/sso"
+    }
+  end
+
+  defp eval_scoped_directory_sync(users) do
+    scoped_users = Enum.reject(users, &(&1.role in [:admin, :editor, :viewer]))
+    unlinked = Enum.count(scoped_users, &is_nil(&1.person))
+    total = length(scoped_users)
+
+    status =
+      cond do
+        total == 0 -> :pass
+        unlinked == 0 -> :pass
+        unlinked < total -> :partial
+        true -> :fail
+      end
+
+    %{
+      id: "rbac_directory_sync",
+      pillar: "Identity & Access Control",
+      title: "Scoped RBAC User-to-Person Integrity",
+      frameworks: %{
+        iso27001: "A.5.18, A.8.2",
+        nis2: "Art. 21(2)(i)",
+        dora: "Art. 9(4)(c)"
+      },
+      status: status,
+      evidence:
+        "#{total - unlinked}/#{total} scoped user(s) linked to a Governance Person profile.",
+      remediate_label: "Sync Users",
+      remediate_href: "/admin/users"
+    }
+  end
+
+  defp eval_risk_exceptions(all_exceptions) do
+    expired = Enum.count(all_exceptions, &(&1.status == "expired"))
+    active = Enum.count(all_exceptions, &(&1.status == "active"))
+
+    %{
+      id: "risk_exception_hygiene",
+      pillar: "Identity & Access Control",
+      title: "Formal Time-Bounded Risk Acceptance Hygiene",
+      frameworks: %{
+        iso27001: "A.5.1, Clause 6.1.3",
+        nis2: "Art. 21(2)(a)",
+        dora: "Art. 6"
+      },
+      status: if(expired == 0, do: :pass, else: :fail),
+      evidence:
+        "#{active} active risk exception(s); #{expired} expired exception(s) awaiting review.",
+      remediate_label: "Manage Exceptions",
+      remediate_href: "/admin/risk-exceptions"
+    }
+  end
+
+  defp eval_drift_and_trends(drift_events, snapshots) do
+    unacked = length(drift_events)
+    has_snapshots? = snapshots != []
+
+    status =
+      cond do
+        unacked > 0 -> :fail
+        not has_snapshots? -> :partial
+        true -> :pass
+      end
+
+    %{
+      id: "drift_and_trends",
+      pillar: "Change & Drift Monitoring",
+      title: "Infrastructure Drift Review & Historical Audit Trail",
+      frameworks: %{
+        iso27001: "A.8.9, A.8.16",
+        nis2: "Art. 21(2)(b)",
+        dora: "Art. 10(2)"
+      },
+      status: status,
+      evidence:
+        "#{unacked} unacknowledged drift event(s); #{length(snapshots)} daily risk snapshot(s) in last 14d.",
+      remediate_label: "Review Dashboard",
+      remediate_href: "/dashboard"
+    }
+  end
+
+  # ── Aggregation & Formatting ────────────────────────────────────────────────
+
+  defp filter_by_framework(controls, "iso27001"),
+    do: Enum.filter(controls, &(not is_nil(&1.frameworks.iso27001)))
+
+  defp filter_by_framework(controls, "nis2"),
+    do: Enum.filter(controls, &(not is_nil(&1.frameworks.nis2)))
+
+  defp filter_by_framework(controls, "dora"),
+    do: Enum.filter(controls, &(not is_nil(&1.frameworks.dora)))
+
+  defp filter_by_framework(controls, _), do: controls
+
+  defp summarize(controls, framework) do
+    passing = Enum.count(controls, &(&1.status == :pass))
+    partial = Enum.count(controls, &(&1.status == :partial))
+    failing = Enum.count(controls, &(&1.status == :fail))
+    total = length(controls)
+
+    score =
+      if total == 0 do
+        100
+      else
+        round((passing * 100 + partial * 50) / total)
+      end
+
+    %{
+      evaluated_at: DateTime.utc_now(),
+      framework: framework,
+      overall_score: score,
+      passing_count: passing,
+      partial_count: partial,
+      failing_count: failing,
+      controls: controls
+    }
+  end
+
+  defp format_clauses(fw) do
+    [
+      if(fw.iso27001, do: "ISO: #{fw.iso27001}"),
+      if(fw.nis2, do: "NIS2: #{fw.nis2}"),
+      if(fw.dora, do: "DORA: #{fw.dora}")
+    ]
+    |> Enum.reject(&is_nil/1)
+    |> Enum.join(" · ")
+  end
+
+  defp framework_label("iso27001"), do: "ISO 27001:2022"
+  defp framework_label("nis2"), do: "NIS2"
+  defp framework_label("dora"), do: "DORA"
+  defp framework_label(_), do: "ISO 27001 / NIS2 / DORA"
+end

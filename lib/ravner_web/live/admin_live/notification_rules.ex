@@ -21,6 +21,7 @@ defmodule RavnerWeb.AdminLive.NotificationRules do
      |> assign(:rules, Notifications.list_rules(actor: actor))
      |> assign(:allowed_channels, Rule.allowed_channels())
      |> assign(:chatops_status, DeliverySettings.chatops_status())
+     |> assign(:weekly_digest_enabled, DeliverySettings.get("weekly_digest_enabled") == "true")
      |> assign(:log_channel_filter, "all")
      |> assign(:log_status_filter, "all")
      |> assign(:delivery_logs, Notifications.list_delivery_logs(limit: 50))}
@@ -82,6 +83,22 @@ defmodule RavnerWeb.AdminLive.NotificationRules do
       {:error, reason} ->
         {:noreply, put_flash(socket, :error, "Reset failed: #{inspect(reason)}")}
     end
+  end
+
+  @impl true
+  def handle_event("toggle_weekly_digest", _params, socket) do
+    new_enabled = not socket.assigns.weekly_digest_enabled
+    DeliverySettings.set("weekly_digest_enabled", if(new_enabled, do: "true", else: "false"))
+
+    msg =
+      if new_enabled,
+        do: "Weekly Executive Digest enabled (Mondays 07:30 UTC).",
+        else: "Weekly Executive Digest paused."
+
+    {:noreply,
+     socket
+     |> assign(:weekly_digest_enabled, new_enabled)
+     |> put_flash(:info, msg)}
   end
 
   @impl true
