@@ -40,6 +40,10 @@ defmodule RavnerWeb.Plugs.RequireMcpAuth do
   import Plug.Conn
   require Logger
 
+  alias Ravner.Accounts
+  alias Ravner.Accounts.ApiToken
+  alias RavnerWeb.Plugs.RequireApiAuth
+
   @system_service_actor %Ravner.Accounts.User{
     id: 0,
     role: :admin,
@@ -64,13 +68,7 @@ defmodule RavnerWeb.Plugs.RequireMcpAuth do
         Ash.PlugHelpers.set_actor(conn, actor)
 
       is_binary(provided_token) and provided_token != "" ->
-        case resolve_user_by_token(provided_token) do
-          {:ok, user} ->
-            Ash.PlugHelpers.set_actor(conn, user)
-
-          :error ->
-            unauthorized(conn, "Invalid MCP authentication token.")
-        end
+        authenticate_api_or_session_token(conn, provided_token)
 
       env == :prod ->
         Logger.warning("Rejected unauthenticated MCP request in production.")
@@ -106,6 +104,65 @@ defmodule RavnerWeb.Plugs.RequireMcpAuth do
       end
     else
       @system_service_actor
+    end
+  end
+
+  defp authenticate_api_or_session_token(conn, token_str) do
+    case Accounts.verify_api_token(token_str) do
+      {:ok, %ApiToken{} = token} ->
+        validate_and_assign_api_token(conn, token)
+
+      {:error, :revoked} ->
+        unauthorized(conn, "MCP API token has been revoked.")
+
+      {:error, :expired} ->
+        unauthorized(conn, "MCP API token has expired.")
+
+      {:error, :invalid} ->
+        case resolve_user_by_token(token_str) do
+          {:ok, user} -> Ash.PlugHelpers.set_actor(conn, user)
+          :error -> unauthorized(conn, "Invalid MCP authentication token.")
+        end
+    end
+  end
+
+  defp validate_and_assign_api_token(conn, %ApiToken{} = token) do
+    remote_ip_str = conn.remote_ip |> :inet.ntoa() |> to_string()
+
+    cond do
+      not RequireApiAuth.allowed_ip?(conn.remote_ip, token.allowed_ips) ->
+        Logger.warning(
+          "MCP API Token '#{token.name}' rejected: IP #{remote_ip_str} not in allowed list."
+        )
+
+        forbidden(
+          conn,
+          "Request IP address #{remote_ip_str} is not authorized for this MCP token."
+        )
+
+      not RequireApiAuth.allowed_path?(conn.method, conn.request_path, token.allowed_paths) ->
+        Logger.warning(
+          "MCP API Token '#{token.name}' rejected: #{conn.method} #{conn.request_path} not in allowed paths."
+        )
+
+        forbidden(
+          conn,
+          "Access to endpoint '#{conn.method} #{conn.request_path}' is not permitted for this MCP token."
+        )
+
+      true ->
+        if Application.fetch_env!(:ravner, :environment) != :test do
+          Task.start(fn -> Accounts.touch_api_token_usage(token, remote_ip_str) end)
+        end
+
+        actor = %Ravner.Accounts.User{
+          id: token.id,
+          role: token.role,
+          email: "token:#{token.name}@ravner.internal",
+          active: true
+        }
+
+        Ash.PlugHelpers.set_actor(conn, actor)
     end
   end
 
@@ -186,6 +243,23 @@ defmodule RavnerWeb.Plugs.RequireMcpAuth do
     |> put_resp_header("content-type", "application/json")
     |> put_resp_header("www-authenticate", ~s(Bearer realm="Ravner MCP Server"))
     |> send_resp(401, Jason.encode!(error_payload))
+    |> halt()
+  end
+
+  @spec forbidden(Plug.Conn.t(), String.t()) :: Plug.Conn.t()
+  defp forbidden(conn, message) do
+    error_payload = %{
+      "jsonrpc" => "2.0",
+      "id" => nil,
+      "error" => %{
+        "code" => -32_600,
+        "message" => "Forbidden: #{message}"
+      }
+    }
+
+    conn
+    |> put_resp_header("content-type", "application/json")
+    |> send_resp(403, Jason.encode!(error_payload))
     |> halt()
   end
 end
