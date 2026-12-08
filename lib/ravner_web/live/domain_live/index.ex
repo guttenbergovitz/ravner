@@ -166,7 +166,18 @@ defmodule RavnerWeb.DomainLive.Index do
         if id_val in current_val do
           List.delete(current_val, id_val)
         else
-          [id_val | current_val]
+          cleaned =
+            if type == "technology" do
+              clean_overlapping_tech_filters(
+                current_val,
+                id_val,
+                socket.assigns.facets.technologies
+              )
+            else
+              current_val
+            end
+
+          [id_val | cleaned]
         end
 
       overrides =
@@ -205,6 +216,17 @@ defmodule RavnerWeb.DomainLive.Index do
   @impl true
   def handle_event("toggle_empty_facets", _params, socket) do
     {:noreply, assign(socket, :show_empty_facets, !socket.assigns.show_empty_facets)}
+  end
+
+  @impl true
+  def handle_event("filter_tech_facet", %{"q" => q}, socket) do
+    {:noreply, assign(socket, :tech_search, q)}
+  end
+
+  @impl true
+  def handle_event("toggle_tech_sort", _params, socket) do
+    next_sort = if socket.assigns.tech_sort == "count", do: "alpha", else: "count"
+    {:noreply, assign(socket, :tech_sort, next_sort)}
   end
 
   @impl true
@@ -529,6 +551,8 @@ defmodule RavnerWeb.DomainLive.Index do
     |> assign(:brand_filter, [])
     |> assign(:lifecycle_filter, [])
     |> assign(:technology_filter, [])
+    |> assign(:tech_search, "")
+    |> assign(:tech_sort, "count")
     |> assign(:show_archived, false)
     |> assign(:hide_placeholders, false)
     |> assign(:show_empty_facets, false)
@@ -653,25 +677,50 @@ defmodule RavnerWeb.DomainLive.Index do
       search: Map.get(assigns, :search, ""),
       ip: Map.get(assigns, :ip_filter, ""),
       include_subdomains: Map.get(assigns, :include_subdomains, false),
+      monitored_only: Map.get(assigns, :monitored_only, false),
+      show_archived: Map.get(assigns, :show_archived, false),
+      hide_placeholders: Map.get(assigns, :hide_placeholders, false),
       technical_status: Enum.sort(Map.get(assigns, :technical_status_filter, [])),
       lifecycle: Enum.sort(Map.get(assigns, :lifecycle_filter, [])),
       project_id: Enum.sort(Map.get(assigns, :project_filter, [])),
       org_id: Enum.sort(Map.get(assigns, :org_filter, [])),
-      brand_id: Enum.sort(Map.get(assigns, :brand_filter, []))
+      brand_id: Enum.sort(Map.get(assigns, :brand_filter, [])),
+      technology: Enum.sort(Map.get(assigns, :technology_filter, []))
     }
 
     new_filters = %{
       search: filters.search,
       ip: filters.ip,
       include_subdomains: filters.include_subdomains,
+      monitored_only: filters.monitored_only,
+      show_archived: filters.show_archived,
+      hide_placeholders: filters.hide_placeholders,
       technical_status: Enum.sort(filters.technical_status),
       lifecycle: Enum.sort(filters.lifecycle),
       project_id: Enum.sort(filters.project_id),
       org_id: Enum.sort(filters.org_id),
-      brand_id: Enum.sort(filters.brand_id)
+      brand_id: Enum.sort(filters.brand_id),
+      technology: Enum.sort(filters.technology)
     }
 
     current != new_filters
+  end
+
+  defp clean_overlapping_tech_filters(current_val, new_tech, tech_facets) do
+    case Enum.find(tech_facets, fn {base, _} -> base == new_tech end) do
+      {_base, %{originals: originals}} ->
+        # Selecting a base tech replaces any specific versions of that same tech
+        Enum.reject(current_val, &(&1 in originals))
+
+      nil ->
+        # Selecting a specific version replaces its parent base tech if active
+        case Enum.find(tech_facets, fn {_base, %{originals: originals}} ->
+               new_tech in originals
+             end) do
+          {parent_base, _} -> List.delete(current_val, parent_base)
+          nil -> current_val
+        end
+    end
   end
 
   defp parse_filters(params) do

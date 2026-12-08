@@ -22,6 +22,7 @@ defmodule RavnerWeb.DomainLive.IndexRow do
   attr :scanning_ids, :any, required: true
   attr :expanded_domains, :any, required: true
   attr :lifecycle_menu_open, :any, default: nil
+  attr :technology_filter, :list, default: []
   attr :a11y_violations, :map, required: true
   attr :lighthouse_scores, :map, required: true
 
@@ -33,12 +34,21 @@ defmodule RavnerWeb.DomainLive.IndexRow do
       Ravner.Accounts.ScopeResolver.can_manage_domain?(assigns.current_scope, assigns.domain)
 
     scannable? = Ravner.Domains.Domain.scannable?(assigns.domain)
+    has_subdomains? = is_list(assigns.domain.subdomains) and assigns.domain.subdomains != []
+    expanded? = MapSet.member?(assigns.expanded_domains, "#{assigns.domain.id}")
+
+    {visible_techs, extra_tech_count} =
+      select_row_technologies(assigns.domain.domain_metadata, assigns.technology_filter)
 
     assigns =
       assigns
       |> assign(:can_scan?, can_scan?)
       |> assign(:can_manage?, can_manage?)
       |> assign(:scannable?, scannable?)
+      |> assign(:has_subdomains?, has_subdomains?)
+      |> assign(:expanded?, expanded?)
+      |> assign(:visible_techs, visible_techs)
+      |> assign(:extra_tech_count, extra_tech_count)
 
     ~H"""
     <% selected = MapSet.member?(@selected_ids, "#{@domain.id}") %>
@@ -51,11 +61,14 @@ defmodule RavnerWeb.DomainLive.IndexRow do
       ]}
     >
       <div
-        class="group flex items-center justify-between py-4 px-6 hover:bg-neutral-50 transition-colors cursor-pointer dark:hover:bg-neutral-800"
-        phx-click="toggle_expand"
+        class={[
+          "group flex items-center justify-between py-3.5 px-6 hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-800 gap-4",
+          @has_subdomains? && "cursor-pointer"
+        ]}
+        phx-click={@has_subdomains? && "toggle_expand"}
         phx-value-id={@domain.id}
       >
-        <div class="flex items-center gap-4">
+        <div class="flex items-center gap-3.5 min-w-0">
           <%!-- Always-ready checkbox (appears on hover or when items selected) --%>
           <span phx-click="toggle_select" phx-value-id={@domain.id} phx-stop>
             <.row_checkbox
@@ -135,24 +148,24 @@ defmodule RavnerWeb.DomainLive.IndexRow do
               <%!-- no scan --%>
             <% score when score >= 90 -> %>
               <span
-                title={"Performance: #{score}"}
-                class="text-green-500 shrink-0 text-3xs font-medium"
+                title={"Lighthouse Performance: #{score}/100"}
+                class="text-green-600 dark:text-green-400 shrink-0 text-4xs font-mono font-medium px-1 py-0.5 rounded bg-green-50 dark:bg-green-950/40"
               >
-                {score}
+                LH {score}
               </span>
             <% score when score >= 50 -> %>
               <span
-                title={"Performance: #{score}"}
-                class="text-amber-500 shrink-0 text-3xs font-medium"
+                title={"Lighthouse Performance: #{score}/100"}
+                class="text-amber-600 dark:text-amber-400 shrink-0 text-4xs font-mono font-medium px-1 py-0.5 rounded bg-amber-50 dark:bg-amber-950/40"
               >
-                {score}
+                LH {score}
               </span>
             <% score -> %>
               <span
-                title={"Performance: #{score}"}
-                class="text-red-500 shrink-0 text-3xs font-medium"
+                title={"Lighthouse Performance: #{score}/100"}
+                class="text-red-600 dark:text-red-400 shrink-0 text-4xs font-mono font-medium px-1 py-0.5 rounded bg-red-50 dark:bg-red-950/40"
               >
-                {score}
+                LH {score}
               </span>
           <% end %>
 
@@ -186,18 +199,57 @@ defmodule RavnerWeb.DomainLive.IndexRow do
             </span>
           <% end %>
 
-          <div class="flex items-center gap-3">
-            <.link
-              navigate={~p"/domains/#{@domain.id}"}
-              class="text-sm font-normal hover:underline"
-              phx-stop
-            >
-              {@domain.name}
-            </.link>
-            <%= if @domain.subdomains != [] do %>
-              <span class="text-xs font-light text-neutral-400">
-                {length(@domain.subdomains)} sub
-              </span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2.5">
+              <.link
+                navigate={~p"/domains/#{@domain.id}"}
+                class="text-sm font-normal hover:underline truncate"
+                phx-stop
+              >
+                {@domain.name}
+              </.link>
+              <%= if @has_subdomains? do %>
+                <span
+                  class="inline-flex items-center gap-0.5 text-3xs font-mono text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 shrink-0"
+                  title="Click row to expand subdomains"
+                >
+                  <.icon
+                    name={if @expanded?, do: "hero-chevron-down", else: "hero-chevron-right"}
+                    class="w-3 h-3"
+                  />
+                  <span>{length(@domain.subdomains)} sub</span>
+                </span>
+              <% end %>
+            </div>
+            <%= if @visible_techs != [] do %>
+              <div class="flex flex-wrap items-center gap-1 mt-1" data-row-techs>
+                <%= for {tech, matched?} <- @visible_techs do %>
+                  <button
+                    type="button"
+                    phx-click="toggle_facet"
+                    phx-value-type="technology"
+                    phx-value-id={tech}
+                    phx-stop
+                    title={"Filter by #{tech}"}
+                    class={[
+                      "px-1.5 py-px text-4xs font-mono rounded-sm border transition-colors cursor-pointer max-w-[140px] truncate",
+                      matched? &&
+                        "bg-indigo-50 text-indigo-700 border-indigo-300 dark:bg-indigo-950/60 dark:text-indigo-200 dark:border-indigo-700",
+                      !matched? &&
+                        "bg-neutral-50 text-neutral-500 border-neutral-200 hover:border-neutral-400 hover:text-neutral-800 dark:bg-neutral-800/80 dark:text-neutral-400 dark:border-neutral-700 dark:hover:text-neutral-200"
+                    ]}
+                  >
+                    {tech}
+                  </button>
+                <% end %>
+                <span
+                  :if={@extra_tech_count > 0}
+                  class="text-4xs font-mono text-neutral-400 px-1"
+                  title={"#{@extra_tech_count} more detected technologies"}
+                >
+                  +{@extra_tech_count}
+                </span>
+              </div>
             <% end %>
           </div>
         </div>
@@ -600,4 +652,35 @@ defmodule RavnerWeb.DomainLive.IndexRow do
 
   defp landing_label(domain, metadata),
     do: metadata.final_url |> Kernel.||(open_url(domain, metadata)) |> url_host()
+
+  defp select_row_technologies(%{tech_stack: stack}, active_filters)
+       when is_list(stack) and stack != [] do
+    cleaned =
+      stack
+      |> Enum.filter(&(is_binary(&1) and String.trim(&1) != "" and String.length(&1) <= 45))
+      |> Enum.uniq()
+
+    {matched, rest} =
+      Enum.split_with(cleaned, &tech_matches_any_filter?(&1, active_filters))
+
+    ordered =
+      Enum.map(matched, &{&1, true}) ++ Enum.map(rest, &{&1, false})
+
+    visible = Enum.take(ordered, 4)
+    extra = max(length(ordered) - 4, 0)
+    {visible, extra}
+  end
+
+  defp select_row_technologies(_, _), do: {[], 0}
+
+  defp tech_matches_any_filter?(_tech, []), do: false
+
+  defp tech_matches_any_filter?(tech, filters) do
+    Enum.any?(filters, fn f ->
+      tech == f or
+        String.starts_with?(tech, "#{f}/") or
+        String.starts_with?(tech, "#{f} ") or
+        String.starts_with?(tech, "#{f}:")
+    end)
+  end
 end

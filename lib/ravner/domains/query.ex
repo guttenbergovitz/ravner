@@ -330,7 +330,7 @@ defmodule Ravner.Domains.Query do
 
       {base, %{total: total, versions: versions, originals: originals}}
     end)
-    |> Enum.sort_by(fn {base, _} -> String.downcase(base) end)
+    |> Enum.sort_by(fn {base, %{total: total}} -> {-total, String.downcase(base)} end)
   end
 
   defp split_comma_tech(name) do
