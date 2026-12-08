@@ -934,15 +934,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
     past_scans = SecurityScans.list_scans_for_domain(domain_id)
 
     resolved_repos = Inventory.resolve_repositories_for_domain_with_source(socket.assigns.domain)
-    resolved_repo_ids = MapSet.new(resolved_repos, & &1.repository.id)
-
-    scan_findings =
-      domain_id
-      |> SecurityScans.list_all_active_findings_for_domain()
-      |> Enum.reject(&superseded_repo_finding?(&1, resolved_repo_ids))
-
-    live_repo_findings = build_live_repository_findings(resolved_repos)
-    all_findings = scan_findings ++ live_repo_findings
+    all_findings = SecurityScans.unified_findings_for_domain(socket.assigns.domain)
 
     cve_findings = Enum.filter(all_findings, &cve_finding?/1)
     exposure_findings = Enum.filter(all_findings, &exposure_finding?/1)
@@ -965,74 +957,6 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
     |> assign(:port_findings, port_findings)
     |> assign(:breach_findings, breach_findings)
     |> assign(:severity_counts, severity_counts)
-  end
-
-  defp superseded_repo_finding?(finding, resolved_repo_ids) do
-    detail = finding.detail || %{}
-
-    detail["source"] in ["repo_sca", "repo_secrets"] and
-      MapSet.member?(resolved_repo_ids, detail["repository_id"])
-  end
-
-  defp build_live_repository_findings(resolved_repos) do
-    Enum.flat_map(resolved_repos, fn %{repository: repo, source: source} ->
-      vulns =
-        repo.id
-        |> Inventory.list_repository_vulnerabilities()
-        |> Enum.map(&repo_vuln_to_finding(&1, repo, source))
-
-      secrets =
-        repo.id
-        |> Inventory.list_repository_secrets(status: "active")
-        |> Enum.map(&repo_secret_to_finding(&1, repo, source))
-
-      vulns ++ secrets
-    end)
-  end
-
-  defp repo_vuln_to_finding(vuln, repo, source) do
-    %{
-      id: "repo-vuln-#{vuln.id}",
-      severity: vuln.severity || "medium",
-      title:
-        "#{vuln.cve_id || vuln.osv_id} — #{vuln.package_name} v#{vuln.package_version} (#{vuln.ecosystem}): #{vuln.summary}",
-      target: repo.url,
-      detail: %{
-        "source" => "repo_sca",
-        "repo_source" => to_string(source),
-        "cve" => vuln.cve_id,
-        "osv_id" => vuln.osv_id,
-        "tech" => vuln.package_name,
-        "version" => vuln.package_version,
-        "ecosystem" => vuln.ecosystem,
-        "summary" => vuln.summary,
-        "fixed_version" => vuln.fixed_version,
-        "manifest_file" => vuln.manifest_file,
-        "references" => vuln.references || [],
-        "repository_id" => repo.id,
-        "repository_url" => repo.url
-      }
-    }
-  end
-
-  defp repo_secret_to_finding(secret, repo, source) do
-    %{
-      id: "repo-secret-#{secret.id}",
-      severity: secret.severity || "critical",
-      title: "Exposed Secret (#{secret.rule_name}): #{secret.file_path}:#{secret.line_number}",
-      target: repo.url,
-      detail: %{
-        "source" => "repo_secrets",
-        "repo_source" => to_string(source),
-        "rule_id" => secret.rule_id,
-        "rule_name" => secret.rule_name,
-        "file_path" => secret.file_path,
-        "line_number" => secret.line_number,
-        "masked_value" => secret.masked_value,
-        "repository_id" => repo.id,
-        "repository_url" => repo.url
-      }
-    }
   end
 
   defp compute_severity_counts(findings) do
@@ -1105,7 +1029,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
   defp exposure_finding?(finding) do
     detail = finding.detail || %{}
 
-    detail["source"] == "curated_probes" or
+    detail["source"] in ["curated_probes", "repo_secrets"] or
       detail["category"] in [
         "secrets",
         "source_leak",
@@ -1150,6 +1074,9 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
     cond do
       detail["source"] == "repo_sca" ->
         "Repo SCA"
+
+      detail["source"] == "repo_secrets" ->
+        "Repo Secret"
 
       cve_finding?(finding) ->
         "CVE"

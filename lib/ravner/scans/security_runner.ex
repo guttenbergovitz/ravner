@@ -331,21 +331,28 @@ defmodule Ravner.Scans.SecurityRunner do
   defp light_phase_cve_lookup(scan, domain_name, liveview_pid) do
     Ravner.ActivityLog.emit(:step, "Security (light) — CVE lookup via OSV.dev…")
     send_progress(scan.id, 65, liveview_pid)
-    {:ok, cve_findings} = Ravner.Scans.CveLookup.lookup(scan.domain_id, domain_name)
 
-    if cve_findings != [] do
-      Enum.each(Enum.take(cve_findings, 5), fn f ->
-        Ravner.ActivityLog.emit(:step, "  ⚠ [#{f.severity}] #{f.title}")
-      end)
+    case Ravner.Scans.CveLookup.lookup(scan.domain_id, domain_name) do
+      {:ok, cve_findings} ->
+        if cve_findings != [] do
+          Enum.each(Enum.take(cve_findings, 5), fn f ->
+            Ravner.ActivityLog.emit(:step, "  [#{f.severity}] #{f.title}")
+          end)
 
-      if length(cve_findings) > 5 do
-        Ravner.ActivityLog.emit(:step, "  … and #{length(cve_findings) - 5} more findings")
-      end
-    else
-      Ravner.ActivityLog.emit(:step, "No known CVEs for detected technology versions")
+          if length(cve_findings) > 5 do
+            Ravner.ActivityLog.emit(:step, "  … and #{length(cve_findings) - 5} more findings")
+          end
+        else
+          Ravner.ActivityLog.emit(:step, "No known CVEs for detected technology versions")
+        end
+
+        {:ok, cve_findings}
+
+      {:error, reason} ->
+        Logger.warning("CVE lookup unavailable for #{domain_name}: #{inspect(reason)}")
+        Ravner.ActivityLog.emit(:step, "OSV.dev CVE lookup temporarily unavailable — skipped")
+        {:ok, []}
     end
-
-    {:ok, cve_findings}
   end
 
   defp light_phase_tls_headers(scan, domain_name, probe_metadata, target_url, liveview_pid) do

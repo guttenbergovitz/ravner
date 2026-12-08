@@ -197,19 +197,20 @@ defmodule Ravner.Scans.RepoScannerTest do
     assert length(persisted) == 1
     assert hd(persisted).cve_id == "CVE-2023-99999"
 
-    # Verify domain security scan created
-    domain_scans =
+    # ADR 0026: repository vulnerabilities are stored solely in project_repository_vulnerabilities
+    # (no shadow repo_sca rows in security_scans) and surfaced via unified_findings_for_domain/1
+    shadow_scans =
       SecurityScan
       |> where(domain_id: ^domain.id, tool: "repo_sca")
       |> Repo.all()
-      |> Repo.preload(:findings)
 
-    assert length(domain_scans) == 1
-    [sec_scan] = domain_scans
-    assert sec_scan.status == "completed"
-    assert length(sec_scan.findings) == 1
-    assert hd(sec_scan.findings).severity == "critical"
-    assert hd(sec_scan.findings).detail["source"] == "repo_sca"
+    assert shadow_scans == []
+
+    unified = SecurityScans.unified_findings_for_domain(domain.id)
+    assert length(unified) == 1
+    assert hd(unified).severity == "critical"
+    assert hd(unified).detail["source"] == "repo_sca"
+    assert hd(unified).detail["cve"] == "CVE-2023-99999"
   end
 
   test "returns error when repository cannot be resolved" do

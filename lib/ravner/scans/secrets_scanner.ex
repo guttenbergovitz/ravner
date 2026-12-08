@@ -15,7 +15,6 @@ defmodule Ravner.Scans.SecretsScanner do
   alias Ravner.Inventory.ProjectRepository
   alias Ravner.Repo
   alias Ravner.Scans.ProjectRepositorySecret
-  alias Ravner.SecurityScans
 
   @candidate_config_files [
     ".env",
@@ -355,6 +354,23 @@ defmodule Ravner.Scans.SecretsScanner do
       )
     end
 
+    # Auto-resolve previously active secrets that are no longer present in the scanned files (ADR 0026).
+    # Preserves `false_positive` entries untouched.
+    current_fingerprints = Enum.map(findings, & &1.fingerprint_sha256)
+
+    auto_resolve_query =
+      ProjectRepositorySecret
+      |> where([s], s.project_repository_id == ^repo.id and s.status == "active")
+
+    auto_resolve_query =
+      if current_fingerprints == [] do
+        auto_resolve_query
+      else
+        where(auto_resolve_query, [s], s.fingerprint_sha256 not in ^current_fingerprints)
+      end
+
+    Repo.update_all(auto_resolve_query, set: [status: "resolved", updated_at: now])
+
     # Fetch currently active secrets count
     active_count = count_active_secrets(repo.id)
     critical_count = count_active_critical_secrets(repo.id)
@@ -368,11 +384,8 @@ defmodule Ravner.Scans.SecretsScanner do
     updated_repo = Repo.get!(ProjectRepository, repo.id)
     persisted_secrets = list_repository_secrets(repo.id)
 
-    # Emit domain security scan if repo is attached to a domain
-    maybe_record_domain_secrets_scan(updated_repo, persisted_secrets)
-
-    # Recalculate domain risk score if repo is attached to a domain
-    # Recalculate domain risk scores for all affected domains (direct + application-linked)
+    # Recalculate domain risk scores for all affected domains (direct + application-linked).
+    # Repository secrets live solely in `project_repository_secrets` (ADR 0026).
     updated_repo
     |> Ravner.Inventory.list_affected_domain_ids_for_repository()
     |> Enum.each(&Ravner.Governance.RiskScore.recalculate_for_domain/1)
@@ -523,29 +536,34 @@ defmodule Ravner.Scans.SecretsScanner do
         end
       end)
 
+    # Only fall back to generic entropy heuristics when no concrete secret rule matched this line (ADR 0026)
     entropy_matches =
-      case Regex.run(@entropy_assignment_regex, line) do
-        [_full, value] ->
-          clean_val = String.trim(value)
+      if pattern_matches != [] do
+        []
+      else
+        case Regex.run(@entropy_assignment_regex, line) do
+          [_full, value] ->
+            clean_val = String.trim(value)
 
-          if plausible_secret_candidate?(clean_val) and
-               shannon_entropy(clean_val) >= @min_entropy_threshold do
-            [
-              build_finding(
-                "high_entropy_secret",
-                "High-Entropy Secret / Token",
-                clean_val,
-                "high",
-                file_path,
-                line_number
-              )
-            ]
-          else
+            if plausible_secret_candidate?(clean_val) and
+                 shannon_entropy(clean_val) >= @min_entropy_threshold do
+              [
+                build_finding(
+                  "high_entropy_secret",
+                  "High-Entropy Secret / Token",
+                  clean_val,
+                  "high",
+                  file_path,
+                  line_number
+                )
+              ]
+            else
+              []
+            end
+
+          _ ->
             []
-          end
-
-        _ ->
-          []
+        end
       end
 
     pattern_matches ++ entropy_matches
@@ -618,57 +636,4 @@ defmodule Ravner.Scans.SecretsScanner do
     )
     |> Repo.aggregate(:count, :id)
   end
-
-  defp maybe_record_domain_secrets_scan(%ProjectRepository{domain_id: domain_id} = repo, secrets)
-       when is_integer(domain_id) do
-    now = DateTime.utc_now() |> DateTime.truncate(:second)
-    active_secrets = Enum.filter(secrets, &(&1.status == "active"))
-    total = length(active_secrets)
-
-    summary =
-      if total == 0 do
-        "Clean — 0 exposed credentials detected in repository #{repo.url}"
-      else
-        "#{total} credential leak#{if total == 1, do: "", else: "s"} detected in #{repo.url}"
-      end
-
-    {:ok, scan} =
-      SecurityScans.create_scan(%{
-        domain_id: domain_id,
-        tool: "repo_secrets",
-        status: "completed",
-        started_at: now,
-        completed_at: now,
-        progress: 100,
-        target: repo.url,
-        summary: summary
-      })
-
-    if active_secrets != [] do
-      findings =
-        Enum.map(active_secrets, fn s ->
-          %{
-            severity: s.severity,
-            title: "#{s.rule_name} exposed in #{s.file_path}:#{s.line_number}",
-            target: repo.url,
-            detail: %{
-              "source" => "repo_secrets",
-              "rule_id" => s.rule_id,
-              "rule_name" => s.rule_name,
-              "file_path" => s.file_path,
-              "line_number" => s.line_number,
-              "masked_value" => s.masked_value,
-              "repository_id" => repo.id,
-              "repository_url" => repo.url
-            }
-          }
-        end)
-
-      SecurityScans.create_findings_batch(scan.id, findings)
-    end
-
-    SecurityScans.prune_old_scans(domain_id)
-  end
-
-  defp maybe_record_domain_secrets_scan(_repo, _secrets), do: :ok
 end

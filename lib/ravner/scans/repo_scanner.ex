@@ -22,7 +22,6 @@ defmodule Ravner.Scans.RepoScanner do
   alias Ravner.Scans.CveLookup
   alias Ravner.Scans.ManifestParser
   alias Ravner.Scans.ProjectRepositoryVulnerability
-  alias Ravner.SecurityScans
 
   @doc """
   Runs dependency vulnerability scan for a given repository.
@@ -180,8 +179,7 @@ defmodule Ravner.Scans.RepoScanner do
             low_vuln_count: 0
           })
 
-        # Clean up or record clean scan for domain if attached
-        maybe_record_domain_sca_scan(updated_repo, [])
+        # Clean state: repository vulnerabilities live solely in project_repository_vulnerabilities (ADR 0026)
         recalculate_affected_domain_risks(updated_repo)
 
         # Emit synthetic SCA telemetry event
@@ -268,8 +266,8 @@ defmodule Ravner.Scans.RepoScanner do
               low_vuln_count: low
             })
 
-          # 6. Record domain security scan if repo is attached to a domain
-          maybe_record_domain_sca_scan(updated_repo, vulnerability_attrs)
+          # 6. Recalculate risk posture for all affected domains (direct + application-linked).
+          # Repository vulnerabilities live solely in `project_repository_vulnerabilities` (ADR 0026).
           recalculate_affected_domain_risks(updated_repo)
 
           # 7. Dispatch security alerts if critical CVEs were detected
@@ -438,66 +436,7 @@ defmodule Ravner.Scans.RepoScanner do
     Logger.warning("Repo scan error for #{repo.url}: #{error_msg}")
   end
 
-  # ─── Domain Security Scan Integration ────────────────────────────────────────
-
-  defp maybe_record_domain_sca_scan(%ProjectRepository{domain_id: domain_id} = repo, vulns)
-       when is_integer(domain_id) do
-    now = DateTime.utc_now() |> DateTime.truncate(:second)
-    total = length(vulns)
-
-    summary =
-      if total == 0 do
-        "Clean — 0 vulnerabilities discovered in repository #{repo.url}"
-      else
-        "#{total} dependency #{if total == 1, do: "vulnerability", else: "vulnerabilities"} detected in #{repo.url}"
-      end
-
-    # Create completed SecurityScan for domain
-    {:ok, scan} =
-      SecurityScans.create_scan(%{
-        domain_id: domain_id,
-        tool: "repo_sca",
-        status: "completed",
-        started_at: now,
-        completed_at: now,
-        progress: 100,
-        target: repo.url,
-        summary: summary
-      })
-
-    if vulns != [] do
-      findings =
-        Enum.map(vulns, fn v ->
-          %{
-            severity: v.severity,
-            title:
-              "#{v.cve_id} — #{v.package_name} v#{v.package_version} (#{v.ecosystem}): #{v.summary}",
-            target: repo.url,
-            detail: %{
-              "source" => "repo_sca",
-              "cve" => v.cve_id,
-              "osv_id" => v.osv_id,
-              "tech" => v.package_name,
-              "version" => v.package_version,
-              "ecosystem" => v.ecosystem,
-              "summary" => v.summary,
-              "fixed_version" => v.fixed_version,
-              "manifest_file" => v.manifest_file,
-              "references" => v.references,
-              "repository_id" => repo.id,
-              "repository_url" => repo.url
-            }
-          }
-        end)
-
-      SecurityScans.create_findings_batch(scan.id, findings)
-    end
-
-    # Prune old scans to maintain database hygiene
-    SecurityScans.prune_old_scans(domain_id)
-  end
-
-  defp maybe_record_domain_sca_scan(_repo, _vulns), do: :ok
+  # ─── Domain Risk Recalculation ───────────────────────────────────────────────
 
   defp recalculate_affected_domain_risks(repo) do
     repo
