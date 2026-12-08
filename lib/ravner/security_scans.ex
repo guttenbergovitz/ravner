@@ -115,7 +115,7 @@ defmodule Ravner.SecurityScans do
     )
   end
 
-  @security_tools ["security_scan", "light_scan", "naabu", "nuclei", "repo_sca"]
+  @security_tools ["security_scan", "light_scan", "naabu", "nuclei"]
   @breach_tools ["breach_lookup"]
 
   @doc """
@@ -316,8 +316,155 @@ defmodule Ravner.SecurityScans do
   end
 
   @doc """
-  Returns severity counts for active findings across the domain's latest security
-  and breach scans. Always returns the four buckets so the badge row stays consistent.
+  Returns the canonical, deduplicated list of active security findings for a domain,
+  combining:
+  1. The latest completed domain surface scan (`light_scan` / `security_scan` / `nuclei` / `naabu`)
+  2. The latest completed dark web breach scan (`breach_lookup`)
+  3. Live repository vulnerabilities (`project_repository_vulnerabilities`) and active
+     leaked secrets (`project_repository_secrets`) resolved via Application (M:N),
+     direct domain link, or Project fallback.
+
+  Deduplication guarantees (ADR 0026):
+  - Legacy `repo_sca` / `repo_secrets` shadow rows in `scan_findings` are ignored.
+  - When both lockfile `repo_sca` and passive `osv_cve` report the same CVE/OSV ID,
+    the higher-precision `repo_sca` finding is retained and the duplicate `osv_cve` is dropped.
+  """
+  @spec unified_findings_for_domain(Domain.t() | integer()) :: [map()]
+  def unified_findings_for_domain(domain_id) when is_integer(domain_id) do
+    case Repo.get(Domain, domain_id) do
+      %Domain{} = domain -> unified_findings_for_domain(domain)
+      nil -> list_all_active_findings_for_domain(domain_id)
+    end
+  end
+
+  def unified_findings_for_domain(%Domain{} = domain) do
+    resolved_repos = Ravner.Inventory.resolve_repositories_for_domain_with_source(domain)
+    live_repo_findings = build_live_repository_findings(resolved_repos)
+
+    repo_cve_ids = extract_cve_ids(live_repo_findings)
+
+    surface_findings =
+      domain.id
+      |> list_all_active_findings_for_domain()
+      |> Enum.reject(fn f ->
+        detail = f.detail || %{}
+        source = detail["source"]
+
+        source in ["repo_sca", "repo_secrets"] or
+          (source in ["osv.dev", "osv_cve"] and finding_matches_any_cve?(f, repo_cve_ids))
+      end)
+
+    (surface_findings ++ live_repo_findings)
+    |> Enum.sort_by(&severity_rank(&1.severity))
+  end
+
+  defp build_live_repository_findings(resolved_repos) do
+    resolved_repos
+    |> Enum.flat_map(fn %{repository: repo, source: source} ->
+      vulns =
+        repo.id
+        |> Ravner.Inventory.list_repository_vulnerabilities()
+        |> Enum.map(&repo_vuln_to_finding(&1, repo, source))
+
+      secrets =
+        repo.id
+        |> Ravner.Inventory.list_repository_secrets(status: "active")
+        |> Enum.map(&repo_secret_to_finding(&1, repo, source))
+
+      vulns ++ secrets
+    end)
+    |> Enum.uniq_by(&live_repo_dedup_key/1)
+  end
+
+  defp live_repo_dedup_key(%{detail: %{"source" => "repo_sca"} = d}) do
+    {:repo_sca, d["repository_id"], d["cve"] || d["osv_id"], d["tech"], d["version"]}
+  end
+
+  defp live_repo_dedup_key(%{detail: %{"source" => "repo_secrets"} = d}) do
+    {:repo_secrets, d["repository_id"], d["rule_id"], d["file_path"], d["line_number"]}
+  end
+
+  defp live_repo_dedup_key(finding), do: finding.id
+
+  defp repo_vuln_to_finding(vuln, repo, source) do
+    %{
+      id: "repo-vuln-#{vuln.id}",
+      severity: vuln.severity || "medium",
+      title:
+        "#{vuln.cve_id || vuln.osv_id} — #{vuln.package_name} v#{vuln.package_version} (#{vuln.ecosystem}): #{vuln.summary}",
+      target: repo.url,
+      detail: %{
+        "source" => "repo_sca",
+        "repo_source" => to_string(source),
+        "cve" => vuln.cve_id,
+        "osv_id" => vuln.osv_id,
+        "tech" => vuln.package_name,
+        "version" => vuln.package_version,
+        "ecosystem" => vuln.ecosystem,
+        "summary" => vuln.summary,
+        "fixed_version" => vuln.fixed_version,
+        "manifest_file" => vuln.manifest_file,
+        "references" => vuln.references || [],
+        "repository_id" => repo.id,
+        "repository_url" => repo.url
+      }
+    }
+  end
+
+  defp repo_secret_to_finding(secret, repo, source) do
+    %{
+      id: "repo-secret-#{secret.id}",
+      severity: secret.severity || "critical",
+      title: "Exposed Secret (#{secret.rule_name}): #{secret.file_path}:#{secret.line_number}",
+      target: repo.url,
+      detail: %{
+        "source" => "repo_secrets",
+        "repo_source" => to_string(source),
+        "rule_id" => secret.rule_id,
+        "rule_name" => secret.rule_name,
+        "file_path" => secret.file_path,
+        "line_number" => secret.line_number,
+        "masked_value" => secret.masked_value,
+        "repository_id" => repo.id,
+        "repository_url" => repo.url
+      }
+    }
+  end
+
+  defp extract_cve_ids(findings) do
+    findings
+    |> Enum.flat_map(fn f ->
+      d = f.detail || %{}
+      [d["cve"], d["osv_id"]] |> Enum.filter(&is_binary/1) |> Enum.map(&String.upcase/1)
+    end)
+    |> MapSet.new()
+  end
+
+  defp finding_matches_any_cve?(finding, cve_ids) do
+    if MapSet.size(cve_ids) == 0 do
+      false
+    else
+      d = finding.detail || %{}
+
+      candidates =
+        [d["cve"], d["osv_id"]]
+        |> Enum.filter(&is_binary/1)
+        |> Enum.map(&String.upcase/1)
+
+      Enum.any?(candidates, &MapSet.member?(cve_ids, &1))
+    end
+  end
+
+  defp severity_rank("critical"), do: 0
+  defp severity_rank("high"), do: 1
+  defp severity_rank("medium"), do: 2
+  defp severity_rank("low"), do: 3
+  defp severity_rank(_), do: 4
+
+  @doc """
+  Returns severity counts for active findings across the domain's latest surface scan,
+  breach scan, and live resolved repository vulnerabilities/secrets (deduplicated).
+  Always returns the four buckets so the badge row stays consistent.
   """
   @spec severity_counts_for_domain(integer()) ::
           %{
@@ -328,7 +475,7 @@ defmodule Ravner.SecurityScans do
           }
   def severity_counts_for_domain(domain_id) do
     base = %{critical: 0, high: 0, medium: 0, low: 0}
-    findings = list_all_active_findings_for_domain(domain_id)
+    findings = unified_findings_for_domain(domain_id)
 
     Enum.reduce(findings, base, fn finding, acc ->
       case finding.severity do
