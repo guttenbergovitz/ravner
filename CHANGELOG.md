@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.33.1] - 2026-12-08
+
+### Improved
+
+- **Domains Listing UX & Detected Technologies Overhaul**:
+  - Added detected technology pills (top 4 + `+N` overflow) directly inside each domain row (`RavnerWeb.DomainLive.IndexRow`) with match highlighting and 1-click click-to-filter.
+  - Added missing technology chips (`[data-tech-chip]`) and scope chips (`Monitored`, `+ Archived`, `No placeholders`) to the `Active:` filter bar (`#active-filters-bar`) and fixed `filters_changed?/2` to clear bulk selection when technology/scope filters change.
+  - Overhauled the `Technologies` sidebar facet (`RavnerWeb.DomainLive.IndexSidebar`): default popularity-descending sort (`Top` / `A-Z` toggle), instant local search (`#tech-facet-search`), collapsed-parent active version count badge (`1v`), and mutual exclusivity between base technology and specific version filters.
+  - Deduplicated the `Subdomains` toggle (single source of truth in sidebar `Scope` group), separated `Show empty` into the `Filters` header, labeled Lighthouse scores (`LH <score>`), and limited row expandability/chevrons strictly to domains that actually have subdomains.
+
 ## [0.33.0] - 2026-12-07
 
 ### Added
