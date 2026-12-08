@@ -3,7 +3,7 @@
 Date: 2026-12-08
 
 ## Status
-Accepted (Implementation on `feature/v0.35-enterprise-mcp-tokens-and-governance-tools`)
+Accepted (Implemented in `v0.35.0`)
 
 ## Context
 Ravner exposes a Model Context Protocol (MCP) server at `/mcp` via `AshAi.Mcp.Router` (ADR 0005). However, production authentication in `RavnerWeb.Plugs.RequireMcpAuth` previously only accepted:

@@ -149,10 +149,63 @@ defmodule Ravner.Inventory.AshDomain do
         :technology,
         :project_id,
         :domain_id,
+        :technical_owner_id,
         :scan_status,
         :vulnerability_count
       ],
       description: "List code repositories associated with projects and domains"
+    )
+
+    tool(:list_applications, Ravner.Inventory.Application, :read,
+      select: [
+        :id,
+        :name,
+        :slug,
+        :app_type,
+        :criticality,
+        :lifecycle_state,
+        :code_custody,
+        :documentation_status,
+        :project_id,
+        :technical_owner_id,
+        :backup_contact_id,
+        :hosting_environment_id
+      ],
+      description:
+        "List enterprise applications with criticality, lifecycle state, technical owner, code custody, and documentation status"
+    )
+
+    tool(:get_application, Ravner.Inventory.Application, :read,
+      get_by: :id,
+      select: [
+        :id,
+        :name,
+        :slug,
+        :description,
+        :app_type,
+        :criticality,
+        :lifecycle_state,
+        :code_custody,
+        :documentation_status,
+        :project_id,
+        :technical_owner_id,
+        :backup_contact_id,
+        :hosting_environment_id
+      ],
+      description: "Get enterprise application governance details by ID"
+    )
+
+    tool(:list_datastores, Ravner.Inventory.Datastore, :read,
+      select: [
+        :id,
+        :name,
+        :slug,
+        :store_type,
+        :role,
+        :application_id,
+        :hosting_environment_id
+      ],
+      description: "List application datastores (databases, caches, search, queues)"
     )
   end
 end

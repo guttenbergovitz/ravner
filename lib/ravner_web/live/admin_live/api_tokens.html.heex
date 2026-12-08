@@ -155,10 +155,12 @@
     </div>
   </div>
 
-  <ApiTokenModals.create_token_modal show_create_modal={@show_create_modal} />
+  <ApiTokenModals.create_token_modal show_create_modal={@show_create_modal} form={@form} />
 
   <ApiTokenModals.generated_secret_modal
     show_secret_modal={@show_secret_modal}
     generated_secret={@generated_secret}
+    is_mcp?={@generated_is_mcp?}
+    mcp_endpoint_url={@mcp_endpoint_url}
   />
 </Layouts.admin_shell>

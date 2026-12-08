@@ -30,6 +30,8 @@ defmodule RavnerWeb.AdminLive.ApiTokens do
        |> assign(:show_create_modal, false)
        |> assign(:show_secret_modal, false)
        |> assign(:generated_secret, nil)
+       |> assign(:generated_is_mcp?, false)
+       |> assign(:mcp_endpoint_url, RavnerWeb.Endpoint.url() <> "/mcp")
        |> assign(:form, default_form())}
     else
       {:ok,
@@ -53,11 +55,24 @@ defmodule RavnerWeb.AdminLive.ApiTokens do
   end
 
   @impl true
+  def handle_event("apply_mcp_preset", _params, socket) do
+    {:noreply,
+     assign(socket, :form, %{
+       "name" => "Claude MCP (Read-Only)",
+       "role" => "viewer",
+       "expiry_preset" => "90",
+       "allowed_ips" => "",
+       "allowed_paths" => "POST /mcp\nGET /mcp"
+     })}
+  end
+
+  @impl true
   def handle_event("close_secret_modal", _params, socket) do
     {:noreply,
      socket
      |> assign(:show_secret_modal, false)
-     |> assign(:generated_secret, nil)}
+     |> assign(:generated_secret, nil)
+     |> assign(:generated_is_mcp?, false)}
   end
 
   @allowed_roles %{
@@ -122,8 +137,9 @@ defmodule RavnerWeb.AdminLive.ApiTokens do
 
   defp create_token_and_reply(socket, attrs, actor) do
     case Accounts.create_api_token(attrs, actor: actor) do
-      {:ok, _token, raw_secret} ->
+      {:ok, token, raw_secret} ->
         tokens = Accounts.list_api_tokens(actor: actor)
+        is_mcp? = Enum.any?(token.allowed_paths || [], &String.contains?(&1, "/mcp"))
 
         {:noreply,
          socket
@@ -131,6 +147,7 @@ defmodule RavnerWeb.AdminLive.ApiTokens do
          |> assign(:show_create_modal, false)
          |> assign(:show_secret_modal, true)
          |> assign(:generated_secret, raw_secret)
+         |> assign(:generated_is_mcp?, is_mcp?)
          |> put_flash(:info, "API Token generated successfully.")}
 
       {:error, error} ->
