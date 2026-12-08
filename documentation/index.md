@@ -67,6 +67,7 @@ Ravner is built as a hybrid architecture balancing high-throughput asynchronous 
 | | [**ADR 0022: Enterprise OIDC SSO, Issue Tracker Sync & Continuous Drift Detection**](architecture/adr/0022-enterprise-oidc-sso-and-issue-tracker-sync.md) | Accepted (Implemented in v0.32.0) — OIDC SSO (Entra ID / Google / Okta), Jira & GitHub Issues 1-click ticketing, and continuous IP/DNS/Shadow-IT drift detection. |
 | | [**ADR 0023: Evidence-Based Compliance Readiness View (ISO 27001 / NIS2 / DORA) & 1-Click Remediation**](architecture/adr/0023-compliance-readiness-view-and-remediation-actions.md) | Accepted (Implemented in v0.33.0) — Live evidence-backed ISO 27001/NIS2/DORA readiness matrix (`/admin/compliance`), Audit Pack export, and 1-click Ticket/Risk actions. |
 | | [**ADR 0024: Governance & Ownership UX Overhaul and Compliance Control Drill-Down**](architecture/adr/0024-governance-and-ownership-ux-overhaul.md) | Accepted (Implemented in v0.34.0) — Unified Governance nav, shared Ownership tabs, Landscape governance filters/table, ApplicationShow readiness banner, and Compliance drill-down. |
+| | [**ADR 0025: Enterprise MCP API Token Authentication & Expanded Governance Tools**](architecture/adr/0025-enterprise-mcp-api-tokens-and-expanded-governance-tools.md) | Accepted (In Progress on `feature/v0.35-enterprise-mcp-tokens-and-governance-tools`) — Per-user/IP-scoped `ApiToken` auth in `/mcp`, Admin Claude Read-Only preset, and Applications/Repositories/RiskExceptions MCP tools. |
 
 ---
 
