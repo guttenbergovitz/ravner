@@ -177,15 +177,20 @@ defmodule Ravner.Domains.Query do
     |> Repo.all()
   end
 
-  @spec landing_pulse_counts() :: %{
+  @spec landing_pulse_counts([atom()]) :: %{
           a11y_scanned: non_neg_integer(),
           a11y_compliant: non_neg_integer(),
           security_findings: non_neg_integer()
         }
-  def landing_pulse_counts do
+  def landing_pulse_counts(
+        lifecycle_states \\ [:priority, :active, :redirect_internal, :redirect_external]
+      ) do
     a11y_scanned =
       Repo.one(
         from(s in "a11y_scans",
+          join: d in Domain,
+          on: d.id == s.domain_id,
+          where: d.lifecycle_state in ^lifecycle_states,
           where: s.status == "completed",
           select: count(fragment("DISTINCT ?", s.domain_id))
         )
@@ -194,6 +199,9 @@ defmodule Ravner.Domains.Query do
     a11y_compliant =
       Repo.one(
         from(s in "a11y_scans",
+          join: d in Domain,
+          on: d.id == s.domain_id,
+          where: d.lifecycle_state in ^lifecycle_states,
           where: s.status == "completed" and s.violations_count == 0,
           select: count(fragment("DISTINCT ?", s.domain_id))
         )
@@ -202,8 +210,11 @@ defmodule Ravner.Domains.Query do
     security_findings =
       Repo.one(
         from(s in "security_scans",
+          join: d in Domain,
+          on: d.id == s.domain_id,
           join: f in "scan_findings",
           on: f.security_scan_id == s.id,
+          where: d.lifecycle_state in ^lifecycle_states,
           where: s.status == "completed",
           select: count(f.id)
         )

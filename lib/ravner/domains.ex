@@ -643,8 +643,20 @@ defmodule Ravner.Domains do
   @doc """
   Returns aggregate dashboard statistics.
   """
-  @spec dashboard_stats() :: map()
-  defdelegate dashboard_stats(), to: Ravner.Domains.DashboardStats, as: :get
+  @spec dashboard_stats(keyword()) :: map()
+  defdelegate dashboard_stats(opts \\ []), to: Ravner.Domains.DashboardStats, as: :get
+
+  @doc "Returns lifecycle states used by the dashboard overview."
+  @spec dashboard_lifecycle_states(boolean()) :: [atom()]
+  defdelegate dashboard_lifecycle_states(include_under_review? \\ false),
+    to: Ravner.Domains.DashboardStats,
+    as: :lifecycle_states
+
+  @doc "Returns dashboard lifecycle states eligible for security scanning."
+  @spec dashboard_scannable_lifecycle_states(boolean()) :: [atom()]
+  defdelegate dashboard_scannable_lifecycle_states(include_under_review? \\ false),
+    to: Ravner.Domains.DashboardStats,
+    as: :scannable_lifecycle_states
 
   @doc """
   Converts a list of domains to CSV binary.
@@ -731,10 +743,13 @@ defmodule Ravner.Domains do
   defdelegate list_renewals(opts \\ []), to: Ravner.Domains.Renewals
 
   @doc "Returns aggregate scan compliance and security finding counts for the landing pulse dashboard."
-  @spec landing_pulse_counts() :: %{
+  @spec landing_pulse_counts([atom()]) :: %{
           a11y_scanned: non_neg_integer(),
           a11y_compliant: non_neg_integer(),
           security_findings: non_neg_integer()
         }
-  defdelegate landing_pulse_counts(), to: Query
+  defdelegate landing_pulse_counts(
+                lifecycle_states \\ [:priority, :active, :redirect_internal, :redirect_external]
+              ),
+              to: Query
 end

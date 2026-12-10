@@ -784,8 +784,8 @@ defmodule Ravner.Inventory do
 
   # ── Bulk Classification & Triage ────────────────────────────────────────────
 
-  @spec triage_summary() :: BulkClassification.triage_summary()
-  defdelegate triage_summary(), to: BulkClassification
+  @spec triage_summary(keyword()) :: BulkClassification.triage_summary()
+  defdelegate triage_summary(opts \\ []), to: BulkClassification
 
   @spec bulk_assign_projects([integer()], map(), keyword()) ::
           {:ok, non_neg_integer()} | {:error, :forbidden | :no_changes | term()}

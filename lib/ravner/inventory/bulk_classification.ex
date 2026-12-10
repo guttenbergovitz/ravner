@@ -35,11 +35,15 @@ defmodule Ravner.Inventory.BulkClassification do
   @doc """
   Returns aggregate counts of unclassified / orphan assets across all 4 asset classes.
   """
-  @spec triage_summary() :: triage_summary()
-  def triage_summary do
+  @spec triage_summary(keyword()) :: triage_summary()
+  def triage_summary(opts \\ []) do
+    lifecycle_states = Keyword.get(opts, :lifecycle_states)
+    application_lifecycle_states = Keyword.get(opts, :application_lifecycle_states)
+
     unassigned_domains =
       Domain
       |> where([d], is_nil(d.project_id))
+      |> maybe_filter_lifecycle_states(lifecycle_states)
       |> Repo.aggregate(:count)
 
     projects_missing_owners =
@@ -50,6 +54,7 @@ defmodule Ravner.Inventory.BulkClassification do
     unclassified_applications =
       Application
       |> where([a], is_nil(a.project_id) or a.documentation_status == "undocumented")
+      |> maybe_filter_application_lifecycle(application_lifecycle_states)
       |> Repo.aggregate(:count)
 
     linked_repo_ids =
@@ -71,6 +76,18 @@ defmodule Ravner.Inventory.BulkClassification do
         unassigned_domains + projects_missing_owners + unclassified_applications +
           unassigned_repositories
     }
+  end
+
+  defp maybe_filter_lifecycle_states(query, nil), do: query
+
+  defp maybe_filter_lifecycle_states(query, lifecycle_states) do
+    where(query, [d], d.lifecycle_state in ^lifecycle_states)
+  end
+
+  defp maybe_filter_application_lifecycle(query, nil), do: query
+
+  defp maybe_filter_application_lifecycle(query, lifecycle_states) do
+    where(query, [a], a.lifecycle_state in ^lifecycle_states)
   end
 
   @doc """

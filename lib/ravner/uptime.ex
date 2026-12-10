@@ -164,17 +164,28 @@ defmodule Ravner.Uptime do
   @doc """
   Returns all domains with heartbeat monitoring enabled and their current status.
   """
-  @spec list_monitored_domains() :: [Ravner.Domains.DomainMetadata.t()]
-  def list_monitored_domains do
-    from(m in Ravner.Domains.DomainMetadata,
-      join: d in assoc(m, :domain),
-      where: not is_nil(m.heartbeat_interval_minutes),
-      where: d.technical_status != :redirect,
-      order_by: [asc: d.name],
-      preload: [domain: d],
-      select: m
-    )
-    |> Repo.all()
+  @spec list_monitored_domains(keyword()) :: [Ravner.Domains.DomainMetadata.t()]
+  def list_monitored_domains(opts \\ []) do
+    lifecycle_states = Keyword.get(opts, :lifecycle_states)
+
+    query =
+      from(m in Ravner.Domains.DomainMetadata,
+        join: d in assoc(m, :domain),
+        where: not is_nil(m.heartbeat_interval_minutes),
+        where: d.technical_status != :redirect,
+        order_by: [asc: d.name],
+        preload: [domain: d],
+        select: m
+      )
+
+    query =
+      if lifecycle_states do
+        where(query, [_m, d], d.lifecycle_state in ^lifecycle_states)
+      else
+        query
+      end
+
+    Repo.all(query)
   end
 
   @doc """
