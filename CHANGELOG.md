@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.37.0] - 2026-12-10
+
+### Added
+
+- **Authenticated Portfolio Home**: Reworked `/` into an operational overview with domain health, uptime, HTTP, SSL, security and accessibility signals, plus active application counts, criticality mix, and missing technical-owner context.
+- **Lifecycle Scope Control**: Added an unchecked-by-default `Include under investigation` option on the home page and `/dashboard`. Placeholder and retired domains, along with planned and retired applications, stay out of operational metrics; enabling the option includes `under_review` assets consistently.
+
+### Improved
+
+- **Dashboard Analysis Scope**: Kept `/dashboard` focused on its detailed analysis tabs and existing attention cards, while making its domain, application, uptime, drift, security, and chart data follow the selected lifecycle scope.
+- **Cohort-Correct Reporting**: Removed the historical composite-risk chart from the dashboard because its snapshots cannot be recalculated for the selected lifecycle cohort.
+
 ## [0.36.0] - 2026-12-08
 
 ### Fixed & Improved

@@ -66,17 +66,28 @@ defmodule Ravner.Domains.DriftDetector do
   @doc """
   Lists recent unacknowledged drift events with preloaded `:domain`.
   """
-  @spec list_unacknowledged(pos_integer()) :: [DriftEvent.t()]
-  def list_unacknowledged(limit \\ 10) do
-    from(e in DriftEvent,
-      join: d in Domain,
-      on: e.domain_id == d.id,
-      where: is_nil(e.acknowledged_at),
-      order_by: [desc: e.inserted_at],
-      limit: ^limit,
-      preload: [:domain]
-    )
-    |> Repo.all()
+  @spec list_unacknowledged(pos_integer(), keyword()) :: [DriftEvent.t()]
+  def list_unacknowledged(limit \\ 10, opts \\ []) do
+    lifecycle_states = Keyword.get(opts, :lifecycle_states)
+
+    query =
+      from(e in DriftEvent,
+        join: d in Domain,
+        on: e.domain_id == d.id,
+        where: is_nil(e.acknowledged_at),
+        order_by: [desc: e.inserted_at],
+        limit: ^limit,
+        preload: [:domain]
+      )
+
+    query =
+      if lifecycle_states do
+        where(query, [_e, d], d.lifecycle_state in ^lifecycle_states)
+      else
+        query
+      end
+
+    Repo.all(query)
   end
 
   @doc """

@@ -3,7 +3,6 @@ defmodule RavnerWeb.DashboardLive.Index do
 
   alias Ravner.Domains
   alias Ravner.Domains.DriftDetector
-  alias Ravner.Governance.RiskSnapshots
   alias Ravner.Inventory
   alias Ravner.SecurityScans
   alias Ravner.Uptime
@@ -15,12 +14,14 @@ defmodule RavnerWeb.DashboardLive.Index do
      socket
      |> assign(:page_title, "Ravner")
      |> assign(:current_tab, "risks")
+     |> assign(:include_under_review, false)
+     |> assign(:scope_form, scope_form(false))
      |> assign(:uptime_summary, nil)
      |> assign_async(:dashboard, fn ->
-       {:ok, %{dashboard: build_dashboard_data()}}
+       {:ok, %{dashboard: build_dashboard_data(false)}}
      end)
      |> assign_async(:security_summary, fn ->
-       {:ok, %{security_summary: SecurityScans.portfolio_security_summary()}}
+       {:ok, %{security_summary: build_security_summary(false)}}
      end)}
   end
 
@@ -39,6 +40,24 @@ defmodule RavnerWeb.DashboardLive.Index do
     {:noreply, socket}
   end
 
+  def handle_event("toggle_scope", %{"dashboard" => params}, socket) do
+    include_under_review? = params["include_under_review"] == "true"
+
+    socket =
+      socket
+      |> assign(:include_under_review, include_under_review?)
+      |> assign(:scope_form, scope_form(include_under_review?))
+      |> assign_async(:dashboard, fn ->
+        {:ok, %{dashboard: build_dashboard_data(include_under_review?)}}
+      end)
+      |> assign_async(:security_summary, fn ->
+        {:ok, %{security_summary: build_security_summary(include_under_review?)}}
+      end)
+      |> maybe_refresh_uptime_summary(include_under_review?)
+
+    {:noreply, socket}
+  end
+
   @impl true
   def handle_event("show_detail", %{"section" => section}, socket) do
     {:noreply, assign(socket, :detail_popup, section)}
@@ -52,33 +71,72 @@ defmodule RavnerWeb.DashboardLive.Index do
   @impl true
   def handle_event("ack_drift", %{"id" => id}, socket) do
     user_id = socket.assigns.current_scope.user.id
+    include_under_review? = socket.assigns.include_under_review
     _ = DriftDetector.acknowledge(id, user_id)
 
     {:noreply,
      socket
      |> assign_async(:dashboard, fn ->
-       {:ok, %{dashboard: build_dashboard_data()}}
+       {:ok, %{dashboard: build_dashboard_data(include_under_review?)}}
      end)}
   end
 
   defp maybe_load_uptime_summary(socket, "uptime") when is_nil(socket.assigns.uptime_summary) do
+    include_under_review? = socket.assigns.include_under_review
+
     assign_async(socket, :uptime_summary, fn ->
-      {:ok, %{uptime_summary: build_uptime_summary()}}
+      {:ok, %{uptime_summary: build_uptime_summary(include_under_review?)}}
     end)
   end
 
   defp maybe_load_uptime_summary(socket, _tab), do: socket
 
-  defp build_dashboard_data do
-    stats = Domains.dashboard_stats()
-    triage_summary = Inventory.triage_summary()
+  defp maybe_refresh_uptime_summary(%{assigns: %{uptime_summary: nil}} = socket, _include?),
+    do: socket
 
-    active_outages_count =
-      Uptime.list_monitored_domains()
-      |> Enum.count(&(&1.is_up == false))
+  defp maybe_refresh_uptime_summary(socket, include_under_review?) do
+    assign_async(socket, :uptime_summary, fn ->
+      {:ok, %{uptime_summary: build_uptime_summary(include_under_review?)}}
+    end)
+  end
+
+  defp scope_form(include_under_review?) do
+    to_form(%{"include_under_review" => include_under_review?}, as: :dashboard)
+  end
+
+  defp lifecycle_states(include_under_review?),
+    do: Domains.dashboard_lifecycle_states(include_under_review?)
+
+  defp security_lifecycle_states(include_under_review?),
+    do: Domains.dashboard_scannable_lifecycle_states(include_under_review?)
+
+  defp build_security_summary(include_under_review?) do
+    SecurityScans.portfolio_security_summary(
+      lifecycle_states: security_lifecycle_states(include_under_review?)
+    )
+  end
+
+  defp build_dashboard_data(include_under_review?) do
+    lifecycle_states = lifecycle_states(include_under_review?)
+    stats = Domains.dashboard_stats(lifecycle_states: lifecycle_states)
+
+    triage_summary =
+      Inventory.triage_summary(
+        lifecycle_states: lifecycle_states,
+        application_lifecycle_states: application_lifecycle_states(include_under_review?)
+      )
+
+    monitored_domains = Uptime.list_monitored_domains(lifecycle_states: lifecycle_states)
+    active_outages = Enum.filter(monitored_domains, &(&1.is_up == false))
+
+    app_lifecycle_states = application_lifecycle_states(include_under_review?)
+
+    active_applications =
+      Inventory.list_applications()
+      |> Enum.filter(&(&1.lifecycle_state in app_lifecycle_states))
 
     critical_apps =
-      Inventory.list_applications()
+      active_applications
       |> Enum.filter(&(&1.criticality in ["mission_critical", "tier_1"]))
       |> Enum.sort_by(fn app ->
         {if(app.criticality == "mission_critical", do: 0, else: 1),
@@ -86,9 +144,12 @@ defmodule RavnerWeb.DashboardLive.Index do
       end)
       |> Enum.take(6)
 
-    snapshots = RiskSnapshots.list_recent_snapshots(30)
-    score_delta = RiskSnapshots.score_delta(snapshots)
-    drift_events = DriftDetector.list_unacknowledged(6)
+    all_critical_apps =
+      Enum.filter(active_applications, &(&1.criticality in ["mission_critical", "tier_1"]))
+
+    critical_apps_missing_owner = Enum.count(all_critical_apps, &is_nil(&1.technical_owner_id))
+
+    drift_events = DriftDetector.list_unacknowledged(6, lifecycle_states: lifecycle_states)
 
     top_subs_max =
       case stats.top_by_subs do
@@ -99,73 +160,107 @@ defmodule RavnerWeb.DashboardLive.Index do
     %{
       stats: stats,
       triage_summary: triage_summary,
-      active_outages_count: active_outages_count,
+      active_outages: active_outages,
+      active_outages_count: length(active_outages),
+      monitored_domains_count: length(monitored_domains),
       critical_apps: critical_apps,
-      risk_snapshots: snapshots,
-      risk_score_delta: score_delta,
+      critical_apps_count: length(all_critical_apps),
+      critical_apps_missing_owner: critical_apps_missing_owner,
+      active_applications_count: length(active_applications),
+      mission_critical_apps_count:
+        Enum.count(active_applications, &(&1.criticality == "mission_critical")),
+      tier_one_apps_count: Enum.count(active_applications, &(&1.criticality == "tier_1")),
+      other_apps_count:
+        Enum.count(active_applications, &(&1.criticality not in ["mission_critical", "tier_1"])),
       drift_events: drift_events,
+      priority_items: build_priority_items(stats.ssl_alerts, active_outages, all_critical_apps),
+      refreshed_at: DateTime.utc_now(),
       http_chart: build_http_chart(stats.http),
       scan_chart: build_scan_chart(stats.scan),
       top_subs_max: top_subs_max
     }
   end
 
+  defp application_lifecycle_states(include_under_review?) do
+    if include_under_review? do
+      ["active", "priority", "under_review"]
+    else
+      ["active", "priority"]
+    end
+  end
+
+  defp build_priority_items(ssl_alerts, active_outages, critical_apps) do
+    ssl_items =
+      Enum.map(ssl_alerts, fn alert ->
+        %{
+          title: "Certificate needs attention",
+          detail: alert.name,
+          href: "/domains/#{alert.id}",
+          tone: :warning
+        }
+      end)
+
+    outage_items =
+      Enum.map(active_outages, fn monitor ->
+        %{
+          title: "Service currently unavailable",
+          detail: monitor.domain.name,
+          href: "/uptime/#{monitor.domain_id}",
+          tone: :danger
+        }
+      end)
+
+    owner_items =
+      critical_apps
+      |> Enum.filter(&is_nil(&1.technical_owner_id))
+      |> Enum.map(fn app ->
+        %{
+          title: "Technical owner not assigned",
+          detail: app.name,
+          href: "/ownership/applications/#{app.id}",
+          tone: :neutral
+        }
+      end)
+
+    (outage_items ++ ssl_items ++ owner_items)
+    |> Enum.take(5)
+  end
+
   defp build_http_chart(http) do
     data = [
-      %{label: "200 OK", value: http.http_200, color: "#737373"},
-      %{label: "3xx redirect", value: http.http_3xx, color: "#a3a3a3"},
-      %{label: "4xx/5xx", value: http.http_4xx_5xx, color: "#d4d4d4"},
-      %{label: "not scanned", value: http.http_unscanned, color: "#f0f0f0"}
+      %{label: "200 OK", value: http.http_200, color_class: "bg-neutral-500"},
+      %{label: "3xx redirect", value: http.http_3xx, color_class: "bg-neutral-400"},
+      %{label: "4xx/5xx", value: http.http_4xx_5xx, color_class: "bg-amber-500"},
+      %{label: "not scanned", value: http.http_unscanned, color_class: "bg-neutral-200"}
     ]
 
-    total = http.http_200 + http.http_3xx + http.http_4xx_5xx + http.http_unscanned
-    build_bar_chart_svg(data, total)
+    build_bar_chart_data(data)
   end
 
   defp build_scan_chart(scan) do
     data = [
-      %{label: "this week", value: scan.this_week, color: "#737373"},
-      %{label: "this month", value: scan.this_month, color: "#a3a3a3"},
-      %{label: "older", value: scan.older, color: "#d4d4d4"},
-      %{label: "never", value: scan.never, color: "#f0f0f0"}
+      %{label: "this week", value: scan.this_week, color_class: "bg-neutral-700"},
+      %{label: "this month", value: scan.this_month, color_class: "bg-neutral-500"},
+      %{label: "older", value: scan.older, color_class: "bg-neutral-400"},
+      %{label: "never", value: scan.never, color_class: "bg-neutral-200"}
     ]
 
-    total = scan.this_week + scan.this_month + scan.older + scan.never
-    build_bar_chart_svg(data, total)
+    build_bar_chart_data(data)
   end
 
-  defp build_bar_chart_svg(data, total) do
-    bar_height = 6
-    gap = 4
-    label_width = 80
-    value_width = 36
-    margin_left = label_width
-    margin_right = value_width + 4
+  defp build_bar_chart_data(data) do
+    total = Enum.sum(Enum.map(data, & &1.value))
 
-    chart_width = 300
-    max_bar_width = chart_width - margin_left - margin_right
-
-    bars =
-      Enum.map_join(data, "\n", fn %{value: value, label: label, color: color} ->
-        pct = if total > 0, do: value / total, else: 0
-        bar_w = max(ceil(pct * max_bar_width), 1)
-
-        ~s"""
-        <div style="display:flex;align-items:center;gap:0;margin-bottom:#{gap}px;font-size:10px;line-height:#{bar_height + gap}px;height:#{bar_height + gap}px;">
-          <span style="width:#{label_width}px;color:#a3a3a3;text-align:right;padding-right:8px;display:inline-block;">#{label}</span>
-          <div style="height:#{bar_height}px;background:#e5e5e5;flex:1;">
-            <div style="height:#{bar_height}px;background:#{color};width:#{bar_w}px;transition:width 0.4s ease;"></div>
-          </div>
-          <span style="width:#{value_width}px;color:#525252;text-align:right;padding-left:4px;display:inline-block;">#{value}</span>
-        </div>
-        """
-      end)
-
-    bars
+    Enum.map(data, fn row ->
+      percentage = if total > 0, do: row.value * 100 / total, else: 0
+      Map.put(row, :percentage, percentage)
+    end)
   end
 
-  defp build_uptime_summary do
-    monitors = Uptime.list_monitored_domains()
+  defp build_uptime_summary(include_under_review?) do
+    monitors =
+      Uptime.list_monitored_domains(lifecycle_states: lifecycle_states(include_under_review?))
+
     now = DateTime.utc_now()
     thirty_days_ago = DateTime.add(now, -30, :day)
 

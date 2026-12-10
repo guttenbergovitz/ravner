@@ -3,14 +3,37 @@
     <%!-- ═══ AUTHENTICATED: Command Center ═══ --%>
     <div class="max-w-[1400px] mx-auto px-6 py-10">
       <%!-- Welcome header --%>
-      <div class="mb-10">
-        <h1 class="text-3xl font-light tracking-tight text-neutral-900 dark:text-neutral-100">
-          Welcome back, {@user_name}
-        </h1>
-        <p class="text-sm font-light text-neutral-500 mt-1">
-          Here's what's happening across your portfolio.
-        </p>
+      <div class="mb-6 flex flex-col gap-5 border-b border-neutral-200 pb-6 dark:border-neutral-800 md:flex-row md:items-end md:justify-between">
+        <div>
+          <h1 class="text-3xl font-light tracking-tight text-neutral-900 dark:text-neutral-100">
+            Welcome back, {@user_name}
+          </h1>
+          <p class="text-sm font-light text-neutral-500 mt-1">
+            Your portfolio at a glance — current health, material risks, and the next place to act.
+          </p>
+        </div>
+        <.form
+          for={@scope_form}
+          id="landing-scope-form"
+          phx-change="toggle_scope"
+          class="shrink-0"
+        >
+          <.input
+            field={@scope_form[:include_under_review]}
+            id="landing-include-under-review"
+            type="checkbox"
+            label="Include under investigation"
+          />
+        </.form>
       </div>
+
+      <p class="mb-4 text-3xs uppercase tracking-[0.18em] text-neutral-400">
+        {if @include_under_review,
+          do: "Operational + under investigation",
+          else: "Operational portfolio"}
+        <span class="px-1 text-neutral-300">·</span>
+        Placeholder and retired records are excluded
+      </p>
 
       <%!-- Hero metrics --%>
       <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-10">
@@ -96,6 +119,30 @@
           </div>
         </div>
       </div>
+
+      <section
+        id="landing-portfolio-context"
+        class="mb-10 grid grid-cols-1 gap-4 border-y border-neutral-200 py-5 dark:border-neutral-700 sm:grid-cols-3"
+      >
+        <div>
+          <p class="text-3xs uppercase tracking-[0.16em] text-neutral-400">Business services</p>
+          <p class="mt-2 text-sm text-neutral-800 dark:text-neutral-200">
+            {@pulse.active_applications} active applications
+          </p>
+        </div>
+        <div>
+          <p class="text-3xs uppercase tracking-[0.16em] text-neutral-400">Criticality</p>
+          <p class="mt-2 text-sm text-neutral-800 dark:text-neutral-200">
+            {@pulse.mission_critical_apps} mission-critical <span class="mx-1 text-neutral-300">·</span>{@pulse.tier_one_apps} Tier 1
+          </p>
+        </div>
+        <div>
+          <p class="text-3xs uppercase tracking-[0.16em] text-neutral-400">Accountability</p>
+          <p class="mt-2 text-sm text-neutral-800 dark:text-neutral-200">
+            {@pulse.critical_apps_missing_owner} critical services without a technical owner
+          </p>
+        </div>
+      </section>
 
       <%!-- Three column: Uptime | Alerts | Explore --%>
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">

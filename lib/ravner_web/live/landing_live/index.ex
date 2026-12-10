@@ -2,6 +2,7 @@ defmodule RavnerWeb.LandingLive.Index do
   use RavnerWeb, :live_view
 
   alias Ravner.Domains
+  alias Ravner.Inventory
 
   @impl true
   def mount(_params, _session, socket) do
@@ -27,24 +28,49 @@ defmodule RavnerWeb.LandingLive.Index do
     {:noreply, assign(socket, :detail_popup, nil)}
   end
 
+  def handle_event("toggle_scope", %{"landing" => params}, socket) do
+    include_under_review? = params["include_under_review"] == "true"
+
+    {:noreply,
+     socket
+     |> assign(:include_under_review, include_under_review?)
+     |> assign(:scope_form, scope_form(include_under_review?))
+     |> assign_pulse(include_under_review?)}
+  end
+
   # --- Private ---
 
   defp authenticated?(socket) do
     socket.assigns[:current_scope] && socket.assigns.current_scope.user
   end
 
-  defp assign_pulse(socket) do
-    stats = Domains.dashboard_stats()
+  defp assign_pulse(socket, include_under_review? \\ false) do
+    lifecycle_states = Domains.dashboard_lifecycle_states(include_under_review?)
+    stats = Domains.dashboard_stats(lifecycle_states: lifecycle_states)
     user = socket.assigns.current_scope.user
+
+    app_states =
+      if include_under_review?,
+        do: ["priority", "active", "under_review"],
+        else: ["priority", "active"]
+
+    applications =
+      Inventory.list_applications()
+      |> Enum.filter(&(&1.lifecycle_state in app_states))
+
+    critical_apps = Enum.filter(applications, &(&1.criticality in ["mission_critical", "tier_1"]))
 
     %{
       a11y_scanned: a11y_scanned,
       a11y_compliant: a11y_compliant,
       security_findings: security_findings
-    } = Domains.landing_pulse_counts()
+    } =
+      Domains.landing_pulse_counts(
+        Domains.dashboard_scannable_lifecycle_states(include_under_review?)
+      )
 
     # Uptime summary
-    monitors = Ravner.Uptime.list_monitored_domains()
+    monitors = Ravner.Uptime.list_monitored_domains(lifecycle_states: lifecycle_states)
     now = DateTime.utc_now()
     thirty_days_ago = DateTime.add(now, -30, :day)
     week_ago = DateTime.add(now, -7, :day)
@@ -75,10 +101,16 @@ defmodule RavnerWeb.LandingLive.Index do
 
     socket
     |> assign(:page_title, "Ravner")
+    |> assign(:include_under_review, include_under_review?)
+    |> assign(:scope_form, scope_form(include_under_review?))
     |> assign(:user_name, user.name || user.email)
     |> assign(:pulse, %{
       total_domains: stats.total,
       total_apex: stats.total_apex,
+      active_applications: length(applications),
+      mission_critical_apps: Enum.count(applications, &(&1.criticality == "mission_critical")),
+      tier_one_apps: Enum.count(applications, &(&1.criticality == "tier_1")),
+      critical_apps_missing_owner: Enum.count(critical_apps, &is_nil(&1.technical_owner_id)),
       http_200: stats.http.http_200,
       http_errors: stats.http.http_4xx_5xx,
       http_total: stats.http.http_200 + stats.http.http_3xx + stats.http.http_4xx_5xx,
@@ -95,5 +127,9 @@ defmodule RavnerWeb.LandingLive.Index do
       avg_uptime: avg_uptime,
       recent_incidents: recent_incidents
     })
+  end
+
+  defp scope_form(include_under_review?) do
+    to_form(%{"include_under_review" => include_under_review?}, as: :landing)
   end
 end

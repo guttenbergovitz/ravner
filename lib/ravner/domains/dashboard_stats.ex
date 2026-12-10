@@ -11,11 +11,27 @@ defmodule Ravner.Domains.DashboardStats do
   alias Ravner.Domains.DomainMetadata
   alias Ravner.Repo
 
+  @base_lifecycle_states [:priority, :active, :redirect_internal, :redirect_external]
+  @all_lifecycle_states [
+    :priority,
+    :active,
+    :under_review,
+    :placeholder,
+    :redirect_internal,
+    :redirect_external,
+    :deprecated,
+    :decommissioned,
+    :abandoned
+  ]
+
   @doc """
   Returns aggregate dashboard statistics with business insights.
   """
-  @spec get() :: map()
-  def get do
+  @spec get(keyword()) :: map()
+  def get(opts \\ []) do
+    lifecycle_states = Keyword.get(opts, :lifecycle_states)
+    aggregate_states = lifecycle_states || @all_lifecycle_states
+
     # One query replaces the previous five (total / total_apex /
     # total_subdomains / lifecycle_apex / lifecycle_sub) by grouping on
     # (type, lifecycle_state) and partitioning the result in memory.
@@ -25,29 +41,29 @@ defmodule Ravner.Domains.DashboardStats do
       total_subdomains: total_subdomains,
       lifecycle_apex: lifecycle_apex,
       lifecycle_sub: lifecycle_sub
-    } = get_domain_totals_and_lifecycle()
+    } = get_domain_totals_and_lifecycle(aggregate_states)
 
     now = DateTime.utc_now()
     week_ago = DateTime.add(now, -7 * 24 * 60 * 60, :second)
     month_ago = DateTime.add(now, -30 * 24 * 60 * 60, :second)
 
-    http_stats = get_http_stats(total_apex)
+    http_stats = get_http_stats(total_apex, aggregate_states)
 
     # 2. SSL Analytics
-    ssl_stats = get_ssl_stats(now)
-    {ssl_alerts, domain_alerts} = get_expiry_alerts(now)
+    ssl_stats = get_ssl_stats(now, lifecycle_states)
+    {ssl_alerts, domain_alerts} = get_expiry_alerts(now, lifecycle_states)
 
     # 3. Domain Registration Analytics
-    domain_stats = get_domain_stats(now)
+    domain_stats = get_domain_stats(now, aggregate_states)
     # 4. Infrastructure & Hosting
-    infra_stats = get_infra_stats()
+    infra_stats = get_infra_stats(aggregate_states)
 
     # 5. Governance & Risk (Ownership Gaps)
-    governance = get_governance_stats()
+    governance = get_governance_stats(aggregate_states)
 
     # 6. Inventory & Trends
-    top_by_subs = get_top_domains_by_subdomains()
-    scan_stats = get_scan_freshness_stats(total, week_ago, month_ago)
+    top_by_subs = get_top_domains_by_subdomains(aggregate_states)
+    scan_stats = get_scan_freshness_stats(total, week_ago, month_ago, aggregate_states)
 
     %{
       total: total,
@@ -66,6 +82,21 @@ defmodule Ravner.Domains.DashboardStats do
     }
   end
 
+  @doc "Returns lifecycle states included in the dashboard portfolio scope."
+  @spec lifecycle_states(boolean()) :: [atom()]
+  def lifecycle_states(include_under_review? \\ false) do
+    if include_under_review?,
+      do: @base_lifecycle_states ++ [:under_review],
+      else: @base_lifecycle_states
+  end
+
+  @doc "Returns only dashboard lifecycle states eligible for security scanning."
+  @spec scannable_lifecycle_states(boolean()) :: [atom()]
+  def scannable_lifecycle_states(include_under_review? \\ false) do
+    lifecycle_states(include_under_review?)
+    |> Enum.filter(&(&1 in [:priority, :active, :under_review]))
+  end
+
   # --- Data Fetching Helpers ---
 
   # Single query that returns one row per (type, lifecycle_state) pair
@@ -73,9 +104,10 @@ defmodule Ravner.Domains.DashboardStats do
   #   - total                    -> sum of all counts
   #   - total_apex / _subdomains -> sums filtered by type
   #   - lifecycle_apex / _sub    -> %{lifecycle => count} maps
-  defp get_domain_totals_and_lifecycle do
+  defp get_domain_totals_and_lifecycle(lifecycle_states) do
     rows =
       Domain
+      |> where([d], d.lifecycle_state in ^lifecycle_states)
       |> group_by([d], [d.type, d.lifecycle_state])
       |> select([d], {d.type, d.lifecycle_state, count(d.id)})
       |> Repo.all()
@@ -114,7 +146,7 @@ defmodule Ravner.Domains.DashboardStats do
     )
   end
 
-  defp get_http_stats(total_apex) do
+  defp get_http_stats(total_apex, lifecycle_states) do
     # Compute the buckets entirely in SQL. The "external redirect" decision
     # is the same logic as `external_redirect_dashboard?/2` but expressed
     # against the lower-cased host extracted from `final_url`:
@@ -142,7 +174,7 @@ defmodule Ravner.Domains.DashboardStats do
       from(d in Domain,
         join: m in DomainMetadata,
         on: m.domain_id == d.id,
-        where: d.type == :domain,
+        where: d.type == :domain and d.lifecycle_state in ^lifecycle_states,
         select: %{
           ok:
             sum(
@@ -217,19 +249,19 @@ defmodule Ravner.Domains.DashboardStats do
     }
   end
 
-  defp get_ssl_stats(now) do
+  defp get_ssl_stats(now, lifecycle_states) do
     # Expiration Buckets — scoped to operational Primary domains (Apex, www.*, or :priority)
     # so deprecated/abandoned domains and noisy technical subdomains (mx.*, mail.*) do not pollute KPIs.
     exp_7d = DateTime.add(now, 7 * 24 * 60 * 60, :second)
     exp_14d = DateTime.add(now, 14 * 24 * 60 * 60, :second)
     exp_30d = DateTime.add(now, 30 * 24 * 60 * 60, :second)
-    operational_states = Domain.operational_states()
+    lifecycle_states = lifecycle_states || Domain.operational_states()
 
     counts =
       from(m in DomainMetadata,
         join: d in Domain,
         on: m.domain_id == d.id,
-        where: d.lifecycle_state in ^operational_states,
+        where: d.lifecycle_state in ^lifecycle_states,
         where:
           is_nil(d.parent_domain_id) or ilike(d.name, "www.%") or d.lifecycle_state == :priority,
         select: %{
@@ -275,7 +307,7 @@ defmodule Ravner.Domains.DashboardStats do
       from(m in DomainMetadata,
         join: d in Domain,
         on: m.domain_id == d.id,
-        where: d.lifecycle_state in ^operational_states,
+        where: d.lifecycle_state in ^lifecycle_states,
         where:
           is_nil(d.parent_domain_id) or ilike(d.name, "www.%") or d.lifecycle_state == :priority,
         where: not is_nil(m.ssl_issuer),
@@ -290,23 +322,31 @@ defmodule Ravner.Domains.DashboardStats do
     Map.put(counts, :issuers, issuers)
   end
 
-  defp get_infra_stats do
+  defp get_infra_stats(lifecycle_states) do
     hosting =
-      DomainMetadata
-      |> where([m], not is_nil(m.hosting_platform))
-      |> group_by([m], m.hosting_platform)
-      |> select([m], {m.hosting_platform, count(m.id)})
-      |> order_by([m], desc: count(m.id))
-      |> limit(5)
+      from(m in DomainMetadata,
+        join: d in Domain,
+        on: m.domain_id == d.id,
+        where: d.lifecycle_state in ^lifecycle_states,
+        where: not is_nil(m.hosting_platform),
+        group_by: m.hosting_platform,
+        select: {m.hosting_platform, count(m.id)},
+        order_by: [desc: count(m.id)],
+        limit: 5
+      )
       |> Repo.all()
 
     registrars =
-      DomainMetadata
-      |> where([m], not is_nil(m.registrar))
-      |> group_by([m], m.registrar)
-      |> select([m], {m.registrar, count(m.id)})
-      |> order_by([m], desc: count(m.id))
-      |> limit(5)
+      from(m in DomainMetadata,
+        join: d in Domain,
+        on: m.domain_id == d.id,
+        where: d.lifecycle_state in ^lifecycle_states,
+        where: not is_nil(m.registrar),
+        group_by: m.registrar,
+        select: {m.registrar, count(m.id)},
+        order_by: [desc: count(m.id)],
+        limit: 5
+      )
       |> Repo.all()
 
     %{
@@ -315,9 +355,10 @@ defmodule Ravner.Domains.DashboardStats do
     }
   end
 
-  defp get_governance_stats do
+  defp get_governance_stats(lifecycle_states) do
     # Single-pass aggregate: count rows missing each governance field.
     from(d in Domain,
+      where: d.lifecycle_state in ^lifecycle_states,
       select: %{
         missing_pm:
           count(fragment("CASE WHEN ? IS NULL OR ? = '' THEN 1 END", d.pm_email, d.pm_email)),
@@ -331,10 +372,12 @@ defmodule Ravner.Domains.DashboardStats do
       %{missing_pm: 0, missing_po: 0, missing_project: 0, missing_brand: 0}
   end
 
-  defp get_top_domains_by_subdomains do
+  defp get_top_domains_by_subdomains(lifecycle_states) do
     Domain
-    |> where(type: :domain)
-    |> join(:left, [d], s in Domain, on: s.parent_domain_id == d.id)
+    |> where([d], d.type == :domain and d.lifecycle_state in ^lifecycle_states)
+    |> join(:left, [d], s in Domain,
+      on: s.parent_domain_id == d.id and s.lifecycle_state in ^lifecycle_states
+    )
     |> group_by([d], d.id)
     |> select([d, s], %{name: d.name, count: count(s.id)})
     |> order_by([_d, s], desc: count(s.id))
@@ -344,10 +387,13 @@ defmodule Ravner.Domains.DashboardStats do
     |> Enum.filter(fn {_, c} -> c > 0 end)
   end
 
-  defp get_scan_freshness_stats(total, week_ago, month_ago) do
+  defp get_scan_freshness_stats(total, week_ago, month_ago, lifecycle_states) do
     # Collapsed: 3 round-trips → 1 single-row aggregate.
     %{this_week: this_week, this_month: this_month, older: older} =
       from(m in DomainMetadata,
+        join: d in Domain,
+        on: m.domain_id == d.id,
+        where: d.lifecycle_state in ^lifecycle_states,
         select: %{
           this_week: count(fragment("CASE WHEN ? >= ? THEN 1 END", m.scanned_at, ^week_ago)),
           this_month:
@@ -443,18 +489,19 @@ defmodule Ravner.Domains.DashboardStats do
     |> Enum.filter(&(&1.total > 0))
   end
 
-  defp get_expiry_alerts(now) do
+  defp get_expiry_alerts(now, lifecycle_states) do
     soon = DateTime.add(now, 14 * 24 * 60 * 60, :second)
+    lifecycle_states = lifecycle_states || [:active, :priority]
 
     alerts =
       Repo.all(
         from(m in DomainMetadata,
           join: d in Domain,
           on: m.domain_id == d.id,
+          where: d.lifecycle_state in ^lifecycle_states,
           where:
-            d.lifecycle_state in [:active, :priority] and
-              ((m.ssl_valid_until < ^soon and m.http_status == 200) or
-                 (not is_nil(m.expiration_date) and m.expiration_date < ^soon)),
+            (m.ssl_valid_until < ^soon and m.http_status == 200) or
+              (not is_nil(m.expiration_date) and m.expiration_date < ^soon),
           select: %{
             id: d.id,
             name: d.name,
@@ -498,12 +545,15 @@ defmodule Ravner.Domains.DashboardStats do
     if DateTime.compare(date, now) == :lt, do: :expired, else: :expiring
   end
 
-  defp get_domain_stats(now) do
+  defp get_domain_stats(now, lifecycle_states) do
     exp_7d = DateTime.add(now, 7 * 24 * 60 * 60, :second)
     exp_30d = DateTime.add(now, 30 * 24 * 60 * 60, :second)
 
     counts =
       from(m in DomainMetadata,
+        join: d in Domain,
+        on: m.domain_id == d.id,
+        where: d.lifecycle_state in ^lifecycle_states,
         select: %{
           total: count(fragment("CASE WHEN ? IS NOT NULL THEN 1 END", m.expiration_date)),
           expired: count(fragment("CASE WHEN ? < ? THEN 1 END", m.expiration_date, ^now)),

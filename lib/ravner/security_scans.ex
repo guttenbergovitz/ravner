@@ -646,7 +646,7 @@ defmodule Ravner.SecurityScans do
           recent_critical_findings: [map()]
         }
   def portfolio_security_summary(opts \\ []) do
-    scannable_states = Domain.scannable_states()
+    scannable_states = Keyword.get(opts, :lifecycle_states, Domain.scannable_states())
 
     domain_filter =
       cond do
