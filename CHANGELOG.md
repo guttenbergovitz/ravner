@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **OIDC ID token signature verification**: `Ravner.Accounts.OidcClient` now verifies the ID token signature against the provider's JWKS (`jwks_uri` from discovery) before trusting any claim. Only `RS256` and `ES256` are accepted, so `alg: none` and HMAC tokens are rejected. Tokens with several audiences must carry `azp` equal to the client id. Previously only the payload was decoded and its claims checked.
 
+## [0.38.1] - 2026-12-10
+
+### Security
+
+- Updated Phoenix to 1.8.18, Phoenix LiveView to 1.1.35, and Ash to 3.40.1 to address the reported security advisories. Also refreshed compatible `plug` and `spark` patch releases.
+
 ## [0.38.0] - 2026-12-10
 
 ### Improved
