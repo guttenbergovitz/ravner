@@ -743,13 +743,14 @@ defmodule Ravner.Domains do
   defdelegate list_renewals(opts \\ []), to: Ravner.Domains.Renewals
 
   @doc "Returns aggregate scan compliance and security finding counts for the landing pulse dashboard."
-  @spec landing_pulse_counts([atom()]) :: %{
+  @spec landing_pulse_counts([atom()], keyword()) :: %{
           a11y_scanned: non_neg_integer(),
           a11y_compliant: non_neg_integer(),
           security_findings: non_neg_integer()
         }
   defdelegate landing_pulse_counts(
-                lifecycle_states \\ [:priority, :active, :redirect_internal, :redirect_external]
+                lifecycle_states \\ [:priority, :active, :redirect_internal, :redirect_external],
+                opts \\ []
               ),
               to: Query
 end

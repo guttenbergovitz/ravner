@@ -669,6 +669,12 @@ defmodule Ravner.SecurityScans do
           )
       end
 
+    domain_filter =
+      case opts[:domain_ids] do
+        domain_ids when is_list(domain_ids) -> where(domain_filter, [d], d.id in ^domain_ids)
+        _ -> domain_filter
+      end
+
     sec_query =
       from(s in SecurityScan,
         where: s.status == "completed" and s.tool in @security_tools,

@@ -76,7 +76,7 @@
           navigate={~p"/uptime"}
           id="action-card-outages"
           class={[
-            "border p-4 rounded-lg transition-colors flex items-start justify-between gap-3",
+            "border p-4 transition-colors flex items-start justify-between gap-3",
             outages > 0 &&
               "border-red-200 bg-red-50/40 hover:border-red-400 dark:border-red-900/60 dark:bg-red-950/20",
             outages == 0 &&
@@ -114,7 +114,7 @@
           }
           id="action-card-ssl"
           class={[
-            "border p-4 rounded-lg transition-colors flex items-start justify-between gap-3",
+            "border p-4 transition-colors flex items-start justify-between gap-3",
             ssl_attention > 0 &&
               "border-amber-200 bg-amber-50/40 hover:border-amber-400 dark:border-amber-900/60 dark:bg-amber-950/20",
             ssl_attention == 0 &&
@@ -152,7 +152,7 @@
           phx-value-tab="security"
           id="action-card-threats"
           class={[
-            "text-left border p-4 rounded-lg transition-colors flex items-start justify-between gap-3 cursor-pointer",
+            "text-left border p-4 transition-colors flex items-start justify-between gap-3 cursor-pointer",
             critical_threats > 0 &&
               "border-red-200 bg-red-50/40 hover:border-red-400 dark:border-red-900/60 dark:bg-red-950/20",
             critical_threats == 0 &&
@@ -190,7 +190,7 @@
           navigate={if is_editor?, do: ~p"/admin/triage", else: ~p"/ownership"}
           id="action-card-orphans"
           class={[
-            "border p-4 rounded-lg transition-colors flex items-start justify-between gap-3",
+            "border p-4 transition-colors flex items-start justify-between gap-3",
             orphans > 0 &&
               "border-neutral-300 bg-neutral-50/70 hover:border-neutral-500 dark:border-neutral-700 dark:bg-neutral-800/40",
             orphans == 0 &&
@@ -324,7 +324,7 @@
                     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                       <%!-- Left: Icon, Badge, Title & Context --%>
                       <div class="flex items-start gap-4">
-                        <div class="w-11 h-11 rounded-lg bg-red-50 text-red-600 dark:bg-red-950/80 dark:text-red-400 border border-red-200 dark:border-red-900/60 flex items-center justify-center shrink-0 shadow-xs mt-0.5">
+                        <div class="w-11 h-11 bg-red-50 text-red-600 dark:bg-red-950/80 dark:text-red-400 border border-red-200 dark:border-red-900/60 flex items-center justify-center shrink-0 shadow-xs mt-0.5">
                           <.icon name="hero-exclamation-triangle" class="w-6 h-6" />
                         </div>
                         <div>

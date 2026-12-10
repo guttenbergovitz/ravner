@@ -9,11 +9,13 @@ defmodule Ravner.Inventory.Architecture do
   """
 
   require Ash.Query
+  import Ecto.Query
 
   alias Ravner.Governance.AshRunner
 
   alias Ravner.Inventory.{
     Application,
+    ApplicationDomain,
     ApplicationCapability,
     ApplicationDependency,
     ApplicationDocumentationLink,
@@ -30,21 +32,25 @@ defmodule Ravner.Inventory.Architecture do
     ValueStream
   }
 
+  alias Ravner.Repo
+
   # ── Applications ─────────────────────────────────────────────────────────────
 
   @spec list_applications(keyword()) :: [Application.t()]
   def list_applications(opts \\ []) do
-    project_id = Keyword.get(opts, :project_id)
-    app_type = Keyword.get(opts, :app_type)
+    domain_ids = Keyword.get(opts, :domain_ids)
+
+    application_ids =
+      if is_list(domain_ids) do
+        ApplicationDomain
+        |> where([ad], ad.domain_id in ^domain_ids)
+        |> select([ad], ad.application_id)
+        |> Repo.all()
+      end
 
     Application
     |> Ash.Query.sort(name: :asc)
-    |> then(fn q ->
-      if project_id, do: Ash.Query.filter(q, project_id == ^project_id), else: q
-    end)
-    |> then(fn q ->
-      if app_type, do: Ash.Query.filter(q, app_type == ^to_string(app_type)), else: q
-    end)
+    |> filter_applications_by_options(opts, application_ids)
     |> Ash.read!(AshRunner.auth_opts())
     |> Ash.load!(
       [
@@ -60,6 +66,52 @@ defmodule Ravner.Inventory.Architecture do
       ],
       AshRunner.auth_opts()
     )
+  end
+
+  defp filter_applications_by_options(query, opts, application_ids) do
+    query
+    |> filter_project_id(Keyword.get(opts, :project_id))
+    |> filter_app_type(Keyword.get(opts, :app_type))
+    |> filter_application_scope(
+      Keyword.get(opts, :project_ids),
+      Keyword.get(opts, :technical_owner_id),
+      application_ids
+    )
+    |> filter_application_lifecycle(Keyword.get(opts, :lifecycle_states))
+  end
+
+  defp filter_project_id(query, nil), do: query
+  defp filter_project_id(query, id), do: Ash.Query.filter(query, project_id == ^id)
+
+  defp filter_app_type(query, nil), do: query
+  defp filter_app_type(query, type), do: Ash.Query.filter(query, app_type == ^to_string(type))
+
+  defp filter_application_lifecycle(query, states) when is_list(states),
+    do: Ash.Query.filter(query, lifecycle_state in ^states)
+
+  defp filter_application_lifecycle(query, _states), do: query
+
+  defp filter_application_scope(query, nil, nil, nil), do: query
+
+  defp filter_application_scope(query, project_ids, owner_id, application_ids) do
+    scope_ids = List.wrap(application_ids)
+
+    case {scope_ids, owner_id} do
+      {[], nil} ->
+        Ash.Query.filter(query, id in ^[])
+
+      {ids, nil} ->
+        Ash.Query.filter(query, id in ^ids or project_id in ^List.wrap(project_ids))
+
+      {[], owner} ->
+        Ash.Query.filter(query, technical_owner_id == ^owner)
+
+      {ids, owner} ->
+        Ash.Query.filter(
+          query,
+          id in ^ids or project_id in ^List.wrap(project_ids) or technical_owner_id == ^owner
+        )
+    end
   end
 
   @spec get_application!(integer() | String.t()) :: Application.t()
