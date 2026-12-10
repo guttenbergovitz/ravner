@@ -29,20 +29,21 @@ defmodule Ravner.Enterprise.OidcTicketingAndDriftTest do
       "name" => "Jan Kowalski"
     }
 
-    fake_jwt =
-      Base.url_encode64(Jason.encode!(%{"alg" => "RS256"}), padding: false) <>
-        "." <>
-        Base.url_encode64(Jason.encode!(claims), padding: false) <>
-        ".sig"
+    {key, jwk} = Ravner.OidcTestKeys.generate("RS256", "test-key")
+    signed_jwt = Ravner.OidcTestKeys.sign(claims, "RS256", "test-key", key)
 
-    discovery_doc = %{"issuer" => "https://login.microsoftonline.com/tenant-1/v2.0"}
+    discovery_doc = %{
+      "issuer" => "https://login.microsoftonline.com/tenant-1/v2.0",
+      "jwks_uri" => "https://login.microsoftonline.com/tenant-1/discovery/v2.0/keys"
+    }
 
     assert {:ok, decoded} =
              OidcClient.decode_and_validate_id_token(
-               fake_jwt,
+               signed_jwt,
                discovery_doc,
                "client-123",
-               "nonce-xyz"
+               "nonce-xyz",
+               req_options: Ravner.OidcTestKeys.jwks_req_options([jwk])
              )
 
     assert decoded["email"] == "jan.kowalski@corp.example"
