@@ -11,6 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **OIDC ID token signature verification**: `Ravner.Accounts.OidcClient` now verifies the ID token signature against the provider's JWKS (`jwks_uri` from discovery) before trusting any claim. Only `RS256` and `ES256` are accepted, so `alg: none` and HMAC tokens are rejected. Tokens with several audiences must carry `azp` equal to the client id. Previously only the payload was decoded and its claims checked.
 
+## [0.38.0] - 2026-12-10
+
+### Improved
+
+- **Personalized Operational Home**: Rebuilt the authenticated `/` page as a scoped portfolio brief with an actionable queue for outages, certificate renewals, critical security findings, owner gaps, and domain drift; added portfolio performance metrics, recent incidents, and direct links to the relevant workspaces.
+- **Sharp Synergy Dashboard Surfaces**: Removed rounded corners from the `/dashboard` attention cards and aligned the home cockpit with the Synergy hairline, editorial layout.
+- **Consistent Portfolio Scoping**: Applied assigned domain, project, and technical-owner scope across home and dashboard metrics, applications, monitors, security findings, drift, and triage summaries.
+- **Signal Quality**: Limited the home security count to critical/high findings and retained the opt-in under-investigation filter with placeholder and retired assets excluded by default.
+
 ## [0.37.0] - 2026-12-10
 
 ### Added

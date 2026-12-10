@@ -69,6 +69,7 @@ defmodule Ravner.Domains.DriftDetector do
   @spec list_unacknowledged(pos_integer(), keyword()) :: [DriftEvent.t()]
   def list_unacknowledged(limit \\ 10, opts \\ []) do
     lifecycle_states = Keyword.get(opts, :lifecycle_states)
+    domain_ids = Keyword.get(opts, :domain_ids)
 
     query =
       from(e in DriftEvent,
@@ -83,6 +84,13 @@ defmodule Ravner.Domains.DriftDetector do
     query =
       if lifecycle_states do
         where(query, [_e, d], d.lifecycle_state in ^lifecycle_states)
+      else
+        query
+      end
+
+    query =
+      if is_list(domain_ids) do
+        where(query, [_e, d], d.id in ^domain_ids)
       else
         query
       end

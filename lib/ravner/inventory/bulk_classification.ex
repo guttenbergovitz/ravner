@@ -14,6 +14,7 @@ defmodule Ravner.Inventory.BulkClassification do
 
   alias Ravner.Inventory.{
     Application,
+    ApplicationDomain,
     ApplicationRepository,
     Project,
     ProjectRepository
@@ -39,22 +40,36 @@ defmodule Ravner.Inventory.BulkClassification do
   def triage_summary(opts \\ []) do
     lifecycle_states = Keyword.get(opts, :lifecycle_states)
     application_lifecycle_states = Keyword.get(opts, :application_lifecycle_states)
+    domain_ids = Keyword.get(opts, :domain_ids)
+    project_ids = Keyword.get(opts, :project_ids)
+    technical_owner_id = Keyword.get(opts, :technical_owner_id)
+
+    scoped_application_ids =
+      if is_list(domain_ids) do
+        ApplicationDomain
+        |> where([ad], ad.domain_id in ^domain_ids)
+        |> select([ad], ad.application_id)
+        |> Repo.all()
+      end
 
     unassigned_domains =
       Domain
       |> where([d], is_nil(d.project_id))
       |> maybe_filter_lifecycle_states(lifecycle_states)
+      |> maybe_filter_domain_ids(domain_ids)
       |> Repo.aggregate(:count)
 
     projects_missing_owners =
       Project
       |> where([p], is_nil(p.project_manager_id) or is_nil(p.product_owner_id))
+      |> maybe_filter_project_ids(project_ids)
       |> Repo.aggregate(:count)
 
     unclassified_applications =
       Application
       |> where([a], is_nil(a.project_id) or a.documentation_status == "undocumented")
       |> maybe_filter_application_lifecycle(application_lifecycle_states)
+      |> maybe_filter_application_scope(project_ids, technical_owner_id, scoped_application_ids)
       |> Repo.aggregate(:count)
 
     linked_repo_ids =
@@ -65,6 +80,7 @@ defmodule Ravner.Inventory.BulkClassification do
     unassigned_repositories =
       ProjectRepository
       |> where([r], is_nil(r.project_id) or r.id not in subquery(linked_repo_ids))
+      |> maybe_filter_repository_scope(project_ids, domain_ids, technical_owner_id)
       |> Repo.aggregate(:count)
 
     %{
@@ -82,6 +98,67 @@ defmodule Ravner.Inventory.BulkClassification do
 
   defp maybe_filter_lifecycle_states(query, lifecycle_states) do
     where(query, [d], d.lifecycle_state in ^lifecycle_states)
+  end
+
+  defp maybe_filter_domain_ids(query, nil), do: query
+  defp maybe_filter_domain_ids(query, ids), do: where(query, [d], d.id in ^ids)
+
+  defp maybe_filter_project_ids(query, nil), do: query
+  defp maybe_filter_project_ids(query, ids), do: where(query, [p], p.id in ^ids)
+
+  defp maybe_filter_application_scope(query, nil, nil, nil), do: query
+
+  defp maybe_filter_application_scope(query, project_ids, owner_id, app_ids)
+       when is_list(project_ids) and not is_nil(owner_id) and is_list(app_ids) do
+    where(
+      query,
+      [a],
+      a.project_id in ^project_ids or a.technical_owner_id == ^owner_id or a.id in ^app_ids
+    )
+  end
+
+  defp maybe_filter_application_scope(query, project_ids, owner_id, nil)
+       when is_list(project_ids) and not is_nil(owner_id),
+       do: where(query, [a], a.project_id in ^project_ids or a.technical_owner_id == ^owner_id)
+
+  defp maybe_filter_application_scope(query, project_ids, nil, app_ids)
+       when is_list(project_ids) and is_list(app_ids),
+       do: where(query, [a], a.project_id in ^project_ids or a.id in ^app_ids)
+
+  defp maybe_filter_application_scope(query, project_ids, nil, nil) when is_list(project_ids),
+    do: where(query, [a], a.project_id in ^project_ids)
+
+  defp maybe_filter_application_scope(query, nil, owner_id, app_ids)
+       when not is_nil(owner_id) and is_list(app_ids),
+       do: where(query, [a], a.technical_owner_id == ^owner_id or a.id in ^app_ids)
+
+  defp maybe_filter_application_scope(query, nil, owner_id, nil) when not is_nil(owner_id),
+    do: where(query, [a], a.technical_owner_id == ^owner_id)
+
+  defp maybe_filter_application_scope(query, nil, nil, app_ids) when is_list(app_ids),
+    do: where(query, [a], a.id in ^app_ids)
+
+  defp maybe_filter_repository_scope(query, nil, nil, nil), do: query
+
+  defp maybe_filter_repository_scope(query, project_ids, domain_ids, owner_id) do
+    predicate = dynamic([r], false)
+
+    predicate =
+      if is_list(project_ids),
+        do: dynamic([r], ^predicate or r.project_id in ^project_ids),
+        else: predicate
+
+    predicate =
+      if is_list(domain_ids),
+        do: dynamic([r], ^predicate or r.domain_id in ^domain_ids),
+        else: predicate
+
+    predicate =
+      if is_nil(owner_id),
+        do: predicate,
+        else: dynamic([r], ^predicate or r.technical_owner_id == ^owner_id)
+
+    where(query, ^predicate)
   end
 
   defp maybe_filter_application_lifecycle(query, nil), do: query

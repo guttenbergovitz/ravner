@@ -1,15 +1,15 @@
 <Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
   <%= if @current_scope && @current_scope.user do %>
-    <%!-- ═══ AUTHENTICATED: Command Center ═══ --%>
-    <div class="max-w-[1400px] mx-auto px-6 py-10">
-      <%!-- Welcome header --%>
-      <div class="mb-6 flex flex-col gap-5 border-b border-neutral-200 pb-6 dark:border-neutral-800 md:flex-row md:items-end md:justify-between">
+    <%!-- Authenticated portfolio cockpit --%>
+    <main class="mx-auto max-w-[1480px] px-6 py-10 lg:px-10">
+      <header class="mb-8 flex flex-col gap-5 border-b border-neutral-200 pb-6 dark:border-neutral-800 md:flex-row md:items-end md:justify-between">
         <div>
+          <p class="mb-3 text-3xs uppercase tracking-[0.2em] text-neutral-400">{@scope_label}</p>
           <h1 class="text-3xl font-light tracking-tight text-neutral-900 dark:text-neutral-100">
-            Welcome back, {@user_name}
+            Good to see you, {@user_name}
           </h1>
-          <p class="text-sm font-light text-neutral-500 mt-1">
-            Your portfolio at a glance — current health, material risks, and the next place to act.
+          <p class="mt-2 max-w-2xl text-sm font-light leading-relaxed text-neutral-500">
+            Your operational brief: what needs attention, where ownership is missing, and how the portfolio is performing.
           </p>
         </div>
         <.form
@@ -25,341 +25,283 @@
             label="Include under investigation"
           />
         </.form>
-      </div>
+      </header>
 
-      <p class="mb-4 text-3xs uppercase tracking-[0.18em] text-neutral-400">
-        {if @include_under_review,
-          do: "Operational + under investigation",
-          else: "Operational portfolio"}
-        <span class="px-1 text-neutral-300">·</span>
-        Placeholder and retired records are excluded
-      </p>
-
-      <%!-- Hero metrics --%>
-      <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-10">
-        <.link
-          navigate={~p"/domains"}
-          class="border border-neutral-200 p-5 hover:border-neutral-900 transition-colors group dark:border-neutral-700 dark:hover:border-neutral-300"
-        >
-          <div class="text-3xl font-light text-neutral-900 dark:text-neutral-100">
-            {@pulse.total_domains}
-          </div>
-          <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1 group-hover:text-neutral-600 transition-colors">
-            Domains
-          </div>
-          <div class="text-3xs text-neutral-300 mt-2">{@pulse.total_apex} apex</div>
-        </.link>
-
-        <.link
-          navigate={~p"/uptime"}
-          class="border border-neutral-200 p-5 hover:border-neutral-900 transition-colors group dark:border-neutral-700 dark:hover:border-neutral-300"
-        >
-          <div class={[
-            "text-3xl font-light",
-            @pulse.avg_uptime && @pulse.avg_uptime >= 99 && "text-green-600",
-            @pulse.avg_uptime && @pulse.avg_uptime < 99 && "text-amber-600",
-            is_nil(@pulse.avg_uptime) && "text-neutral-300"
-          ]}>
-            {if @pulse.avg_uptime, do: "#{@pulse.avg_uptime}%", else: "—"}
-          </div>
-          <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1 group-hover:text-neutral-600 transition-colors">
-            Uptime (30d)
-          </div>
-          <div class="text-3xs mt-2">
-            <span class="text-green-500">{@pulse.up_count} up</span>
-            <%= if @pulse.down_count > 0 do %>
-              <span class="text-red-500 ml-2">{@pulse.down_count} down</span>
-            <% end %>
-          </div>
-        </.link>
-
-        <div class="border border-neutral-200 p-5 dark:border-neutral-700">
-          <div class={[
-            "text-3xl font-light",
-            @pulse.http_errors == 0 && "text-green-600",
-            @pulse.http_errors > 0 && "text-red-600"
-          ]}>
-            {@pulse.http_200}<span class="text-lg text-neutral-300">/{@pulse.http_total}</span>
-          </div>
-          <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1">HTTP OK</div>
-          <%= if @pulse.http_errors > 0 do %>
-            <div class="text-3xs text-red-500 mt-2">{@pulse.http_errors} errors</div>
-          <% end %>
-        </div>
-
-        <div class="border border-neutral-200 p-5 dark:border-neutral-700">
-          <div class={[
-            "text-3xl font-light",
-            @pulse.ssl_expiring == 0 && "text-green-600",
-            @pulse.ssl_expiring > 0 && "text-amber-600"
-          ]}>
-            {@pulse.ssl_healthy}<span class="text-lg text-neutral-300">/{@pulse.ssl_total}</span>
-          </div>
-          <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1">SSL Valid</div>
-          <%= if @pulse.ssl_expiring > 0 do %>
-            <div class="text-3xs text-amber-600 mt-2">{@pulse.ssl_expiring} expiring</div>
-          <% end %>
-        </div>
-
-        <div class="border border-neutral-200 p-5 dark:border-neutral-700">
-          <div class={[
-            "text-3xl font-light",
-            @pulse.security_findings == 0 && "text-green-600",
-            @pulse.security_findings > 0 && "text-amber-600"
-          ]}>
-            {@pulse.security_findings}
-          </div>
-          <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1">
-            Security Findings
-          </div>
-          <div class="text-3xs text-neutral-300 mt-2">
-            {if @pulse.a11y_scanned > 0,
-              do: "#{@pulse.a11y_compliant}/#{@pulse.a11y_scanned} EAA",
-              else: "no a11y scans"}
-          </div>
-        </div>
+      <div class="mb-8 flex flex-wrap items-center gap-x-3 gap-y-1 text-3xs uppercase tracking-[0.15em] text-neutral-400">
+        <span>
+          {if @include_under_review,
+            do: "Operational + under investigation",
+            else: "Operational assets"}
+        </span>
+        <span aria-hidden="true">·</span><span>Placeholder and retired records excluded</span>
       </div>
 
       <section
-        id="landing-portfolio-context"
-        class="mb-10 grid grid-cols-1 gap-4 border-y border-neutral-200 py-5 dark:border-neutral-700 sm:grid-cols-3"
+        aria-label="Portfolio performance"
+        class="mb-10 grid grid-cols-2 border-y border-neutral-200 dark:border-neutral-800 md:grid-cols-3 xl:grid-cols-6"
       >
-        <div>
-          <p class="text-3xs uppercase tracking-[0.16em] text-neutral-400">Business services</p>
-          <p class="mt-2 text-sm text-neutral-800 dark:text-neutral-200">
+        <.link
+          navigate={~p"/domains"}
+          class="border-b border-r border-neutral-200 p-5 transition-colors hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900"
+        >
+          <p class="text-3xl font-light tabular-nums text-neutral-900 dark:text-neutral-100">
+            {@pulse.total_domains}
+          </p>
+          <p class="mt-2 text-3xs uppercase tracking-[0.15em] text-neutral-400">
+            Operational domains
+          </p>
+          <p class="mt-1 text-3xs text-neutral-400">{@pulse.total_apex} apex</p>
+        </.link>
+        <.link
+          navigate={~p"/uptime"}
+          class="border-b border-r border-neutral-200 p-5 transition-colors hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900"
+        >
+          <p class="text-3xl font-light tabular-nums text-neutral-900 dark:text-neutral-100">
+            {if @pulse.avg_uptime, do: "#{@pulse.avg_uptime}%", else: "—"}
+          </p>
+          <p class="mt-2 text-3xs uppercase tracking-[0.15em] text-neutral-400">30 day uptime</p>
+          <p class="mt-1 text-3xs text-neutral-500">
+            {@pulse.up_count} of {@pulse.monitored_count} monitors healthy
+          </p>
+        </.link>
+        <.link
+          navigate={~p"/dashboard"}
+          class="border-b border-r border-neutral-200 p-5 transition-colors hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900"
+        >
+          <p class="text-3xl font-light tabular-nums text-neutral-900 dark:text-neutral-100">
+            {@pulse.http_200}<span class="text-lg text-neutral-400"> / {@pulse.http_total}</span>
+          </p>
+          <p class="mt-2 text-3xs uppercase tracking-[0.15em] text-neutral-400">
+            HTTP responding
+          </p>
+          <p class="mt-1 text-3xs text-neutral-500">{@pulse.http_errors} errors</p>
+        </.link>
+        <.link
+          navigate={~p"/dashboard"}
+          class="border-b border-r border-neutral-200 p-5 transition-colors hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900"
+        >
+          <p class="text-3xl font-light tabular-nums text-neutral-900 dark:text-neutral-100">
+            {@pulse.ssl_healthy}<span class="text-lg text-neutral-400"> / {@pulse.ssl_total}</span>
+          </p>
+          <p class="mt-2 text-3xs uppercase tracking-[0.15em] text-neutral-400">SSL valid</p>
+          <p class="mt-1 text-3xs text-neutral-500">{@pulse.ssl_expiring} expired or expiring</p>
+        </.link>
+        <div class="border-b border-r border-neutral-200 p-5 dark:border-neutral-800">
+          <p class="text-3xl font-light tabular-nums text-neutral-900 dark:text-neutral-100">
+            {@pulse.mission_critical_apps + @pulse.tier_one_apps}
+          </p>
+          <p class="mt-2 text-3xs uppercase tracking-[0.15em] text-neutral-400">
+            Critical services
+          </p>
+          <p class="mt-1 text-3xs text-neutral-500">
             {@pulse.active_applications} active applications
           </p>
         </div>
-        <div>
-          <p class="text-3xs uppercase tracking-[0.16em] text-neutral-400">Criticality</p>
-          <p class="mt-2 text-sm text-neutral-800 dark:text-neutral-200">
-            {@pulse.mission_critical_apps} mission-critical <span class="mx-1 text-neutral-300">·</span>{@pulse.tier_one_apps} Tier 1
+        <.link
+          navigate={~p"/ownership"}
+          class="border-b border-neutral-200 p-5 transition-colors hover:bg-neutral-50 dark:border-neutral-800 dark:hover:bg-neutral-900"
+        >
+          <p class="text-3xl font-light tabular-nums text-neutral-900 dark:text-neutral-100">
+            {@pulse.critical_apps_missing_owner}
           </p>
-        </div>
-        <div>
-          <p class="text-3xs uppercase tracking-[0.16em] text-neutral-400">Accountability</p>
-          <p class="mt-2 text-sm text-neutral-800 dark:text-neutral-200">
-            {@pulse.critical_apps_missing_owner} critical services without a technical owner
+          <p class="mt-2 text-3xs uppercase tracking-[0.15em] text-neutral-400">
+            Critical services without owner
           </p>
-        </div>
+          <p class="mt-1 text-3xs text-neutral-500">Governance gaps: {@pulse.governance_gaps}</p>
+        </.link>
       </section>
 
-      <%!-- Three column: Uptime | Alerts | Explore --%>
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <%!-- Uptime / Incidents --%>
-        <div class="border border-neutral-200 p-6 dark:border-neutral-700">
-          <div class="flex items-center justify-between mb-5">
-            <h2 class="text-xs font-normal uppercase tracking-wide text-neutral-500">Uptime</h2>
+      <div class="grid grid-cols-1 gap-10 xl:grid-cols-[minmax(0,1.55fr)_minmax(320px,0.8fr)]">
+        <section
+          id="landing-next-actions"
+          class="border-t-2 border-neutral-900 pt-5 dark:border-neutral-100"
+        >
+          <div class="mb-5 flex items-end justify-between gap-4">
+            <div>
+              <p class="text-3xs uppercase tracking-[0.2em] text-neutral-400">Decision queue</p>
+              <h2 class="mt-2 text-xl font-light text-neutral-900 dark:text-neutral-100">
+                Next actions
+              </h2>
+            </div>
             <.link
-              navigate={~p"/uptime"}
-              class="text-3xs text-neutral-400 hover:text-neutral-600 transition-colors"
+              navigate={~p"/dashboard"}
+              class="text-3xs uppercase tracking-[0.12em] text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
             >
-              View all &rarr;
+              Full dashboard →
             </.link>
           </div>
-
-          <%= if @pulse.monitored_count == 0 do %>
-            <div class="py-8 text-center">
-              <.icon
-                name="hero-heart"
-                class="w-8 h-8 text-neutral-200 mx-auto mb-2 dark:text-neutral-700"
-              />
-              <p class="text-sm text-neutral-400">No domains monitored yet.</p>
-              <p class="text-xs text-neutral-300 mt-1">
-                Enable heartbeat on any domain to start.
+          <%= if @actions == [] do %>
+            <div class="border-y border-neutral-200 py-10 text-center dark:border-neutral-800">
+              <.icon name="hero-check-circle" class="mx-auto mb-3 h-7 w-7 text-emerald-600" />
+              <p class="text-sm text-neutral-700 dark:text-neutral-300">
+                No urgent actions in your portfolio.
+              </p>
+              <p class="mt-1 text-xs text-neutral-400">
+                Operational signals are clear. Keep ownership and monitoring current.
               </p>
             </div>
           <% else %>
-            <div class="flex items-center gap-4 mb-5">
-              <div class="flex-1 h-2 bg-neutral-100 rounded-full dark:bg-neutral-800 overflow-hidden">
-                <div
-                  class="h-full bg-green-500 rounded-full transition-all"
-                  style={"width: #{@pulse.up_count / max(@pulse.monitored_count, 1) * 100}%"}
-                >
-                </div>
-              </div>
-              <span class="text-xs text-neutral-500 shrink-0">
-                {@pulse.up_count}/{@pulse.monitored_count}
-              </span>
-            </div>
-
-            <%= if @pulse.recent_incidents == [] do %>
-              <p class="text-sm text-neutral-400 py-3">No incidents in the last 7 days.</p>
-            <% else %>
-              <div class="space-y-3">
-                <div
-                  :for={incident <- @pulse.recent_incidents}
-                  class="flex items-center justify-between"
-                >
-                  <div class="flex items-center gap-2">
-                    <span class="w-1.5 h-1.5 rounded-full bg-red-400 shrink-0"></span>
-                    <.link
-                      navigate={~p"/uptime/#{incident.domain_id}"}
-                      class="text-sm hover:underline truncate max-w-[160px]"
-                    >
-                      {incident.domain.name}
-                    </.link>
-                  </div>
-                  <span class="text-3xs text-neutral-400 shrink-0">
-                    {Calendar.strftime(incident.started_at, "%b %d %H:%M")}
+            <div class="divide-y divide-neutral-200 border-y border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800">
+              <.link
+                :for={{action, index} <- Enum.with_index(@actions, 1)}
+                navigate={action.href}
+                class="group grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-3 py-4 transition-colors hover:bg-neutral-50 dark:hover:bg-neutral-900"
+              >
+                <span class="font-mono text-xs tabular-nums text-neutral-300">
+                  {String.pad_leading(Integer.to_string(index), 2, "0")}
+                </span>
+                <span class="min-w-0">
+                  <span class="block text-sm text-neutral-800 group-hover:text-neutral-950 dark:text-neutral-200 dark:group-hover:text-white">
+                    {action.title}
                   </span>
-                </div>
-              </div>
-            <% end %>
+                  <span class="mt-1 block truncate text-xs text-neutral-500">
+                    {action.detail}
+                  </span>
+                </span>
+                <.icon
+                  name="hero-arrow-up-right"
+                  class="h-4 w-4 text-neutral-300 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-neutral-700"
+                />
+              </.link>
+            </div>
           <% end %>
-        </div>
-
-        <%!-- Risk alerts --%>
-        <div class="border border-neutral-200 p-6 dark:border-neutral-700">
-          <div class="flex items-center justify-between mb-5">
-            <h2 class="text-xs font-normal uppercase tracking-wide text-neutral-500">
-              Attention Needed
-            </h2>
-            <.link
-              navigate={~p"/dashboard"}
-              class="text-3xs text-neutral-400 hover:text-neutral-600 transition-colors"
-            >
-              Full report &rarr;
-            </.link>
+          <div class="mt-7 grid grid-cols-2 gap-x-6 gap-y-4 border-b border-neutral-200 pb-6 dark:border-neutral-800">
+            <div>
+              <p class="text-3xs uppercase tracking-[0.15em] text-neutral-400">
+                Security findings
+              </p>
+              <p class="mt-2 text-lg font-light text-neutral-800 dark:text-neutral-200">
+                {@pulse.security_findings}<span class="ml-2 text-xs text-neutral-400">critical / high</span>
+              </p>
+            </div>
+            <div>
+              <p class="text-3xs uppercase tracking-[0.15em] text-neutral-400">Accessibility</p>
+              <p class="mt-2 text-lg font-light text-neutral-800 dark:text-neutral-200">
+                {if @pulse.a11y_scanned > 0,
+                  do: "#{@pulse.a11y_compliant} / #{@pulse.a11y_scanned}",
+                  else: "Not scanned"}<span class="ml-2 text-xs text-neutral-400">EAA compliant</span>
+              </p>
+            </div>
           </div>
+        </section>
 
-          <div class="space-y-4">
-            <%= if @pulse.ssl_expiring > 0 do %>
-              <div class="flex items-center gap-3">
-                <span class="w-6 h-6 flex items-center justify-center rounded-full bg-amber-50 dark:bg-amber-900/20">
-                  <.icon name="hero-shield-exclamation" class="w-3.5 h-3.5 text-amber-600" />
+        <aside class="space-y-8">
+          <section class="border-t-2 border-neutral-300 pt-5 dark:border-neutral-700">
+            <div class="mb-4 flex items-end justify-between">
+              <div>
+                <p class="text-3xs uppercase tracking-[0.2em] text-neutral-400">
+                  Service reliability
+                </p>
+                <h2 class="mt-2 text-lg font-light text-neutral-900 dark:text-neutral-100">
+                  Uptime & incidents
+                </h2>
+              </div>
+              <.link
+                navigate={~p"/uptime"}
+                class="text-3xs text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
+              >
+                Open monitor →
+              </.link>
+            </div>
+            <%= if @pulse.monitored_count == 0 do %>
+              <p class="border-y border-neutral-200 py-5 text-sm text-neutral-500 dark:border-neutral-800">
+                No endpoints are monitored yet.
+              </p>
+            <% else %>
+              <div class="mb-4 flex items-center justify-between border-y border-neutral-200 py-4 dark:border-neutral-800">
+                <span class="text-sm text-neutral-700 dark:text-neutral-300">
+                  {@pulse.up_count} of {@pulse.monitored_count} healthy
                 </span>
-                <div>
-                  <p class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
-                    {@pulse.ssl_expiring} SSL certificates expiring
-                  </p>
-                  <p class="text-3xs text-neutral-400">Need renewal within 7 days</p>
-                </div>
-              </div>
-            <% end %>
-
-            <%= if @pulse.http_errors > 0 do %>
-              <div class="flex items-center gap-3">
-                <span class="w-6 h-6 flex items-center justify-center rounded-full bg-red-50 dark:bg-red-900/20">
-                  <.icon name="hero-exclamation-circle" class="w-3.5 h-3.5 text-red-600" />
+                <span class="font-mono text-sm text-neutral-500">
+                  {if @pulse.avg_uptime, do: "#{@pulse.avg_uptime}%", else: "—"}
                 </span>
-                <div>
-                  <p class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
-                    {@pulse.http_errors} domains unreachable
-                  </p>
-                  <p class="text-3xs text-neutral-400">HTTP 4xx/5xx errors detected</p>
+              </div>
+              <%= if @pulse.down_count > 0 do %>
+                <div class="space-y-3">
+                  <p class="text-3xs uppercase tracking-[0.15em] text-red-600">Active outages</p>
+                  <.link
+                    :for={monitor <- @pulse.monitors_down}
+                    navigate={~p"/uptime/#{monitor.domain_id}"}
+                    class="flex justify-between gap-3 text-sm text-neutral-800 hover:underline dark:text-neutral-200"
+                  >
+                    <span>{monitor.domain.name}</span><span class="text-red-600">Investigate →</span>
+                  </.link>
                 </div>
+              <% else %>
+                <p class="py-2 text-sm text-emerald-700">All monitored services operational.</p>
+              <% end %>
+            <% end %>
+          </section>
+
+          <section class="border-t border-neutral-200 pt-5 dark:border-neutral-800">
+            <div class="mb-4 flex items-end justify-between">
+              <div>
+                <p class="text-3xs uppercase tracking-[0.2em] text-neutral-400">Recent signal</p>
+                <h2 class="mt-2 text-lg font-light text-neutral-900 dark:text-neutral-100">
+                  Last 7 days
+                </h2>
+              </div>
+              <.link
+                navigate={~p"/uptime"}
+                class="text-3xs text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100"
+              >
+                History →
+              </.link>
+            </div>
+            <%= if @pulse.recent_incidents == [] do %>
+              <p class="border-y border-neutral-200 py-4 text-sm text-neutral-500 dark:border-neutral-800">
+                No recorded incidents.
+              </p>
+            <% else %>
+              <div class="divide-y divide-neutral-200 border-y border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800">
+                <.link
+                  :for={incident <- @pulse.recent_incidents}
+                  navigate={~p"/uptime/#{incident.domain_id}"}
+                  class="flex justify-between gap-3 py-3 text-sm hover:bg-neutral-50 dark:hover:bg-neutral-900"
+                >
+                  <span class="truncate text-neutral-700 dark:text-neutral-300">
+                    {incident.domain.name}
+                  </span>
+                  <time class="shrink-0 text-xs text-neutral-400">
+                    {Calendar.strftime(incident.started_at, "%b %d %H:%M")}
+                  </time>
+                </.link>
               </div>
             <% end %>
+          </section>
 
-            <%= if @pulse.security_findings > 0 do %>
-              <div class="flex items-center gap-3">
-                <span class="w-6 h-6 flex items-center justify-center rounded-full bg-amber-50 dark:bg-amber-900/20">
-                  <.icon name="hero-bug-ant" class="w-3.5 h-3.5 text-amber-600" />
-                </span>
-                <div>
-                  <p class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
-                    {@pulse.security_findings} security vulnerabilities
-                  </p>
-                  <p class="text-3xs text-neutral-400">From automated scanning</p>
-                </div>
-              </div>
-            <% end %>
-
-            <%= if @pulse.governance_gaps > 0 do %>
-              <div class="flex items-center gap-3">
-                <span class="w-6 h-6 flex items-center justify-center rounded-full bg-neutral-100 dark:bg-neutral-800">
-                  <.icon name="hero-user-group" class="w-3.5 h-3.5 text-neutral-500" />
-                </span>
-                <div>
-                  <p class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
-                    {@pulse.governance_gaps} governance gaps
-                  </p>
-                  <p class="text-3xs text-neutral-400">Missing project or PM assignment</p>
-                </div>
-              </div>
-            <% end %>
-
-            <%= if @pulse.ssl_expiring == 0 && @pulse.http_errors == 0 && @pulse.security_findings == 0 && @pulse.governance_gaps == 0 do %>
-              <div class="py-6 text-center">
-                <.icon name="hero-check-circle" class="w-8 h-8 text-green-400 mx-auto mb-2" />
-                <p class="text-sm text-neutral-500">All clear. No immediate actions needed.</p>
-              </div>
-            <% end %>
-          </div>
-        </div>
-
-        <%!-- Quick navigation --%>
-        <div class="border border-neutral-200 p-6 dark:border-neutral-700">
-          <h2 class="text-xs font-normal uppercase tracking-wide text-neutral-500 mb-5">
-            Explore
-          </h2>
-          <div class="space-y-2">
+          <nav
+            aria-label="Portfolio workspaces"
+            class="grid grid-cols-2 border border-neutral-200 dark:border-neutral-800"
+          >
             <.link
               navigate={~p"/domains"}
-              class="flex items-center gap-3 p-3 -mx-3 rounded-lg hover:bg-neutral-50 transition-colors group dark:hover:bg-neutral-800"
+              class="border-b border-r border-neutral-200 p-4 text-sm text-neutral-700 transition-colors hover:bg-neutral-50 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-900"
             >
-              <span class="w-8 h-8 flex items-center justify-center rounded-lg bg-neutral-100 group-hover:bg-neutral-200 transition-colors dark:bg-neutral-800 dark:group-hover:bg-neutral-700">
-                <.icon name="hero-globe-alt" class="w-4 h-4 text-neutral-500" />
-              </span>
-              <div>
-                <p class="text-sm font-medium text-neutral-900 dark:text-neutral-100">Domains</p>
-                <p class="text-3xs text-neutral-400">
-                  {@pulse.total_domains} total, {@pulse.total_apex} apex
-                </p>
-              </div>
+              Domains <span class="float-right text-neutral-400">→</span>
             </.link>
-
-            <.link
-              navigate={~p"/uptime"}
-              class="flex items-center gap-3 p-3 -mx-3 rounded-lg hover:bg-neutral-50 transition-colors group dark:hover:bg-neutral-800"
-            >
-              <span class="w-8 h-8 flex items-center justify-center rounded-lg bg-neutral-100 group-hover:bg-neutral-200 transition-colors dark:bg-neutral-800 dark:group-hover:bg-neutral-700">
-                <.icon name="hero-heart" class="w-4 h-4 text-neutral-500" />
-              </span>
-              <div>
-                <p class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
-                  Uptime Monitor
-                </p>
-                <p class="text-3xs text-neutral-400">
-                  {@pulse.monitored_count} endpoints tracked
-                </p>
-              </div>
-            </.link>
-
-            <.link
-              navigate={~p"/dashboard"}
-              class="flex items-center gap-3 p-3 -mx-3 rounded-lg hover:bg-neutral-50 transition-colors group dark:hover:bg-neutral-800"
-            >
-              <span class="w-8 h-8 flex items-center justify-center rounded-lg bg-neutral-100 group-hover:bg-neutral-200 transition-colors dark:bg-neutral-800 dark:group-hover:bg-neutral-700">
-                <.icon name="hero-chart-bar" class="w-4 h-4 text-neutral-500" />
-              </span>
-              <div>
-                <p class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
-                  Analytics Dashboard
-                </p>
-                <p class="text-3xs text-neutral-400">SSL, HTTP, scans, lifecycle</p>
-              </div>
-            </.link>
-
             <.link
               navigate={~p"/ownership"}
-              class="flex items-center gap-3 p-3 -mx-3 rounded-lg hover:bg-neutral-50 transition-colors group dark:hover:bg-neutral-800"
+              class="border-b border-neutral-200 p-4 text-sm text-neutral-700 transition-colors hover:bg-neutral-50 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-900"
             >
-              <span class="w-8 h-8 flex items-center justify-center rounded-lg bg-neutral-100 group-hover:bg-neutral-200 transition-colors dark:bg-neutral-800 dark:group-hover:bg-neutral-700">
-                <.icon name="hero-building-office" class="w-4 h-4 text-neutral-500" />
-              </span>
-              <div>
-                <p class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
-                  Ownership
-                </p>
-                <p class="text-3xs text-neutral-400">Brands, orgs, projects, people</p>
-              </div>
+              Ownership <span class="float-right text-neutral-400">→</span>
             </.link>
-          </div>
-        </div>
+            <.link
+              navigate={~p"/uptime"}
+              class="border-r border-neutral-200 p-4 text-sm text-neutral-700 transition-colors hover:bg-neutral-50 dark:border-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-900"
+            >
+              Monitoring <span class="float-right text-neutral-400">→</span>
+            </.link>
+            <.link
+              navigate={~p"/dashboard"}
+              class="p-4 text-sm text-neutral-700 transition-colors hover:bg-neutral-50 dark:text-neutral-300 dark:hover:bg-neutral-900"
+            >
+              Analytics <span class="float-right text-neutral-400">→</span>
+            </.link>
+          </nav>
+        </aside>
       </div>
-    </div>
+    </main>
   <% else %>
     <%!-- ═══ UNAUTHENTICATED: Marketing landing ═══ --%>
     <div class="max-w-6xl mx-auto px-6 py-24">

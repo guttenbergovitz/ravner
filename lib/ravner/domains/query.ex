@@ -177,48 +177,52 @@ defmodule Ravner.Domains.Query do
     |> Repo.all()
   end
 
-  @spec landing_pulse_counts([atom()]) :: %{
+  @spec landing_pulse_counts([atom()], keyword()) :: %{
           a11y_scanned: non_neg_integer(),
           a11y_compliant: non_neg_integer(),
           security_findings: non_neg_integer()
         }
   def landing_pulse_counts(
-        lifecycle_states \\ [:priority, :active, :redirect_internal, :redirect_external]
+        lifecycle_states \\ [:priority, :active, :redirect_internal, :redirect_external],
+        opts \\ []
       ) do
+    domain_ids = Keyword.get(opts, :domain_ids)
+
     a11y_scanned =
-      Repo.one(
-        from(s in "a11y_scans",
-          join: d in Domain,
-          on: d.id == s.domain_id,
-          where: d.lifecycle_state in ^lifecycle_states,
-          where: s.status == "completed",
-          select: count(fragment("DISTINCT ?", s.domain_id))
-        )
-      ) || 0
+      from(s in "a11y_scans",
+        join: d in Domain,
+        on: d.id == s.domain_id,
+        where: d.lifecycle_state in ^lifecycle_states,
+        where: s.status == "completed",
+        select: count(fragment("DISTINCT ?", s.domain_id))
+      )
+      |> maybe_filter_pulse_domain_ids(domain_ids)
+      |> Repo.one() || 0
 
     a11y_compliant =
-      Repo.one(
-        from(s in "a11y_scans",
-          join: d in Domain,
-          on: d.id == s.domain_id,
-          where: d.lifecycle_state in ^lifecycle_states,
-          where: s.status == "completed" and s.violations_count == 0,
-          select: count(fragment("DISTINCT ?", s.domain_id))
-        )
-      ) || 0
+      from(s in "a11y_scans",
+        join: d in Domain,
+        on: d.id == s.domain_id,
+        where: d.lifecycle_state in ^lifecycle_states,
+        where: s.status == "completed" and s.violations_count == 0,
+        select: count(fragment("DISTINCT ?", s.domain_id))
+      )
+      |> maybe_filter_pulse_domain_ids(domain_ids)
+      |> Repo.one() || 0
 
     security_findings =
-      Repo.one(
-        from(s in "security_scans",
-          join: d in Domain,
-          on: d.id == s.domain_id,
-          join: f in "scan_findings",
-          on: f.security_scan_id == s.id,
-          where: d.lifecycle_state in ^lifecycle_states,
-          where: s.status == "completed",
-          select: count(f.id)
-        )
-      ) || 0
+      from(s in "security_scans",
+        join: d in Domain,
+        on: d.id == s.domain_id,
+        join: f in "scan_findings",
+        on: f.security_scan_id == s.id,
+        where: d.lifecycle_state in ^lifecycle_states,
+        where: s.status == "completed",
+        where: f.severity in ["critical", "high"],
+        select: count(f.id)
+      )
+      |> maybe_filter_pulse_security_domain_ids(domain_ids)
+      |> Repo.one() || 0
 
     %{
       a11y_scanned: a11y_scanned,
@@ -226,6 +230,16 @@ defmodule Ravner.Domains.Query do
       security_findings: security_findings
     }
   end
+
+  defp maybe_filter_pulse_domain_ids(query, nil), do: query
+
+  defp maybe_filter_pulse_domain_ids(query, ids),
+    do: where(query, [_scan, domain], domain.id in ^ids)
+
+  defp maybe_filter_pulse_security_domain_ids(query, nil), do: query
+
+  defp maybe_filter_pulse_security_domain_ids(query, ids),
+    do: where(query, [_scan, domain, _finding], domain.id in ^ids)
 
   # ── Facets ──────────────────────────────────────────────────────────────────
 

@@ -31,6 +31,7 @@ defmodule Ravner.Domains.DashboardStats do
   def get(opts \\ []) do
     lifecycle_states = Keyword.get(opts, :lifecycle_states)
     aggregate_states = lifecycle_states || @all_lifecycle_states
+    domain_ids = Keyword.get(opts, :domain_ids)
 
     # One query replaces the previous five (total / total_apex /
     # total_subdomains / lifecycle_apex / lifecycle_sub) by grouping on
@@ -41,29 +42,31 @@ defmodule Ravner.Domains.DashboardStats do
       total_subdomains: total_subdomains,
       lifecycle_apex: lifecycle_apex,
       lifecycle_sub: lifecycle_sub
-    } = get_domain_totals_and_lifecycle(aggregate_states)
+    } = get_domain_totals_and_lifecycle(aggregate_states, domain_ids)
 
     now = DateTime.utc_now()
     week_ago = DateTime.add(now, -7 * 24 * 60 * 60, :second)
     month_ago = DateTime.add(now, -30 * 24 * 60 * 60, :second)
 
-    http_stats = get_http_stats(total_apex, aggregate_states)
+    http_stats = get_http_stats(total_apex, aggregate_states, domain_ids)
 
     # 2. SSL Analytics
-    ssl_stats = get_ssl_stats(now, lifecycle_states)
-    {ssl_alerts, domain_alerts} = get_expiry_alerts(now, lifecycle_states)
+    ssl_stats = get_ssl_stats(now, lifecycle_states, domain_ids)
+    {ssl_alerts, domain_alerts} = get_expiry_alerts(now, lifecycle_states, domain_ids)
 
     # 3. Domain Registration Analytics
-    domain_stats = get_domain_stats(now, aggregate_states)
+    domain_stats = get_domain_stats(now, aggregate_states, domain_ids)
     # 4. Infrastructure & Hosting
-    infra_stats = get_infra_stats(aggregate_states)
+    infra_stats = get_infra_stats(aggregate_states, domain_ids)
 
     # 5. Governance & Risk (Ownership Gaps)
-    governance = get_governance_stats(aggregate_states)
+    governance = get_governance_stats(aggregate_states, domain_ids)
 
     # 6. Inventory & Trends
-    top_by_subs = get_top_domains_by_subdomains(aggregate_states)
-    scan_stats = get_scan_freshness_stats(total, week_ago, month_ago, aggregate_states)
+    top_by_subs = get_top_domains_by_subdomains(aggregate_states, domain_ids)
+
+    scan_stats =
+      get_scan_freshness_stats(total, week_ago, month_ago, aggregate_states, domain_ids)
 
     %{
       total: total,
@@ -104,10 +107,11 @@ defmodule Ravner.Domains.DashboardStats do
   #   - total                    -> sum of all counts
   #   - total_apex / _subdomains -> sums filtered by type
   #   - lifecycle_apex / _sub    -> %{lifecycle => count} maps
-  defp get_domain_totals_and_lifecycle(lifecycle_states) do
+  defp get_domain_totals_and_lifecycle(lifecycle_states, domain_ids) do
     rows =
       Domain
       |> where([d], d.lifecycle_state in ^lifecycle_states)
+      |> maybe_filter_domain_ids(domain_ids)
       |> group_by([d], [d.type, d.lifecycle_state])
       |> select([d], {d.type, d.lifecycle_state, count(d.id)})
       |> Repo.all()
@@ -146,7 +150,7 @@ defmodule Ravner.Domains.DashboardStats do
     )
   end
 
-  defp get_http_stats(total_apex, lifecycle_states) do
+  defp get_http_stats(total_apex, lifecycle_states, domain_ids) do
     # Compute the buckets entirely in SQL. The "external redirect" decision
     # is the same logic as `external_redirect_dashboard?/2` but expressed
     # against the lower-cased host extracted from `final_url`:
@@ -227,6 +231,7 @@ defmodule Ravner.Domains.DashboardStats do
           scanned: count(m.id)
         }
       )
+      |> maybe_filter_first_domain_ids(domain_ids)
       |> Repo.one()
       |> normalize_http_stats()
 
@@ -249,7 +254,7 @@ defmodule Ravner.Domains.DashboardStats do
     }
   end
 
-  defp get_ssl_stats(now, lifecycle_states) do
+  defp get_ssl_stats(now, lifecycle_states, domain_ids) do
     # Expiration Buckets — scoped to operational Primary domains (Apex, www.*, or :priority)
     # so deprecated/abandoned domains and noisy technical subdomains (mx.*, mail.*) do not pollute KPIs.
     exp_7d = DateTime.add(now, 7 * 24 * 60 * 60, :second)
@@ -299,6 +304,7 @@ defmodule Ravner.Domains.DashboardStats do
             )
         }
       )
+      |> maybe_filter_joined_domain_ids(domain_ids)
       |> Repo.one() ||
         %{total: 0, expired: 0, soon_7d: 0, soon_14d: 0, soon_30d: 0}
 
@@ -316,13 +322,14 @@ defmodule Ravner.Domains.DashboardStats do
         order_by: [desc: count(m.id)],
         limit: 5
       )
+      |> maybe_filter_joined_domain_ids(domain_ids)
       |> Repo.all()
       |> Enum.map(fn {raw, count} -> {simplify_issuer(raw), count} end)
 
     Map.put(counts, :issuers, issuers)
   end
 
-  defp get_infra_stats(lifecycle_states) do
+  defp get_infra_stats(lifecycle_states, domain_ids) do
     hosting =
       from(m in DomainMetadata,
         join: d in Domain,
@@ -334,6 +341,7 @@ defmodule Ravner.Domains.DashboardStats do
         order_by: [desc: count(m.id)],
         limit: 5
       )
+      |> maybe_filter_joined_domain_ids(domain_ids)
       |> Repo.all()
 
     registrars =
@@ -347,6 +355,7 @@ defmodule Ravner.Domains.DashboardStats do
         order_by: [desc: count(m.id)],
         limit: 5
       )
+      |> maybe_filter_joined_domain_ids(domain_ids)
       |> Repo.all()
 
     %{
@@ -355,7 +364,7 @@ defmodule Ravner.Domains.DashboardStats do
     }
   end
 
-  defp get_governance_stats(lifecycle_states) do
+  defp get_governance_stats(lifecycle_states, domain_ids) do
     # Single-pass aggregate: count rows missing each governance field.
     from(d in Domain,
       where: d.lifecycle_state in ^lifecycle_states,
@@ -368,16 +377,19 @@ defmodule Ravner.Domains.DashboardStats do
         missing_brand: count(fragment("CASE WHEN ? IS NULL THEN 1 END", d.brand_id))
       }
     )
+    |> maybe_filter_first_domain_ids(domain_ids)
     |> Repo.one() ||
       %{missing_pm: 0, missing_po: 0, missing_project: 0, missing_brand: 0}
   end
 
-  defp get_top_domains_by_subdomains(lifecycle_states) do
+  defp get_top_domains_by_subdomains(lifecycle_states, domain_ids) do
     Domain
     |> where([d], d.type == :domain and d.lifecycle_state in ^lifecycle_states)
+    |> maybe_filter_first_domain_ids(domain_ids)
     |> join(:left, [d], s in Domain,
       on: s.parent_domain_id == d.id and s.lifecycle_state in ^lifecycle_states
     )
+    |> maybe_filter_subdomain_ids(domain_ids)
     |> group_by([d], d.id)
     |> select([d, s], %{name: d.name, count: count(s.id)})
     |> order_by([_d, s], desc: count(s.id))
@@ -387,7 +399,7 @@ defmodule Ravner.Domains.DashboardStats do
     |> Enum.filter(fn {_, c} -> c > 0 end)
   end
 
-  defp get_scan_freshness_stats(total, week_ago, month_ago, lifecycle_states) do
+  defp get_scan_freshness_stats(total, week_ago, month_ago, lifecycle_states, domain_ids) do
     # Collapsed: 3 round-trips → 1 single-row aggregate.
     %{this_week: this_week, this_month: this_month, older: older} =
       from(m in DomainMetadata,
@@ -409,6 +421,7 @@ defmodule Ravner.Domains.DashboardStats do
           older: count(fragment("CASE WHEN ? < ? THEN 1 END", m.scanned_at, ^month_ago))
         }
       )
+      |> maybe_filter_joined_domain_ids(domain_ids)
       |> Repo.one() ||
         %{this_week: 0, this_month: 0, older: 0}
 
@@ -489,7 +502,7 @@ defmodule Ravner.Domains.DashboardStats do
     |> Enum.filter(&(&1.total > 0))
   end
 
-  defp get_expiry_alerts(now, lifecycle_states) do
+  defp get_expiry_alerts(now, lifecycle_states, domain_ids) do
     soon = DateTime.add(now, 14 * 24 * 60 * 60, :second)
     lifecycle_states = lifecycle_states || [:active, :priority]
 
@@ -510,6 +523,7 @@ defmodule Ravner.Domains.DashboardStats do
             expiration_date: m.expiration_date
           }
         )
+        |> maybe_filter_joined_domain_ids(domain_ids)
       )
 
     ssl_alerts =
@@ -545,7 +559,7 @@ defmodule Ravner.Domains.DashboardStats do
     if DateTime.compare(date, now) == :lt, do: :expired, else: :expiring
   end
 
-  defp get_domain_stats(now, lifecycle_states) do
+  defp get_domain_stats(now, lifecycle_states, domain_ids) do
     exp_7d = DateTime.add(now, 7 * 24 * 60 * 60, :second)
     exp_30d = DateTime.add(now, 30 * 24 * 60 * 60, :second)
 
@@ -579,9 +593,28 @@ defmodule Ravner.Domains.DashboardStats do
             )
         }
       )
+      |> maybe_filter_joined_domain_ids(domain_ids)
       |> Repo.one() ||
         %{total: 0, expired: 0, soon_7d: 0, soon_30d: 0}
 
     Map.put(counts, :issuers, [])
   end
+
+  defp maybe_filter_domain_ids(query, nil), do: query
+  defp maybe_filter_domain_ids(query, domain_ids), do: where(query, [d], d.id in ^domain_ids)
+
+  defp maybe_filter_first_domain_ids(query, nil), do: query
+
+  defp maybe_filter_first_domain_ids(query, domain_ids),
+    do: where(query, [d, ...], d.id in ^domain_ids)
+
+  defp maybe_filter_joined_domain_ids(query, nil), do: query
+
+  defp maybe_filter_joined_domain_ids(query, domain_ids),
+    do: where(query, [_metadata, d], d.id in ^domain_ids)
+
+  defp maybe_filter_subdomain_ids(query, nil), do: query
+
+  defp maybe_filter_subdomain_ids(query, domain_ids),
+    do: where(query, [_domain, subdomain], is_nil(subdomain.id) or subdomain.id in ^domain_ids)
 end

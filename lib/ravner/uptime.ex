@@ -167,6 +167,7 @@ defmodule Ravner.Uptime do
   @spec list_monitored_domains(keyword()) :: [Ravner.Domains.DomainMetadata.t()]
   def list_monitored_domains(opts \\ []) do
     lifecycle_states = Keyword.get(opts, :lifecycle_states)
+    domain_ids = Keyword.get(opts, :domain_ids)
 
     query =
       from(m in Ravner.Domains.DomainMetadata,
@@ -181,6 +182,13 @@ defmodule Ravner.Uptime do
     query =
       if lifecycle_states do
         where(query, [_m, d], d.lifecycle_state in ^lifecycle_states)
+      else
+        query
+      end
+
+    query =
+      if is_list(domain_ids) do
+        where(query, [_m, d], d.id in ^domain_ids)
       else
         query
       end

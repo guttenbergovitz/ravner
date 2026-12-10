@@ -10,6 +10,8 @@ defmodule RavnerWeb.DashboardLive.Index do
 
   @impl true
   def mount(_params, _session, socket) do
+    scope_opts = portfolio_scope_opts(socket.assigns.current_scope)
+
     {:ok,
      socket
      |> assign(:page_title, "Ravner")
@@ -18,10 +20,10 @@ defmodule RavnerWeb.DashboardLive.Index do
      |> assign(:scope_form, scope_form(false))
      |> assign(:uptime_summary, nil)
      |> assign_async(:dashboard, fn ->
-       {:ok, %{dashboard: build_dashboard_data(false)}}
+       {:ok, %{dashboard: build_dashboard_data(false, scope_opts)}}
      end)
      |> assign_async(:security_summary, fn ->
-       {:ok, %{security_summary: build_security_summary(false)}}
+       {:ok, %{security_summary: build_security_summary(false, scope_opts)}}
      end)}
   end
 
@@ -42,18 +44,19 @@ defmodule RavnerWeb.DashboardLive.Index do
 
   def handle_event("toggle_scope", %{"dashboard" => params}, socket) do
     include_under_review? = params["include_under_review"] == "true"
+    scope_opts = portfolio_scope_opts(socket.assigns.current_scope)
 
     socket =
       socket
       |> assign(:include_under_review, include_under_review?)
       |> assign(:scope_form, scope_form(include_under_review?))
       |> assign_async(:dashboard, fn ->
-        {:ok, %{dashboard: build_dashboard_data(include_under_review?)}}
+        {:ok, %{dashboard: build_dashboard_data(include_under_review?, scope_opts)}}
       end)
       |> assign_async(:security_summary, fn ->
-        {:ok, %{security_summary: build_security_summary(include_under_review?)}}
+        {:ok, %{security_summary: build_security_summary(include_under_review?, scope_opts)}}
       end)
-      |> maybe_refresh_uptime_summary(include_under_review?)
+      |> maybe_refresh_uptime_summary(include_under_review?, scope_opts)
 
     {:noreply, socket}
   end
@@ -72,31 +75,37 @@ defmodule RavnerWeb.DashboardLive.Index do
   def handle_event("ack_drift", %{"id" => id}, socket) do
     user_id = socket.assigns.current_scope.user.id
     include_under_review? = socket.assigns.include_under_review
+    scope_opts = portfolio_scope_opts(socket.assigns.current_scope)
     _ = DriftDetector.acknowledge(id, user_id)
 
     {:noreply,
      socket
      |> assign_async(:dashboard, fn ->
-       {:ok, %{dashboard: build_dashboard_data(include_under_review?)}}
+       {:ok, %{dashboard: build_dashboard_data(include_under_review?, scope_opts)}}
      end)}
   end
 
   defp maybe_load_uptime_summary(socket, "uptime") when is_nil(socket.assigns.uptime_summary) do
     include_under_review? = socket.assigns.include_under_review
+    scope_opts = portfolio_scope_opts(socket.assigns.current_scope)
 
     assign_async(socket, :uptime_summary, fn ->
-      {:ok, %{uptime_summary: build_uptime_summary(include_under_review?)}}
+      {:ok, %{uptime_summary: build_uptime_summary(include_under_review?, scope_opts)}}
     end)
   end
 
   defp maybe_load_uptime_summary(socket, _tab), do: socket
 
-  defp maybe_refresh_uptime_summary(%{assigns: %{uptime_summary: nil}} = socket, _include?),
-    do: socket
+  defp maybe_refresh_uptime_summary(
+         %{assigns: %{uptime_summary: nil}} = socket,
+         _include?,
+         _opts
+       ),
+       do: socket
 
-  defp maybe_refresh_uptime_summary(socket, include_under_review?) do
+  defp maybe_refresh_uptime_summary(socket, include_under_review?, scope_opts) do
     assign_async(socket, :uptime_summary, fn ->
-      {:ok, %{uptime_summary: build_uptime_summary(include_under_review?)}}
+      {:ok, %{uptime_summary: build_uptime_summary(include_under_review?, scope_opts)}}
     end)
   end
 
@@ -110,29 +119,32 @@ defmodule RavnerWeb.DashboardLive.Index do
   defp security_lifecycle_states(include_under_review?),
     do: Domains.dashboard_scannable_lifecycle_states(include_under_review?)
 
-  defp build_security_summary(include_under_review?) do
+  defp build_security_summary(include_under_review?, scope_opts) do
     SecurityScans.portfolio_security_summary(
-      lifecycle_states: security_lifecycle_states(include_under_review?)
+      [lifecycle_states: security_lifecycle_states(include_under_review?)] ++ scope_opts
     )
   end
 
-  defp build_dashboard_data(include_under_review?) do
+  defp build_dashboard_data(include_under_review?, scope_opts) do
     lifecycle_states = lifecycle_states(include_under_review?)
-    stats = Domains.dashboard_stats(lifecycle_states: lifecycle_states)
+    stats = Domains.dashboard_stats([lifecycle_states: lifecycle_states] ++ scope_opts)
 
     triage_summary =
       Inventory.triage_summary(
-        lifecycle_states: lifecycle_states,
-        application_lifecycle_states: application_lifecycle_states(include_under_review?)
+        [
+          lifecycle_states: lifecycle_states,
+          application_lifecycle_states: application_lifecycle_states(include_under_review?)
+        ] ++ scope_opts
       )
 
-    monitored_domains = Uptime.list_monitored_domains(lifecycle_states: lifecycle_states)
-    active_outages = Enum.filter(monitored_domains, &(&1.is_up == false))
+    monitored_domains =
+      Uptime.list_monitored_domains([lifecycle_states: lifecycle_states] ++ scope_opts)
 
+    active_outages = Enum.filter(monitored_domains, &(&1.is_up == false))
     app_lifecycle_states = application_lifecycle_states(include_under_review?)
 
     active_applications =
-      Inventory.list_applications()
+      Inventory.list_applications(scope_opts ++ [lifecycle_states: app_lifecycle_states])
       |> Enum.filter(&(&1.lifecycle_state in app_lifecycle_states))
 
     critical_apps =
@@ -149,7 +161,8 @@ defmodule RavnerWeb.DashboardLive.Index do
 
     critical_apps_missing_owner = Enum.count(all_critical_apps, &is_nil(&1.technical_owner_id))
 
-    drift_events = DriftDetector.list_unacknowledged(6, lifecycle_states: lifecycle_states)
+    drift_events =
+      DriftDetector.list_unacknowledged(6, [lifecycle_states: lifecycle_states] ++ scope_opts)
 
     top_subs_max =
       case stats.top_by_subs do
@@ -257,9 +270,11 @@ defmodule RavnerWeb.DashboardLive.Index do
     end)
   end
 
-  defp build_uptime_summary(include_under_review?) do
+  defp build_uptime_summary(include_under_review?, scope_opts) do
     monitors =
-      Uptime.list_monitored_domains(lifecycle_states: lifecycle_states(include_under_review?))
+      Uptime.list_monitored_domains(
+        [lifecycle_states: lifecycle_states(include_under_review?)] ++ scope_opts
+      )
 
     now = DateTime.utc_now()
     thirty_days_ago = DateTime.add(now, -30, :day)
@@ -299,5 +314,15 @@ defmodule RavnerWeb.DashboardLive.Index do
       avg_uptime: avg_uptime,
       recent_incidents: recent_incidents
     }
+  end
+
+  defp portfolio_scope_opts(%{global?: true}), do: []
+
+  defp portfolio_scope_opts(scope) do
+    [
+      domain_ids: scope.domain_ids || [],
+      project_ids: scope.project_ids || [],
+      technical_owner_id: scope.person && scope.person.id
+    ]
   end
 end
