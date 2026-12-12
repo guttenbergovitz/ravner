@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.38.2] - 2026-12-12
+
 ### Changed
 
 - **License**: Ravner is now released under the MIT license (`LICENSE`). Until now the repository had no license, which meant all rights reserved.
