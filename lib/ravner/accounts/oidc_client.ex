@@ -4,7 +4,8 @@ defmodule Ravner.Accounts.OidcClient do
   supporting Microsoft Entra ID, Google Workspace, Okta, and Keycloak (ADR 0022).
 
   Implements Discovery (`/.well-known/openid-configuration`), PKCE (`S256`),
-  `state` and `nonce` CSRF/replay checks, ID token claim validation, domain allowlist
+  `state` and `nonce` CSRF/replay checks, ID token signature verification against the
+  provider's JWKS (`RS256`, `ES256`), ID token claim validation, domain allowlist
   enforcement, and automatic `User <-> Person` linking via `Accounts.ensure_person_for_user/2`.
   """
 
@@ -14,6 +15,9 @@ defmodule Ravner.Accounts.OidcClient do
   alias Ravner.Accounts.User
 
   @timeout_ms 8_000
+  # Asymmetric algorithms only: "none" and HMAC (HS*) are rejected, since an HMAC key
+  # would be the client secret and "none" carries no signature.
+  @allowed_algs ["RS256", "ES256"]
   @allowed_default_roles %{
     "viewer" => :viewer,
     "editor" => :editor,
@@ -124,7 +128,8 @@ defmodule Ravner.Accounts.OidcClient do
         token_body["id_token"],
         doc,
         status.client_id,
-        expected_nonce
+        expected_nonce,
+        opts
       )
     end
   end
@@ -154,15 +159,36 @@ defmodule Ravner.Accounts.OidcClient do
   end
 
   @doc """
-  Decodes a JWT payload and validates standard OIDC claims (`iss`, `aud`, `exp`, `nonce`).
+  Verifies the ID token signature against the provider's JWKS (`jwks_uri` from the
+  discovery document), then validates standard OIDC claims (`iss`, `aud`, `azp`, `exp`,
+  `nonce`). Only `RS256` and `ES256` are accepted.
+
+  `opts` accepts `:req_options`, merged into the JWKS request (used by tests).
   """
-  @spec decode_and_validate_id_token(String.t() | nil, map(), String.t(), String.t()) ::
+  @spec decode_and_validate_id_token(String.t() | nil, map(), String.t(), String.t(), keyword()) ::
           {:ok, map()} | {:error, term()}
-  def decode_and_validate_id_token(id_token, discovery_doc, expected_aud, expected_nonce)
+  def decode_and_validate_id_token(
+        id_token,
+        discovery_doc,
+        expected_aud,
+        expected_nonce,
+        opts \\ []
+      )
+
+  def decode_and_validate_id_token(id_token, discovery_doc, expected_aud, expected_nonce, opts)
       when is_binary(id_token) do
-    with [_header, payload_b64, _sig] <- String.split(id_token, "."),
-         {:ok, json} <- Base.url_decode64(payload_b64, padding: false),
-         {:ok, claims} <- Jason.decode(json),
+    with [header_b64, payload_b64, sig_b64] <- String.split(id_token, "."),
+         {:ok, header} <- decode_segment(header_b64),
+         {:ok, claims} <- decode_segment(payload_b64),
+         {:ok, signature} <- Base.url_decode64(sig_b64, padding: false),
+         :ok <-
+           verify_signature(
+             header,
+             "#{header_b64}.#{payload_b64}",
+             signature,
+             discovery_doc,
+             opts
+           ),
          :ok <- validate_claims(claims, discovery_doc["issuer"], expected_aud, expected_nonce) do
       {:ok, claims}
     else
@@ -171,7 +197,7 @@ defmodule Ravner.Accounts.OidcClient do
     end
   end
 
-  def decode_and_validate_id_token(_, _, _, _), do: {:error, :missing_id_token}
+  def decode_and_validate_id_token(_, _, _, _, _), do: {:error, :missing_id_token}
 
   # ── Private Helpers ─────────────────────────────────────────────────────────
 
@@ -193,6 +219,96 @@ defmodule Ravner.Accounts.OidcClient do
     end
   end
 
+  defp decode_segment(segment) do
+    with {:ok, json} <- Base.url_decode64(segment, padding: false),
+         {:ok, %{} = map} <- Jason.decode(json) do
+      {:ok, map}
+    else
+      _ -> {:error, :invalid_id_token}
+    end
+  end
+
+  # ponytail: the JWKS is fetched on every login, like discovery. Ceiling: one extra HTTP
+  # round trip per sign-in and no protection against a slow JWKS endpoint beyond the timeout.
+  # Upgrade path: cache keys per issuer with a TTL and refetch on unknown `kid`.
+  defp verify_signature(%{"alg" => alg} = header, signing_input, signature, discovery_doc, opts)
+       when alg in @allowed_algs do
+    with {:ok, jwk} <- fetch_signing_key(discovery_doc["jwks_uri"], header, opts),
+         true <- verify_with_jwk(alg, jwk, signing_input, signature) do
+      :ok
+    else
+      false -> {:error, :invalid_signature}
+      {:error, _} = err -> err
+    end
+  end
+
+  defp verify_signature(_header, _input, _signature, _doc, _opts),
+    do: {:error, :unsupported_alg}
+
+  defp fetch_signing_key(jwks_uri, header, opts) when is_binary(jwks_uri) do
+    req =
+      Req.new(url: jwks_uri, receive_timeout: @timeout_ms, retry: false)
+      |> Req.merge(Keyword.get(opts, :req_options, []))
+
+    case Req.get(req) do
+      {:ok, %Req.Response{status: 200, body: %{"keys" => keys}}} when is_list(keys) ->
+        select_key(keys, header)
+
+      {:ok, %Req.Response{status: status}} ->
+        {:error, {:jwks_http_error, status}}
+
+      {:error, reason} ->
+        {:error, reason}
+    end
+  end
+
+  defp fetch_signing_key(_jwks_uri, _header, _opts), do: {:error, :missing_jwks_uri}
+
+  defp select_key(keys, %{"alg" => alg} = header) do
+    kty = if alg == "ES256", do: "EC", else: "RSA"
+
+    candidates =
+      Enum.filter(keys, fn key ->
+        key["kty"] == kty and key["use"] in [nil, "sig"] and key["alg"] in [nil, alg]
+      end)
+
+    matching =
+      case header["kid"] do
+        nil -> candidates
+        kid -> Enum.filter(candidates, &(&1["kid"] == kid))
+      end
+
+    case matching do
+      [key] -> {:ok, key}
+      [] -> {:error, :signing_key_not_found}
+      _ -> {:error, :ambiguous_signing_key}
+    end
+  end
+
+  defp verify_with_jwk("RS256", %{"n" => n, "e" => e}, input, signature) do
+    with {:ok, n} <- Base.url_decode64(n, padding: false),
+         {:ok, e} <- Base.url_decode64(e, padding: false) do
+      :crypto.verify(:rsa, :sha256, input, signature, [e, n])
+    else
+      _ -> false
+    end
+  end
+
+  defp verify_with_jwk("ES256", %{"crv" => "P-256", "x" => x, "y" => y}, input, signature)
+       when byte_size(signature) == 64 do
+    with {:ok, x} <- Base.url_decode64(x, padding: false),
+         {:ok, y} <- Base.url_decode64(y, padding: false) do
+      <<r::unsigned-big-integer-size(256), s::unsigned-big-integer-size(256)>> = signature
+      # JWS carries ECDSA signatures as raw r || s; :crypto expects DER.
+      der = :public_key.der_encode(:"ECDSA-Sig-Value", {:"ECDSA-Sig-Value", r, s})
+      :crypto.verify(:ecdsa, :sha256, input, der, [<<4, x::binary, y::binary>>, :secp256r1])
+    else
+      _ -> false
+    end
+  end
+
+  defp verify_with_jwk(_alg, _jwk, _input, _signature), do: false
+
   defp validate_claims(claims, expected_iss, expected_aud, expected_nonce) do
     now = System.system_time(:second)
     aud = claims["aud"]
@@ -204,6 +320,10 @@ defmodule Ravner.Accounts.OidcClient do
 
       not aud_match? ->
         {:error, :audience_mismatch}
+
+      # OIDC Core 3.1.3.7: with several audiences, azp must be this client.
+      is_list(aud) and length(aud) > 1 and claims["azp"] != expected_aud ->
+        {:error, :authorized_party_mismatch}
 
       not is_integer(claims["exp"]) or claims["exp"] < now ->
         {:error, :token_expired}

@@ -105,6 +105,10 @@ Full architectural notes, ADRs, and feature guides live in [`/documentation`](do
 - [Onboarding Guide](documentation/onboarding.md) — System mental model and developer workflows
 - [Architecture Roadmap](documentation/architecture/roadmap.md) — Scaling boundaries and future milestones
 
+## License
+
+MIT, see [`LICENSE`](LICENSE). Copyright (c) 2026 Krzysztof Krzyś.
+
 ---
 
 ### HUMAN GENERATED CONTENT - DO NOT MODIFY
