@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **License**: Ravner is now released under the MIT license (`LICENSE`). Until now the repository had no license, which meant all rights reserved.
+
 ### Security
 
 - **OIDC ID token signature verification**: `Ravner.Accounts.OidcClient` now verifies the ID token signature against the provider's JWKS (`jwks_uri` from discovery) before trusting any claim. Only `RS256` and `ES256` are accepted, so `alg: none` and HMAC tokens are rejected. Tokens with several audiences must carry `azp` equal to the client id. Previously only the payload was decoded and its claims checked.
