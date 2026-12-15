@@ -5,7 +5,7 @@ defmodule RavnerWeb.AdminLive.ComplianceTest do
 
   alias Ravner.AccountsFixtures
   alias Ravner.DeliverySettings
-  alias Ravner.Governance.ComplianceEvaluator
+  alias Ravner.Governance.{ComplianceEvaluator, ComplianceScope}
 
   setup %{conn: conn} do
     admin = AccountsFixtures.user_fixture(%{role: :admin})
@@ -18,26 +18,85 @@ defmodule RavnerWeb.AdminLive.ComplianceTest do
       assert length(all_eval.controls) == 12
       assert all_eval.overall_score >= 0 and all_eval.overall_score <= 100
 
-      iso_eval = ComplianceEvaluator.evaluate(framework: "iso27001")
+      iso_eval = ComplianceEvaluator.evaluate("iso27001")
       assert iso_eval.controls != []
       assert Enum.all?(iso_eval.controls, &Map.has_key?(&1.frameworks, :iso27001))
 
-      nis2_eval = ComplianceEvaluator.evaluate(framework: "nis2")
+      nis2_eval = ComplianceEvaluator.evaluate("nis2")
       assert nis2_eval.controls != []
-      assert Enum.all?(nis2_eval.controls, &Map.has_key?(&1.frameworks, :nis2))
+      assert Enum.all?(nis2_eval.controls, &(not is_nil(&1.frameworks.nis2)))
 
-      dora_eval = ComplianceEvaluator.evaluate(framework: "dora")
+      dora_eval = ComplianceEvaluator.evaluate("dora")
       assert dora_eval.controls != []
       assert Enum.all?(dora_eval.controls, &Map.has_key?(&1.frameworks, :dora))
     end
 
     test "renders markdown audit pack" do
-      eval = ComplianceEvaluator.evaluate(framework: "nis2")
+      eval = ComplianceEvaluator.evaluate("nis2")
       md = ComplianceEvaluator.to_markdown(eval)
 
       assert md =~ "# Ravner Compliance Readiness Audit Pack"
       assert md =~ "NIS2"
       assert md =~ "Overall Readiness"
+    end
+  end
+
+  describe "regulatory scope" do
+    test "out-of-scope framework has no controls and is flagged" do
+      ComplianceScope.put("nis2", false, "below_size_threshold", "12 staff, EUR 2M turnover")
+
+      eval = ComplianceEvaluator.evaluate("nis2")
+      assert eval.out_of_scope
+      assert eval.controls == []
+      assert eval.scope["nis2"].basis == "below_size_threshold"
+      assert eval.scope["nis2"].note == "12 staff, EUR 2M turnover"
+
+      refute ComplianceEvaluator.evaluate("iso27001").out_of_scope
+    end
+
+    test "unassessed frameworks stay included in the all view" do
+      assert ComplianceEvaluator.evaluate("all").controls |> length() == 12
+    end
+
+    test "all frameworks out of scope leaves no controls in the all view" do
+      for fw <- ~w(iso27001 nis2 dora), do: ComplianceScope.put(fw, false, nil, nil)
+      assert ComplianceEvaluator.evaluate("all").controls == []
+    end
+
+    test "admin saves scope from the screen and out-of-scope state renders", %{conn: conn} do
+      {:ok, view, _} = live(conn, ~p"/admin/compliance")
+      assert has_element?(view, "#compliance-scope-card")
+      refute has_element?(view, "#compliance-out-of-scope")
+
+      view
+      |> form("#compliance-scope-nis2", %{
+        "scope" => %{
+          "framework" => "nis2",
+          "applicable" => "false",
+          "basis" => "below_size_threshold",
+          "note" => "micro entity"
+        }
+      })
+      |> render_submit()
+
+      view |> element("#compliance-fw-nis2") |> render_click()
+      assert has_element?(view, "#compliance-out-of-scope", "NIS2")
+      assert has_element?(view, "#compliance-out-of-scope", "Below NIS2 size threshold")
+      refute has_element?(view, "#compliance-row-asset_inventory")
+      assert ComplianceScope.get()["nis2"].applicable == false
+    end
+
+    test "non-admin cannot change scope" do
+      editor = AccountsFixtures.user_fixture(%{role: :editor})
+      {:ok, view, _} = live(log_in_user(build_conn(), editor), ~p"/admin/compliance")
+
+      refute has_element?(view, "#compliance-scope-nis2 button[type=submit]")
+
+      render_hook(view, "save_scope", %{
+        "scope" => %{"framework" => "nis2", "applicable" => "false", "basis" => "", "note" => ""}
+      })
+
+      assert ComplianceScope.get()["nis2"].applicable == nil
     end
   end
 
