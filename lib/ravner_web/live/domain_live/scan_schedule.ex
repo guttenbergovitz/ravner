@@ -12,11 +12,9 @@ defmodule RavnerWeb.DomainLive.ScanSchedule do
   def scan_schedule(assigns) do
     ~H"""
     <div class="card-line" id="scheduling-panel">
-      <h2 class="text-sm font-normal tracking-wide uppercase mb-6">
-        Scheduling & Automation
-      </h2>
+      <RavnerWeb.DS.panel_title>Scheduling & Automation</RavnerWeb.DS.panel_title>
 
-      <form phx-submit="update_scheduling" phx-target={@myself} class="space-y-4 text-sm font-light">
+      <form phx-submit="update_scheduling" phx-target={@myself} class="space-y-4 text-sm font-normal">
         <.scan_schedule_core domain={@domain} can_manage?={@can_manage?} />
         <.scan_schedule_quality domain={@domain} can_manage?={@can_manage?} />
       </form>

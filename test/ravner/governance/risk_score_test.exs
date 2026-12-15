@@ -235,13 +235,13 @@ defmodule Ravner.Governance.RiskScoreTest do
     end
 
     test "returns distinct styling classes per grade" do
-      assert String.contains?(RiskScore.badge_classes("A+"), "emerald")
-      assert String.contains?(RiskScore.badge_classes("A"), "emerald")
-      assert String.contains?(RiskScore.badge_classes("B"), "blue")
-      assert String.contains?(RiskScore.badge_classes("C"), "amber")
-      assert String.contains?(RiskScore.badge_classes("D"), "orange")
-      assert String.contains?(RiskScore.badge_classes("F"), "red")
-      assert String.contains?(RiskScore.badge_classes("N/A"), "neutral")
+      assert String.contains?(RiskScore.badge_classes("A+"), "--success")
+      assert String.contains?(RiskScore.badge_classes("A"), "--success")
+      assert String.contains?(RiskScore.badge_classes("B"), "--info")
+      assert String.contains?(RiskScore.badge_classes("C"), "--warning")
+      assert String.contains?(RiskScore.badge_classes("D"), "--warning")
+      assert String.contains?(RiskScore.badge_classes("F"), "--danger")
+      assert String.contains?(RiskScore.badge_classes("N/A"), "--muted")
     end
   end
 

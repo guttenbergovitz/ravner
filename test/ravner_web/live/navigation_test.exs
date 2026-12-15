@@ -47,7 +47,7 @@ defmodule RavnerWeb.NavigationTest do
         |> render_click()
         |> follow_redirect(conn, ~p"/domains")
 
-      assert has_element?(domains_view, "#inventory-dropdown button.font-normal")
+      assert has_element?(domains_view, "#nav-domains.font-normal")
       refute has_element?(domains_view, "#nav-uptime.font-normal")
     end
   end

@@ -436,15 +436,15 @@ defmodule RavnerWeb.DomainLive.VcsPanel do
       <%!-- Source Code & Repositories Card --%>
       <div class="card-line" id="domain-repository-card">
         <div class="flex items-center justify-between mb-4">
-          <h2 class="text-sm font-normal tracking-wide uppercase flex items-center gap-2">
+          <RavnerWeb.DS.panel_title>
             <.icon name="hero-code-bracket" class="w-4 h-4 text-neutral-500" />
             Source Code & Repositories
             <%= if @domain_repos != [] do %>
-              <span class="text-xs font-light text-neutral-400">
+              <span class="text-xs font-normal text-neutral-400">
                 ({length(@domain_repos)})
               </span>
             <% end %>
-          </h2>
+          </RavnerWeb.DS.panel_title>
           <%= if @can_manage? and @domain_repos != [] do %>
             <button
               type="button"
@@ -590,7 +590,7 @@ defmodule RavnerWeb.DomainLive.VcsPanel do
                             />
                             <span>{repo.vulnerability_count} CVEs</span>
                             <%= if repo.critical_vuln_count > 0 do %>
-                              <span class="font-bold text-4xs">
+                              <span class="font-semibold text-4xs">
                                 ({repo.critical_vuln_count} crit)
                               </span>
                             <% end %>
@@ -713,8 +713,11 @@ defmodule RavnerWeb.DomainLive.VcsPanel do
           </div>
         <% else %>
           <div class="py-6 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50 rounded">
-            <.icon name="hero-code-bracket" class="w-8 h-8 text-neutral-300 mx-auto mb-2" />
-            <p class="text-xs font-light text-neutral-400 max-w-sm mx-auto mb-3">
+            <.icon
+              name="hero-code-bracket"
+              class="w-8 h-8 text-neutral-400 dark:text-neutral-300 mx-auto mb-2"
+            />
+            <p class="text-xs font-normal text-neutral-400 max-w-sm mx-auto mb-3">
               No code repository linked to this domain. Link a Bitbucket, GitHub, or GitLab repo to monitor commits, branch, and enrich technical stack evidence.
             </p>
             <%= if @can_manage? do %>

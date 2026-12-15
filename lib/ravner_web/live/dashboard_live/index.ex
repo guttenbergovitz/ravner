@@ -243,7 +243,7 @@ defmodule RavnerWeb.DashboardLive.Index do
     data = [
       %{label: "200 OK", value: http.http_200, color_class: "bg-neutral-500"},
       %{label: "3xx redirect", value: http.http_3xx, color_class: "bg-neutral-400"},
-      %{label: "4xx/5xx", value: http.http_4xx_5xx, color_class: "bg-amber-500"},
+      %{label: "4xx/5xx", value: http.http_4xx_5xx, color_class: "bg-(--warning)"},
       %{label: "not scanned", value: http.http_unscanned, color_class: "bg-neutral-200"}
     ]
 

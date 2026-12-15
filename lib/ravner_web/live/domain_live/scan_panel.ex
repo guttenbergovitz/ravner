@@ -92,159 +92,87 @@ defmodule RavnerWeb.DomainLive.ScanPanel do
 
     ~H"""
     <div id="scan-panel-component" class="space-y-6">
-      <%!-- Discovery Action Card --%>
-      <div class="card-line" id="discovery-scan-panel">
-        <div class="flex items-center justify-between mb-6">
-          <h2 class="text-sm font-normal tracking-wide uppercase">Discovery</h2>
-          <span
+      <%!-- Discovery --%>
+      <RavnerWeb.DS.card id="discovery-scan-panel">
+        <div class="flex items-center justify-between gap-3">
+          <RavnerWeb.DS.panel_title>Discovery</RavnerWeb.DS.panel_title>
+          <RavnerWeb.DS.tag
             :if={!@scannable?}
-            class="text-3xs uppercase tracking-wider px-2 py-0.5 rounded bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400"
             title={"Scanning is disabled for #{@domain.lifecycle_state} domains"}
           >
             {@domain.lifecycle_state |> Atom.to_string() |> String.replace("_", " ")}
-          </span>
+          </RavnerWeb.DS.tag>
         </div>
-        <div class="space-y-4">
-          <%!-- Primary Actions --%>
+
+        <div class="mt-5 space-y-5">
           <div class="space-y-2">
-            <button
-              type="button"
+            <RavnerWeb.DS.button
+              variant={:primary}
+              class="w-full justify-center"
               phx-click="scan_all"
               phx-target={@myself}
               disabled={@scan_disabled?}
               title={scan_disabled_title(@can_scan?, @scannable?, @domain.lifecycle_state)}
-              class={[
-                "w-full flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-normal tracking-wide uppercase border transition-colors",
-                @scan_disabled? &&
-                  "opacity-50 cursor-not-allowed border-neutral-200 text-neutral-400",
-                !@scan_disabled? &&
-                  "border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-white"
-              ]}
             >
               <%= if @scanning && @active_scan_kind == :all do %>
-                <span class="w-3.5 h-3.5 border border-current border-t-transparent rounded-full animate-spin shrink-0">
-                </span>
-                Scanning<span class="animate-pulse">…</span>
+                Scanning…
               <% else %>
-                <.icon name="hero-bolt" class="w-3.5 h-3.5" /> Run all scans
+                <.icon name="hero-bolt" class="size-3.5" /> Run all scans
               <% end %>
-            </button>
+            </RavnerWeb.DS.button>
 
-            <%= if @domain.technical_status == :redirect do %>
-              <p class="text-3xs text-neutral-400 italic text-center py-2">
-                Deep scans unavailable — domain redirects externally
-              </p>
-            <% else %>
-              <button
-                type="button"
-                id="scan-deep-tech"
-                phx-click="scan_deep_tech"
-                phx-target={@myself}
-                disabled={@scan_disabled?}
-                title={scan_disabled_title(@can_scan?, @scannable?, @domain.lifecycle_state)}
-                class={[
-                  "w-full flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-normal tracking-wide uppercase border transition-colors",
-                  @scan_disabled? &&
-                    "opacity-50 cursor-not-allowed border-neutral-200 text-neutral-400",
-                  !@scan_disabled? &&
-                    "border-neutral-300 text-neutral-600 hover:border-neutral-900 hover:text-neutral-900"
-                ]}
-              >
-                <%= if @scanning && @active_scan_kind == :deep_tech do %>
-                  <span class="w-3.5 h-3.5 border border-current border-t-transparent rounded-full animate-spin shrink-0">
-                  </span>
-                  Scanning<span class="animate-pulse">…</span>
-                <% else %>
-                  <.icon name="hero-magnifying-glass" class="w-3.5 h-3.5" /> Scan tech stack
-                <% end %>
-              </button>
-            <% end %>
+            <RavnerWeb.DS.button
+              :if={@domain.technical_status != :redirect}
+              id="scan-deep-tech"
+              class="w-full justify-center"
+              phx-click="scan_deep_tech"
+              phx-target={@myself}
+              disabled={@scan_disabled?}
+              title={scan_disabled_title(@can_scan?, @scannable?, @domain.lifecycle_state)}
+            >
+              <%= if @scanning && @active_scan_kind == :deep_tech do %>
+                Scanning…
+              <% else %>
+                <.icon name="hero-magnifying-glass" class="size-3.5" /> Scan tech stack
+              <% end %>
+            </RavnerWeb.DS.button>
+
+            <p :if={@domain.technical_status == :redirect} class="text-xs text-(--muted)">
+              Deep scans unavailable. This domain redirects externally.
+            </p>
           </div>
 
-          <%!-- Individual Scans --%>
-          <div class="pt-4 border-t border-neutral-100 dark:border-neutral-800 space-y-1">
-            <span class="text-3xs font-medium tracking-wider uppercase text-neutral-400 block mb-2">
-              Individual probes
-            </span>
-
-            <button
-              type="button"
-              phx-click="scan_dnsx"
+          <div class="space-y-2 border-t border-(--border) pt-4">
+            <p class="eyebrow">Individual probes</p>
+            <RavnerWeb.DS.button
+              :for={
+                {event, kind, icon, label, meta} <- [
+                  {"scan_dnsx", :dnsx, "hero-server", "DNS records", "dnsx"},
+                  {"scan_httpx", :httpx, "hero-globe-alt", "HTTP / TLS probe", "httpx"},
+                  {"scan_rdap", :rdap, "hero-identification", "RDAP / WHOIS", "whois"},
+                  {"scan_subdomains", :subdomains, "hero-rectangle-stack", "Subdomains", "crt.sh"}
+                ]
+              }
+              variant={:secondary}
+              class="w-full justify-between"
+              phx-click={event}
               phx-target={@myself}
               disabled={@scan_disabled?}
               title={scan_disabled_title(@can_scan?, @scannable?, @domain.lifecycle_state)}
-              class="w-full flex items-center justify-between px-3 py-2 text-xs font-light text-neutral-600 hover:text-neutral-900 hover:bg-neutral-50 dark:hover:bg-neutral-800 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <span class="flex items-center gap-2">
-                <.icon name="hero-server" class="w-3.5 h-3.5 text-neutral-400" /> DNS records
+                <.icon name={icon} class="size-3.5 text-(--muted)" /> {label}
               </span>
-              <%= if @scanning && @active_scan_kind == :dnsx do %>
-                <span class="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin">
+              <%= if @scanning && @active_scan_kind == kind do %>
+                <span class="size-3 animate-spin rounded-full border border-current border-t-transparent">
                 </span>
               <% else %>
-                <span class="text-3xs text-neutral-400 font-mono">dnsx</span>
+                <span class="font-mono text-xs text-(--muted)">{meta}</span>
               <% end %>
-            </button>
-
-            <button
-              type="button"
-              phx-click="scan_httpx"
-              phx-target={@myself}
-              disabled={@scan_disabled?}
-              title={scan_disabled_title(@can_scan?, @scannable?, @domain.lifecycle_state)}
-              class="w-full flex items-center justify-between px-3 py-2 text-xs font-light text-neutral-600 hover:text-neutral-900 hover:bg-neutral-50 dark:hover:bg-neutral-800 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <span class="flex items-center gap-2">
-                <.icon name="hero-globe-alt" class="w-3.5 h-3.5 text-neutral-400" /> HTTP / TLS probe
-              </span>
-              <%= if @scanning && @active_scan_kind == :httpx do %>
-                <span class="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin">
-                </span>
-              <% else %>
-                <span class="text-3xs text-neutral-400 font-mono">httpx</span>
-              <% end %>
-            </button>
-
-            <button
-              type="button"
-              phx-click="scan_rdap"
-              phx-target={@myself}
-              disabled={@scan_disabled?}
-              title={scan_disabled_title(@can_scan?, @scannable?, @domain.lifecycle_state)}
-              class="w-full flex items-center justify-between px-3 py-2 text-xs font-light text-neutral-600 hover:text-neutral-900 hover:bg-neutral-50 dark:hover:bg-neutral-800 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <span class="flex items-center gap-2">
-                <.icon name="hero-identification" class="w-3.5 h-3.5 text-neutral-400" /> RDAP / WHOIS
-              </span>
-              <%= if @scanning && @active_scan_kind == :rdap do %>
-                <span class="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin">
-                </span>
-              <% else %>
-                <span class="text-3xs text-neutral-400 font-mono">whois</span>
-              <% end %>
-            </button>
-
-            <button
-              type="button"
-              phx-click="scan_subdomains"
-              phx-target={@myself}
-              disabled={@scan_disabled?}
-              title={scan_disabled_title(@can_scan?, @scannable?, @domain.lifecycle_state)}
-              class="w-full flex items-center justify-between px-3 py-2 text-xs font-light text-neutral-600 hover:text-neutral-900 hover:bg-neutral-50 dark:hover:bg-neutral-800 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <span class="flex items-center gap-2">
-                <.icon name="hero-rectangle-stack" class="w-3.5 h-3.5 text-neutral-400" /> Subdomains
-              </span>
-              <%= if @scanning && @active_scan_kind == :subdomains do %>
-                <span class="w-3 h-3 border border-current border-t-transparent rounded-full animate-spin">
-                </span>
-              <% else %>
-                <span class="text-3xs text-neutral-400 font-mono">crt.sh</span>
-              <% end %>
-            </button>
+            </RavnerWeb.DS.button>
           </div>
         </div>
-      </div>
+      </RavnerWeb.DS.card>
 
       {render_slot(@inner_block)}
 

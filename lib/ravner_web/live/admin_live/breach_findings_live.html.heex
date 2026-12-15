@@ -3,11 +3,11 @@
   current_scope={@current_scope}
   current_path={assigns[:current_path]}
 >
-  <div class="max-w-6xl mx-auto px-6 py-8">
+  <div class="page-container py-8">
     <div class="flex items-center justify-between mb-6">
       <div>
-        <h1 class="text-2xl font-light tracking-tight">Breach Findings</h1>
-        <p class="text-sm font-light text-neutral-500 mt-1">
+        <h1 class="text-2xl font-normal tracking-tight">Breach Findings</h1>
+        <p class="text-sm font-normal text-neutral-500 mt-1">
           Dark-web infostealer breach detections — defaults to unresolved (New) findings.
         </p>
       </div>
@@ -87,7 +87,7 @@
 
     <div class="border border-neutral-200 dark:border-neutral-700 overflow-x-auto">
       <%= if @findings == [] do %>
-        <div class="p-12 text-center text-sm font-light text-neutral-400">
+        <div class="p-12 text-center text-sm font-normal text-neutral-400">
           <%= if @all_findings == [] do %>
             No breach findings detected yet.
           <% else %>
@@ -117,7 +117,7 @@
                   {finding.domain}
                 </td>
                 <td
-                  class="px-5 py-3.5 text-neutral-600 dark:text-neutral-300 font-light max-w-[220px] truncate"
+                  class="px-5 py-3.5 text-neutral-600 dark:text-neutral-300 font-normal max-w-[220px] truncate"
                   title={finding.title}
                 >
                   {finding.title}
@@ -138,10 +138,10 @@
                     {finding.status}
                   </span>
                 </td>
-                <td class="px-5 py-3.5 text-neutral-500 font-light text-xs">
+                <td class="px-5 py-3.5 text-neutral-500 font-normal text-xs">
                   {finding.source || "—"}
                 </td>
-                <td class="px-5 py-3.5 text-neutral-400 font-light text-xs whitespace-nowrap">
+                <td class="px-5 py-3.5 text-neutral-400 font-normal text-xs whitespace-nowrap">
                   {Calendar.strftime(finding.inserted_at, "%Y-%m-%d %H:%M")}
                 </td>
                 <td class="px-5 py-3.5 text-right whitespace-nowrap">

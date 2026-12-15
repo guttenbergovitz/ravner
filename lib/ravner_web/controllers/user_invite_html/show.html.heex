@@ -1,13 +1,13 @@
 <Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
   <div class="max-w-md mx-auto px-6 py-16">
     <div class="mb-8 text-center">
-      <h1 class="text-3xl font-thin tracking-tight mb-2">Accept Invite</h1>
-      <p class="text-sm font-light text-neutral-500">
+      <h1 class="text-3xl font-normal tracking-tight mb-2">Accept Invite</h1>
+      <p class="text-sm font-normal text-neutral-500">
         You've been invited to join as <strong>{Ravner.Accounts.User.role_label(@invite.role)}</strong>.
         Set a secure password to activate your account.
       </p>
       <%= if @invite.name do %>
-        <p class="text-sm font-light text-neutral-700 dark:text-neutral-300 mt-2">
+        <p class="text-sm font-normal text-neutral-700 dark:text-neutral-300 mt-2">
           Welcome, {@invite.name}!
         </p>
       <% end %>
@@ -18,14 +18,14 @@
         <span class="text-xs uppercase tracking-wider text-neutral-400 font-mono block mb-1">
           Account Email
         </span>
-        <span class="text-sm font-light">{@invite.email}</span>
+        <span class="text-sm font-normal">{@invite.email}</span>
       </div>
 
       <form action={~p"/users/invite/#{@token}"} method="post" class="space-y-6">
         <input type="hidden" name="_csrf_token" value={Plug.CSRFProtection.get_csrf_token()} />
 
         <div>
-          <label class="block text-xs font-light tracking-wide uppercase text-neutral-500 mb-2">
+          <label class="block text-xs font-normal tracking-wide uppercase text-neutral-500 mb-2">
             Password
           </label>
           <input
@@ -48,7 +48,7 @@
       </form>
     </div>
 
-    <p class="mt-6 text-center text-xs font-light text-neutral-400">
+    <p class="mt-6 text-center text-xs font-normal text-neutral-400">
       Already have an account?
       <.link
         navigate={~p"/users/log-in"}

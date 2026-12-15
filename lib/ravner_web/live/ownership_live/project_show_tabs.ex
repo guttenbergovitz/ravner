@@ -27,7 +27,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
         <%= if @can_manage? do %>
           <.link
             href={~p"/admin/projects/#{@project.id}/edit"}
-            class="text-xs font-light text-neutral-400 hover:text-neutral-900 underline dark:hover:text-neutral-200"
+            class="text-xs font-normal text-neutral-400 hover:text-neutral-900 underline dark:hover:text-neutral-200"
           >
             Change Leadership
           </.link>
@@ -65,7 +65,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
               </div>
             </.link>
           <% else %>
-            <div class="py-3 text-neutral-400 text-xs italic font-light">
+            <div class="py-3 text-neutral-400 text-xs italic font-normal">
               No Project Manager assigned
             </div>
           <% end %>
@@ -101,7 +101,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
               </div>
             </.link>
           <% else %>
-            <div class="py-3 text-neutral-400 text-xs italic font-light">
+            <div class="py-3 text-neutral-400 text-xs italic font-normal">
               No Product Owner assigned
             </div>
           <% end %>
@@ -116,7 +116,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
       <%= if @can_manage? do %>
         <.link
           href={~p"/admin/projects/#{@project.id}/edit"}
-          class="text-xs font-light text-neutral-400 hover:text-neutral-900 underline dark:hover:text-neutral-200"
+          class="text-xs font-normal text-neutral-400 hover:text-neutral-900 underline dark:hover:text-neutral-200"
         >
           Manage Roster
         </.link>
@@ -125,8 +125,8 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
 
     <%= if @team == [] do %>
       <%= if @search_query != "" do %>
-        <div class="py-16 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
-          <div class="text-sm font-light text-neutral-400 mb-4">
+        <RavnerWeb.DS.empty_block>
+          <div class="text-sm font-normal text-neutral-400 mb-4">
             No team members matching "{@search_query}".
           </div>
           <button
@@ -136,14 +136,17 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
           >
             Clear search
           </button>
-        </div>
+        </RavnerWeb.DS.empty_block>
       <% else %>
-        <div class="py-16 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
-          <.icon name="hero-users" class="w-10 h-10 text-neutral-200 mx-auto mb-4" />
-          <h3 class="text-sm font-light text-neutral-500 mb-2">
+        <RavnerWeb.DS.empty_block>
+          <.icon
+            name="hero-users"
+            class="w-10 h-10 text-neutral-400 dark:text-neutral-300 mx-auto mb-4"
+          />
+          <h3 class="text-sm font-normal text-neutral-500 mb-2">
             No technical team members yet
           </h3>
-          <p class="text-xs font-light text-neutral-400 max-w-md mx-auto mb-4 leading-relaxed">
+          <p class="text-xs font-normal text-neutral-400 max-w-md mx-auto mb-4 leading-relaxed">
             Assign technical specialists — Developers, QA, DevOps, Security, Designers — to the project roster.
           </p>
           <.link
@@ -152,27 +155,27 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
           >
             Manage roster
           </.link>
-        </div>
+        </RavnerWeb.DS.empty_block>
       <% end %>
     <% else %>
-      <div class="border border-neutral-200 bg-white divide-y divide-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:divide-neutral-700">
+      <RavnerWeb.DS.card class="divide-y divide-(--border)">
         <%= for member <- @team do %>
           <.link
             navigate={~p"/ownership/people/#{member.person_id}"}
             class="flex items-center justify-between p-4 hover:bg-neutral-50 transition-colors group dark:hover:bg-neutral-700"
           >
             <div class="flex items-center gap-4">
-              <div class="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center text-sm font-light text-neutral-500 dark:bg-neutral-700 dark:text-neutral-400">
+              <div class="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center text-sm font-normal text-neutral-500 dark:bg-neutral-700 dark:text-neutral-400">
                 {String.first(member.first_name)}{String.first(member.last_name)}
               </div>
               <div>
                 <div class="text-sm font-normal text-neutral-900">
                   {member.first_name} {member.last_name}
                 </div>
-                <div class="text-xs font-light text-neutral-400 flex items-center gap-2">
+                <div class="text-xs font-normal text-neutral-400 flex items-center gap-2">
                   <%= if member.title do %>
                     <span>{member.title}</span>
-                    <span class="text-neutral-300">|</span>
+                    <span class="text-neutral-400 dark:text-neutral-300">|</span>
                   <% end %>
                   <%= if member.email do %>
                     <span>{member.email}</span>
@@ -186,12 +189,12 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
               </span>
               <.icon
                 name="hero-chevron-right"
-                class="w-4 h-4 text-neutral-300 group-hover:text-neutral-500 transition-colors"
+                class="w-4 h-4 text-neutral-400 dark:text-neutral-300 group-hover:text-neutral-500 transition-colors"
               />
             </div>
           </.link>
         <% end %>
-      </div>
+      </RavnerWeb.DS.card>
     <% end %>
     """
   end
@@ -236,8 +239,8 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
 
       <%= if @repositories == [] do %>
         <%= if @search_query != "" do %>
-          <div class="py-16 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
-            <div class="text-sm font-light text-neutral-400 mb-4">
+          <RavnerWeb.DS.empty_block>
+            <div class="text-sm font-normal text-neutral-400 mb-4">
               No repositories matching "{@search_query}".
             </div>
             <button
@@ -247,12 +250,15 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
             >
               Clear search
             </button>
-          </div>
+          </RavnerWeb.DS.empty_block>
         <% else %>
-          <div class="py-16 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
-            <.icon name="hero-code-bracket" class="w-10 h-10 text-neutral-200 mx-auto mb-4" />
-            <h3 class="text-sm font-light text-neutral-500 mb-2">No repositories linked</h3>
-            <p class="text-xs font-light text-neutral-400 max-w-md mx-auto mb-4 leading-relaxed">
+          <RavnerWeb.DS.empty_block>
+            <.icon
+              name="hero-code-bracket"
+              class="w-10 h-10 text-neutral-400 dark:text-neutral-300 mx-auto mb-4"
+            />
+            <h3 class="text-sm font-normal text-neutral-500 mb-2">No repositories linked</h3>
+            <p class="text-xs font-normal text-neutral-400 max-w-md mx-auto mb-4 leading-relaxed">
               Link your code repositories — Bitbucket, GitHub, GitLab — to this project
               to monitor commits, tech stack, and asset synchronization in real time.
             </p>
@@ -266,10 +272,10 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
                 <.icon name="hero-plus" class="w-3.5 h-3.5" /> Link your first repository
               </button>
             <% end %>
-          </div>
+          </RavnerWeb.DS.empty_block>
         <% end %>
       <% else %>
-        <div class="border border-neutral-200 bg-white divide-y divide-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:divide-neutral-700">
+        <RavnerWeb.DS.card class="divide-y divide-(--border)">
           <%= for repo <- @repositories do %>
             <div
               class="p-4 sm:p-5 hover:bg-neutral-50/50 transition-colors dark:hover:bg-neutral-800/50"
@@ -438,7 +444,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
                             />
                             <span>{repo.vulnerability_count} CVEs</span>
                             <%= if repo.critical_vuln_count > 0 do %>
-                              <span class="font-bold text-4xs">
+                              <span class="font-semibold text-4xs">
                                 ({repo.critical_vuln_count} crit)
                               </span>
                             <% end %>
@@ -511,7 +517,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
                     <% end %>
 
                     <%= if repo.notes do %>
-                      <p class="text-xs font-light text-neutral-400 mt-1.5 line-clamp-2">
+                      <p class="text-xs font-normal text-neutral-400 mt-1.5 line-clamp-2">
                         {repo.notes}
                       </p>
                     <% end %>
@@ -563,7 +569,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
               </div>
             </div>
           <% end %>
-        </div>
+        </RavnerWeb.DS.card>
       <% end %>
     </div>
     """
@@ -596,8 +602,8 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
 
       <%= if @domains == [] do %>
         <%= if @search_query != "" do %>
-          <div class="py-16 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
-            <div class="text-sm font-light text-neutral-400">
+          <RavnerWeb.DS.empty_block>
+            <div class="text-sm font-normal text-neutral-400">
               No domains matching "{@search_query}".
             </div>
             <button
@@ -607,12 +613,15 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
             >
               Clear search
             </button>
-          </div>
+          </RavnerWeb.DS.empty_block>
         <% else %>
-          <div class="py-16 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
-            <.icon name="hero-globe-alt" class="w-10 h-10 text-neutral-200 mx-auto mb-4" />
-            <h3 class="text-sm font-light text-neutral-500 mb-2">No domains assigned</h3>
-            <p class="text-xs font-light text-neutral-400 max-w-md mx-auto leading-relaxed">
+          <RavnerWeb.DS.empty_block>
+            <.icon
+              name="hero-globe-alt"
+              class="w-10 h-10 text-neutral-400 dark:text-neutral-300 mx-auto mb-4"
+            />
+            <h3 class="text-sm font-normal text-neutral-500 mb-2">No domains assigned</h3>
+            <p class="text-xs font-normal text-neutral-400 max-w-md mx-auto leading-relaxed">
               Domains linked to this project will inherit governance policies and leadership roles (PM &amp; PO).
             </p>
             <%= if @can_manage? do %>
@@ -624,10 +633,10 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
                 <.icon name="hero-plus" class="w-3.5 h-3.5" /> Assign Domain
               </button>
             <% end %>
-          </div>
+          </RavnerWeb.DS.empty_block>
         <% end %>
       <% else %>
-        <div class="border border-neutral-200 bg-white divide-y divide-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:divide-neutral-700">
+        <RavnerWeb.DS.card class="divide-y divide-(--border)">
           <%= for domain <- @domains do %>
             <div class="flex items-center justify-between p-4 hover:bg-neutral-50 transition-colors group dark:hover:bg-neutral-700">
               <div class="flex-1 min-w-0 pr-4">
@@ -669,14 +678,14 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
                 <% end %>
                 <.link
                   navigate={~p"/domains/#{domain.id}"}
-                  class="text-neutral-300 hover:text-neutral-600 dark:hover:text-neutral-300"
+                  class="text-neutral-400 dark:text-neutral-300 hover:text-neutral-600 dark:hover:text-neutral-300"
                 >
                   <.icon name="hero-chevron-right" class="w-4 h-4" />
                 </.link>
               </div>
             </div>
           <% end %>
-        </div>
+        </RavnerWeb.DS.card>
       <% end %>
     </div>
     """
@@ -696,7 +705,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
           <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 flex items-center gap-3 dark:text-neutral-200">
             Digital Landscape Architecture (BDAT Metamodel)
           </h2>
-          <p class="text-xs font-light text-neutral-400 mt-1">
+          <p class="text-xs font-normal text-neutral-400 mt-1">
             ArchiMate 3.1 view connecting Applications, Datastores, Ingress Boundaries, and Compliance Constraints.
           </p>
         </div>
@@ -726,12 +735,15 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
 
       <%!-- Applications Grid --%>
       <%= if (@project.applications || []) == [] do %>
-        <div class="py-16 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
-          <.icon name="hero-cube-transparent" class="w-10 h-10 text-neutral-300 mx-auto mb-4" />
-          <h3 class="text-sm font-light text-neutral-500 mb-2">
+        <RavnerWeb.DS.empty_block>
+          <.icon
+            name="hero-cube-transparent"
+            class="w-10 h-10 text-neutral-400 dark:text-neutral-300 mx-auto mb-4"
+          />
+          <h3 class="text-sm font-normal text-neutral-500 mb-2">
             No Applications Modeled Yet
           </h3>
-          <p class="text-xs font-light text-neutral-400 max-w-md mx-auto leading-relaxed mb-6">
+          <p class="text-xs font-normal text-neutral-400 max-w-md mx-auto leading-relaxed mb-6">
             Applications represent functional software workloads (storefronts, APIs, hubs) that bind repositories, datastores, and domains under continuous architecture governance.
           </p>
           <%= if @can_manage? do %>
@@ -742,7 +754,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
               <.icon name="hero-plus" class="w-4 h-4" /> Add First Application
             </.link>
           <% end %>
-        </div>
+        </RavnerWeb.DS.empty_block>
       <% else %>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           <%= for app <- @project.applications do %>
@@ -753,7 +765,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
                     <span class="text-4xs uppercase tracking-wider px-1.5 py-0.5 rounded border font-mono bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800">
                       {app.app_type}
                     </span>
-                    <h4 class="text-base font-light text-neutral-900 mt-2 dark:text-neutral-100">
+                    <h4 class="text-base font-normal text-neutral-900 mt-2 dark:text-neutral-100">
                       {app.name}
                     </h4>
                   </div>
@@ -771,7 +783,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
                 </div>
 
                 <%= if app.description do %>
-                  <p class="text-xs font-light text-neutral-500 mb-4 line-clamp-2">
+                  <p class="text-xs font-normal text-neutral-500 mb-4 line-clamp-2">
                     {app.description}
                   </p>
                 <% end %>
@@ -781,7 +793,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
                     <span class="text-3xs uppercase font-mono text-neutral-400">
                       Hosting
                     </span>
-                    <span class="font-light text-neutral-700 dark:text-neutral-300">
+                    <span class="font-normal text-neutral-700 dark:text-neutral-300">
                       {if app.hosting_environment,
                         do: "#{app.hosting_environment.name} (#{app.hosting_environment.provider})",
                         else: "—"}

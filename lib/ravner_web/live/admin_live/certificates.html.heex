@@ -3,12 +3,12 @@
   current_scope={@current_scope}
   current_path={assigns[:current_path]}
 >
-  <div class="max-w-6xl mx-auto px-6 py-8">
+  <div class="page-container py-8">
     <%!-- Header --%>
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
       <div>
-        <h1 class="text-2xl font-light tracking-tight">SSL / TLS Certificates</h1>
-        <p class="text-sm font-light text-neutral-500 mt-1">
+        <h1 class="text-2xl font-normal tracking-tight">SSL / TLS Certificates</h1>
+        <p class="text-sm font-normal text-neutral-500 mt-1">
           Defaults to Primary operational domains (Apex, www.*, and Priority). Deprecate dead domains inline to silence noise.
         </p>
       </div>
@@ -17,7 +17,7 @@
           phx-click="scan_expired"
           id="scan-expired-certs"
           class={[
-            "inline-flex items-center gap-1.5 text-xs font-light uppercase tracking-wider px-3 py-2 border transition-colors",
+            "inline-flex items-center gap-1.5 text-xs font-normal uppercase tracking-wider px-3 py-2 border transition-colors",
             @expired_count > 0 &&
               "border-red-300 text-red-700 bg-red-50 hover:bg-red-100 hover:border-red-400 cursor-pointer dark:bg-red-950/40 dark:text-red-300 dark:border-red-800",
             @expired_count == 0 &&
@@ -36,7 +36,7 @@
           phx-click="scan_expiring_30d"
           id="scan-expiring-30d-certs"
           class={[
-            "inline-flex items-center gap-1.5 text-xs font-light uppercase tracking-wider px-3 py-2 border transition-colors",
+            "inline-flex items-center gap-1.5 text-xs font-normal uppercase tracking-wider px-3 py-2 border transition-colors",
             @expiring_30d_count > 0 &&
               "border-amber-300 text-amber-800 bg-amber-50 hover:bg-amber-100 hover:border-amber-400 cursor-pointer dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800",
             @expiring_30d_count == 0 &&
@@ -64,64 +64,35 @@
 
     <%!-- Scope Tabs (Primary vs Subdomains vs All) --%>
     <div class="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 dark:border-neutral-800 mb-5 pb-px">
-      <div class="flex items-center gap-6">
-        <button
-          type="button"
+      <RavnerWeb.DS.tab_list label="Certificate scope">
+        <RavnerWeb.DS.tab
           id="cert-scope-primary"
+          active={@scope_filter == "primary"}
           phx-click="set_scope"
           phx-value-scope="primary"
-          class={[
-            "text-xs uppercase tracking-widest pb-3 border-b-2 transition-colors cursor-pointer flex items-center gap-2",
-            @scope_filter == "primary" &&
-              "border-neutral-900 text-neutral-900 font-medium dark:border-neutral-100 dark:text-neutral-100",
-            @scope_filter != "primary" &&
-              "border-transparent text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
-          ]}
         >
-          <span>Primary (Apex &amp; www)</span>
-          <span class="text-3xs font-mono px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">
-            {@primary_count}
-          </span>
-        </button>
-
-        <button
-          type="button"
+          Primary (Apex &amp; www)
+          <RavnerWeb.DS.tag>{@primary_count}</RavnerWeb.DS.tag>
+        </RavnerWeb.DS.tab>
+        <RavnerWeb.DS.tab
           id="cert-scope-subdomains"
+          active={@scope_filter == "subdomains"}
           phx-click="set_scope"
           phx-value-scope="subdomains"
-          class={[
-            "text-xs uppercase tracking-widest pb-3 border-b-2 transition-colors cursor-pointer flex items-center gap-2",
-            @scope_filter == "subdomains" &&
-              "border-neutral-900 text-neutral-900 font-medium dark:border-neutral-100 dark:text-neutral-100",
-            @scope_filter != "subdomains" &&
-              "border-transparent text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
-          ]}
         >
-          <span>Subdomains</span>
-          <span class="text-3xs font-mono px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">
-            {@subdomains_count}
-          </span>
-        </button>
-
-        <button
-          type="button"
+          Subdomains
+          <RavnerWeb.DS.tag>{@subdomains_count}</RavnerWeb.DS.tag>
+        </RavnerWeb.DS.tab>
+        <RavnerWeb.DS.tab
           id="cert-scope-all"
+          active={@scope_filter == "all"}
           phx-click="set_scope"
           phx-value-scope="all"
-          class={[
-            "text-xs uppercase tracking-widest pb-3 border-b-2 transition-colors cursor-pointer flex items-center gap-2",
-            @scope_filter == "all" &&
-              "border-neutral-900 text-neutral-900 font-medium dark:border-neutral-100 dark:text-neutral-100",
-            @scope_filter != "all" &&
-              "border-transparent text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
-          ]}
         >
-          <span>All</span>
-          <span class="text-3xs font-mono px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">
-            {@all_count}
-          </span>
-        </button>
-      </div>
+          All
+          <RavnerWeb.DS.tag>{@all_count}</RavnerWeb.DS.tag>
+        </RavnerWeb.DS.tab>
+      </RavnerWeb.DS.tab_list>
 
       <label class="inline-flex items-center gap-2 text-xs text-neutral-500 pb-3 cursor-pointer">
         <input
@@ -183,7 +154,7 @@
     <%!-- Certificates Table --%>
     <div class="border border-neutral-200 dark:border-neutral-700 overflow-x-auto">
       <%= if @certificates == [] do %>
-        <div class="p-12 text-center text-sm font-light text-neutral-400">
+        <div class="p-12 text-center text-sm font-normal text-neutral-400">
           No SSL certificates match your current filter.
         </div>
       <% else %>
@@ -240,7 +211,7 @@
                   </span>
                 </td>
                 <td class={[
-                  "px-5 py-3.5 font-light whitespace-nowrap text-xs",
+                  "px-5 py-3.5 font-normal whitespace-nowrap text-xs",
                   expired && "text-red-600 dark:text-red-400",
                   expiring_soon && !expired && "text-amber-600 dark:text-amber-400",
                   !expiring_soon && "text-neutral-500"
@@ -250,7 +221,7 @@
                     else: "—"}
                 </td>
                 <td
-                  class="px-5 py-3.5 text-neutral-500 font-light text-xs truncate max-w-[200px]"
+                  class="px-5 py-3.5 text-neutral-500 font-normal text-xs truncate max-w-[200px]"
                   title={cert.issuer}
                 >
                   {cert.issuer || "—"}

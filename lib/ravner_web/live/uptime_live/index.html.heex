@@ -1,9 +1,17 @@
-<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
-  <div class="max-w-6xl mx-auto px-6 py-8">
+<Layouts.section_shell
+  flash={@flash}
+  current_scope={@current_scope}
+  current_path={assigns[:current_path] || ""}
+  label="Operations sections"
+>
+  <:sidebar>
+    <Layouts.inventory_sidebar active={:uptime} />
+  </:sidebar>
+  <div class="py-2">
     <div class="flex items-center justify-between mb-8">
       <div>
-        <h1 class="text-2xl font-light tracking-tight">Uptime Monitor</h1>
-        <p class="text-sm font-light text-neutral-500 mt-1">
+        <h1 class="text-2xl font-normal tracking-tight">Uptime Monitor</h1>
+        <p class="text-sm font-normal text-neutral-500 mt-1">
           Availability overview for monitored domains and endpoints.
         </p>
       </div>
@@ -21,24 +29,24 @@
     <div class="grid grid-cols-4 gap-4 mb-8">
       <div class="card-line !p-4">
         <p class="text-3xs uppercase tracking-wide text-neutral-500 mb-1">Monitored</p>
-        <p class="text-2xl font-light">{length(@monitors)}</p>
+        <p class="text-2xl font-normal">{length(@monitors)}</p>
       </div>
       <div class="card-line !p-4">
         <p class="text-3xs uppercase tracking-wide text-neutral-500 mb-1">Up</p>
-        <p class="text-2xl font-light text-green-600">{@up_count}</p>
+        <p class="text-2xl font-normal text-green-600">{@up_count}</p>
       </div>
       <div class="card-line !p-4">
         <p class="text-3xs uppercase tracking-wide text-neutral-500 mb-1">Down</p>
-        <p class="text-2xl font-light text-red-600">{@down_count}</p>
+        <p class="text-2xl font-normal text-red-600">{@down_count}</p>
       </div>
       <div class="card-line !p-4">
         <p class="text-3xs uppercase tracking-wide text-neutral-500 mb-1">Avg Uptime (30d)</p>
         <p class={[
-          "text-2xl font-light",
+          "text-2xl font-normal",
           @avg_uptime && @avg_uptime >= 99.9 && "text-green-600",
           @avg_uptime && @avg_uptime >= 99.0 && @avg_uptime < 99.9 && "text-yellow-600",
           @avg_uptime && @avg_uptime < 99.0 && "text-red-600",
-          is_nil(@avg_uptime) && "text-neutral-300"
+          is_nil(@avg_uptime) && "text-neutral-400 dark:text-neutral-300"
         ]}>
           {if @avg_uptime, do: "#{@avg_uptime}%", else: "—"}
         </p>
@@ -50,7 +58,7 @@
       <div class="card-line !p-12 text-center">
         <.icon
           name="hero-heart"
-          class="w-10 h-10 text-neutral-200 mx-auto mb-3 dark:text-neutral-700"
+          class="w-10 h-10 text-neutral-400 mx-auto mb-3 dark:text-neutral-700"
         />
         <p class="text-neutral-500 text-sm">No domains are configured for uptime monitoring.</p>
         <p class="text-neutral-400 text-xs mt-1">
@@ -98,9 +106,9 @@
             <p class="text-2xs text-neutral-400 mt-0.5">
               <%= cond do %>
                 <% m.status == :pending -> %>
-                  <span class="text-neutral-300">Awaiting first check</span>
+                  <span class="text-neutral-400 dark:text-neutral-300">Awaiting first check</span>
                 <% is_nil(m.last_check) -> %>
-                  <span class="text-neutral-300">No checks recorded</span>
+                  <span class="text-neutral-400 dark:text-neutral-300">No checks recorded</span>
                 <% true -> %>
                   <% ago = DateTime.diff(DateTime.utc_now(), m.last_check, :second) %>
                   <%= cond do %>
@@ -142,7 +150,7 @@
                 {m.uptime_percent}%
               </span>
             <% else %>
-              <span class="text-sm text-neutral-300">N/A</span>
+              <span class="text-sm text-neutral-400 dark:text-neutral-300">N/A</span>
             <% end %>
           </div>
 
@@ -156,4 +164,4 @@
       </div>
     <% end %>
   </div>
-</Layouts.app>
+</Layouts.section_shell>

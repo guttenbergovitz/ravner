@@ -3,9 +3,9 @@
   current_scope={@current_scope}
   current_path={assigns[:current_path]}
 >
-  <div class="max-w-4xl mx-auto px-6 py-8">
+  <div class="page-container py-8">
     <div class="flex items-center justify-between mb-8">
-      <h1 class="text-2xl font-light tracking-tight">System Status</h1>
+      <h1 class="text-2xl font-normal tracking-tight">System Status</h1>
       <button phx-click="refresh" class="btn-line text-xs flex items-center gap-1.5">
         <.icon name="hero-arrow-path" class="w-4 h-4" /> Refresh
       </button>
@@ -14,7 +14,7 @@
     <%!-- Mailer --%>
     <div class="border border-neutral-200 p-6 mb-6">
       <div class="flex items-center justify-between mb-4">
-        <h2 class="text-lg font-light tracking-tight">Mailer</h2>
+        <h2 class="text-lg font-normal tracking-tight">Mailer</h2>
         <%= if @checks.mailer.configured? do %>
           <span class="flex items-center gap-1 text-xs text-green-600">
             <.icon name="hero-check-circle" class="w-4 h-4" /> Configured
@@ -49,7 +49,7 @@
     <%!-- Database --%>
     <div class="border border-neutral-200 p-6 mb-6">
       <div class="flex items-center justify-between">
-        <h2 class="text-lg font-light tracking-tight">Database</h2>
+        <h2 class="text-lg font-normal tracking-tight">Database</h2>
         <%= if @checks.database.status == :ok do %>
           <span class="flex items-center gap-1 text-xs text-green-600">
             <.icon name="hero-check-circle" class="w-4 h-4" /> Connected
@@ -69,7 +69,7 @@
     <%!-- Oban --%>
     <div class="border border-neutral-200 p-6 mb-6">
       <div class="flex items-center justify-between">
-        <h2 class="text-lg font-light tracking-tight">Oban (Background Jobs)</h2>
+        <h2 class="text-lg font-normal tracking-tight">Oban (Background Jobs)</h2>
         <%= if @checks.oban.status == :ok do %>
           <span class="flex items-center gap-1 text-xs text-green-600">
             <.icon name="hero-check-circle" class="w-4 h-4" /> Running
@@ -84,7 +84,7 @@
 
     <%!-- External tools --%>
     <div class="border border-neutral-200 p-6">
-      <h2 class="text-lg font-light tracking-tight mb-4">External Tools</h2>
+      <h2 class="text-lg font-normal tracking-tight mb-4">External Tools</h2>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <%= for {tool, available?} <- @checks.tools do %>
           <div class={[

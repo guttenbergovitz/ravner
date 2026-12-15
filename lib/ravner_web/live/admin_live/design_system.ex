@@ -11,6 +11,7 @@ defmodule RavnerWeb.AdminLive.DesignSystem do
 
   @allowed_tabs %{
     "tokens" => :tokens,
+    "library" => :library,
     "atoms" => :atoms,
     "molecules" => :molecules,
     "organisms" => :organisms

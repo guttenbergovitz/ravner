@@ -1,21 +1,15 @@
 <Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
   <div class="max-w-[1400px] mx-auto px-6 py-10">
-    <%!-- Breadcrumbs --%>
-    <nav class="text-xs font-light text-neutral-400 mb-6 flex items-center gap-2">
-      <.link navigate={~p"/ownership"} class="hover:text-neutral-600 transition-colors">
-        Ownership
-      </.link>
-      <.icon name="hero-chevron-right" class="w-3 h-3" />
-      <span class="text-neutral-600 dark:text-neutral-300">
-        Delivery & PM Hierarchy
-      </span>
-    </nav>
+    <RavnerWeb.DS.breadcrumb
+      items={[{"Ownership", ~p"/ownership"}, {"Delivery & PM Hierarchy", nil}]}
+      class="mb-6"
+    />
 
     <%!-- Header --%>
     <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8 border-b border-neutral-100 pb-8 dark:border-neutral-800">
       <div>
         <div class="flex items-center gap-3 mb-2 flex-wrap">
-          <h1 class="text-3xl font-light tracking-tight text-neutral-900 dark:text-neutral-100">
+          <h1 class="text-3xl font-normal tracking-tight text-neutral-900 dark:text-neutral-100">
             Delivery Management
           </h1>
           <span class="text-3xs font-mono uppercase px-2 py-0.5 rounded border border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-300">
@@ -32,7 +26,7 @@
             </button>
           <% end %>
         </div>
-        <p class="text-xs font-light text-neutral-500 uppercase tracking-widest">
+        <p class="text-xs font-normal text-neutral-500 uppercase tracking-widest">
           Delivery Head &rarr; PM Supervisors &rarr; Cross-Company Project Managers
         </p>
       </div>
@@ -43,7 +37,7 @@
           <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
             Delivery Heads
           </div>
-          <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
+          <div class="text-2xl font-normal text-neutral-900 dark:text-neutral-100">
             {length(@delivery_heads)}
           </div>
         </div>
@@ -51,7 +45,7 @@
           <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
             Supervisors
           </div>
-          <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
+          <div class="text-2xl font-normal text-neutral-900 dark:text-neutral-100">
             {length(@supervisors)}
           </div>
         </div>
@@ -59,7 +53,7 @@
           <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
             Project Managers
           </div>
-          <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
+          <div class="text-2xl font-normal text-neutral-900 dark:text-neutral-100">
             {length(@pms)}
           </div>
         </div>
@@ -82,7 +76,7 @@
         <span class="flex items-center gap-2">
           <.icon name="hero-user-group" class="w-4 h-4 text-blue-500" />
           <span class="font-medium">Dual-Tree Delivery Hierarchy</span>
-          <span class="text-3xs text-neutral-400 font-light hidden sm:inline">
+          <span class="text-3xs text-neutral-400 font-normal hidden sm:inline">
             — How cross-company PM supervision works
           </span>
         </span>
@@ -92,7 +86,7 @@
         />
       </summary>
       <div class="px-5 pb-4 pt-2 border-t border-neutral-100 dark:border-neutral-700/60">
-        <p class="text-xs font-light text-neutral-500 leading-relaxed max-w-3xl">
+        <p class="text-xs font-normal text-neutral-500 leading-relaxed max-w-3xl">
           While clients and organizations own digital inventory, Project Managers operate under our delivery leadership structure.
           Supervisors manage pools of cross-company PMs, providing administrative and technical support across client borders.
         </p>
@@ -108,13 +102,13 @@
         </h2>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           <%= for head <- @delivery_heads do %>
-            <div class="border border-neutral-200 bg-white p-5 dark:border-neutral-700 dark:bg-neutral-800">
+            <RavnerWeb.DS.card class="p-5">
               <div class="flex items-start justify-between">
                 <div>
                   <h3 class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
                     {head.name || head.email}
                   </h3>
-                  <p class="text-xs text-neutral-400 font-light mt-0.5">{head.email}</p>
+                  <p class="text-xs text-neutral-400 font-normal mt-0.5">{head.email}</p>
                 </div>
                 <span class="text-4xs font-mono uppercase px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800">
                   Head
@@ -132,7 +126,7 @@
                   </button>
                 </div>
               <% end %>
-            </div>
+            </RavnerWeb.DS.card>
           <% end %>
         </div>
       </div>
@@ -146,7 +140,7 @@
 
       <%= if @supervisors == [] do %>
         <div class="py-12 text-center border border-dashed border-neutral-200 dark:border-neutral-700 bg-neutral-50/50 dark:bg-neutral-800/50">
-          <p class="text-sm text-neutral-400 font-light">No PM Supervisors configured yet.</p>
+          <p class="text-sm text-neutral-400 font-normal">No PM Supervisors configured yet.</p>
         </div>
       <% else %>
         <%= for supervisor <- @supervisors do %>
@@ -167,12 +161,12 @@
                       Supervisor
                     </span>
                   </div>
-                  <span class="text-xs text-neutral-400 font-light">{supervisor.email}</span>
+                  <span class="text-xs text-neutral-400 font-normal">{supervisor.email}</span>
                 </div>
               </div>
 
               <div class="flex items-center gap-4">
-                <span class="text-xs font-light text-neutral-500">
+                <span class="text-xs font-normal text-neutral-500">
                   {length(supervised_pms)} {if length(supervised_pms) == 1,
                     do: "PM supervised",
                     else: "PMs supervised"}
@@ -193,7 +187,7 @@
             <%!-- Supervised PMs Grid --%>
             <div class="p-6">
               <%= if supervised_pms == [] do %>
-                <p class="text-xs text-neutral-400 font-light italic">
+                <p class="text-xs text-neutral-400 font-normal italic">
                   No Project Managers currently assigned to this supervisor.
                 </p>
               <% else %>
@@ -206,7 +200,7 @@
                           <h4 class="text-xs font-medium text-neutral-900 dark:text-neutral-100">
                             {pm.name || pm.email}
                           </h4>
-                          <p class="text-2xs text-neutral-400 font-light">{pm.email}</p>
+                          <p class="text-2xs text-neutral-400 font-normal">{pm.email}</p>
                         </div>
                         <span class="text-4xs font-mono uppercase px-1.5 py-0.2 rounded bg-neutral-100 text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300">
                           PM
@@ -219,7 +213,7 @@
                           Assigned Projects ({length(projects)})
                         </span>
                         <%= if projects == [] do %>
-                          <span class="text-2xs text-neutral-400 font-light italic">
+                          <span class="text-2xs text-neutral-400 font-normal italic">
                             No projects linked
                           </span>
                         <% else %>
@@ -289,7 +283,7 @@
                   <h4 class="text-xs font-medium text-neutral-900 dark:text-neutral-100">
                     {pm.name || pm.email}
                   </h4>
-                  <p class="text-2xs text-neutral-400 font-light">{pm.email}</p>
+                  <p class="text-2xs text-neutral-400 font-normal">{pm.email}</p>
                 </div>
                 <span class="text-4xs font-mono uppercase px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200">
                   Unassigned

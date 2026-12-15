@@ -19,10 +19,13 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
     <div id="security-posture-component">
       <%= if Domain.hide_scoring?(@domain) do %>
         <div class="card-line">
-          <h2 class="text-sm font-normal tracking-wide uppercase mb-4">Security Posture</h2>
+          <RavnerWeb.DS.panel_title>Security Posture</RavnerWeb.DS.panel_title>
           <div class="py-6 text-center border border-dashed border-neutral-200 rounded">
-            <.icon name="hero-shield-check" class="w-6 h-6 text-neutral-300 mx-auto mb-2" />
-            <p class="text-xs font-light text-neutral-400">
+            <.icon
+              name="hero-shield-check"
+              class="w-6 h-6 text-neutral-400 dark:text-neutral-300 mx-auto mb-2"
+            />
+            <p class="text-xs font-normal text-neutral-400">
               <%= case @domain.lifecycle_state do %>
                 <% :placeholder -> %>
                   Security scanning not applicable for placeholder domains
@@ -54,7 +57,7 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
       <% else %>
         <div class="card-line">
           <div class="flex items-center justify-between mb-4">
-            <h2 class="text-sm font-normal tracking-wide uppercase">Security Posture</h2>
+            <RavnerWeb.DS.panel_title>Security Posture</RavnerWeb.DS.panel_title>
             <%= if @running_security_scan && @current_scope && @current_scope.admin? do %>
               <button
                 phx-click="clear_scans"
@@ -126,7 +129,7 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
                   </span>
                 </div>
                 <div class="space-y-3 py-2">
-                  <div class="flex justify-between text-3xs text-neutral-500 font-light">
+                  <div class="flex justify-between text-3xs text-neutral-500 font-normal">
                     <span>
                       Phase: {scan_phase_label(
                         @running_security_scan.progress,
@@ -163,7 +166,7 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
                     </span>
                   </div>
                   <div class="flex items-center gap-2">
-                    <span class="text-3xs text-neutral-400 font-light">
+                    <span class="text-3xs text-neutral-400 font-normal">
                       {Calendar.strftime(
                         @latest_security_scan.completed_at || @latest_security_scan.inserted_at,
                         "%Y-%m-%d %H:%M"
@@ -176,7 +179,7 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
                         phx-value-id={@latest_security_scan.id}
                         phx-target={@myself}
                         data-confirm="Delete this scan and its findings?"
-                        class="text-neutral-300 hover:text-red-500 transition-colors"
+                        class="text-neutral-400 dark:text-neutral-300 hover:text-red-500 transition-colors"
                         title="Delete scan"
                       >
                         <.icon name="hero-trash" class="w-3.5 h-3.5" />
@@ -186,7 +189,7 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
                 </div>
 
                 <%= if @latest_security_scan.summary do %>
-                  <div class="mb-3 text-xs text-neutral-600 font-light bg-neutral-100/60 px-2.5 py-1.5 rounded truncate">
+                  <div class="mb-3 text-xs text-neutral-600 font-normal bg-neutral-100/60 px-2.5 py-1.5 rounded truncate">
                     {@latest_security_scan.summary}
                   </div>
                 <% end %>
@@ -200,32 +203,32 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
                       <% low_count = findings |> Enum.count(&(&1.severity == "low")) %>
                       <div class="flex items-center gap-2">
                         <span class="w-2 h-2 rounded-full bg-red-500"></span>
-                        <span class="text-xs font-light text-neutral-600">
+                        <span class="text-xs font-normal text-neutral-600">
                           Critical: <span class="font-medium text-neutral-900">{critical_count}</span>
                         </span>
                       </div>
                       <div class="flex items-center gap-2">
                         <span class="w-2 h-2 rounded-full bg-orange-500"></span>
-                        <span class="text-xs font-light text-neutral-600">
+                        <span class="text-xs font-normal text-neutral-600">
                           High: <span class="font-medium text-neutral-900">{high_count}</span>
                         </span>
                       </div>
                       <div class="flex items-center gap-2">
                         <span class="w-2 h-2 rounded-full bg-yellow-500"></span>
-                        <span class="text-xs font-light text-neutral-600">
+                        <span class="text-xs font-normal text-neutral-600">
                           Medium: <span class="font-medium text-neutral-900">{medium_count}</span>
                         </span>
                       </div>
                       <div class="flex items-center gap-2">
                         <span class="w-2 h-2 rounded-full bg-blue-500"></span>
-                        <span class="text-xs font-light text-neutral-600">
+                        <span class="text-xs font-normal text-neutral-600">
                           Low: <span class="font-medium text-neutral-900">{low_count}</span>
                         </span>
                       </div>
                     </div>
                   </div>
                 <% else %>
-                  <div class="flex items-center gap-2 py-2 text-green-600 text-xs font-light">
+                  <div class="flex items-center gap-2 py-2 text-green-600 text-xs font-normal">
                     <.icon name="hero-check-circle" class="w-4 h-4" />
                     <span>No vulnerabilities or exposures detected</span>
                   </div>
@@ -234,7 +237,7 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
             <% else %>
               <%= if is_nil(@running_security_scan) do %>
                 <div class="border border-dashed border-neutral-200 rounded-lg p-4 text-center">
-                  <p class="text-xs font-light text-neutral-400">No vulnerability scan yet</p>
+                  <p class="text-xs font-normal text-neutral-400">No vulnerability scan yet</p>
                 </div>
               <% end %>
             <% end %>
@@ -252,7 +255,7 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
                     </span>
                   </div>
                   <div class="flex items-center gap-2">
-                    <span class="text-3xs text-neutral-400 font-light">
+                    <span class="text-3xs text-neutral-400 font-normal">
                       {Calendar.strftime(
                         @latest_breach_scan.completed_at || @latest_breach_scan.inserted_at,
                         "%Y-%m-%d %H:%M"
@@ -265,7 +268,7 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
                         phx-value-id={@latest_breach_scan.id}
                         phx-target={@myself}
                         data-confirm="Delete this dark web breach scan?"
-                        class="text-neutral-300 hover:text-red-500 transition-colors"
+                        class="text-neutral-400 dark:text-neutral-300 hover:text-red-500 transition-colors"
                         title="Delete scan"
                       >
                         <.icon name="hero-trash" class="w-3.5 h-3.5" />
@@ -275,7 +278,7 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
                 </div>
 
                 <%= if @latest_breach_scan.summary do %>
-                  <div class="text-xs text-neutral-600 font-light flex items-center gap-1.5 bg-neutral-100/60 px-2.5 py-1.5 rounded">
+                  <div class="text-xs text-neutral-600 font-normal flex items-center gap-1.5 bg-neutral-100/60 px-2.5 py-1.5 rounded">
                     <%= if String.contains?(@latest_breach_scan.summary, "Hot") or String.contains?(@latest_breach_scan.summary, "🔥") do %>
                       <.icon name="hero-fire" class="w-3.5 h-3.5 text-red-500 shrink-0" />
                     <% end %>
@@ -287,7 +290,7 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
 
             <%!-- Failed Scan Notice --%>
             <%= if @latest_failed_security_scan && is_nil(@latest_security_scan) && is_nil(assigns[:latest_breach_scan]) do %>
-              <div class="p-3 bg-red-50 border border-red-100 rounded-md text-red-700 text-2xs font-light">
+              <div class="p-3 bg-red-50 border border-red-100 rounded-md text-red-700 text-2xs font-normal">
                 <div class="flex items-start justify-between gap-3">
                   <div class="min-w-0">
                     <p class="font-semibold mb-1">Last scan failed</p>

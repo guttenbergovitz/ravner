@@ -3,12 +3,21 @@
   current_scope={@current_scope}
   current_path={assigns[:current_path]}
 >
-  <div class="max-w-4xl mx-auto px-6 py-8">
-    <h1 class="text-2xl font-light tracking-tight mb-8">Settings</h1>
+  <div class="page-container py-8">
+    <h1 class="text-2xl font-normal tracking-tight mb-8">Settings</h1>
+
+    <RavnerWeb.DS.panel title="Component library" class="mb-8">
+      <p class="mb-4 text-sm text-(--muted)">
+        Reusable Ravner components with live examples. Admin preview only.
+      </p>
+      <RavnerWeb.DS.link_row navigate={~p"/admin/design-system"} icon="hero-squares-2x2">
+        Open the design system
+      </RavnerWeb.DS.link_row>
+    </RavnerWeb.DS.panel>
 
     <div class="border border-neutral-200 p-6 mb-8">
-      <h2 class="text-lg font-light tracking-tight mb-2">API Keys</h2>
-      <p class="text-sm font-light text-neutral-500 mb-6">
+      <h2 class="text-lg font-normal tracking-tight mb-2">API Keys</h2>
+      <p class="text-sm font-normal text-neutral-500 mb-6">
         Configure API keys for external services. Keys are encrypted before storage.
         Settings have precedence over environment variables.
       </p>
@@ -115,7 +124,7 @@
                   class="space-y-4"
                 >
                   <div>
-                    <label class="block text-xs font-light text-neutral-500 uppercase tracking-wide mb-1">
+                    <label class="block text-xs font-normal text-neutral-500 uppercase tracking-wide mb-1">
                       API Key
                     </label>
                     <input
@@ -123,7 +132,7 @@
                       name="api_key[key]"
                       value={@form[:key].value}
                       placeholder="Enter API key..."
-                      class="w-full px-3 py-2 border border-neutral-200 bg-transparent text-sm font-light text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-500 transition-colors"
+                      class="w-full px-3 py-2 border border-neutral-200 bg-transparent text-sm font-normal text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-500 transition-colors"
                     />
                     <%= if @form[:key].errors != [] do %>
                       <p class="text-xs text-red-500 mt-1">{elem(hd(@form[:key].errors), 0)}</p>
@@ -156,10 +165,10 @@
     >
       <div class="flex items-start justify-between mb-4">
         <div>
-          <h2 class="text-lg font-light tracking-tight mb-1">
+          <h2 class="text-lg font-normal tracking-tight mb-1">
             Version Control Systems (Bitbucket)
           </h2>
-          <p class="text-sm font-light text-neutral-500">
+          <p class="text-sm font-normal text-neutral-500">
             Connect Bitbucket Cloud to browse repositories, track commit history, and scan software dependencies (`mix.lock`, `package.json`, `composer.json`) for known CVEs.
           </p>
         </div>
@@ -198,7 +207,7 @@
               <% end %>
 
               <%= if @vcs_status.workspace do %>
-                <span class="text-neutral-300">·</span>
+                <span class="text-neutral-400 dark:text-neutral-300">·</span>
                 <span>
                   Workspace:
                   <strong class="font-mono text-neutral-800 dark:text-neutral-200">
@@ -208,7 +217,7 @@
               <% end %>
 
               <%= if @vcs_status[:token_type] do %>
-                <span class="text-neutral-300">·</span>
+                <span class="text-neutral-400 dark:text-neutral-300">·</span>
                 <span>
                   Scope:
                   <strong class="font-mono text-neutral-800 dark:text-neutral-200">
@@ -218,7 +227,7 @@
               <% end %>
 
               <%= if @vcs_status[:repo_slug] do %>
-                <span class="text-neutral-300">·</span>
+                <span class="text-neutral-400 dark:text-neutral-300">·</span>
                 <span>
                   Repo:
                   <strong class="font-mono text-neutral-800 dark:text-neutral-200">
@@ -228,7 +237,7 @@
               <% end %>
 
               <%= if @vcs_status[:token_preview] do %>
-                <span class="text-neutral-300">·</span>
+                <span class="text-neutral-400 dark:text-neutral-300">·</span>
                 <span>
                   Token:
                   <strong class="font-mono text-neutral-800 dark:text-neutral-200">
@@ -289,7 +298,7 @@
             >
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label class="block text-xs font-light text-neutral-500 uppercase tracking-wide mb-1">
+                  <label class="block text-xs font-normal text-neutral-500 uppercase tracking-wide mb-1">
                     Workspace Slug *
                   </label>
                   <input
@@ -298,7 +307,7 @@
                     value={@vcs_form[:workspace].value}
                     placeholder="e.g. my-workspace"
                     required
-                    class="w-full px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-transparent text-sm font-light text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 focus:outline-none focus:border-neutral-500 transition-colors"
+                    class="w-full px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-transparent text-sm font-normal text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 focus:outline-none focus:border-neutral-500 transition-colors"
                   />
                   <%= if @vcs_form[:workspace].errors != [] do %>
                     <p class="text-xs text-red-500 mt-1">
@@ -308,12 +317,12 @@
                 </div>
 
                 <div>
-                  <label class="block text-xs font-light text-neutral-500 uppercase tracking-wide mb-1">
+                  <label class="block text-xs font-normal text-neutral-500 uppercase tracking-wide mb-1">
                     Token Scope *
                   </label>
                   <select
                     name="vcs_integration[token_type]"
-                    class="w-full px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-transparent text-sm font-light text-neutral-900 dark:text-neutral-100 focus:outline-none focus:border-neutral-500 transition-colors"
+                    class="w-full px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-transparent text-sm font-normal text-neutral-900 dark:text-neutral-100 focus:outline-none focus:border-neutral-500 transition-colors"
                   >
                     <option
                       value="workspace"
@@ -336,7 +345,7 @@
 
               <%= if @vcs_form[:token_type].value == "repository" do %>
                 <div>
-                  <label class="block text-xs font-light text-neutral-500 uppercase tracking-wide mb-1">
+                  <label class="block text-xs font-normal text-neutral-500 uppercase tracking-wide mb-1">
                     Repository Slug *
                   </label>
                   <input
@@ -345,7 +354,7 @@
                     value={@vcs_form[:repo_slug].value}
                     placeholder="e.g. my-repo-name"
                     required
-                    class="w-full px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-transparent text-sm font-light text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 focus:outline-none focus:border-neutral-500 transition-colors font-mono"
+                    class="w-full px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-transparent text-sm font-normal text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 focus:outline-none focus:border-neutral-500 transition-colors font-mono"
                   />
                   <p class="text-2xs text-neutral-400 mt-1">
                     The repository slug from the URL: bitbucket.org/workspace/<strong>repo-slug</strong>
@@ -359,7 +368,7 @@
               <% end %>
 
               <div>
-                <label class="block text-xs font-light text-neutral-500 uppercase tracking-wide mb-1">
+                <label class="block text-xs font-normal text-neutral-500 uppercase tracking-wide mb-1">
                   Bitbucket Access Token *
                 </label>
                 <input
@@ -373,7 +382,7 @@
                   }
                   required={!@vcs_status[:token_configured?]}
                   autocomplete="new-password"
-                  class="w-full px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-transparent text-sm font-light text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 focus:outline-none focus:border-neutral-500 transition-colors font-mono"
+                  class="w-full px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-transparent text-sm font-normal text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 focus:outline-none focus:border-neutral-500 transition-colors font-mono"
                 />
                 <p class="text-2xs text-neutral-400 mt-1 leading-relaxed">
                   Generate token at Bitbucket → Repository settings → Access tokens (or Workspace settings for workspace tokens). Bearer auth is used automatically.
@@ -402,8 +411,8 @@
     </div>
 
     <div class="border border-neutral-200 p-6 mb-8">
-      <h2 class="text-lg font-light tracking-tight mb-2">System Status</h2>
-      <p class="text-sm font-light text-neutral-500 mb-4">
+      <h2 class="text-lg font-normal tracking-tight mb-2">System Status</h2>
+      <p class="text-sm font-normal text-neutral-500 mb-4">
         Check mailer, database, background jobs, and external tool availability. Send test emails.
       </p>
       <a href={~p"/admin/settings/system"} class="btn-line text-xs flex items-center gap-1.5">
@@ -412,8 +421,8 @@
     </div>
 
     <div class="border border-neutral-200 p-6 mb-8">
-      <h2 class="text-lg font-light tracking-tight mb-2">Database</h2>
-      <p class="text-sm font-light text-neutral-500 mb-4">
+      <h2 class="text-lg font-normal tracking-tight mb-2">Database</h2>
+      <p class="text-sm font-normal text-neutral-500 mb-4">
         Export or restore business data. Authentication tables are never included.
       </p>
       <a href={~p"/admin/settings/backup"} class="btn-line text-xs flex items-center gap-1.5">
@@ -422,8 +431,8 @@
     </div>
 
     <div class="border border-neutral-200 p-6 mb-8">
-      <h2 class="text-lg font-light tracking-tight mb-2">Security Scanner</h2>
-      <p class="text-sm font-light text-neutral-500 mb-4">
+      <h2 class="text-lg font-normal tracking-tight mb-2">Security Scanner</h2>
+      <p class="text-sm font-normal text-neutral-500 mb-4">
         Configure the active vulnerability scanner and adjust settings for security scanning.
       </p>
 
@@ -439,7 +448,7 @@
             <.icon name="hero-x-circle" class="w-3.5 h-3.5" /> nuclei not found
           <% end %>
         </span>
-        <span class="text-neutral-300">·</span>
+        <span class="text-neutral-400 dark:text-neutral-300">·</span>
         <span class={[
           "flex items-center gap-1.5",
           if(@lonkero_status.available?, do: "text-green-600", else: "text-red-500")
@@ -481,7 +490,7 @@
               </span>
               <span class="font-normal text-sm text-neutral-900">Light Mode (Recommended)</span>
             </div>
-            <span class="text-xs font-light">
+            <span class="text-xs font-normal">
               Fast, zero external binaries. Native HTTP probe + Wappalyzer fingerprinting + OSV.dev CVE analysis. Runs in seconds without CPU spikes.
             </span>
           </button>
@@ -507,7 +516,7 @@
               </span>
               <span class="font-normal text-sm text-neutral-900">Heavy Mode (Full Pipeline)</span>
             </div>
-            <span class="text-xs font-light">
+            <span class="text-xs font-normal">
               Full external scan: Naabu port discovery + Nuclei or Lonkero vulnerability scanning. Spawns OS processes and consumes significant server resources.
             </span>
           </button>
@@ -540,7 +549,7 @@
               </span>
               <span class="font-normal text-sm text-neutral-900">Nuclei Scanner</span>
             </div>
-            <span class="text-xs font-light">
+            <span class="text-xs font-normal">
               Highly customizable, template-driven vulnerability scanner. Good for custom signature checks, but consumes more server resources.
             </span>
           </button>
@@ -565,7 +574,7 @@
               </span>
               <span class="font-normal text-sm text-neutral-900">Lonkero Scanner</span>
             </div>
-            <span class="text-xs font-light">
+            <span class="text-xs font-normal">
               Rust-based, context-aware smart scanner. 5x faster, resource-efficient, and optimized to run safely on production systems.
             </span>
           </button>
@@ -602,7 +611,7 @@
               >
                 Select all
               </button>
-              <span class="text-neutral-300">·</span>
+              <span class="text-neutral-400 dark:text-neutral-300">·</span>
               <button
                 phx-click="deselect_all_severities"
                 class="text-3xs text-neutral-400 hover:text-neutral-900 transition-colors"
@@ -718,10 +727,10 @@
       class="border border-neutral-200 p-6 mb-8 dark:border-neutral-700"
       id="tech-fingerprint-card"
     >
-      <h2 class="text-lg font-light tracking-tight mb-2">
+      <h2 class="text-lg font-normal tracking-tight mb-2">
         Technology Fingerprinting & Threat Intel
       </h2>
-      <p class="text-sm font-light text-neutral-500 mb-4">
+      <p class="text-sm font-normal text-neutral-500 mb-4">
         Native technology detection (Wappalyzer rules) and zero-credential threat intelligence feeds (OSV.dev & Hudson Rock).
       </p>
 
@@ -783,8 +792,8 @@
     </div>
 
     <div class="border border-neutral-200 p-6 mb-8">
-      <h2 class="text-lg font-light tracking-tight mb-2">Accessibility Scanner</h2>
-      <p class="text-sm font-light text-neutral-500 mb-4">
+      <h2 class="text-lg font-normal tracking-tight mb-2">Accessibility Scanner</h2>
+      <p class="text-sm font-normal text-neutral-500 mb-4">
         WCAG 2.1 AA scanning via pa11y + Chromium. Checks homepage accessibility against
         European Accessibility Act (EAA / EN 301 549) requirements.
       </p>
@@ -811,8 +820,8 @@
     </div>
 
     <div class="border border-neutral-200 p-6 mb-8">
-      <h2 class="text-lg font-light tracking-tight mb-2">Lighthouse / PageSpeed</h2>
-      <p class="text-sm font-light text-neutral-500 mb-4">
+      <h2 class="text-lg font-normal tracking-tight mb-2">Lighthouse / PageSpeed</h2>
+      <p class="text-sm font-normal text-neutral-500 mb-4">
         Google Lighthouse performance, SEO, and best practices auditing via headless Chrome.
       </p>
       <div class="flex items-center gap-3 text-xs">
@@ -847,8 +856,8 @@
       <div class="border border-neutral-200 p-6 dark:border-neutral-700">
         <div class="flex items-center justify-between gap-4">
           <div>
-            <h2 class="text-lg font-light tracking-tight mb-1">Delivery Channels</h2>
-            <p class="text-sm font-light text-neutral-500">
+            <h2 class="text-lg font-normal tracking-tight mb-1">Delivery Channels</h2>
+            <p class="text-sm font-normal text-neutral-500">
               Configure encrypted Email, SMS, Slack, Teams, Discord, and Telegram credentials.
             </p>
           </div>
@@ -864,8 +873,8 @@
       <div class="border border-neutral-200 p-6 dark:border-neutral-700">
         <div class="flex items-center justify-between gap-4">
           <div>
-            <h2 class="text-lg font-light tracking-tight mb-1">Notification Routing</h2>
-            <p class="text-sm font-light text-neutral-500">
+            <h2 class="text-lg font-normal tracking-tight mb-1">Notification Routing</h2>
+            <p class="text-sm font-normal text-neutral-500">
               Manage functional &amp; business owner routing rules, cooldowns, and delivery logs.
             </p>
           </div>

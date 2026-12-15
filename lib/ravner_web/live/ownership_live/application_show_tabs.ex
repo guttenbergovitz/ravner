@@ -119,7 +119,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
             Fit
           </button>
 
-          <span class="mx-1 text-neutral-200 dark:text-neutral-700">|</span>
+          <span class="mx-1 text-neutral-400 dark:text-neutral-700">|</span>
 
           <button
             id="topology-export-d2"
@@ -236,7 +236,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
                 <% end %>
               </div>
             <% else %>
-              <p class="text-xs font-light text-neutral-400">
+              <p class="text-xs font-normal text-neutral-400">
                 Click any node on the canvas to inspect metadata, open its page, and highlight its connected Blast Radius.
               </p>
             <% end %>
@@ -406,11 +406,11 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
           Architecture & Compliance Notes
         </h3>
         <%= if @app.notes && @app.notes != "" do %>
-          <p class="text-xs font-light text-neutral-600 dark:text-neutral-300 whitespace-pre-line leading-relaxed">
+          <p class="text-xs font-normal text-neutral-600 dark:text-neutral-300 whitespace-pre-line leading-relaxed">
             {@app.notes}
           </p>
         <% else %>
-          <p class="text-xs text-neutral-400 italic font-light">
+          <p class="text-xs text-neutral-400 italic font-normal">
             No technical notes or regulatory constraints entered for this workload yet.
           </p>
         <% end %>
@@ -451,7 +451,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
         <% end %>
 
         <%= if (@app.documentation_links || []) == [] do %>
-          <p class="text-xs text-neutral-400 italic font-light">
+          <p class="text-xs text-neutral-400 italic font-normal">
             No documentation links attached yet.
           </p>
         <% else %>
@@ -510,7 +510,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
           <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
             Attached Domain Endpoints
           </h2>
-          <p class="text-xs font-light text-neutral-400 mt-0.5">
+          <p class="text-xs font-normal text-neutral-400 mt-0.5">
             Public web hostnames routing traffic directly to this application workload.
           </p>
         </div>
@@ -527,10 +527,13 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
       </div>
 
       <%= if (@app.domains || []) == [] do %>
-        <div class="py-16 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
-          <.icon name="hero-globe-alt" class="w-10 h-10 text-neutral-300 mx-auto mb-3" />
-          <h4 class="text-sm font-light text-neutral-500 mb-1">No domains attached</h4>
-          <p class="text-xs font-light text-neutral-400 max-w-sm mx-auto mb-4">
+        <RavnerWeb.DS.empty_block>
+          <.icon
+            name="hero-globe-alt"
+            class="w-10 h-10 text-neutral-400 dark:text-neutral-300 mx-auto mb-3"
+          />
+          <h4 class="text-sm font-normal text-neutral-500 mb-1">No domains attached</h4>
+          <p class="text-xs font-normal text-neutral-400 max-w-sm mx-auto mb-4">
             Attach scanned domains to map them to this application workload.
           </p>
           <%= if @can_manage? do %>
@@ -542,9 +545,9 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
               Attach First Domain
             </button>
           <% end %>
-        </div>
+        </RavnerWeb.DS.empty_block>
       <% else %>
-        <div class="border border-neutral-200 bg-white divide-y divide-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:divide-neutral-700">
+        <RavnerWeb.DS.card class="divide-y divide-(--border)">
           <%= for d <- @app.domains do %>
             <div class="p-4 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-700/50 transition-colors">
               <div class="flex items-center gap-3">
@@ -572,7 +575,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
               <div class="flex items-center gap-3">
                 <.link
                   navigate={~p"/domains/#{d.id}"}
-                  class="text-xs text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 font-light"
+                  class="text-xs text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 font-normal"
                 >
                   View Details
                 </.link>
@@ -591,7 +594,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
               </div>
             </div>
           <% end %>
-        </div>
+        </RavnerWeb.DS.card>
       <% end %>
     </div>
     """
@@ -609,7 +612,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
           <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
             Bound Datastores & Persistence Nodes
           </h2>
-          <p class="text-xs font-light text-neutral-400 mt-0.5">
+          <p class="text-xs font-normal text-neutral-400 mt-0.5">
             Databases, caches, object storage, and search indexes leveraged by this workload.
           </p>
         </div>
@@ -626,10 +629,13 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
       </div>
 
       <%= if (@app.datastores || []) == [] do %>
-        <div class="py-16 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
-          <.icon name="hero-circle-stack" class="w-10 h-10 text-neutral-300 mx-auto mb-3" />
-          <h4 class="text-sm font-light text-neutral-500 mb-1">No datastores provisioned</h4>
-          <p class="text-xs font-light text-neutral-400 max-w-sm mx-auto mb-4">
+        <RavnerWeb.DS.empty_block>
+          <.icon
+            name="hero-circle-stack"
+            class="w-10 h-10 text-neutral-400 dark:text-neutral-300 mx-auto mb-3"
+          />
+          <h4 class="text-sm font-normal text-neutral-500 mb-1">No datastores provisioned</h4>
+          <p class="text-xs font-normal text-neutral-400 max-w-sm mx-auto mb-4">
             Bind PostgreSQL, Redis, S3, or MySQL persistence nodes to document compliance and data lineage.
           </p>
           <%= if @can_manage? do %>
@@ -641,7 +647,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
               Provision Datastore
             </button>
           <% end %>
-        </div>
+        </RavnerWeb.DS.empty_block>
       <% else %>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           <%= for ds <- @app.datastores do %>
@@ -664,14 +670,14 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
                     </button>
                   <% end %>
                 </div>
-                <h4 class="text-base font-light text-neutral-900 dark:text-neutral-100">
+                <h4 class="text-base font-normal text-neutral-900 dark:text-neutral-100">
                   {ds.name}
                 </h4>
                 <p class="text-xs font-mono text-neutral-400 mt-0.5">
                   Role: {ds.role}
                 </p>
                 <%= if ds.notes do %>
-                  <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-2 font-light">
+                  <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-2 font-normal">
                     {ds.notes}
                   </p>
                 <% end %>
@@ -692,7 +698,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
             <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
               Network &amp; Infrastructure Nodes
             </h2>
-            <p class="text-xs font-light text-neutral-400 mt-0.5">
+            <p class="text-xs font-normal text-neutral-400 mt-0.5">
               Load balancers, WAF/CDN edge layers, reverse proxies, VPN gateways, and message brokers in the request path.
             </p>
           </div>
@@ -710,9 +716,12 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
 
         <%= if (@app.infrastructure_nodes || []) == [] do %>
           <div class="py-10 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
-            <.icon name="hero-server-stack" class="w-8 h-8 text-neutral-300 mx-auto mb-2" />
-            <h4 class="text-sm font-light text-neutral-500 mb-1">No infrastructure nodes mapped</h4>
-            <p class="text-xs font-light text-neutral-400 max-w-md mx-auto">
+            <.icon
+              name="hero-server-stack"
+              class="w-8 h-8 text-neutral-400 dark:text-neutral-300 mx-auto mb-2"
+            />
+            <h4 class="text-sm font-normal text-neutral-500 mb-1">No infrastructure nodes mapped</h4>
+            <p class="text-xs font-normal text-neutral-400 max-w-md mx-auto">
               Register Load Balancers, WAF/CDN, VPN Gateways, or Message Brokers so they appear in the interactive Topology Map.
             </p>
           </div>
@@ -747,7 +756,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
                       </button>
                     <% end %>
                   </div>
-                  <h4 class="text-base font-light text-neutral-900 dark:text-neutral-100">
+                  <h4 class="text-base font-normal text-neutral-900 dark:text-neutral-100">
                     {node.name}
                   </h4>
                   <%= if node.provider do %>
@@ -761,7 +770,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
                     </p>
                   <% end %>
                   <%= if node.notes do %>
-                    <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-2 font-light">
+                    <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-2 font-normal">
                       {node.notes}
                     </p>
                   <% end %>
@@ -900,7 +909,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
             <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
               Third-Party & External Services
             </h2>
-            <p class="text-xs font-light text-neutral-400 mt-0.5">
+            <p class="text-xs font-normal text-neutral-400 mt-0.5">
               SaaS/PaaS integrations (e.g. Stripe, Gadget.dev, Algolia, Sendgrid, Shopify).
             </p>
           </div>
@@ -917,12 +926,15 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
         </div>
 
         <%= if (@app.external_services || []) == [] do %>
-          <div class="py-16 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
-            <.icon name="hero-cloud" class="w-10 h-10 text-neutral-300 mx-auto mb-3" />
-            <h4 class="text-sm font-light text-neutral-500 mb-1">
+          <RavnerWeb.DS.empty_block>
+            <.icon
+              name="hero-cloud"
+              class="w-10 h-10 text-neutral-400 dark:text-neutral-300 mx-auto mb-3"
+            />
+            <h4 class="text-sm font-normal text-neutral-500 mb-1">
               No external services linked
             </h4>
-            <p class="text-xs font-light text-neutral-400 max-w-sm mx-auto mb-4">
+            <p class="text-xs font-normal text-neutral-400 max-w-sm mx-auto mb-4">
               Record third-party SaaS platforms to track data processors and DORA/NIS2 supply chain compliance.
             </p>
             <%= if @can_manage? do %>
@@ -934,9 +946,9 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
                 Link First Service
               </button>
             <% end %>
-          </div>
+          </RavnerWeb.DS.empty_block>
         <% else %>
-          <div class="border border-neutral-200 bg-white divide-y divide-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:divide-neutral-700">
+          <RavnerWeb.DS.card class="divide-y divide-(--border)">
             <%= for svc <- @app.external_services do %>
               <div class="p-4 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-700/50 transition-colors">
                 <div>
@@ -949,7 +961,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
                     </span>
                   </div>
                   <%= if svc.vendor do %>
-                    <p class="text-xs text-neutral-500 font-light mt-0.5">
+                    <p class="text-xs text-neutral-500 font-normal mt-0.5">
                       Vendor: {svc.vendor}
                     </p>
                   <% end %>
@@ -968,7 +980,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
                 <% end %>
               </div>
             <% end %>
-          </div>
+          </RavnerWeb.DS.card>
         <% end %>
       </div>
     </div>
@@ -987,7 +999,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
           <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
             Policy-as-Code & Regulatory Constraints
           </h2>
-          <p class="text-xs font-light text-neutral-400 mt-0.5">
+          <p class="text-xs font-normal text-neutral-400 mt-0.5">
             European Accessibility Act (EAA), NIS2, DORA, and GDPR compliance assertions.
           </p>
         </div>
@@ -1004,12 +1016,15 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
       </div>
 
       <%= if (@app.constraints || []) == [] do %>
-        <div class="py-16 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
-          <.icon name="hero-shield-check" class="w-10 h-10 text-neutral-300 mx-auto mb-3" />
-          <h4 class="text-sm font-light text-neutral-500 mb-1">
+        <RavnerWeb.DS.empty_block>
+          <.icon
+            name="hero-shield-check"
+            class="w-10 h-10 text-neutral-400 dark:text-neutral-300 mx-auto mb-3"
+          />
+          <h4 class="text-sm font-normal text-neutral-500 mb-1">
             No architecture constraints defined
           </h4>
-          <p class="text-xs font-light text-neutral-400 max-w-sm mx-auto mb-4">
+          <p class="text-xs font-normal text-neutral-400 max-w-sm mx-auto mb-4">
             Define regulatory constraints (EAA Accessibility, NIS2 Incident Resilience, DORA ICT Risk) to monitor audit compliance.
           </p>
           <%= if @can_manage? do %>
@@ -1021,9 +1036,9 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
               Register Policy
             </button>
           <% end %>
-        </div>
+        </RavnerWeb.DS.empty_block>
       <% else %>
-        <div class="border border-neutral-200 bg-white divide-y divide-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:divide-neutral-700">
+        <RavnerWeb.DS.card class="divide-y divide-(--border)">
           <%= for c <- @app.constraints do %>
             <div class="p-4 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-700/50 transition-colors">
               <div>
@@ -1068,7 +1083,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
               <% end %>
             </div>
           <% end %>
-        </div>
+        </RavnerWeb.DS.card>
       <% end %>
     </div>
     """
@@ -1088,7 +1103,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
             <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
               Linked Value Streams
             </h2>
-            <p class="text-xs font-light text-neutral-400 mt-0.5">
+            <p class="text-xs font-normal text-neutral-400 mt-0.5">
               Business value streams this application participates in.
             </p>
           </div>
@@ -1106,13 +1121,16 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
 
         <%= if (@app.value_streams || []) == [] do %>
           <div class="py-8 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
-            <.icon name="hero-arrow-path" class="w-8 h-8 text-neutral-300 mx-auto mb-2" />
-            <p class="text-xs font-light text-neutral-400">
+            <.icon
+              name="hero-arrow-path"
+              class="w-8 h-8 text-neutral-400 dark:text-neutral-300 mx-auto mb-2"
+            />
+            <p class="text-xs font-normal text-neutral-400">
               No value streams linked to this application.
             </p>
           </div>
         <% else %>
-          <div class="border border-neutral-200 bg-white divide-y divide-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:divide-neutral-700">
+          <RavnerWeb.DS.card class="divide-y divide-(--border)">
             <%= for vs <- @app.value_streams do %>
               <div class="p-3 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-700/50 transition-colors">
                 <div class="flex items-center gap-3">
@@ -1140,7 +1158,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
                 <% end %>
               </div>
             <% end %>
-          </div>
+          </RavnerWeb.DS.card>
         <% end %>
       </div>
 
@@ -1151,7 +1169,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
             <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
               Linked Business Capabilities
             </h2>
-            <p class="text-xs font-light text-neutral-400 mt-0.5">
+            <p class="text-xs font-normal text-neutral-400 mt-0.5">
               Business capabilities this application provides or supports.
             </p>
           </div>
@@ -1169,8 +1187,11 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
 
         <%= if (@app.capabilities || []) == [] do %>
           <div class="py-8 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
-            <.icon name="hero-puzzle-piece" class="w-8 h-8 text-neutral-300 mx-auto mb-2" />
-            <p class="text-xs font-light text-neutral-400">
+            <.icon
+              name="hero-puzzle-piece"
+              class="w-8 h-8 text-neutral-400 dark:text-neutral-300 mx-auto mb-2"
+            />
+            <p class="text-xs font-normal text-neutral-400">
               No business capabilities linked to this application.
             </p>
           </div>
@@ -1228,7 +1249,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
           <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
             AshPaperTrail Compliance History
           </h2>
-          <p class="text-xs font-light text-neutral-400 mt-0.5">
+          <p class="text-xs font-normal text-neutral-400 mt-0.5">
             Immutable audit ledger recording every lifecycle transition and attribute change.
           </p>
         </div>
@@ -1254,14 +1275,14 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
           >
             <div>
               <div class="flex items-center gap-2">
-                <span class="text-4xs uppercase font-mono px-1.5 py-0.2 rounded bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 font-bold">
+                <span class="text-4xs uppercase font-mono px-1.5 py-0.2 rounded bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 font-semibold">
                   {v.version_action_name || "action"}
                 </span>
                 <span class="text-xs font-medium text-neutral-900 dark:text-neutral-100">
                   Revision #{v.version_source_id}
                 </span>
               </div>
-              <div class="text-2xs text-neutral-500 font-light mt-1">
+              <div class="text-2xs text-neutral-500 font-normal mt-1">
                 Recorded at: {v.version_inserted_at}
               </div>
             </div>

@@ -16,13 +16,13 @@ defmodule RavnerWeb.DashboardLive.Tabs do
       <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div
           :for={_ <- 1..4}
-          class="border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 p-5 space-y-3"
+          class="card-line p-5 space-y-3"
         >
           <div class="h-2.5 w-20 bg-neutral-200 dark:bg-neutral-700 rounded"></div>
           <div class="h-7 w-16 bg-neutral-100 dark:bg-neutral-700/70 rounded"></div>
         </div>
       </div>
-      <div class="border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 p-8 space-y-4">
+      <div class="card-line p-8 space-y-4">
         <div class="h-3 w-40 bg-neutral-200 dark:bg-neutral-700 rounded"></div>
         <div class="h-24 w-full bg-neutral-100 dark:bg-neutral-700/50 rounded"></div>
       </div>
@@ -73,7 +73,7 @@ defmodule RavnerWeb.DashboardLive.Tabs do
             >
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
-                  <span class="w-2 h-2 rounded-full bg-red-400 shrink-0"></span>
+                  <span class="w-2 h-2 rounded-full bg-(--danger) shrink-0"></span>
                   <.link
                     navigate={~p"/uptime/#{incident.domain_id}"}
                     class="text-sm font-medium hover:underline"
@@ -85,7 +85,7 @@ defmodule RavnerWeb.DashboardLive.Tabs do
                     <%= if incident.ended_at do %>
                       &rarr; {Calendar.strftime(incident.ended_at, "%H:%M")}
                     <% else %>
-                      &rarr; <span class="text-red-500 font-medium">ongoing</span>
+                      &rarr; <span class="text-(--danger) font-medium">ongoing</span>
                     <% end %>
                   </span>
                 </div>
@@ -105,7 +105,7 @@ defmodule RavnerWeb.DashboardLive.Tabs do
       <div class="text-center">
         <.link
           navigate={~p"/uptime"}
-          class="inline-flex items-center gap-2 px-6 py-3 border border-neutral-200 text-xs font-medium uppercase tracking-widest hover:border-neutral-900 transition-colors dark:border-neutral-700 dark:hover:border-neutral-100"
+          class="inline-flex items-center gap-2 px-6 py-3 border border-neutral-200 text-xs font-medium uppercase tracking-widest hover:border-neutral-900 transition-colors dark:border-neutral-700 dark:hover:border-neutral-100 rounded-lg"
         >
           <.icon name="hero-heart" class="w-4 h-4" /> Open Uptime Monitor
         </.link>
@@ -184,17 +184,17 @@ defmodule RavnerWeb.DashboardLive.Tabs do
           <span
             :for={
               {label, count, color} <- [
-                {"Critical", @security_summary.critical, "bg-red-500"},
-                {"High", @security_summary.high, "bg-orange-500"},
-                {"Medium", @security_summary.medium, "bg-amber-500"},
-                {"Low", @security_summary.low, "bg-blue-500"},
+                {"Critical", @security_summary.critical, "bg-(--danger)"},
+                {"High", @security_summary.high, "bg-(--warning)"},
+                {"Medium", @security_summary.medium, "bg-(--warning)"},
+                {"Low", @security_summary.low, "bg-(--info)"},
                 {"Info", @security_summary.info, "bg-neutral-400"}
               ]
             }
             class="inline-flex items-center gap-1.5"
           >
             <span class={["w-2 h-2 rounded-full", color]}></span>
-            <span class="text-neutral-500 font-light">{label}:</span>
+            <span class="text-neutral-500 font-normal">{label}:</span>
             <strong class="font-medium text-neutral-900 dark:text-neutral-100">{count}</strong>
           </span>
         </div>
@@ -207,25 +207,25 @@ defmodule RavnerWeb.DashboardLive.Tabs do
           <div
             :if={@security_summary.critical > 0}
             style={"width: #{@p_crit}%"}
-            class="h-full bg-red-500"
+            class="h-full bg-(--danger)"
             title={"Critical: #{@security_summary.critical}"}
           />
           <div
             :if={@security_summary.high > 0}
             style={"width: #{@p_high}%"}
-            class="h-full bg-orange-500"
+            class="h-full bg-(--warning)"
             title={"High: #{@security_summary.high}"}
           />
           <div
             :if={@security_summary.medium > 0}
             style={"width: #{@p_med}%"}
-            class="h-full bg-amber-500"
+            class="h-full bg-(--warning)"
             title={"Medium: #{@security_summary.medium}"}
           />
           <div
             :if={@security_summary.low > 0}
             style={"width: #{@p_low}%"}
-            class="h-full bg-blue-500"
+            class="h-full bg-(--info)"
             title={"Low: #{@security_summary.low}"}
           />
           <div
@@ -296,21 +296,21 @@ defmodule RavnerWeb.DashboardLive.Tabs do
                   <%= if d.critical_count > 0 do %>
                     <.synergy_badge tone={:danger}>{d.critical_count}</.synergy_badge>
                   <% else %>
-                    <span class="text-neutral-300 dark:text-neutral-600">-</span>
+                    <span class="text-neutral-400 dark:text-neutral-600">-</span>
                   <% end %>
                 </td>
                 <td class="py-3 text-center">
                   <%= if d.high_count > 0 do %>
                     <.synergy_badge tone={:warning}>{d.high_count}</.synergy_badge>
                   <% else %>
-                    <span class="text-neutral-300 dark:text-neutral-600">-</span>
+                    <span class="text-neutral-400 dark:text-neutral-600">-</span>
                   <% end %>
                 </td>
                 <td class="py-3 text-center">
                   <%= if d.medium_count > 0 do %>
                     <.synergy_badge tone={:warning}>{d.medium_count}</.synergy_badge>
                   <% else %>
-                    <span class="text-neutral-300 dark:text-neutral-600">-</span>
+                    <span class="text-neutral-400 dark:text-neutral-600">-</span>
                   <% end %>
                 </td>
                 <td class="py-3 text-right">
@@ -341,7 +341,7 @@ defmodule RavnerWeb.DashboardLive.Tabs do
     ~H"""
     <.synergy_section_card title="Recent Threat Detections">
       <%= if @security_summary.recent_critical_findings == [] do %>
-        <div class="py-10 text-center text-xs text-neutral-400 font-light">
+        <div class="py-10 text-center text-xs text-neutral-400 font-normal">
           No critical or high severity findings recorded recently.
         </div>
       <% else %>
@@ -377,7 +377,7 @@ defmodule RavnerWeb.DashboardLive.Tabs do
 
   defp native_scanner_cta_card(assigns) do
     ~H"""
-    <div class="border border-neutral-200 bg-neutral-50/50 p-6 dark:border-neutral-700 dark:bg-neutral-800/50">
+    <div class="border border-neutral-200 bg-neutral-50/50 p-6 dark:border-neutral-700 dark:bg-neutral-800/50 rounded-lg">
       <div class="flex items-center gap-3 mb-3">
         <div class="p-2 bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 rounded-sm">
           <.icon name="hero-bolt" class="w-4 h-4" />
@@ -389,12 +389,12 @@ defmodule RavnerWeb.DashboardLive.Tabs do
           <p class="text-3xs text-neutral-400">In-process BEAM lightweight audit</p>
         </div>
       </div>
-      <p class="text-xs text-neutral-600 dark:text-neutral-300 font-light mb-4">
+      <p class="text-xs text-neutral-600 dark:text-neutral-300 font-normal mb-4">
         Runs 35+ targeted vulnerability probes, SSL/TLS 1.0 & 1.1 handshake tests, HTTP security headers analysis, and port checks without external dependencies.
       </p>
       <.link
         navigate={~p"/domains"}
-        class="btn-line-filled w-full !text-xs !py-2.5 inline-flex items-center justify-center gap-2"
+        class="btn-line w-full !text-xs !py-2.5 inline-flex items-center justify-center gap-2"
       >
         Go to Domains for Bulk Scan <.icon name="hero-arrow-right" class="w-3.5 h-3.5" />
       </.link>

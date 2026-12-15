@@ -3,89 +3,50 @@
   current_scope={@current_scope}
   current_path={assigns[:current_path]}
 >
-  <div class="max-w-6xl mx-auto px-6 py-8">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-      <div>
-        <h1 class="text-2xl font-light tracking-tight">Users</h1>
-        <p class="text-sm font-light text-neutral-500 mt-1">
-          Login accounts and system permissions. Ownership and contact details live in
-          <.link
-            navigate={~p"/admin/people"}
-            class="underline decoration-neutral-300 hover:text-neutral-800 dark:hover:text-neutral-200 transition-colors"
-          >
-            People (Governance)
-          </.link>
-          .
-        </p>
-      </div>
-      <div class="flex items-center gap-2 flex-wrap">
-        <button
-          type="button"
+  <div class="page-container py-8 space-y-8">
+    <RavnerWeb.DS.page_header
+      eyebrow="Access"
+      title="Users"
+      lead="Login accounts and system permissions. Ownership and contact details live in People (Governance)."
+    >
+      <:actions>
+        <RavnerWeb.DS.button
+          size={:sm}
           id="btn-auto-link-people"
           phx-click="auto_link_people"
-          class="btn-line text-xs"
           title="Link unlinked People profiles whose email matches a User account"
         >
-          <.icon name="hero-link" class="w-4 h-4" /> Auto-link by Email
-        </button>
-        <.link navigate={~p"/admin/invites/new"} class="btn-line text-xs">
-          <.icon name="hero-envelope" class="w-4 h-4" /> Send invite
-        </.link>
-        <.link patch={~p"/admin/users/new"} class="btn-line-filled text-xs">
-          <.icon name="hero-plus" class="w-4 h-4" /> New user
-        </.link>
-      </div>
-    </div>
+          <.icon name="hero-link" class="size-3.5" /> Auto-link by email
+        </RavnerWeb.DS.button>
+        <RavnerWeb.DS.link_button size={:sm} navigate={~p"/admin/invites/new"}>
+          <.icon name="hero-envelope" class="size-3.5" /> Send invite
+        </RavnerWeb.DS.link_button>
+        <RavnerWeb.DS.link_button variant={:primary} size={:sm} patch={~p"/admin/users/new"}>
+          <.icon name="hero-plus" class="size-3.5" /> New user
+        </RavnerWeb.DS.link_button>
+      </:actions>
+    </RavnerWeb.DS.page_header>
 
-    <%!-- Identity Sub-Navigation Tabs --%>
-    <div class="flex items-center gap-6 border-b border-neutral-100 mb-8 pb-px dark:border-neutral-800">
-      <.link
-        navigate={~p"/admin/users"}
-        class="text-xs font-normal uppercase tracking-widest pb-4 border-b-2 border-neutral-900 text-neutral-900 font-medium dark:border-neutral-100 dark:text-neutral-100 transition-all duration-200"
-      >
-        System Users
-      </.link>
-      <.link
-        navigate={~p"/admin/people"}
-        class="text-xs font-normal uppercase tracking-widest pb-4 border-b-2 border-transparent text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 transition-all duration-200"
-      >
-        People (Governance)
-      </.link>
-      <.link
-        navigate={~p"/admin/invites"}
-        class="text-xs font-normal uppercase tracking-widest pb-4 border-b-2 border-transparent text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 transition-all duration-200"
-      >
-        Invites
-      </.link>
-    </div>
+    <RavnerWeb.DS.tab_list label="Access views">
+      <RavnerWeb.DS.tab active navigate={~p"/admin/users"}>System Users</RavnerWeb.DS.tab>
+      <RavnerWeb.DS.tab navigate={~p"/admin/people"}>People (Governance)</RavnerWeb.DS.tab>
+      <RavnerWeb.DS.tab navigate={~p"/admin/invites"}>Invites</RavnerWeb.DS.tab>
+    </RavnerWeb.DS.tab_list>
 
-    <%!-- Quick Masquerade Card with Autocomplete --%>
-    <div
-      id="masquerade"
-      class="mb-8 p-5 bg-neutral-50/70 border border-neutral-200 rounded-lg dark:bg-neutral-800/40 dark:border-neutral-700"
-    >
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="p-1 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">
-              <.icon name="hero-identification" class="w-4 h-4" />
-            </span>
-            <h2 class="text-sm font-medium tracking-tight text-neutral-900 dark:text-neutral-100">
-              Masquerade Persona Switcher
-            </h2>
-          </div>
-          <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-            Switch persona to test domain scoping, governance permissions, and view pages exactly as any user sees them.
-          </p>
-        </div>
-        <span class="text-2xs text-neutral-400 font-mono">
-          Persistent "Switch back to Admin" bar will remain visible
-        </span>
-      </div>
+    <%!-- Masquerade --%>
+    <RavnerWeb.DS.panel id="masquerade" title="Masquerade persona switcher">
+      <p class="text-sm text-(--muted)">
+        Switch persona to test domain scoping, governance permissions and pages exactly as a user sees them.
+        A "Switch back to admin" bar stays visible while masquerading.
+      </p>
 
-      <.form for={%{}} action={~p"/admin/masquerade"} method="post" class="space-y-3">
-        <div class="relative flex items-center gap-2">
+      <.form for={%{}} action={~p"/admin/masquerade"} method="post" class="mt-4 space-y-3">
+        <div class="flex items-center gap-3">
           <div class="relative flex-1">
+            <.icon
+              name="hero-magnifying-glass"
+              class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-(--muted)"
+            />
             <input
               type="text"
               name="user_email"
@@ -94,235 +55,212 @@
               value={@masquerade_query}
               phx-keyup="search_masquerade"
               phx-debounce="120"
-              placeholder="Search by name, email, or role to masquerade as user..."
+              placeholder="Search by name, email or role"
               autocomplete="off"
-              class="w-full pl-9 pr-9 py-2 text-sm border border-neutral-200 dark:border-neutral-700 rounded bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 focus:outline-none focus:border-amber-500 transition-colors"
+              class="input-line w-full pl-9 pr-9"
             />
-            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-400">
-              <.icon name="hero-magnifying-glass" class="w-4 h-4" />
-            </div>
-            <%= if @masquerade_query != "" do %>
-              <button
-                type="button"
-                phx-click="clear_masquerade_search"
-                class="absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200"
-                title="Clear search"
-              >
-                <.icon name="hero-x-mark" class="w-4 h-4" />
-              </button>
-            <% end %>
+            <button
+              :if={@masquerade_query != ""}
+              type="button"
+              phx-click="clear_masquerade_search"
+              aria-label="Clear search"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-(--muted) hover:text-(--text-strong)"
+            >
+              <.icon name="hero-x-mark" class="size-3.5" />
+            </button>
           </div>
-          <button
-            type="submit"
-            class="px-4 py-2 bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 rounded text-xs font-semibold hover:bg-neutral-800 dark:hover:bg-neutral-100 transition-colors shrink-0"
-          >
+          <RavnerWeb.DS.button type="submit" variant={:primary} size={:sm}>
             Masquerade
-          </button>
+          </RavnerWeb.DS.button>
         </div>
 
         <datalist id="masquerade-users-datalist">
-          <%= for user <- @users do %>
-            <option value={user.email}>
-              {user.name || "—"} ({user.role})
-            </option>
-          <% end %>
+          <option :for={user <- @users} value={user.email}>
+            {user.name || "—"} ({user.role})
+          </option>
         </datalist>
 
-        <%!-- Rich autocomplete results dropdown / cards --%>
-        <%= if @masquerade_matches != [] do %>
+        <div
+          :if={@masquerade_matches != []}
+          id="masquerade-matches"
+          class="max-h-72 divide-y divide-(--border) overflow-y-auto rounded-md border border-(--border) bg-(--surface-raised)"
+        >
           <div
-            id="masquerade-matches"
-            class="mt-2 p-2 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded shadow-lg max-h-64 overflow-y-auto divide-y divide-neutral-100 dark:divide-neutral-800"
+            :for={match <- @masquerade_matches}
+            id={"masquerade-match-#{match.id}"}
+            class="flex items-center justify-between gap-3 px-3 py-2.5"
           >
-            <%= for match <- @masquerade_matches do %>
-              <div
-                id={"masquerade-match-#{match.id}"}
-                class="py-2 px-2 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-800/60 rounded transition-colors"
-              >
-                <div class="flex items-center gap-3">
-                  <div class="w-7 h-7 rounded-full bg-neutral-200 dark:bg-neutral-700 flex items-center justify-center text-xs font-bold text-neutral-700 dark:text-neutral-300">
-                    {String.first(match.name || match.email || "?")}
-                  </div>
-                  <div>
-                    <div class="text-xs font-medium text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
-                      <span>{match.name || "—"}</span>
-                      <span class="text-3xs font-mono px-1.5 py-0.2 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400">
-                        {match.role}
-                      </span>
-                      <%= if !match.active do %>
-                        <span class="text-3xs text-red-500 font-normal">(inactive)</span>
-                      <% end %>
-                    </div>
-                    <div class="text-2xs text-neutral-500 font-light">
-                      {match.email}
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <%= if match.active do %>
-                    <.link
-                      href={~p"/admin/masquerade/#{match.id}"}
-                      method="post"
-                      id={"masquerade-match-btn-#{match.id}"}
-                      class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-600 text-neutral-950 text-xs font-semibold transition-colors shadow-xs"
-                    >
-                      <.icon name="hero-eye" class="w-3.5 h-3.5" />
-                      <span>Masquerade</span>
-                    </.link>
-                  <% else %>
-                    <span class="text-xs text-neutral-400 italic">Inactive</span>
-                  <% end %>
-                </div>
+            <div class="flex min-w-0 items-center gap-3">
+              <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-(--surface-muted) text-sm font-medium text-(--text-strong)">
+                {String.first(match.name || match.email || "?")}
+              </span>
+              <div class="min-w-0">
+                <p class="flex flex-wrap items-center gap-2 text-sm font-medium text-(--text-strong)">
+                  {match.name || "—"}
+                  <RavnerWeb.DS.tag>{match.role}</RavnerWeb.DS.tag>
+                  <RavnerWeb.DS.status_badge :if={!match.active} tone={:danger}>
+                    Inactive
+                  </RavnerWeb.DS.status_badge>
+                </p>
+                <p class="truncate text-xs text-(--muted)">{match.email}</p>
               </div>
+            </div>
+
+            <%= if match.active do %>
+              <RavnerWeb.DS.link_button
+                size={:sm}
+                href={~p"/admin/masquerade/#{match.id}"}
+                method="post"
+                id={"masquerade-match-btn-#{match.id}"}
+              >
+                <.icon name="hero-eye" class="size-3.5" /> Masquerade
+              </RavnerWeb.DS.link_button>
+            <% else %>
+              <span class="text-xs text-(--muted)">Inactive account</span>
             <% end %>
           </div>
-        <% end %>
+        </div>
       </.form>
-    </div>
+    </RavnerWeb.DS.panel>
 
-    <div class="border border-neutral-200 divide-y divide-neutral-100 dark:border-neutral-700 dark:divide-neutral-700">
-      <div class="grid grid-cols-[1.2fr_1.4fr_auto_auto_auto_auto] gap-4 px-6 py-3 text-xs font-light tracking-wide uppercase text-neutral-400">
-        <span>User</span>
-        <span>Ownership Profile & Scope</span>
-        <span>Role</span>
-        <span>Status</span>
-        <span>Joined</span>
-        <span></span>
-      </div>
+    <%!-- Users --%>
+    <RavnerWeb.DS.card class="overflow-x-auto p-0">
+      <table class="table-line">
+        <thead>
+          <tr>
+            <th scope="col">User</th>
+            <th scope="col">Ownership profile &amp; scope</th>
+            <th scope="col">Role</th>
+            <th scope="col">Status</th>
+            <th scope="col">Joined</th>
+            <th scope="col" class="text-right"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <%= for user <- @users do %>
+            <% preview = Map.get(@scope_previews, user.id) %>
+            <tr id={"user-#{user.id}"}>
+              <td>
+                <p class="font-medium text-(--text-strong)">{user.name || "—"}</p>
+                <p class="text-xs text-(--muted)">{user.email}</p>
+              </td>
 
-      <%= for user <- @users do %>
-        <% preview = Map.get(@scope_previews, user.id) %>
-        <div
-          id={"user-#{user.id}"}
-          class="grid grid-cols-[1.2fr_1.4fr_auto_auto_auto_auto] gap-4 items-center px-6 py-4 hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-800"
-        >
-          <div>
-            <div class="text-sm font-normal">{user.name || "—"}</div>
-            <div class="text-xs font-light text-neutral-500">{user.email}</div>
-          </div>
-          <div id={"user-scope-#{user.id}"} class="space-y-1">
-            <%= if user.person do %>
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <.link
-                  navigate={~p"/admin/people/#{user.person.id}/edit"}
-                  class="inline-flex items-center gap-1 text-2xs font-normal text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300 px-1.5 py-0.5 border border-emerald-200 dark:border-emerald-800 rounded hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors"
-                  title="Edit linked Person profile in Governance"
-                >
-                  <.icon name="hero-user" class="w-3 h-3 text-emerald-600" />
-                  <span>{user.person.first_name} {user.person.last_name}</span>
-                  <%= if match?(%Ravner.Inventory.Organization{}, user.person.organization) do %>
-                    <span class="text-emerald-600/70 font-light">
-                      ({user.person.organization.name})
-                    </span>
-                  <% end %>
-                </.link>
-              </div>
-              <%= if preview do %>
-                <div class="text-2xs text-neutral-500 dark:text-neutral-400 flex items-center gap-1">
-                  <%= if preview.global? do %>
-                    <.icon name="hero-globe-alt" class="w-3 h-3 text-neutral-400" />
-                    <span>Global access</span>
-                  <% else %>
-                    <.icon name="hero-funnel" class="w-3 h-3 text-neutral-400" />
-                    <span>
+              <td id={"user-scope-#{user.id}"}>
+                <%= if user.person do %>
+                  <.link
+                    navigate={~p"/admin/people/#{user.person.id}/edit"}
+                    title="Edit linked Person profile in Governance"
+                    class="inline-flex rounded-md hover:opacity-80"
+                  >
+                    <RavnerWeb.DS.tag tone="active">
+                      {user.person.first_name} {user.person.last_name}
+                      <%= if match?(%Ravner.Inventory.Organization{}, user.person.organization) do %>
+                        ({user.person.organization.name})
+                      <% end %>
+                    </RavnerWeb.DS.tag>
+                  </.link>
+                  <p :if={preview} class="mt-1 text-xs text-(--muted)">
+                    <%= if preview.global? do %>
+                      Global access
+                    <% else %>
                       {preview.projects_count} {if preview.projects_count == 1,
                         do: "project",
                         else: "projects"} · {preview.domains_count} {if preview.domains_count == 1,
                         do: "domain",
                         else: "domains"}
-                    </span>
+                    <% end %>
+                  </p>
+                <% else %>
+                  <div class="space-y-1.5">
+                    <%= if preview && !preview.global? do %>
+                      <RavnerWeb.DS.status_badge tone={:warning}>
+                        No linked profile · sees 0 assets
+                      </RavnerWeb.DS.status_badge>
+                    <% else %>
+                      <p class="text-xs text-(--muted)">Global access (unlinked)</p>
+                    <% end %>
+                    <RavnerWeb.DS.button
+                      size={:sm}
+                      id={"btn-link-person-#{user.id}"}
+                      phx-click="ensure_person"
+                      phx-value-id={user.id}
+                    >
+                      <.icon name="hero-link" class="size-3.5" /> Create &amp; link profile
+                    </RavnerWeb.DS.button>
+                  </div>
+                <% end %>
+              </td>
+
+              <td>{user.role}</td>
+
+              <td>
+                <RavnerWeb.DS.status_badge tone={if user.active, do: :success, else: :neutral}>
+                  {if user.active, do: "Active", else: "Inactive"}
+                </RavnerWeb.DS.status_badge>
+              </td>
+
+              <td class="whitespace-nowrap text-(--muted)">
+                {Calendar.strftime(user.inserted_at, "%b %d, %Y")}
+              </td>
+
+              <td>
+                <div class="flex items-center justify-end gap-1.5">
+                  <RavnerWeb.DS.link_button
+                    :if={user.active and user.id != @current_scope.user.id}
+                    size={:sm}
+                    href={~p"/admin/masquerade/#{user.id}"}
+                    method="post"
+                    id={"masquerade-user-#{user.id}"}
+                    title={"Masquerade as #{user.name || user.email}"}
+                  >
+                    <.icon name="hero-identification" class="size-3.5" />
+                  </RavnerWeb.DS.link_button>
+                  <RavnerWeb.DS.link_button
+                    size={:sm}
+                    patch={~p"/admin/users/#{user.id}/edit"}
+                    title="Edit user"
+                  >
+                    <.icon name="hero-pencil-square" class="size-3.5" />
+                  </RavnerWeb.DS.link_button>
+                  <RavnerWeb.DS.button
+                    size={:sm}
+                    phx-click="generate_one_time_login"
+                    phx-value-id={user.id}
+                    title="Generate one-time login link (48h)"
+                    aria-label="Generate one-time login link"
+                  >
+                    <.icon name="hero-key" class="size-3.5" />
+                  </RavnerWeb.DS.button>
+                  <%= if user.active do %>
+                    <RavnerWeb.DS.button
+                      size={:sm}
+                      phx-click="deactivate"
+                      phx-value-id={user.id}
+                      data-confirm="Deactivate this user?"
+                      title="Deactivate user"
+                      aria-label="Deactivate user"
+                      class="text-(--danger)"
+                    >
+                      <.icon name="hero-no-symbol" class="size-3.5" />
+                    </RavnerWeb.DS.button>
+                  <% else %>
+                    <RavnerWeb.DS.button
+                      size={:sm}
+                      phx-click="activate"
+                      phx-value-id={user.id}
+                      title="Activate user"
+                      aria-label="Activate user"
+                    >
+                      <.icon name="hero-check-circle" class="size-3.5" />
+                    </RavnerWeb.DS.button>
                   <% end %>
                 </div>
-              <% end %>
-            <% else %>
-              <div class="flex flex-col items-start gap-1">
-                <%= if preview && !preview.global? do %>
-                  <span class="inline-flex items-center gap-1 text-2xs font-medium text-amber-800 bg-amber-50 dark:bg-amber-950/50 dark:text-amber-300 px-1.5 py-0.5 border border-amber-200 dark:border-amber-800 rounded">
-                    <.icon name="hero-exclamation-triangle" class="w-3 h-3 text-amber-600" />
-                    <span>No linked profile — sees 0 assets</span>
-                  </span>
-                <% else %>
-                  <span class="inline-flex items-center gap-1 text-2xs text-neutral-500 dark:text-neutral-400">
-                    <.icon name="hero-globe-alt" class="w-3 h-3 text-neutral-400" />
-                    <span>Global access (unlinked)</span>
-                  </span>
-                <% end %>
-                <button
-                  type="button"
-                  id={"btn-link-person-#{user.id}"}
-                  phx-click="ensure_person"
-                  phx-value-id={user.id}
-                  class="inline-flex items-center gap-1 text-2xs font-medium text-neutral-700 dark:text-neutral-200 hover:text-neutral-950 dark:hover:text-white underline decoration-neutral-300 hover:decoration-neutral-700 transition-colors"
-                >
-                  <.icon name="hero-link" class="w-3 h-3" />
-                  <span>Create &amp; Link Profile</span>
-                </button>
-              </div>
-            <% end %>
-          </div>
-          <div class="text-xs font-light text-neutral-600 w-24 text-center">
-            {user.role}
-          </div>
-          <div class="w-16 text-center">
-            <%= if user.active do %>
-              <span class="text-xs font-light text-neutral-500">active</span>
-            <% else %>
-              <span class="text-xs font-light text-neutral-300">inactive</span>
-            <% end %>
-          </div>
-          <div class="text-xs font-light text-neutral-400 w-24">
-            {Calendar.strftime(user.inserted_at, "%b %d, %Y")}
-          </div>
-          <div class="flex items-center gap-3">
-            <%= if user.active and user.id != @current_scope.user.id do %>
-              <.link
-                href={~p"/admin/masquerade/#{user.id}"}
-                method="post"
-                title={"Masquerade as #{user.name || user.email}"}
-                id={"masquerade-user-#{user.id}"}
-                class="text-neutral-400 hover:text-amber-600 transition-colors"
-              >
-                <.icon name="hero-identification" class="w-4 h-4" />
-              </.link>
-            <% end %>
-            <.link
-              patch={~p"/admin/users/#{user.id}/edit"}
-              class="text-neutral-400 hover:text-neutral-700 transition-colors"
-            >
-              <.icon name="hero-pencil-square" class="w-4 h-4" />
-            </.link>
-            <button
-              type="button"
-              phx-click="generate_one_time_login"
-              phx-value-id={user.id}
-              title="Generate One-Time Login Link (48h)"
-              class="text-neutral-400 hover:text-amber-600 transition-colors"
-            >
-              <.icon name="hero-key" class="w-4 h-4" />
-            </button>
-            <%= if user.active do %>
-              <button
-                phx-click="deactivate"
-                phx-value-id={user.id}
-                data-confirm="Deactivate this user?"
-                class="text-neutral-400 hover:text-red-600 transition-colors"
-              >
-                <.icon name="hero-no-symbol" class="w-4 h-4" />
-              </button>
-            <% else %>
-              <button
-                phx-click="activate"
-                phx-value-id={user.id}
-                class="text-neutral-400 hover:text-neutral-700 transition-colors"
-              >
-                <.icon name="hero-check-circle" class="w-4 h-4" />
-              </button>
-            <% end %>
-          </div>
-        </div>
-      <% end %>
-    </div>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </RavnerWeb.DS.card>
   </div>
 
   <UserModals.user_form_modal

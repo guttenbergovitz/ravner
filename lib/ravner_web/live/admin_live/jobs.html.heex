@@ -3,11 +3,11 @@
   current_scope={@current_scope}
   current_path={assigns[:current_path]}
 >
-  <div class="max-w-5xl mx-auto px-6 py-8">
+  <div class="page-container py-8">
     <div class="flex items-center justify-between mb-8">
       <div>
-        <h1 class="text-2xl font-light tracking-tight">Background Jobs</h1>
-        <p class="text-sm font-light text-neutral-500 mt-1">
+        <h1 class="text-2xl font-normal tracking-tight">Background Jobs</h1>
+        <p class="text-sm font-normal text-neutral-500 mt-1">
           Oban queue inspection and automation schedules.
         </p>
       </div>
@@ -45,21 +45,21 @@
       <div class="grid grid-cols-4 gap-4 mb-6">
         <div class="card-line p-4">
           <p class="text-xs uppercase tracking-wide text-neutral-500 mb-1">Executing</p>
-          <p class="text-2xl font-light text-blue-600">{@stats["executing"] || 0}</p>
+          <p class="text-2xl font-normal text-blue-600">{@stats["executing"] || 0}</p>
         </div>
         <div class="card-line p-4">
           <p class="text-xs uppercase tracking-wide text-neutral-500 mb-1">Available</p>
-          <p class="text-2xl font-light text-green-600">{@stats["available"] || 0}</p>
+          <p class="text-2xl font-normal text-green-600">{@stats["available"] || 0}</p>
         </div>
         <div class="card-line p-4">
           <p class="text-xs uppercase tracking-wide text-neutral-500 mb-1">Scheduled / Pending</p>
-          <p class="text-2xl font-light text-yellow-600">{@stats["scheduled"] || 0}</p>
+          <p class="text-2xl font-normal text-yellow-600">{@stats["scheduled"] || 0}</p>
         </div>
         <div class="card-line p-4">
           <p class="text-xs uppercase tracking-wide text-neutral-500 mb-1">
             Retryable / Discarded
           </p>
-          <p class="text-2xl font-light text-red-600">
+          <p class="text-2xl font-normal text-red-600">
             {@stats["retryable"] || 0} / {@stats["discarded"] || 0}
           </p>
         </div>
@@ -113,7 +113,7 @@
                 Dispatchers
               </option>
             </select>
-            <label class="flex items-center gap-2 text-xs font-light text-neutral-500 cursor-pointer">
+            <label class="flex items-center gap-2 text-xs font-normal text-neutral-500 cursor-pointer">
               <input
                 type="checkbox"
                 checked={@show_dispatchers}
@@ -125,7 +125,7 @@
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left text-sm whitespace-nowrap">
-            <thead class="text-xs text-neutral-500 font-light border-b border-neutral-100 dark:border-neutral-700">
+            <thead class="text-xs text-neutral-500 font-normal border-b border-neutral-100 dark:border-neutral-700">
               <tr>
                 <th class="px-4 py-3 font-normal">ID</th>
                 <th class="px-4 py-3 font-normal">Queue</th>
@@ -135,7 +135,7 @@
                 <th class="px-4 py-3 font-normal text-right">Actions</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-neutral-50 text-neutral-600 font-light dark:divide-neutral-800 dark:text-neutral-300">
+            <tbody class="divide-y divide-neutral-50 text-neutral-600 font-normal dark:divide-neutral-800 dark:text-neutral-300">
               <%= for job <- @jobs do %>
                 <% domain_id = job.args["domain_id"] %>
                 <% domain_name = @domain_names[domain_id] %>
@@ -217,7 +217,7 @@
         </h2>
         <div class="overflow-x-auto">
           <table class="w-full text-left text-sm whitespace-nowrap">
-            <thead class="text-xs text-neutral-500 font-light border-b border-neutral-100 dark:border-neutral-700">
+            <thead class="text-xs text-neutral-500 font-normal border-b border-neutral-100 dark:border-neutral-700">
               <tr>
                 <th class="px-4 py-3 font-normal">Domain</th>
                 <th class="px-4 py-3 font-normal">Heartbeat</th>
@@ -227,7 +227,7 @@
                 <th class="px-4 py-3 font-normal text-right">Actions</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-neutral-50 text-neutral-600 font-light dark:divide-neutral-800 dark:text-neutral-300">
+            <tbody class="divide-y divide-neutral-50 text-neutral-600 font-normal dark:divide-neutral-800 dark:text-neutral-300">
               <%= for meta <- @schedules do %>
                 <tr class="hover:bg-neutral-50/50 transition-colors dark:hover:bg-neutral-800/50">
                   <td class="px-4 py-3">

@@ -3,12 +3,12 @@
   current_scope={@current_scope}
   current_path={assigns[:current_path]}
 >
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+  <div class="page-container py-8">
     <%!-- Page Header --%>
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
       <div>
         <div class="flex items-center gap-2">
-          <h1 class="text-2xl font-light tracking-tight text-neutral-900 dark:text-neutral-100">
+          <h1 class="text-2xl font-normal tracking-tight text-neutral-900 dark:text-neutral-100">
             Telemetry & OTel Inspector
           </h1>
           <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-2xs font-mono font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800">
@@ -20,7 +20,7 @@
             {if @paused?, do: "STREAM PAUSED", else: "LIVE STREAM"}
           </span>
         </div>
-        <p class="text-xs font-light text-neutral-500 dark:text-neutral-400 mt-1">
+        <p class="text-xs font-normal text-neutral-500 dark:text-neutral-400 mt-1">
           Real-time stream of synthetic probes, latency measurements, and OpenTelemetry Semantic Conventions metadata
         </p>
       </div>
@@ -161,7 +161,7 @@
         <span class="text-3xs uppercase font-mono tracking-wider text-neutral-400">
           Total Events
         </span>
-        <div class="text-xl font-light text-neutral-900 dark:text-neutral-100 mt-1">
+        <div class="text-xl font-normal text-neutral-900 dark:text-neutral-100 mt-1">
           {@stats.total}
         </div>
       </div>
@@ -173,7 +173,7 @@
         <span class="text-3xs uppercase font-mono tracking-wider text-neutral-400">
           HTTP Probes
         </span>
-        <div class="text-xl font-light text-blue-600 dark:text-blue-400 mt-1">
+        <div class="text-xl font-normal text-blue-600 dark:text-blue-400 mt-1">
           {@stats.http_count}
         </div>
       </div>
@@ -185,7 +185,7 @@
         <span class="text-3xs uppercase font-mono tracking-wider text-neutral-400">
           SCA Scans
         </span>
-        <div class="text-xl font-light text-purple-600 dark:text-purple-400 mt-1">
+        <div class="text-xl font-normal text-purple-600 dark:text-purple-400 mt-1">
           {@stats.sca_count}
         </div>
       </div>
@@ -197,7 +197,7 @@
         <span class="text-3xs uppercase font-mono tracking-wider text-neutral-400">
           Avg HTTP Latency
         </span>
-        <div class="text-xl font-light text-neutral-900 dark:text-neutral-100 mt-1">
+        <div class="text-xl font-normal text-neutral-900 dark:text-neutral-100 mt-1">
           {@stats.avg_latency_ms} <span class="text-xs text-neutral-400">ms</span>
         </div>
       </div>
@@ -209,7 +209,7 @@
         <span class="text-3xs uppercase font-mono tracking-wider text-neutral-400">
           CVEs Discovered
         </span>
-        <div class="text-xl font-light text-amber-600 dark:text-amber-400 mt-1">
+        <div class="text-xl font-normal text-amber-600 dark:text-amber-400 mt-1">
           {@stats.total_vulnerabilities}
         </div>
       </div>
@@ -222,7 +222,7 @@
           Probe Errors
         </span>
         <div class={[
-          "text-xl font-light mt-1",
+          "text-xl font-normal mt-1",
           if(@stats.error_count > 0,
             do: "text-red-600 dark:text-red-400 font-normal",
             else: "text-neutral-400"
@@ -540,10 +540,10 @@
       </div>
 
       <%!-- Empty State --%>
-      <div :if={@stats.total == 0} class="py-16 text-center text-neutral-400 text-xs font-light">
+      <div :if={@stats.total == 0} class="py-16 text-center text-neutral-400 text-xs font-normal">
         <.icon
           name="hero-radio"
-          class="w-8 h-8 text-neutral-300 dark:text-neutral-600 mx-auto mb-3"
+          class="w-8 h-8 text-neutral-400 dark:text-neutral-600 mx-auto mb-3"
         />
         <p class="font-normal text-neutral-600 dark:text-neutral-300">
           No telemetry events captured yet
@@ -562,7 +562,7 @@
       <%= if expanded_ev do %>
         <div
           id="otel-json-drawer"
-          class="mt-4 p-4 border border-neutral-300 bg-neutral-900 text-neutral-100 rounded text-xs font-mono shadow-md"
+          class="mt-4 p-4 border border-neutral-300 bg-neutral-900 text-neutral-400 dark:text-neutral-300 rounded text-xs font-mono shadow-md"
         >
           <div class="flex items-center justify-between border-b border-neutral-800 pb-2 mb-3">
             <span class="text-amber-400 font-semibold">

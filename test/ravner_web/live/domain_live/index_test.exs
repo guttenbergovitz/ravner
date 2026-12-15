@@ -228,7 +228,7 @@ defmodule RavnerWeb.DomainLive.IndexTest do
       |> render_click()
 
       assert has_element?(view, "#domain-#{subdomain.id}")
-      assert render(view) =~ "+ Subdomains"
+      assert render(view) =~ "Subdomains"
     end
 
     test "scan_visible with include subdomains queues scans for parent and subdomains", %{
@@ -247,7 +247,7 @@ defmodule RavnerWeb.DomainLive.IndexTest do
       {:ok, view, _html} = live(conn, ~p"/domains")
 
       view
-      |> element("button[phx-click='toggle_include_subdomains']")
+      |> element("input[phx-click='toggle_include_subdomains']")
       |> render_click()
 
       html =

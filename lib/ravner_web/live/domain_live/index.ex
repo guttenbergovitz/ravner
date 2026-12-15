@@ -7,14 +7,12 @@ defmodule RavnerWeb.DomainLive.Index do
 
   import RavnerWeb.DomainComponents,
     only: [
-      technical_status_indicator: 1,
       technical_status_options: 0,
-      checkbox_indicator: 1,
       selection_bar: 1
     ]
 
   import RavnerWeb.DomainLive.IndexRow
-  import RavnerWeb.DomainLive.IndexSidebar
+  import RavnerWeb.DomainLive.IndexFilters
 
   alias Ravner.A11y
   alias Ravner.Domains

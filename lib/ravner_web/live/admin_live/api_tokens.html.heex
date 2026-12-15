@@ -3,18 +3,18 @@
   current_scope={@current_scope}
   current_path={assigns[:current_path]}
 >
-  <div class="max-w-6xl mx-auto px-6 py-8">
+  <div class="page-container py-8">
     <div class="flex items-center justify-between mb-8 pb-4 border-b border-neutral-200 dark:border-neutral-800">
       <div>
         <div class="flex items-center gap-3">
-          <h1 class="text-2xl font-light tracking-tight text-neutral-900 dark:text-neutral-100">
+          <h1 class="text-2xl font-normal tracking-tight text-neutral-900 dark:text-neutral-100">
             API Tokens
           </h1>
           <span class="text-xs px-2 py-0.5 font-mono uppercase rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400">
             Admin Only
           </span>
         </div>
-        <p class="text-sm font-light text-neutral-500 mt-1">
+        <p class="text-sm font-normal text-neutral-500 mt-1">
           Generate, audit, and revoke programmatic authentication tokens for external microservices, CI/CD, and integration pipelines.
         </p>
       </div>
@@ -49,7 +49,7 @@
               <tr>
                 <td colspan="7" class="py-12 text-center text-neutral-400">
                   <.icon name="hero-key" class="w-8 h-8 mx-auto mb-2 opacity-50" />
-                  <p class="font-light">No API tokens configured yet.</p>
+                  <p class="font-normal">No API tokens configured yet.</p>
                   <p class="text-2xs mt-1 text-neutral-500">
                     Generate a token to allow programmatic access to the REST API.
                   </p>
