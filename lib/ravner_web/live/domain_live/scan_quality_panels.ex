@@ -16,7 +16,7 @@ defmodule RavnerWeb.DomainLive.ScanQualityPanels do
     <%!-- Accessibility Card --%>
     <div :if={@a11y_scannable?} class="card-line" id="a11y-panel">
       <div class="flex items-center justify-between mb-4">
-        <h2 class="text-sm font-normal tracking-wide uppercase">Accessibility</h2>
+        <RavnerWeb.DS.panel_title>Accessibility</RavnerWeb.DS.panel_title>
         <button
           type="button"
           id="scan-a11y-btn"
@@ -25,7 +25,7 @@ defmodule RavnerWeb.DomainLive.ScanQualityPanels do
           disabled={@a11y_running? || @scanning || !@can_scan?}
           title={if !@can_scan?, do: "Insufficient permissions to run scans"}
           class={[
-            "text-xs font-light px-2.5 py-1 border transition-colors",
+            "text-xs font-normal px-2.5 py-1 border transition-colors",
             (@a11y_running? || @scanning || !@can_scan?) &&
               "opacity-50 cursor-not-allowed border-neutral-200 text-neutral-400",
             !(@a11y_running? || @scanning || !@can_scan?) &&
@@ -70,20 +70,20 @@ defmodule RavnerWeb.DomainLive.ScanQualityPanels do
 
           <.link
             navigate={~p"/domains/#{@domain.id}/a11y"}
-            class="inline-flex items-center gap-1 text-xs font-light text-neutral-500 hover:text-neutral-900 transition-colors"
+            class="inline-flex items-center gap-1 text-xs font-normal text-neutral-500 hover:text-neutral-900 transition-colors"
           >
             View full report <.icon name="hero-arrow-right" class="w-3 h-3" />
           </.link>
         </div>
       <% else %>
-        <p class="text-xs font-light text-neutral-400">No scan results yet.</p>
+        <p class="text-xs font-normal text-neutral-400">No scan results yet.</p>
       <% end %>
     </div>
 
     <%!-- Lighthouse / PageSpeed Card --%>
     <div :if={@a11y_scannable?} class="card-line" id="lighthouse-panel">
       <div class="flex items-center justify-between mb-4">
-        <h2 class="text-sm font-normal tracking-wide uppercase">PageSpeed</h2>
+        <RavnerWeb.DS.panel_title>PageSpeed</RavnerWeb.DS.panel_title>
         <button
           type="button"
           id="scan-lighthouse-btn"
@@ -92,7 +92,7 @@ defmodule RavnerWeb.DomainLive.ScanQualityPanels do
           disabled={@lighthouse_running? || @scanning || !@can_scan?}
           title={if !@can_scan?, do: "Insufficient permissions to run scans"}
           class={[
-            "text-xs font-light px-2.5 py-1 border transition-colors",
+            "text-xs font-normal px-2.5 py-1 border transition-colors",
             (@lighthouse_running? || @scanning || !@can_scan?) &&
               "opacity-50 cursor-not-allowed border-neutral-200 text-neutral-400",
             !(@lighthouse_running? || @scanning || !@can_scan?) &&
@@ -116,33 +116,33 @@ defmodule RavnerWeb.DomainLive.ScanQualityPanels do
           <div class="grid grid-cols-4 gap-2 text-center">
             <div>
               <div class={[
-                "text-lg font-light",
+                "text-lg font-normal",
                 @lighthouse_scan.performance_score && @lighthouse_scan.performance_score >= 90 &&
                   "text-green-600",
                 @lighthouse_scan.performance_score && @lighthouse_scan.performance_score >= 50 &&
                   @lighthouse_scan.performance_score < 90 && "text-amber-600",
                 @lighthouse_scan.performance_score && @lighthouse_scan.performance_score < 50 &&
                   "text-red-600",
-                is_nil(@lighthouse_scan.performance_score) && "text-neutral-300"
+                is_nil(@lighthouse_scan.performance_score) && "text-neutral-400 dark:text-neutral-300"
               ]}>
                 {@lighthouse_scan.performance_score || "—"}
               </div>
               <div class="text-4xs uppercase tracking-wide text-neutral-400">Perf</div>
             </div>
             <div>
-              <div class="text-lg font-light text-neutral-600">
+              <div class="text-lg font-normal text-neutral-600">
                 {@lighthouse_scan.seo_score || "—"}
               </div>
               <div class="text-4xs uppercase tracking-wide text-neutral-400">SEO</div>
             </div>
             <div>
-              <div class="text-lg font-light text-neutral-600">
+              <div class="text-lg font-normal text-neutral-600">
                 {@lighthouse_scan.best_practices_score || "—"}
               </div>
               <div class="text-4xs uppercase tracking-wide text-neutral-400">BP</div>
             </div>
             <div>
-              <div class="text-lg font-light text-neutral-600">
+              <div class="text-lg font-normal text-neutral-600">
                 {@lighthouse_scan.accessibility_score || "—"}
               </div>
               <div class="text-4xs uppercase tracking-wide text-neutral-400">A11y</div>
@@ -155,13 +155,13 @@ defmodule RavnerWeb.DomainLive.ScanQualityPanels do
 
           <.link
             navigate={~p"/domains/#{@domain.id}/lighthouse"}
-            class="inline-flex items-center gap-1 text-xs font-light text-neutral-500 hover:text-neutral-900 transition-colors"
+            class="inline-flex items-center gap-1 text-xs font-normal text-neutral-500 hover:text-neutral-900 transition-colors"
           >
             View full report <.icon name="hero-arrow-right" class="w-3 h-3" />
           </.link>
         </div>
       <% else %>
-        <p class="text-xs font-light text-neutral-400">No scan results yet.</p>
+        <p class="text-xs font-normal text-neutral-400">No scan results yet.</p>
       <% end %>
     </div>
     """

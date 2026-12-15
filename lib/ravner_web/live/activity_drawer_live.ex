@@ -60,21 +60,21 @@ defmodule RavnerWeb.ActivityDrawerLive do
     <div
       id="activity-drawer"
       phx-hook=".ActivityDrawer"
-      class="fixed bottom-0 inset-x-0 z-50 border-t border-neutral-800 bg-neutral-900 text-neutral-300 font-mono text-xs transition-all duration-300"
+      class="dark fixed bottom-0 inset-x-0 z-50 border-t border-(--border) bg-(--bg) text-(--muted) font-mono text-xs transition-[max-height] duration-300"
       data-expanded={to_string(@expanded)}
     >
       <button
         phx-click="toggle_drawer"
-        class="w-full flex items-center justify-between px-4 py-1.5 hover:bg-neutral-800/50 transition-colors cursor-pointer"
+        class="w-full flex items-center justify-between px-4 py-2 hover:bg-(--surface-raised) transition-colors cursor-pointer"
       >
         <div class="flex items-center gap-2 min-w-0 flex-1">
           <span class={[
-            "w-1.5 h-1.5 rounded-full shrink-0",
-            @mode == :active && "bg-green-400 animate-pulse",
-            @mode == :idle && "bg-neutral-600"
+            "size-1.5 rounded-full shrink-0",
+            @mode == :active && "bg-(--success)",
+            @mode == :idle && "bg-(--border-strong)"
           ]}>
           </span>
-          <span class="truncate opacity-70">
+          <span class="truncate text-(--muted)">
             <%= if @mode == :idle do %>
               {@quote}
             <% else %>
@@ -90,7 +90,7 @@ defmodule RavnerWeb.ActivityDrawerLive do
         <.icon
           name="hero-chevron-up"
           class={[
-            "w-3.5 h-3.5 shrink-0 text-neutral-500 transition-transform duration-200",
+            "size-3.5 shrink-0 text-(--muted) transition-transform duration-200",
             @expanded && "rotate-180"
           ]}
         />
@@ -102,15 +102,15 @@ defmodule RavnerWeb.ActivityDrawerLive do
       ]}>
         <div id="activity-log" class="px-4 pb-2 space-y-0.5 overflow-y-auto max-h-24 scroll-smooth">
           <%= if @entries == [] do %>
-            <p class="text-neutral-600 italic py-2">No recent activity</p>
+            <p class="py-2 text-(--muted)">No recent activity</p>
           <% else %>
             <%= for {ts, level, msg} <- Enum.reverse(@entries) do %>
               <div class="flex items-start gap-2">
-                <span class="text-neutral-600 shrink-0">{ts}</span>
+                <span class="shrink-0 text-(--muted)">{ts}</span>
                 <span class={[
-                  level == :done && "text-green-400",
-                  level == :error && "text-amber-400",
-                  level == :step && "text-neutral-400"
+                  level == :done && "text-(--success)",
+                  level == :error && "text-(--danger)",
+                  level == :step && "text-(--text)"
                 ]}>
                   {msg}
                 </span>

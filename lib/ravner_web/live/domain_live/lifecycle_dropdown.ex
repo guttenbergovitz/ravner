@@ -96,7 +96,7 @@ defmodule RavnerWeb.DomainLive.LifecycleDropdown do
         disabled={!@allowed?}
         title={if !@allowed?, do: "Insufficient permissions to change lifecycle state"}
         class={[
-          "inline-flex items-center gap-2 font-light transition-opacity",
+          "inline-flex items-center gap-2 font-normal transition-opacity",
           @allowed? && "hover:opacity-70 cursor-pointer",
           !@allowed? && "opacity-75 cursor-not-allowed"
         ]}

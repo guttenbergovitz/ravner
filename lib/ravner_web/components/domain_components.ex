@@ -29,19 +29,17 @@ defmodule RavnerWeb.DomainComponents do
       phx-value-id={@id}
       disabled={@disabled}
       class={[
-        "w-full flex items-center justify-between px-2 py-1.5 text-xs transition-colors rounded group text-left",
-        @active &&
-          "bg-neutral-100 text-neutral-900 font-normal dark:bg-neutral-800 dark:text-neutral-100",
-        !@active &&
-          "text-neutral-500 hover:bg-neutral-50 font-light dark:text-neutral-400 dark:hover:bg-neutral-800",
-        @count == 0 && !@active && "opacity-30"
+        "w-full flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs text-left transition-colors",
+        @active && "bg-(--accent-soft) text-(--text-strong)",
+        !@active && "text-(--text) hover:bg-(--surface-raised)",
+        @count == 0 && !@active && "opacity-40"
       ]}
     >
       <div class="flex items-center gap-2 min-w-0">
         <.checkbox_indicator active={@active} />
         {render_slot(@inner_block)}
       </div>
-      <span class="text-3xs opacity-60 shrink-0 ml-2">{@count}</span>
+      <span class="shrink-0 tabular-nums text-(--muted)">{@count}</span>
     </button>
     """
   end
@@ -54,24 +52,7 @@ defmodule RavnerWeb.DomainComponents do
 
   def checkbox_indicator(assigns) do
     ~H"""
-    <div class={[
-      "border flex items-center justify-center shrink-0 transition-colors",
-      @size == :sm && "w-3 h-3",
-      @size == :md && "w-4 h-4",
-      @active && "bg-neutral-900 border-neutral-900 dark:bg-neutral-100 dark:border-neutral-100",
-      !@active &&
-        "border-neutral-300 group-hover:border-neutral-400 dark:border-neutral-600 dark:group-hover:border-neutral-500"
-    ]}>
-      <.icon
-        :if={@active}
-        name="hero-check"
-        class={[
-          @size == :sm && "w-2.5 h-2.5",
-          @size == :md && "w-3 h-3",
-          "text-white dark:text-neutral-900"
-        ]}
-      />
-    </div>
+    <RavnerWeb.DS.checkbox_mark active={@active} size={@size} />
     """
   end
 
@@ -251,14 +232,14 @@ defmodule RavnerWeb.DomainComponents do
           >
             All {@total}
           </button>
-          <span class="text-neutral-300">·</span>
+          <span class="text-neutral-400 dark:text-neutral-300">·</span>
           <button
             phx-click="select_visible"
             class="text-xs text-neutral-500 hover:text-neutral-900 transition-colors dark:hover:text-neutral-100"
           >
             Visible {@visible_count}
           </button>
-          <span class="text-neutral-300">·</span>
+          <span class="text-neutral-400 dark:text-neutral-300">·</span>
           <button
             phx-click="clear_selection"
             class="text-xs text-red-500 hover:text-red-700 transition-colors"
@@ -287,15 +268,15 @@ defmodule RavnerWeb.DomainComponents do
     <span
       phx-click="toggle_select"
       phx-value-id={@id}
-      class={[
-        "w-4 h-4 border flex items-center justify-center shrink-0 transition-all cursor-pointer",
-        @selected && "border-neutral-900 bg-neutral-900 dark:border-neutral-100 dark:bg-neutral-100",
-        !@selected &&
-          "border-neutral-300 hover:border-neutral-600 dark:border-neutral-600 dark:hover:border-neutral-400",
-        !@has_selection && !@selected && "opacity-0 group-hover:opacity-100"
-      ]}
+      class="group inline-flex cursor-pointer"
     >
-      <.icon :if={@selected} name="hero-check" class="w-3 h-3 text-white dark:text-neutral-900" />
+      <RavnerWeb.DS.checkbox_mark
+        active={@selected}
+        size={:md}
+        class={
+          !@has_selection && !@selected && "opacity-0 group-hover:opacity-100 transition-opacity"
+        }
+      />
     </span>
     """
   end
@@ -350,7 +331,7 @@ defmodule RavnerWeb.DomainComponents do
       <%= for {label, count, color} <- badge_data(@counts) do %>
         <span class={[
           "text-3xs uppercase tracking-wide px-1.5 py-0.5 rounded-sm font-medium",
-          if(count > 0, do: color, else: "bg-neutral-50 text-neutral-300")
+          if(count > 0, do: color, else: "bg-neutral-50 text-neutral-400 dark:text-neutral-300")
         ]}>
           {count} {label}
         </span>
@@ -382,7 +363,7 @@ defmodule RavnerWeb.DomainComponents do
       <% {:scan_error, _} -> %>
         <.status_indicator color={:red}>Scan error</.status_indicator>
       <% {:not_scanned, _} -> %>
-        <span class="text-neutral-400 font-light">not scanned</span>
+        <span class="text-neutral-400 font-normal">not scanned</span>
     <% end %>
     """
   end
@@ -395,7 +376,7 @@ defmodule RavnerWeb.DomainComponents do
 
   def lifecycle_indicator(assigns) do
     ~H"""
-    <div class={["inline-flex items-center gap-2 font-light", @class]}>
+    <div class={["inline-flex items-center gap-2 font-normal", @class]}>
       <span class={lifecycle_dot_class(@state)}></span>
       <span class="capitalize">
         {@state |> Atom.to_string() |> String.replace("_", " ")}
@@ -420,7 +401,7 @@ defmodule RavnerWeb.DomainComponents do
         "inline-flex items-center justify-center text-neutral-500 transition-colors hover:text-neutral-900",
         @variant == :icon && "size-4",
         @variant == :label &&
-          "gap-1.5 text-3xs font-light uppercase tracking-[0.14em]",
+          "gap-1.5 text-3xs font-normal uppercase tracking-[0.14em]",
         technical_status_tone(@status),
         @class
       ]}
@@ -574,7 +555,7 @@ defmodule RavnerWeb.DomainComponents do
       </div>
 
       <%= if @scan_results do %>
-        <div class="mt-4 pt-4 border-t border-neutral-100 text-sm font-light">
+        <div class="mt-4 pt-4 border-t border-neutral-100 text-sm font-normal">
           <p class="text-neutral-500">
             Found: <span class="text-neutral-900">{@scan_results.found}</span>
           </p>
@@ -709,16 +690,16 @@ defmodule RavnerWeb.DomainComponents do
           <.icon name="hero-clipboard-document-list" class="w-4 h-4 text-neutral-400" />
           <h2 class="text-sm font-normal tracking-wide uppercase">Governance Audit Trail</h2>
         </div>
-        <span class="text-xs font-light text-neutral-400">
+        <span class="text-xs font-normal text-neutral-400">
           {length(@versions)} {if length(@versions) == 1, do: "event", else: "events"}
         </span>
       </div>
 
       <%= if @versions == [] do %>
-        <div class="text-center py-6 text-neutral-400 text-xs font-light" id="audit-trail-empty">
+        <div class="text-center py-6 text-neutral-400 text-xs font-normal" id="audit-trail-empty">
           <.icon
             name="hero-clock"
-            class="w-6 h-6 mx-auto mb-2 text-neutral-300 dark:text-neutral-600"
+            class="w-6 h-6 mx-auto mb-2 text-neutral-400 dark:text-neutral-600"
           /> No governance state transitions recorded yet for this domain.
         </div>
       <% else %>
@@ -757,7 +738,7 @@ defmodule RavnerWeb.DomainComponents do
                     </span>
                   </div>
                   <time
-                    class="text-2xs font-light text-neutral-400 shrink-0"
+                    class="text-2xs font-normal text-neutral-400 shrink-0"
                     title={format_full_timestamp(version.version_inserted_at)}
                   >
                     {format_relative_timestamp(version.version_inserted_at)}

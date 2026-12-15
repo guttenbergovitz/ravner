@@ -1,138 +1,70 @@
 <Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
-  <div class="max-w-[1400px] mx-auto px-6 py-10">
-    <%!-- Header --%>
-    <div class="flex items-end justify-between mb-10 border-b border-neutral-100 pb-8 dark:border-neutral-800">
-      <div>
-        <div class="flex items-center gap-3">
-          <h1 class="text-3xl font-light tracking-tight text-neutral-900 dark:text-neutral-100">
-            Ownership Overview
-          </h1>
-          <%= if @current_scope && @current_scope.user.role in [:admin, :editor] do %>
-            <.link
-              href={~p"/admin/brands/new"}
-              class="text-3xs uppercase tracking-widest text-neutral-400 hover:text-neutral-600 border border-neutral-200 px-2 py-1 transition-colors dark:border-neutral-700 dark:hover:text-neutral-300"
-            >
-              + New Brand
-            </.link>
-          <% end %>
-        </div>
-        <p class="text-xs font-light text-neutral-500 mt-2 uppercase tracking-widest">
-          Brand &rarr; Organization &rarr; Project &rarr; People
-        </p>
-      </div>
-      <div class="flex gap-8">
-        <div class="text-right">
-          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
-            Brands
-          </div>
-          <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
-            {@stats.brands_count}
-          </div>
-        </div>
-        <div class="text-right border-l border-neutral-100 dark:border-neutral-700 pl-8 dark:border-neutral-800">
-          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
-            Organizations
-          </div>
-          <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
-            {@stats.organizations_count}
-          </div>
-        </div>
-        <div class="text-right border-l border-neutral-100 dark:border-neutral-700 pl-8 dark:border-neutral-800">
-          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
-            Projects
-          </div>
-          <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
-            {@stats.projects_count}
-          </div>
-        </div>
-        <div class="text-right border-l border-neutral-100 dark:border-neutral-700 pl-8 dark:border-neutral-800">
-          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
-            People
-          </div>
-          <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
-            {@stats.people_count}
-          </div>
-        </div>
-      </div>
-    </div>
+  <div class="mx-auto max-w-[1400px] px-6 py-10">
+    <RavnerWeb.DS.page_header
+      eyebrow="Ownership"
+      title="Ownership overview"
+      lead="Brand → Organization → Project → People. Every technical asset belongs to someone."
+    >
+      <:actions :if={@current_scope && @current_scope.user.role in [:admin, :editor]}>
+        <RavnerWeb.DS.link_button variant={:primary} size={:sm} href={~p"/admin/brands/new"}>
+          <.icon name="hero-plus" class="size-3.5" /> New brand
+        </RavnerWeb.DS.link_button>
+      </:actions>
+      <:stats>
+        <RavnerWeb.DS.stat label="Brands" value={@stats.brands_count} />
+        <RavnerWeb.DS.stat label="Organizations" value={@stats.organizations_count} />
+        <RavnerWeb.DS.stat label="Projects" value={@stats.projects_count} />
+        <RavnerWeb.DS.stat label="People" value={@stats.people_count} />
+      </:stats>
+    </RavnerWeb.DS.page_header>
 
-    <%!-- Top Navigation Tabs --%>
     <RavnerWeb.Components.OwnershipNav.ownership_tabs
       active={:brands}
       current_scope={@current_scope}
     />
 
-    <%!-- How it works (collapsible; expanded only when empty) --%>
-    <details
+    <RavnerWeb.DS.disclosure
       id="ownership-onboarding-details"
       open={@stats.brands_count == 0}
-      class="mb-8 border border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50 group"
+      title="How ownership works"
+      meta="Brand → Organization → Project → People"
+      class="mt-8 mb-10"
     >
-      <summary class="flex items-center justify-between px-5 py-3 cursor-pointer select-none list-none text-xs text-neutral-600 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-neutral-100">
-        <span class="flex items-center gap-2">
-          <.icon name="hero-information-circle" class="w-4 h-4 text-neutral-400" />
-          <span class="font-medium">How ownership works</span>
-          <span class="text-3xs text-neutral-400 font-light hidden sm:inline">
-            — Brand &rarr; Organization &rarr; Project &rarr; People
-          </span>
-        </span>
-        <.icon
-          name="hero-chevron-down"
-          class="w-3.5 h-3.5 text-neutral-400 transition-transform group-open:rotate-180"
-        />
-      </summary>
-      <div class="px-5 pb-5 pt-2 border-t border-neutral-100 dark:border-neutral-700/60">
-        <p class="text-xs font-light text-neutral-500 leading-relaxed max-w-3xl">
-          Every technical asset in your organization belongs to someone. We track this through a simple four-level structure:
-        </p>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-4">
-          <div class="space-y-1">
-            <div class="text-xs font-medium text-neutral-700 dark:text-neutral-300">
-              Brand / Company Group
-            </div>
-            <p class="text-2xs font-light text-neutral-400 leading-relaxed">
-              The top-level entity — typically a corporate brand, holding company, or product family (e.g. <em>Acme Corp</em>).
-            </p>
-          </div>
-          <div class="space-y-1">
-            <div class="text-xs font-medium text-neutral-700 dark:text-neutral-300">
-              Organization / Department
-            </div>
-            <p class="text-2xs font-light text-neutral-400 leading-relaxed">
-              A legal entity, regional office, client, or internal department under a brand (e.g. <em>Acme Germany GmbH</em>).
-            </p>
-          </div>
-          <div class="space-y-1">
-            <div class="text-xs font-medium text-neutral-700 dark:text-neutral-300">
-              Project / Initiative
-            </div>
-            <p class="text-2xs font-light text-neutral-400 leading-relaxed">
-              A specific work effort with a defined team and deliverables (e.g. <em>Website Relaunch 2025</em>).
-            </p>
-          </div>
-          <div class="space-y-1">
-            <div class="text-xs font-medium text-neutral-700 dark:text-neutral-300">
-              Person / Team Member
-            </div>
-            <p class="text-2xs font-light text-neutral-400 leading-relaxed">
-              An individual assigned to one or more projects, with a specific role like Owner, Manager, or Developer.
-            </p>
-          </div>
+      <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <p class="text-sm font-semibold text-(--text-strong)">Brand / company group</p>
+          <p class="mt-1 text-sm text-(--muted)">
+            The top-level entity: a corporate brand, holding company or product family (e.g. <em>Acme Corp</em>).
+          </p>
         </div>
-        <p class="text-2xs font-light text-neutral-400 leading-relaxed mt-4 max-w-2xl">
-          <span class="text-neutral-600 dark:text-neutral-300">Tip:</span>
-          Start by creating a Brand, then add Organizations under it.
-          Assign Projects to Organizations, and add People to those Projects with specific roles.
-          Every domain name you register should ultimately be linked to a Project or Organization — this ensures nothing falls through the cracks.
-        </p>
+        <div>
+          <p class="text-sm font-semibold text-(--text-strong)">Organization / department</p>
+          <p class="mt-1 text-sm text-(--muted)">
+            A legal entity, regional office, client or internal department under a brand (e.g. <em>Acme Germany GmbH</em>).
+          </p>
+        </div>
+        <div>
+          <p class="text-sm font-semibold text-(--text-strong)">Project / initiative</p>
+          <p class="mt-1 text-sm text-(--muted)">
+            A specific work effort with a defined team and deliverables (e.g. <em>Website Relaunch 2025</em>).
+          </p>
+        </div>
+        <div>
+          <p class="text-sm font-semibold text-(--text-strong)">Person / team member</p>
+          <p class="mt-1 text-sm text-(--muted)">
+            An individual on one or more projects, with a role such as Owner, Manager or Developer.
+          </p>
+        </div>
       </div>
-    </details>
+      <p class="mt-6 max-w-3xl text-sm text-(--muted)">
+        <span class="font-semibold text-(--text)">Tip:</span>
+        start with a brand, add organizations under it, assign projects and add people with roles.
+        Link every domain to a project or organization so nothing falls through the cracks.
+      </p>
+    </RavnerWeb.DS.disclosure>
 
-    <%!-- Two-column layout: main + sidebar --%>
-    <div class="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-10 items-start">
-      <%!-- Main Content --%>
+    <div class="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div class="min-w-0">
-        <%!-- Search & Filter --%>
         <.synergy_filter_bar
           id="brand-search"
           query={@search_query}
@@ -145,348 +77,141 @@
           class="mb-6"
         >
           <:actions>
-            <button
+            <RavnerWeb.DS.toggle
               id="ownership-gaps-toggle"
-              type="button"
+              active={@only_with_gaps?}
               phx-click="toggle_only_gaps"
-              class={[
-                "text-3xs uppercase font-mono px-2.5 py-1.5 rounded border transition-colors cursor-pointer",
-                if(@only_with_gaps?,
-                  do: "bg-amber-600 text-white border-amber-600",
-                  else:
-                    "bg-white text-neutral-600 border-neutral-200 hover:border-neutral-400 dark:bg-neutral-800 dark:text-neutral-300 dark:border-neutral-700"
-                )
-              ]}
             >
               Only with gaps
-            </button>
+            </RavnerWeb.DS.toggle>
             <span
               :if={@search_query != "" || @only_with_gaps?}
               id="brand-search-count"
-              class="text-xs font-light text-neutral-400"
+              class="text-xs text-(--muted)"
             >
               {length(@brands)} of {length(@all_brands)} results
             </span>
           </:actions>
         </.synergy_filter_bar>
 
-        <%!-- Brands Grid --%>
-        <div class="space-y-6">
-          <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 flex items-center gap-3 dark:text-neutral-200">
-            Brands <span class="h-px flex-1 bg-neutral-100 dark:bg-neutral-700"></span>
-          </h2>
+        <RavnerWeb.DS.section_header title="Brands" class="mt-8" />
 
-          <%= if @brands == [] do %>
-            <%= if @search_query != "" do %>
-              <div class="py-16 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
-                <div class="text-sm font-light text-neutral-400 mb-4">
-                  No brands matching "{@search_query}".
-                </div>
-                <button
-                  phx-click="search"
-                  phx-value-query=""
-                  class="text-xs font-normal text-neutral-600 hover:text-neutral-900 underline"
-                >
+        <%= cond do %>
+          <% @brands == [] && @search_query != "" -> %>
+            <RavnerWeb.DS.empty_block>
+              <p class="text-sm text-(--text)">No brands match "{@search_query}".</p>
+              <div class="mt-3">
+                <RavnerWeb.DS.text_link phx-click="search" phx-value-query="">
                   Clear search
-                </button>
+                </RavnerWeb.DS.text_link>
               </div>
-            <% else %>
-              <div class="py-16 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
-                <.icon
-                  name="hero-building-office"
-                  class="w-10 h-10 text-neutral-200 mx-auto mb-4"
-                />
-                <h3 class="text-sm font-light text-neutral-500 mb-2">No brands yet</h3>
-                <p class="text-xs font-light text-neutral-400 max-w-md mx-auto mb-4 leading-relaxed">
-                  A Brand is the starting point — it represents a company, product family, or corporate group
-                  that owns your digital assets. Create one to begin organizing your infrastructure.
-                </p>
-                <.link
-                  href={~p"/admin/brands/new"}
-                  class="text-xs font-normal text-neutral-600 hover:text-neutral-900 underline"
-                >
+            </RavnerWeb.DS.empty_block>
+          <% @brands == [] -> %>
+            <RavnerWeb.DS.empty_block>
+              <.icon name="hero-building-office" class="mx-auto mb-4 size-10 text-(--muted)" />
+              <p class="text-sm text-(--text)">No brands yet</p>
+              <p class="mx-auto mt-1 max-w-md text-xs text-(--muted)">
+                A brand is the starting point. It represents a company, product family or corporate group that owns your digital assets.
+              </p>
+              <div class="mt-4">
+                <RavnerWeb.DS.text_link href={~p"/admin/brands/new"}>
                   Create your first brand
-                </.link>
+                </RavnerWeb.DS.text_link>
               </div>
-            <% end %>
-          <% else %>
-            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-2 gap-6">
-              <%= for brand <- @brands do %>
-                <.link
-                  id={"brand-card-#{brand.id}"}
-                  navigate={~p"/ownership/brands/#{brand.id}"}
-                  class={[
-                    "block border bg-white p-6 hover:border-neutral-400 transition-colors group dark:bg-neutral-800 dark:hover:border-neutral-500",
-                    if(brand.orgs_count == 0,
-                      do: "border-amber-200/50 bg-amber-50/20",
-                      else: "border-neutral-200 dark:border-neutral-700"
-                    )
-                  ]}
-                >
-                  <div class="flex items-start justify-between mb-4">
-                    <div>
-                      <h3 class="text-lg font-light text-neutral-900 dark:text-neutral-100 group-hover:text-neutral-700 dark:text-neutral-100 dark:group-hover:text-neutral-300">
-                        {brand.display_name || brand.name}
-                      </h3>
-                      <%= if brand.display_name && brand.display_name != brand.name do %>
-                        <div class="text-3xs text-neutral-400 mt-0.5">{brand.name}</div>
-                      <% end %>
+            </RavnerWeb.DS.empty_block>
+          <% true -> %>
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <RavnerWeb.DS.link_card
+                :for={brand <- @brands}
+                id={"brand-card-#{brand.id}"}
+                navigate={~p"/ownership/brands/#{brand.id}"}
+              >
+                <div class="mb-5 flex items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <h3 class="truncate text-base font-semibold text-(--text-strong)">
+                      {brand.display_name || brand.name}
+                    </h3>
+                    <p
+                      :if={brand.display_name && brand.display_name != brand.name}
+                      class="mt-0.5 text-xs text-(--muted)"
+                    >
+                      {brand.name}
+                    </p>
+                    <div class="mt-2 flex flex-wrap gap-2">
                       <%= if Map.get(brand, :brand_manager_name) && brand.brand_manager_name != "" do %>
-                        <div class="text-2xs text-neutral-500 dark:text-neutral-400 mt-1 flex items-center gap-1">
-                          <span class="text-4xs uppercase tracking-wider text-neutral-400">
-                            Manager:
-                          </span>
-                          <span class="font-normal truncate">{brand.brand_manager_name}</span>
-                        </div>
+                        <span class="text-xs text-(--muted)">
+                          Manager: <span class="text-(--text)">{brand.brand_manager_name}</span>
+                        </span>
                       <% else %>
-                        <div class="text-2xs text-amber-600 dark:text-amber-400 mt-1 flex items-center gap-1.5">
-                          <span class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
-                          <span class="text-3xs font-normal">No manager designated</span>
-                        </div>
+                        <RavnerWeb.DS.status_badge tone={:warning}>
+                          No manager designated
+                        </RavnerWeb.DS.status_badge>
                       <% end %>
+                      <RavnerWeb.DS.status_badge :if={brand.orgs_count == 0} tone={:warning}>
+                        No organizations
+                      </RavnerWeb.DS.status_badge>
                     </div>
-                    <.icon
-                      name="hero-chevron-right"
-                      class="w-5 h-5 text-neutral-300 group-hover:text-neutral-500 transition-colors"
-                    />
                   </div>
+                  <.icon name="hero-chevron-right" class="mt-1 size-4 shrink-0 text-(--muted)" />
+                </div>
 
-                  <div class="grid grid-cols-4 gap-4 text-center border-t border-neutral-100 pt-4">
-                    <div>
-                      <div class="text-lg font-light text-neutral-900 dark:text-neutral-100">
-                        {brand.orgs_count}
-                      </div>
-                      <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-0.5">
-                        Orgs
-                      </div>
-                    </div>
-                    <div class="border-l border-neutral-100 dark:border-neutral-700">
-                      <div class="text-lg font-light text-neutral-900 dark:text-neutral-100">
-                        {brand.projects_count}
-                      </div>
-                      <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-0.5">
-                        Projects
-                      </div>
-                    </div>
-                    <div class="border-l border-neutral-100 dark:border-neutral-700">
-                      <div class="text-lg font-light text-neutral-900 dark:text-neutral-100">
-                        {brand.people_count}
-                      </div>
-                      <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-0.5">
-                        People
-                      </div>
-                    </div>
-                    <div class="border-l border-neutral-100 dark:border-neutral-700">
-                      <div class="text-lg font-light text-neutral-900 dark:text-neutral-100">
-                        {brand.domains_count}
-                      </div>
-                      <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-0.5">
-                        Domains
-                      </div>
-                    </div>
-                  </div>
-                </.link>
-              <% end %>
+                <div class="grid grid-cols-4 gap-4 border-t border-(--border) pt-4">
+                  <RavnerWeb.DS.stat label="Orgs" value={brand.orgs_count} />
+                  <RavnerWeb.DS.stat label="Projects" value={brand.projects_count} />
+                  <RavnerWeb.DS.stat label="People" value={brand.people_count} />
+                  <RavnerWeb.DS.stat label="Domains" value={brand.domains_count} />
+                </div>
+              </RavnerWeb.DS.link_card>
             </div>
-          <% end %>
-        </div>
+        <% end %>
       </div>
 
-      <%!-- Sidebar: Needs Attention --%>
-      <aside class="space-y-6 sticky top-8">
+      <aside class="sticky top-8 space-y-6">
         <%= if is_nil(@current_scope) or @current_scope.admin? or @current_scope.editor? do %>
-          <div class="border border-neutral-200 bg-white p-6">
-            <h3 class="text-xs font-normal uppercase tracking-widest text-neutral-500 mb-5">
-              Needs Attention
-            </h3>
-
-            <div class="space-y-4">
-              <%= if @orphaned.brands_without_manager > 0 do %>
-                <.link
-                  navigate={~p"/ownership"}
-                  class="flex items-center justify-between py-2 group"
-                >
-                  <div class="flex items-center gap-3">
-                    <span class="w-2 h-2 rounded-full bg-amber-400 flex-shrink-0"></span>
-                    <span class="text-sm font-light text-neutral-700 group-hover:text-neutral-900">
-                      Brands without manager
-                    </span>
-                  </div>
-                  <span class="text-sm font-normal text-neutral-900 tabular-nums">
-                    {@orphaned.brands_without_manager}
-                  </span>
-                </.link>
-              <% end %>
-
-              <%= if @orphaned.organizations_without_manager > 0 do %>
-                <.link
-                  navigate={~p"/ownership"}
-                  class="flex items-center justify-between py-2 group"
-                >
-                  <div class="flex items-center gap-3">
-                    <span class="w-2 h-2 rounded-full bg-amber-400 flex-shrink-0"></span>
-                    <span class="text-sm font-light text-neutral-700 group-hover:text-neutral-900">
-                      Organizations without manager
-                    </span>
-                  </div>
-                  <span class="text-sm font-normal text-neutral-900 tabular-nums">
-                    {@orphaned.organizations_without_manager}
-                  </span>
-                </.link>
-              <% end %>
-
-              <%= if @orphaned.domains_without_project > 0 do %>
-                <.link
-                  navigate={~p"/domains"}
-                  class="flex items-center justify-between py-2 group"
-                >
-                  <div class="flex items-center gap-3">
-                    <span class="w-2 h-2 rounded-full bg-amber-400 flex-shrink-0"></span>
-                    <span class="text-sm font-light text-neutral-700 group-hover:text-neutral-900">
-                      Domains without project
-                    </span>
-                  </div>
-                  <span class="text-sm font-normal text-neutral-900 tabular-nums">
-                    {@orphaned.domains_without_project}
-                  </span>
-                </.link>
-              <% end %>
-
-              <%= if @orphaned.domains_without_brand > 0 do %>
-                <.link
-                  navigate={~p"/domains"}
-                  class="flex items-center justify-between py-2 group"
-                >
-                  <div class="flex items-center gap-3">
-                    <span class="w-2 h-2 rounded-full bg-red-400 flex-shrink-0"></span>
-                    <span class="text-sm font-light text-neutral-700 group-hover:text-neutral-900">
-                      Domains without brand
-                    </span>
-                  </div>
-                  <span class="text-sm font-normal text-neutral-900 tabular-nums">
-                    {@orphaned.domains_without_brand}
-                  </span>
-                </.link>
-              <% end %>
-
-              <%= if @orphaned.empty_organizations > 0 do %>
-                <.link
-                  navigate={~p"/ownership"}
-                  class="flex items-center justify-between py-2 group"
-                >
-                  <div class="flex items-center gap-3">
-                    <span class="w-2 h-2 rounded-full bg-amber-400 flex-shrink-0"></span>
-                    <span class="text-sm font-light text-neutral-700 group-hover:text-neutral-900">
-                      Empty organizations
-                    </span>
-                  </div>
-                  <span class="text-sm font-normal text-neutral-900 tabular-nums">
-                    {@orphaned.empty_organizations}
-                  </span>
-                </.link>
-              <% end %>
-
-              <%= if Map.get(@orphaned, :projects_without_pm, 0) > 0 do %>
-                <.link
-                  navigate={~p"/ownership/delivery"}
-                  class="flex items-center justify-between py-2 group"
-                >
-                  <div class="flex items-center gap-3">
-                    <span class="w-2 h-2 rounded-full bg-rose-500 flex-shrink-0"></span>
-                    <span class="text-sm font-light text-neutral-700 group-hover:text-neutral-900">
-                      Projects without Project Manager
-                    </span>
-                  </div>
-                  <span class="text-sm font-normal text-rose-600 tabular-nums">
-                    {@orphaned.projects_without_pm}
-                  </span>
-                </.link>
-              <% end %>
-
-              <%= if Map.get(@orphaned, :projects_without_po, 0) > 0 do %>
-                <.link
-                  navigate={~p"/ownership"}
-                  class="flex items-center justify-between py-2 group"
-                >
-                  <div class="flex items-center gap-3">
-                    <span class="w-2 h-2 rounded-full bg-amber-400 flex-shrink-0"></span>
-                    <span class="text-sm font-light text-neutral-700 group-hover:text-neutral-900">
-                      Projects without Product Owner
-                    </span>
-                  </div>
-                  <span class="text-sm font-normal text-neutral-900 tabular-nums">
-                    {@orphaned.projects_without_po}
-                  </span>
-                </.link>
-              <% end %>
-
-              <%= if @orphaned.projects_without_team > 0 do %>
-                <.link
-                  navigate={~p"/ownership"}
-                  class="flex items-center justify-between py-2 group"
-                >
-                  <div class="flex items-center gap-3">
-                    <span class="w-2 h-2 rounded-full bg-amber-400 flex-shrink-0"></span>
-                    <span class="text-sm font-light text-neutral-700 group-hover:text-neutral-900">
-                      Projects without team roster
-                    </span>
-                  </div>
-                  <span class="text-sm font-normal text-neutral-900 tabular-nums">
-                    {@orphaned.projects_without_team}
-                  </span>
-                </.link>
-              <% end %>
-
-              <%= if @orphaned.domains_without_project == 0 &&
-                   @orphaned.domains_without_brand == 0 &&
-                   @orphaned.empty_organizations == 0 &&
-                   @orphaned.projects_without_team == 0 &&
-                   Map.get(@orphaned, :projects_without_pm, 0) == 0 &&
-                   Map.get(@orphaned, :projects_without_po, 0) == 0 &&
-                   @orphaned.brands_without_manager == 0 &&
-                   @orphaned.organizations_without_manager == 0 do %>
-                <div class="py-4 text-center">
-                  <span class="text-xs font-light text-neutral-400">All clear</span>
-                </div>
-              <% end %>
-            </div>
-          </div>
+          <% attention =
+            [
+              {"Brands without manager", @orphaned.brands_without_manager, ~p"/ownership",
+               :warning},
+              {"Organizations without manager", @orphaned.organizations_without_manager,
+               ~p"/ownership", :warning},
+              {"Domains without project", @orphaned.domains_without_project, ~p"/domains",
+               :warning},
+              {"Domains without brand", @orphaned.domains_without_brand, ~p"/domains", :danger},
+              {"Empty organizations", @orphaned.empty_organizations, ~p"/ownership", :warning},
+              {"Projects without Project Manager", Map.get(@orphaned, :projects_without_pm, 0),
+               ~p"/ownership/delivery", :danger},
+              {"Projects without Product Owner", Map.get(@orphaned, :projects_without_po, 0),
+               ~p"/ownership", :warning},
+              {"Projects without team roster", @orphaned.projects_without_team, ~p"/ownership",
+               :warning}
+            ]
+            |> Enum.filter(fn {_, n, _, _} -> n > 0 end) %>
+          <RavnerWeb.DS.panel title="Needs Attention">
+            <p :if={attention == []} class="py-2 text-sm text-(--muted)">All clear.</p>
+            <RavnerWeb.DS.attention_row
+              :for={{label, count, path, tone} <- attention}
+              navigate={path}
+              label={label}
+              count={count}
+              tone={tone}
+            />
+          </RavnerWeb.DS.panel>
         <% end %>
 
-        <div class="border border-neutral-200 bg-white p-6">
-          <h3 class="text-xs font-normal uppercase tracking-widest text-neutral-500 mb-5">
-            Quick Links
-          </h3>
-          <div class="space-y-3">
-            <.link
-              navigate={~p"/domains"}
-              class="block text-sm font-light text-neutral-600 hover:text-neutral-900 transition-colors"
-            >
-              <.icon name="hero-globe-alt" class="w-4 h-4 inline mr-2 text-neutral-400" />
-              All Domains
-            </.link>
-            <.link
-              href={~p"/admin/organizations/new"}
-              class="block text-sm font-light text-neutral-600 hover:text-neutral-900 transition-colors"
-            >
-              <.icon name="hero-building-office" class="w-4 h-4 inline mr-2 text-neutral-400" />
-              Add Organization
-            </.link>
-            <.link
-              href={~p"/admin/projects/new"}
-              class="block text-sm font-light text-neutral-600 hover:text-neutral-900 transition-colors"
-            >
-              <.icon name="hero-folder" class="w-4 h-4 inline mr-2 text-neutral-400" />
-              Add Project
-            </.link>
-            <.link
-              href={~p"/admin/people/new"}
-              class="block text-sm font-light text-neutral-600 hover:text-neutral-900 transition-colors"
-            >
-              <.icon name="hero-users" class="w-4 h-4 inline mr-2 text-neutral-400" /> Add Person
-            </.link>
-          </div>
-        </div>
+        <RavnerWeb.DS.panel title="Quick links">
+          <RavnerWeb.DS.link_row navigate={~p"/domains"} icon="hero-globe-alt">
+            All domains
+          </RavnerWeb.DS.link_row>
+          <RavnerWeb.DS.link_row href={~p"/admin/organizations/new"} icon="hero-building-office">
+            Add organization
+          </RavnerWeb.DS.link_row>
+          <RavnerWeb.DS.link_row href={~p"/admin/projects/new"} icon="hero-folder">
+            Add project
+          </RavnerWeb.DS.link_row>
+          <RavnerWeb.DS.link_row href={~p"/admin/people/new"} icon="hero-users">
+            Add person
+          </RavnerWeb.DS.link_row>
+        </RavnerWeb.DS.panel>
       </aside>
     </div>
   </div>

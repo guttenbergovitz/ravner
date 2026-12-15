@@ -33,7 +33,7 @@ defmodule RavnerWeb.Components.Synergy.Molecules do
       {@rest}
     >
       <p class="section-label mb-1.5">{@label}</p>
-      <p class={["text-2xl font-light tracking-tight", value_tone_classes(@tone)]}>
+      <p class={["text-2xl font-normal tracking-tight", value_tone_classes(@tone)]}>
         {@value}
       </p>
       <p :if={@hint} class="text-2xs text-neutral-400 dark:text-neutral-500 mt-1">
@@ -59,8 +59,8 @@ defmodule RavnerWeb.Components.Synergy.Molecules do
       "border border-dashed border-neutral-200 dark:border-neutral-700 px-6 py-10 text-center",
       @class
     ]}>
-      <.icon name={@icon} class="w-7 h-7 mx-auto mb-2.5 text-neutral-300 dark:text-neutral-600" />
-      <p class="text-sm font-light text-neutral-700 dark:text-neutral-200">{@title}</p>
+      <.icon name={@icon} class="w-7 h-7 mx-auto mb-2.5 text-neutral-400 dark:text-neutral-600" />
+      <p class="text-sm font-normal text-neutral-700 dark:text-neutral-200">{@title}</p>
       <p
         :if={@description}
         class="text-xs text-neutral-400 dark:text-neutral-500 mt-1 max-w-md mx-auto"
@@ -172,8 +172,7 @@ defmodule RavnerWeb.Components.Synergy.Molecules do
       class={[
         if(@compact,
           do: "flex items-center gap-4",
-          else:
-            "flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-neutral-50/50 p-4 border border-neutral-200 dark:bg-neutral-800/40 dark:border-neutral-700"
+          else: "flex flex-col md:flex-row md:items-center md:justify-between gap-4"
         ),
         @class
       ]}
@@ -204,10 +203,10 @@ defmodule RavnerWeb.Components.Synergy.Molecules do
             autocomplete={@autocomplete}
             phx-debounce={@debounce}
             class={[
-              "w-full border border-neutral-200 bg-white text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 transition-colors dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 dark:placeholder-neutral-500 dark:focus:border-neutral-300",
+              "input-line w-full",
               if(@compact,
-                do: "pl-10 pr-4 py-2.5 text-sm font-light",
-                else: "pl-9 pr-3 py-2 text-xs font-light"
+                do: "pl-10 text-sm",
+                else: "pl-9 text-xs"
               )
             ]}
           />
@@ -224,7 +223,7 @@ defmodule RavnerWeb.Components.Synergy.Molecules do
               class={[
                 "border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900 transition-colors dark:border-neutral-700 dark:bg-neutral-800 dark:focus:border-neutral-300",
                 if(@compact,
-                  do: "pl-3 pr-8 py-2.5 text-sm font-light text-neutral-900 dark:text-neutral-100",
+                  do: "pl-3 pr-8 py-2.5 text-sm font-normal text-neutral-900 dark:text-neutral-100",
                   else: "py-1.5 px-2 text-xs text-neutral-800 dark:text-neutral-200"
                 )
               ]}

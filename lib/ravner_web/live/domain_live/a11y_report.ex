@@ -150,28 +150,30 @@ defmodule RavnerWeb.DomainLive.A11yReport do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
-      <div class="max-w-5xl mx-auto px-6 py-8">
+    <Layouts.section_shell
+      flash={@flash}
+      current_scope={@current_scope}
+      current_path={assigns[:current_path] || ""}
+      label="Inventory sections"
+    >
+      <:sidebar>
+        <Layouts.inventory_sidebar active={:domains} />
+      </:sidebar>
+      <div class="py-2">
         <%!-- Header --%>
-        <nav class="flex items-center gap-1 text-xs font-light text-neutral-500 mb-4">
-          <.link navigate={~p"/domains"} class="hover:text-neutral-900 transition-colors">
-            Domains
-          </.link>
-          <.icon name="hero-chevron-right" class="w-3 h-3" />
-          <.link
-            navigate={~p"/domains/#{@domain.id}"}
-            class="hover:text-neutral-900 transition-colors"
-          >
-            {@domain.name}
-          </.link>
-          <.icon name="hero-chevron-right" class="w-3 h-3" />
-          <span class="text-neutral-900">Accessibility</span>
-        </nav>
+        <RavnerWeb.DS.breadcrumb
+          items={[
+            {"Domains", ~p"/domains"},
+            {@domain.name, ~p"/domains/#{@domain.id}"},
+            {"Accessibility", nil}
+          ]}
+          class="mb-4"
+        />
 
         <div class="flex items-center justify-between mb-8">
           <div>
-            <h1 class="text-2xl font-light tracking-tight">Accessibility Report</h1>
-            <p class="text-sm font-light text-neutral-500 mt-1">
+            <h1 class="text-2xl font-normal tracking-tight">Accessibility Report</h1>
+            <p class="text-sm font-normal text-neutral-500 mt-1">
               WCAG 2.1 AA · EN 301 549 · European Accessibility Act
             </p>
           </div>
@@ -196,7 +198,7 @@ defmodule RavnerWeb.DomainLive.A11yReport do
               id="rescan-a11y-btn"
               phx-click="rescan"
               disabled={!Ravner.Accounts.ScopeResolver.can_scan_domain?(@current_scope, @domain)}
-              class="text-xs font-light px-3 py-1.5 border border-neutral-300 text-neutral-600 hover:border-neutral-900 hover:text-neutral-900 transition-colors"
+              class="text-xs font-normal px-3 py-1.5 border border-neutral-300 text-neutral-600 hover:border-neutral-900 hover:text-neutral-900 transition-colors"
             >
               Re-scan
             </button>
@@ -205,7 +207,7 @@ defmodule RavnerWeb.DomainLive.A11yReport do
 
         <%= if is_nil(@scan) do %>
           <div class="card-line py-12 text-center">
-            <p class="text-sm font-light text-neutral-400">
+            <p class="text-sm font-normal text-neutral-400">
               No accessibility scan results yet. Run a scan from the domain page.
             </p>
           </div>
@@ -213,7 +215,7 @@ defmodule RavnerWeb.DomainLive.A11yReport do
           <%!-- Summary --%>
           <div class="grid grid-cols-4 gap-4 mb-8">
             <div class="card-line text-center py-4">
-              <div class="text-2xl font-light">{@scan.violations_count || 0}</div>
+              <div class="text-2xl font-normal">{@scan.violations_count || 0}</div>
               <div class="text-3xs uppercase tracking-wide text-neutral-500 mt-1">
                 Violations
               </div>
@@ -221,7 +223,7 @@ defmodule RavnerWeb.DomainLive.A11yReport do
             <%= for group <- @grouped do %>
               <div class="card-line text-center py-4">
                 <div class={[
-                  "text-2xl font-light",
+                  "text-2xl font-normal",
                   group.count == 0 && "text-green-600",
                   group.count > 0 && group.count <= 5 && "text-yellow-600",
                   group.count > 5 && "text-red-600"
@@ -236,7 +238,7 @@ defmodule RavnerWeb.DomainLive.A11yReport do
           </div>
 
           <%!-- Scan metadata --%>
-          <div class="flex items-center gap-4 text-xs font-light text-neutral-400 mb-6">
+          <div class="flex items-center gap-4 text-xs font-normal text-neutral-400 mb-6">
             <span>URL: {@scan.url}</span>
             <span>·</span>
             <span>Standard: {@scan.standard}</span>
@@ -280,7 +282,7 @@ defmodule RavnerWeb.DomainLive.A11yReport do
                   <div class="mt-4 border-t border-neutral-100 pt-4 space-y-3">
                     <%= for issue <- group.issues do %>
                       <div class="text-sm border-l-2 border-red-200 pl-3 py-1">
-                        <p class="font-light text-neutral-800">{issue["message"]}</p>
+                        <p class="font-normal text-neutral-800">{issue["message"]}</p>
                         <div class="flex flex-wrap items-center gap-3 mt-1.5 text-3xs text-neutral-400">
                           <span class="font-mono bg-neutral-50 px-1.5 py-0.5 border border-neutral-100">
                             {issue["code"]}
@@ -307,7 +309,7 @@ defmodule RavnerWeb.DomainLive.A11yReport do
           </div>
         <% end %>
       </div>
-    </Layouts.app>
+    </Layouts.section_shell>
     """
   end
 end

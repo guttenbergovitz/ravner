@@ -168,11 +168,11 @@ defmodule RavnerWeb.DomainLive.ContactsModal do
             <div class="flex items-center justify-between mb-1.5">
               <label
                 for="pm-email-input"
-                class="block text-xs font-light tracking-wide uppercase text-neutral-600 dark:text-neutral-400"
+                class="block text-xs font-normal tracking-wide uppercase text-neutral-600 dark:text-neutral-400"
               >
                 Project Manager (PM)
               </label>
-              <span class="text-2xs text-neutral-400 font-light">
+              <span class="text-2xs text-neutral-400 font-normal">
                 Autocomplete by name, email or role
               </span>
             </div>
@@ -221,7 +221,7 @@ defmodule RavnerWeb.DomainLive.ContactsModal do
                       ]}
                       title={candidate.email}
                     >
-                      <span class="w-4 h-4 rounded-full bg-neutral-200 dark:bg-neutral-700 text-4xs flex items-center justify-center font-bold">
+                      <span class="w-4 h-4 rounded-full bg-neutral-200 dark:bg-neutral-700 text-4xs flex items-center justify-center font-semibold">
                         {String.first(candidate.name || candidate.email || "?")}
                       </span>
                       <span class="font-normal truncate max-w-[130px]">{candidate.name}</span>
@@ -237,11 +237,11 @@ defmodule RavnerWeb.DomainLive.ContactsModal do
             <div class="flex items-center justify-between mb-1.5">
               <label
                 for="po-email-input"
-                class="block text-xs font-light tracking-wide uppercase text-neutral-600 dark:text-neutral-400"
+                class="block text-xs font-normal tracking-wide uppercase text-neutral-600 dark:text-neutral-400"
               >
                 Product Owner (PO)
               </label>
-              <span class="text-2xs text-neutral-400 font-light">
+              <span class="text-2xs text-neutral-400 font-normal">
                 Autocomplete by name, email or role
               </span>
             </div>
@@ -290,7 +290,7 @@ defmodule RavnerWeb.DomainLive.ContactsModal do
                       ]}
                       title={candidate.email}
                     >
-                      <span class="w-4 h-4 rounded-full bg-neutral-200 dark:bg-neutral-700 text-4xs flex items-center justify-center font-bold">
+                      <span class="w-4 h-4 rounded-full bg-neutral-200 dark:bg-neutral-700 text-4xs flex items-center justify-center font-semibold">
                         {String.first(candidate.name || candidate.email || "?")}
                       </span>
                       <span class="font-normal truncate max-w-[130px]">{candidate.name}</span>

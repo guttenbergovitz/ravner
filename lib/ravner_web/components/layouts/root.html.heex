@@ -11,7 +11,7 @@
       rel="preload"
       as="font"
       type="font/woff2"
-      href={~p"/fonts/lato-400-latin.woff2"}
+      href={~p"/fonts/dm-sans-latin.woff2"}
       crossorigin
     />
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
@@ -41,7 +41,7 @@
           <div class="leading-tight">
             <span>
               Masquerading as
-              <strong class="font-bold underline decoration-neutral-950/30">
+              <strong class="font-semibold underline decoration-neutral-950/30">
                 {@current_scope.user.email}
               </strong>
             </span>
@@ -84,9 +84,9 @@
       )}
     <% end %>
 
-    <footer class="bg-neutral-900 text-white dark:bg-neutral-950">
-      <div class="max-w-6xl mx-auto px-6 py-8 flex items-center justify-between text-xs font-light text-neutral-500 tracking-wide">
-        <span class="tracking-[0.2em] uppercase text-neutral-400">ravner</span>
+    <footer class="border-t border-(--border) bg-(--surface-muted)">
+      <div class="max-w-6xl mx-auto px-6 py-6 flex items-center justify-between text-xs text-(--muted)">
+        <span class="font-display text-base text-(--text-strong)">Ravner</span>
         <span>v{Application.spec(:ravner, :vsn)}</span>
       </div>
     </footer>

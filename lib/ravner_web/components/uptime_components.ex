@@ -280,7 +280,7 @@ defmodule RavnerWeb.UptimeComponents do
                 <div></div>
               <% Date.compare(day, @today) == :gt -> %>
                 <%!-- Future day: empty/muted --%>
-                <div class="aspect-square rounded-sm flex items-center justify-center text-4xs text-neutral-300 dark:text-neutral-700">
+                <div class="aspect-square rounded-sm flex items-center justify-center text-4xs text-neutral-400 dark:text-neutral-700">
                   {day.day}
                 </div>
               <% true -> %>

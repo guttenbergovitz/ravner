@@ -1,5 +1,5 @@
 <Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
-  <div class="max-w-6xl mx-auto px-6 py-8">
+  <div class="page-container py-8">
     <.synergy_page_header
       eyebrow="Atomic Design Catalog"
       title="Synergy Design System"
@@ -14,7 +14,8 @@
             {:tokens, "Tokens"},
             {:atoms, "Atoms"},
             {:molecules, "Molecules"},
-            {:organisms, "Organisms"}
+            {:organisms, "Organisms"},
+            {:library, "Library"}
           ]}
           active={@active_tab}
           event="set_tab"
@@ -54,7 +55,7 @@
           subtitle="Canonical Lato scale that replaced the arbitrary text-[8px] / text-[9px] / text-[10px] / text-[11px] classes."
         >
           <div class="space-y-4">
-            <.synergy_key_value label="text-2xl font-light" value="Page Display Heading (24px)" />
+            <.synergy_key_value label="text-2xl font-normal" value="Page Display Heading (24px)" />
             <.synergy_key_value label="text-sm" value="Standard body & table content (14px)" />
             <.synergy_key_value label="text-xs" value="Compact controls & metadata (12px)" />
             <.synergy_key_value
@@ -123,6 +124,155 @@
             </div>
           </div>
         </.synergy_section_card>
+      </div>
+    <% end %>
+
+    <%!-- LIBRARY TAB: reusable Ravner components (RavnerWeb.DS) --%>
+    <%= if @active_tab == :library do %>
+      <div id="synergy-tab-library" class="space-y-10">
+        <RavnerWeb.DS.page_header
+          eyebrow="Component library"
+          title="RavnerWeb.DS"
+          lead="Shared UI for Ravner. Pages compose these; they do not define their own buttons, cards, tabs or chips. New reusable UI goes here first."
+        />
+
+        <section class="space-y-4">
+          <h2 class="font-display text-2xl text-(--text-strong)">Buttons</h2>
+          <div class="card-line p-6 space-y-5">
+            <div class="flex flex-wrap items-center gap-3">
+              <RavnerWeb.DS.button variant={:primary}>Primary</RavnerWeb.DS.button>
+              <RavnerWeb.DS.button>Secondary</RavnerWeb.DS.button>
+              <RavnerWeb.DS.button disabled>Disabled</RavnerWeb.DS.button>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <RavnerWeb.DS.button variant={:primary} size={:sm}>
+                Primary small
+              </RavnerWeb.DS.button>
+              <RavnerWeb.DS.button size={:sm}>Secondary small</RavnerWeb.DS.button>
+              <RavnerWeb.DS.link_button size={:sm} href="#">Link button</RavnerWeb.DS.link_button>
+            </div>
+          </div>
+        </section>
+
+        <section class="space-y-4">
+          <h2 class="font-display text-2xl text-(--text-strong)">Controls</h2>
+          <div class="card-line p-6 space-y-6">
+            <div class="grid gap-6 md:grid-cols-2">
+              <div>
+                <p class="eyebrow mb-2">Toggle chip</p>
+                <div class="flex flex-wrap gap-2">
+                  <RavnerWeb.DS.toggle active={false}>Off</RavnerWeb.DS.toggle>
+                  <RavnerWeb.DS.toggle active={true}>On</RavnerWeb.DS.toggle>
+                </div>
+              </div>
+              <div>
+                <p class="eyebrow mb-2">Checkbox mark</p>
+                <div class="flex items-center gap-4">
+                  <RavnerWeb.DS.checkbox_mark active={false} />
+                  <RavnerWeb.DS.checkbox_mark active={true} />
+                  <RavnerWeb.DS.checkbox_mark active={true} size={:md} />
+                </div>
+              </div>
+              <div>
+                <p class="eyebrow mb-2">Tags</p>
+                <div class="flex flex-wrap gap-2">
+                  <RavnerWeb.DS.tag>Neutral</RavnerWeb.DS.tag>
+                  <RavnerWeb.DS.tag tone="active">Active</RavnerWeb.DS.tag>
+                </div>
+              </div>
+              <div>
+                <p class="eyebrow mb-2">Status</p>
+                <div class="flex flex-wrap gap-2">
+                  <RavnerWeb.DS.status_badge tone={:success}>Healthy</RavnerWeb.DS.status_badge>
+                  <RavnerWeb.DS.status_badge tone={:warning}>No owner</RavnerWeb.DS.status_badge>
+                  <RavnerWeb.DS.status_badge tone={:danger}>Expired</RavnerWeb.DS.status_badge>
+                  <RavnerWeb.DS.status_badge tone={:info}>Scanning</RavnerWeb.DS.status_badge>
+                  <RavnerWeb.DS.status_badge>Unknown</RavnerWeb.DS.status_badge>
+                </div>
+              </div>
+            </div>
+            <div>
+              <p class="eyebrow mb-2">Tabs</p>
+              <RavnerWeb.DS.tab_list label="Example tabs">
+                <RavnerWeb.DS.tab active={true}>Overview</RavnerWeb.DS.tab>
+                <RavnerWeb.DS.tab active={false}>Activity</RavnerWeb.DS.tab>
+                <RavnerWeb.DS.tab active={false}>Settings</RavnerWeb.DS.tab>
+              </RavnerWeb.DS.tab_list>
+            </div>
+          </div>
+        </section>
+
+        <section class="space-y-4">
+          <h2 class="font-display text-2xl text-(--text-strong)">Surfaces</h2>
+          <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <RavnerWeb.DS.card class="p-6">
+              <p class="text-sm text-(--text)">card. One related block, 14px radius.</p>
+            </RavnerWeb.DS.card>
+            <RavnerWeb.DS.metric label="Metric" value="42" note="tile with note" />
+            <RavnerWeb.DS.link_card navigate="#">
+              <p class="text-sm font-semibold text-(--text-strong)">link_card</p>
+              <p class="mt-1 text-xs text-(--muted)">Whole card is a link.</p>
+            </RavnerWeb.DS.link_card>
+            <RavnerWeb.DS.panel title="Panel" eyebrow="Eyebrow" link_label="All" link_navigate="#">
+              <p class="text-sm text-(--muted)">Header plus body.</p>
+            </RavnerWeb.DS.panel>
+            <RavnerWeb.DS.card class="p-6">
+              <div class="grid grid-cols-2 gap-4">
+                <RavnerWeb.DS.stat label="Stat" value="7" />
+                <RavnerWeb.DS.stat label="Stat" value="12" />
+              </div>
+            </RavnerWeb.DS.card>
+            <RavnerWeb.DS.card class="p-6">
+              <RavnerWeb.DS.disclosure id="library-disclosure" title="Disclosure" meta="collapsed">
+                <p class="text-sm text-(--muted)">Opened content.</p>
+              </RavnerWeb.DS.disclosure>
+            </RavnerWeb.DS.card>
+          </div>
+        </section>
+
+        <section class="space-y-4">
+          <h2 class="font-display text-2xl text-(--text-strong)">Lists and links</h2>
+          <div class="grid gap-4 md:grid-cols-2">
+            <RavnerWeb.DS.card class="p-6">
+              <RavnerWeb.DS.attention_row
+                navigate="#"
+                label="Domains without project"
+                count={3}
+                tone={:warning}
+              />
+              <RavnerWeb.DS.attention_row
+                navigate="#"
+                label="Domains without brand"
+                count={1}
+                tone={:danger}
+              />
+            </RavnerWeb.DS.card>
+            <RavnerWeb.DS.card class="p-6">
+              <RavnerWeb.DS.link_row href="#" icon="hero-globe-alt">
+                Link row with icon
+              </RavnerWeb.DS.link_row>
+              <div class="mt-3">
+                <RavnerWeb.DS.text_link href="#">Inline text link</RavnerWeb.DS.text_link>
+              </div>
+            </RavnerWeb.DS.card>
+          </div>
+        </section>
+
+        <section class="space-y-4">
+          <h2 class="font-display text-2xl text-(--text-strong)">Empty states and brand</h2>
+          <div class="grid gap-4 md:grid-cols-2">
+            <div class="card-line">
+              <RavnerWeb.DS.empty_state title="No items yet">
+                Explain what happens next and how to fix it.
+              </RavnerWeb.DS.empty_state>
+            </div>
+            <div class="card-line p-6 space-y-4">
+              <RavnerWeb.DS.wordmark />
+              <RavnerWeb.DS.field_label for="library-field">Field label</RavnerWeb.DS.field_label>
+              <input id="library-field" class="input-line w-full" placeholder="input-line" />
+            </div>
+          </div>
+        </section>
       </div>
     <% end %>
 
@@ -259,7 +409,7 @@
                 <:actions>
                   <span
                     id="synergy-demo-compact-count"
-                    class="text-xs font-light text-neutral-400 dark:text-neutral-500"
+                    class="text-xs font-normal text-neutral-400 dark:text-neutral-500"
                   >
                     {length(@demo_filtered_rows)} of {length(@sample_rows)} rows match
                   </span>

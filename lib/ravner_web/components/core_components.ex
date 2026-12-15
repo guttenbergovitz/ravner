@@ -143,27 +143,14 @@ defmodule RavnerWeb.CoreComponents do
 
     ~H"""
     <div class="mb-4">
-      <label class="flex items-center gap-3 cursor-pointer">
-        <input
-          type="hidden"
-          name={@name}
-          value="false"
-          disabled={@rest[:disabled]}
-          form={@rest[:form]}
-        />
-        <input
-          type="checkbox"
-          id={@id}
-          name={@name}
-          value="true"
-          checked={@checked}
-          class="checkbox-line"
-          {@rest}
-        />
-        <span :if={@label} class="text-sm text-neutral-700 dark:text-neutral-300">
-          {@label}
-        </span>
-      </label>
+      <RavnerWeb.DS.checkbox
+        id={@id}
+        name={@name}
+        checked={@checked}
+        label={@label}
+        disabled={@rest[:disabled]}
+        form={@rest[:form]}
+      />
       <.error :for={msg <- @errors}>{msg}</.error>
     </div>
     """
@@ -175,7 +162,7 @@ defmodule RavnerWeb.CoreComponents do
       <label>
         <span
           :if={@label}
-          class="block text-xs font-light tracking-wide uppercase text-neutral-500 dark:text-neutral-400 mb-2"
+          class="block text-xs font-normal tracking-wide uppercase text-neutral-500 dark:text-neutral-400 mb-2"
         >
           {@label}
         </span>
@@ -204,7 +191,7 @@ defmodule RavnerWeb.CoreComponents do
       <label>
         <span
           :if={@label}
-          class="block text-xs font-light tracking-wide uppercase text-neutral-500 dark:text-neutral-400 mb-2"
+          class="block text-xs font-normal tracking-wide uppercase text-neutral-500 dark:text-neutral-400 mb-2"
         >
           {@label}
         </span>
@@ -229,7 +216,7 @@ defmodule RavnerWeb.CoreComponents do
       <label>
         <span
           :if={@label}
-          class="block text-xs font-light tracking-wide uppercase text-neutral-500 dark:text-neutral-400 mb-2"
+          class="block text-xs font-normal tracking-wide uppercase text-neutral-500 dark:text-neutral-400 mb-2"
         >
           {@label}
         </span>
@@ -273,7 +260,7 @@ defmodule RavnerWeb.CoreComponents do
       "pb-6 mb-6 border-b border-neutral-100 dark:border-neutral-800"
     ]}>
       <div>
-        <h1 class="text-xl font-light tracking-tight">
+        <h1 class="text-xl font-normal tracking-tight">
           {render_slot(@inner_block)}
         </h1>
         <p
@@ -357,7 +344,7 @@ defmodule RavnerWeb.CoreComponents do
     <ul class="list-line">
       <li :for={item <- @item} class="list-line-item">
         <div>
-          <div class="text-xs font-light tracking-wide uppercase text-neutral-500 dark:text-neutral-400 mb-1">
+          <div class="text-xs font-normal tracking-wide uppercase text-neutral-500 dark:text-neutral-400 mb-1">
             {item.title}
           </div>
           <div class="text-sm">{render_slot(item)}</div>
@@ -405,7 +392,7 @@ defmodule RavnerWeb.CoreComponents do
     <button
       phx-click="toggle_facet_group"
       phx-value-group={@group}
-      class="w-full flex items-center justify-between text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-2 border-b border-neutral-100 pb-2 hover:text-neutral-900 transition-colors group dark:text-neutral-500 dark:border-neutral-800 dark:hover:text-neutral-100"
+      class="w-full flex items-center justify-between py-1 font-display text-base text-(--text-strong) hover:text-(--accent-hover) transition-colors group"
     >
       <span>{@title}</span>
       <.icon
@@ -428,7 +415,7 @@ defmodule RavnerWeb.CoreComponents do
 
   def status_indicator(assigns) do
     ~H"""
-    <span class={["inline-flex items-center gap-1.5 font-light", status_text_class(@color), @class]}>
+    <span class={["inline-flex items-center gap-1.5 font-normal", status_text_class(@color), @class]}>
       <span class={["w-1.5 h-1.5 rounded-full shrink-0", status_dot_bg(@color)]}></span>
       {render_slot(@inner_block)}
     </span>
@@ -558,7 +545,7 @@ defmodule RavnerWeb.CoreComponents do
     <label
       for={@for}
       class={[
-        "block text-xs font-light text-neutral-500 uppercase tracking-wide mb-1 dark:text-neutral-400",
+        "block text-xs font-normal text-neutral-500 uppercase tracking-wide mb-1 dark:text-neutral-400",
         @class
       ]}
       {@rest}
@@ -572,25 +559,16 @@ defmodule RavnerWeb.CoreComponents do
   Renders a toggle badge button for filters.
   """
   attr :active, :boolean, default: false
+  attr :size, :atom, default: :md, values: [:md, :sm]
   attr :class, :any, default: nil
-  attr :rest, :global, include: ~w(phx-click aria-pressed title)
+  attr :rest, :global, include: ~w(phx-click aria-pressed title id)
   slot :inner_block, required: true
 
   def toggle_badge(assigns) do
     ~H"""
-    <button
-      class={[
-        "inline-flex items-center gap-1.5 text-4xs uppercase tracking-tighter transition-colors px-1.5 py-0.5 border",
-        @active &&
-          "bg-neutral-900 text-white border-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100",
-        !@active &&
-          "text-neutral-400 border-neutral-200 hover:border-neutral-400 dark:text-neutral-500 dark:border-neutral-700 dark:hover:border-neutral-500",
-        @class
-      ]}
-      {@rest}
-    >
+    <RavnerWeb.DS.toggle active={@active} size={@size} class={@class} {@rest}>
       {render_slot(@inner_block)}
-    </button>
+    </RavnerWeb.DS.toggle>
     """
   end
 
@@ -634,14 +612,10 @@ defmodule RavnerWeb.CoreComponents do
   def tab_button(assigns) do
     ~H"""
     <button
-      class={[
-        "text-xs font-normal uppercase tracking-widest pb-4 border-b-2 transition-all duration-200",
-        @active &&
-          "border-neutral-900 text-neutral-900 font-medium dark:text-neutral-100 dark:border-neutral-100",
-        !@active &&
-          "border-transparent text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300",
-        @class
-      ]}
+      type="button"
+      role="tab"
+      aria-selected={to_string(@active)}
+      class={["tab-line", @class]}
       {@rest}
     >
       {render_slot(@inner_block)}

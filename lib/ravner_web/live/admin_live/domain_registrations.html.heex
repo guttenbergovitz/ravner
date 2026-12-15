@@ -3,11 +3,11 @@
   current_scope={@current_scope}
   current_path={assigns[:current_path]}
 >
-  <div class="max-w-6xl mx-auto px-6 py-8">
+  <div class="page-container py-8">
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
       <div>
-        <h1 class="text-2xl font-light tracking-tight">Domain Registrations</h1>
-        <p class="text-sm font-light text-neutral-500 mt-1">
+        <h1 class="text-2xl font-normal tracking-tight">Domain Registrations</h1>
+        <p class="text-sm font-normal text-neutral-500 mt-1">
           WHOIS / RDAP registration expiry across operational domains. Deprecate retired domains inline.
         </p>
       </div>
@@ -88,7 +88,7 @@
 
     <div class="border border-neutral-200 dark:border-neutral-700 overflow-x-auto">
       <%= if @domains == [] do %>
-        <div class="p-12 text-center text-sm font-light text-neutral-400">
+        <div class="p-12 text-center text-sm font-normal text-neutral-400">
           No domain registrations match your current filter.
         </div>
       <% else %>
@@ -137,13 +137,13 @@
                     <% end %>
                   </span>
                 </td>
-                <td class="px-5 py-3.5 font-light text-xs whitespace-nowrap text-neutral-500">
+                <td class="px-5 py-3.5 font-normal text-xs whitespace-nowrap text-neutral-500">
                   {if domain.expiration_date,
                     do: Calendar.strftime(domain.expiration_date, "%Y-%m-%d"),
                     else: "—"}
                 </td>
                 <td
-                  class="px-5 py-3.5 text-neutral-500 font-light text-xs truncate max-w-[200px]"
+                  class="px-5 py-3.5 text-neutral-500 font-normal text-xs truncate max-w-[200px]"
                   title={domain.registrar}
                 >
                   {domain.registrar || "—"}

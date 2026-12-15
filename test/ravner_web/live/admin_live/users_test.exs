@@ -97,7 +97,7 @@ defmodule RavnerWeb.AdminLive.UsersTest do
 
       {:ok, view, html} = live(conn, ~p"/admin/users")
 
-      assert html =~ "Masquerade Persona Switcher"
+      assert html =~ "Masquerade persona switcher"
       assert has_element?(view, "#masquerade-search-input")
       assert has_element?(view, "#masquerade-user-#{target_user.id}")
 

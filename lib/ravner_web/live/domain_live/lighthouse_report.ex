@@ -142,28 +142,30 @@ defmodule RavnerWeb.DomainLive.LighthouseReport do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
-      <div class="max-w-5xl mx-auto px-6 py-8">
+    <Layouts.section_shell
+      flash={@flash}
+      current_scope={@current_scope}
+      current_path={assigns[:current_path] || ""}
+      label="Inventory sections"
+    >
+      <:sidebar>
+        <Layouts.inventory_sidebar active={:domains} />
+      </:sidebar>
+      <div class="py-2">
         <%!-- Breadcrumb --%>
-        <nav class="flex items-center gap-1 text-xs font-light text-neutral-500 mb-4">
-          <.link navigate={~p"/domains"} class="hover:text-neutral-900 transition-colors">
-            Domains
-          </.link>
-          <.icon name="hero-chevron-right" class="w-3 h-3" />
-          <.link
-            navigate={~p"/domains/#{@domain.id}"}
-            class="hover:text-neutral-900 transition-colors"
-          >
-            {@domain.name}
-          </.link>
-          <.icon name="hero-chevron-right" class="w-3 h-3" />
-          <span class="text-neutral-900">Lighthouse</span>
-        </nav>
+        <RavnerWeb.DS.breadcrumb
+          items={[
+            {"Domains", ~p"/domains"},
+            {@domain.name, ~p"/domains/#{@domain.id}"},
+            {"Lighthouse", nil}
+          ]}
+          class="mb-4"
+        />
 
         <div class="flex items-center justify-between mb-8">
           <div>
-            <h1 class="text-2xl font-light tracking-tight">PageSpeed Report</h1>
-            <p class="text-sm font-light text-neutral-500 mt-1">
+            <h1 class="text-2xl font-normal tracking-tight">PageSpeed Report</h1>
+            <p class="text-sm font-normal text-neutral-500 mt-1">
               Google Lighthouse · Performance & SEO audit
             </p>
           </div>
@@ -171,7 +173,7 @@ defmodule RavnerWeb.DomainLive.LighthouseReport do
             id="rescan-lighthouse-btn"
             phx-click="rescan"
             disabled={!Ravner.Accounts.ScopeResolver.can_scan_domain?(@current_scope, @domain)}
-            class="text-xs font-light px-3 py-1.5 border border-neutral-300 text-neutral-600 hover:border-neutral-900 hover:text-neutral-900 transition-colors"
+            class="text-xs font-normal px-3 py-1.5 border border-neutral-300 text-neutral-600 hover:border-neutral-900 hover:text-neutral-900 transition-colors"
           >
             Re-scan
           </button>
@@ -179,7 +181,7 @@ defmodule RavnerWeb.DomainLive.LighthouseReport do
 
         <%= if is_nil(@scan) do %>
           <div class="card-line py-12 text-center">
-            <p class="text-sm font-light text-neutral-400">
+            <p class="text-sm font-normal text-neutral-400">
               No Lighthouse scan results yet. Run a scan from the domain page.
             </p>
           </div>
@@ -206,10 +208,10 @@ defmodule RavnerWeb.DomainLive.LighthouseReport do
                     />
                   </svg>
                   <div class="absolute inset-0 flex items-center justify-center">
-                    <span class="text-lg font-light">{score || "—"}</span>
+                    <span class="text-lg font-normal">{score || "—"}</span>
                   </div>
                 </div>
-                <span class="text-xs font-light text-neutral-500">{label}</span>
+                <span class="text-xs font-normal text-neutral-500">{label}</span>
               </div>
             <% end %>
           </div>
@@ -217,29 +219,29 @@ defmodule RavnerWeb.DomainLive.LighthouseReport do
           <%!-- Key metrics --%>
           <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-10">
             <div class="border border-neutral-200 p-4 text-center dark:border-neutral-700">
-              <div class="text-lg font-light">{format_ms(@scan.fcp_ms)}</div>
+              <div class="text-lg font-normal">{format_ms(@scan.fcp_ms)}</div>
               <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1">FCP</div>
             </div>
             <div class="border border-neutral-200 p-4 text-center dark:border-neutral-700">
-              <div class="text-lg font-light">{format_ms(@scan.lcp_ms)}</div>
+              <div class="text-lg font-normal">{format_ms(@scan.lcp_ms)}</div>
               <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1">LCP</div>
             </div>
             <div class="border border-neutral-200 p-4 text-center dark:border-neutral-700">
-              <div class="text-lg font-light">{format_ms(@scan.tbt_ms)}</div>
+              <div class="text-lg font-normal">{format_ms(@scan.tbt_ms)}</div>
               <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1">TBT</div>
             </div>
             <div class="border border-neutral-200 p-4 text-center dark:border-neutral-700">
-              <div class="text-lg font-light">{format_cls(@scan.cls)}</div>
+              <div class="text-lg font-normal">{format_cls(@scan.cls)}</div>
               <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1">CLS</div>
             </div>
             <div class="border border-neutral-200 p-4 text-center dark:border-neutral-700">
-              <div class="text-lg font-light">{format_ms(@scan.speed_index_ms)}</div>
+              <div class="text-lg font-normal">{format_ms(@scan.speed_index_ms)}</div>
               <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1">Speed Index</div>
             </div>
           </div>
 
           <%!-- Scan metadata --%>
-          <div class="flex items-center gap-4 text-xs font-light text-neutral-400 mb-6">
+          <div class="flex items-center gap-4 text-xs font-normal text-neutral-400 mb-6">
             <span>URL: {@scan.url}</span>
             <span>·</span>
             <span>Scanned: {Calendar.strftime(@scan.completed_at, "%Y-%m-%d %H:%M")}</span>
@@ -267,7 +269,7 @@ defmodule RavnerWeb.DomainLive.LighthouseReport do
                     </div>
                     <p
                       :if={audit["description"]}
-                      class="text-xs font-light text-neutral-500 dark:text-neutral-450 mt-1.5 leading-relaxed"
+                      class="text-xs font-normal text-neutral-500 dark:text-neutral-450 mt-1.5 leading-relaxed"
                     >
                       {format_description(audit["description"])}
                     </p>
@@ -299,7 +301,7 @@ defmodule RavnerWeb.DomainLive.LighthouseReport do
                     </div>
                     <p
                       :if={audit["description"]}
-                      class="text-xs font-light text-neutral-500 dark:text-neutral-450 mt-1.5 leading-relaxed"
+                      class="text-xs font-normal text-neutral-500 dark:text-neutral-450 mt-1.5 leading-relaxed"
                     >
                       {format_description(audit["description"])}
                     </p>
@@ -310,7 +312,7 @@ defmodule RavnerWeb.DomainLive.LighthouseReport do
           <% end %>
         <% end %>
       </div>
-    </Layouts.app>
+    </Layouts.section_shell>
     """
   end
 end

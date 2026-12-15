@@ -41,7 +41,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
             field={@app_edit_form[:name]}
             type="text"
             required
-            class="w-full text-sm font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            class="w-full text-sm font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
           />
         </div>
 
@@ -64,7 +64,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"Integration Hub", "integration_hub"},
                 {"Portal", "portal"}
               ]}
-              class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
             />
           </div>
           <div>
@@ -80,7 +80,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"Operational", "operational"},
                 {"Internal", "internal"}
               ]}
-              class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
             />
           </div>
         </div>
@@ -99,7 +99,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"Under Migration", "under_migration"},
                 {"Decommissioned", "decommissioned"}
               ]}
-              class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
             />
           </div>
           <div>
@@ -115,7 +115,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
                   {"#{env.name} (#{env.provider})", env.id}
                 end)
               }
-              class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
             />
           </div>
         </div>
@@ -134,7 +134,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"Vendor / SaaS", "vendor"},
                 {"Unknown", "unknown"}
               ]}
-              class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
             />
           </div>
           <div>
@@ -149,7 +149,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"Partial", "partial"},
                 {"Undocumented", "undocumented"}
               ]}
-              class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
             />
           </div>
         </div>
@@ -162,7 +162,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
             field={@app_edit_form[:custody_notes]}
             type="text"
             placeholder="e.g. Maintained by Agency XYZ (no GitHub access)"
-            class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
           />
         </div>
 
@@ -174,7 +174,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
             field={@app_edit_form[:description]}
             type="textarea"
             rows={2}
-            class="w-full text-sm font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            class="w-full text-sm font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
           />
         </div>
 
@@ -186,7 +186,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
             field={@app_edit_form[:notes]}
             type="textarea"
             rows={2}
-            class="w-full text-sm font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            class="w-full text-sm font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
           />
         </div>
 
@@ -315,7 +315,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
             type="text"
             placeholder="e.g. Cloudflare WAF / AWS ALB Primary"
             required
-            class="w-full text-sm font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            class="w-full text-sm font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
           />
         </div>
 
@@ -337,7 +337,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"Bastion Host", "bastion"},
                 {"Other", "other"}
               ]}
-              class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
             />
           </div>
           <div>
@@ -354,7 +354,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"Messaging / Queue", "messaging"},
                 {"Egress", "egress"}
               ]}
-              class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
             />
           </div>
         </div>
@@ -368,7 +368,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
               field={@infrastructure_node_form[:provider]}
               type="text"
               placeholder="e.g. AWS, Cloudflare, WireGuard, Nginx"
-              class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
             />
           </div>
           <div>
@@ -379,7 +379,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
               field={@infrastructure_node_form[:endpoint]}
               type="text"
               placeholder="e.g. alb-prod-eu.internal"
-              class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
             />
           </div>
         </div>
@@ -397,7 +397,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"#{env.name} (#{env.provider})", env.id}
               end)
             }
-            class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
           />
         </div>
 
@@ -410,7 +410,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
             type="textarea"
             rows="2"
             placeholder="Routing rules, VIPs, failover notes..."
-            class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
           />
         </div>
 
@@ -466,7 +466,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
             type="text"
             placeholder="e.g. Core Commerce Database"
             required
-            class="w-full text-sm font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            class="w-full text-sm font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
           />
         </div>
 
@@ -486,7 +486,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"MongoDB", "mongodb"},
                 {"Elasticsearch", "elasticsearch"}
               ]}
-              class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
             />
           </div>
           <div>
@@ -503,7 +503,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"Search Index", "search_index"},
                 {"Analytics Warehouse", "analytics_warehouse"}
               ]}
-              class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
             />
           </div>
         </div>
@@ -521,7 +521,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"#{env.name} (#{env.provider})", env.id}
               end)
             }
-            class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
           />
         </div>
 
@@ -533,7 +533,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
             field={@datastore_form[:notes]}
             type="text"
             placeholder="Version, connection details or notes"
-            class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
           />
         </div>
 
@@ -924,7 +924,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
             type="text"
             placeholder="e.g. EAA WCAG 2.1 AA Compliance Mandate"
             required
-            class="w-full text-sm font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            class="w-full text-sm font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
           />
         </div>
 
@@ -943,7 +943,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"Privacy (GDPR)", "privacy"},
                 {"Architecture Standard", "architecture"}
               ]}
-              class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
             />
           </div>
           <div>
@@ -958,7 +958,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"Security Policy", "security_baseline"},
                 {"Standard Pattern", "design_pattern"}
               ]}
-              class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
             />
           </div>
         </div>
@@ -976,7 +976,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"Audit Warning", "warning"},
                 {"Advisory", "advisory"}
               ]}
-              class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
             />
           </div>
           <div>
@@ -992,7 +992,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"Under Audit", "under_audit"},
                 {"Exempted", "exempted"}
               ]}
-              class="w-full text-xs font-light px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
             />
           </div>
         </div>

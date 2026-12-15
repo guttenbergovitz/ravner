@@ -425,22 +425,22 @@ defmodule Ravner.Governance.RiskScore do
   def badge_classes(grade) do
     case grade do
       g when g in ["A+", "A"] ->
-        "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800"
+        "bg-(--success-soft) text-(--success) border-(--success)/40"
 
       "B" ->
-        "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800"
+        "bg-(--info-soft) text-(--info) border-(--info)/40"
 
       "C" ->
-        "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800"
+        "bg-(--warning-soft) text-(--warning) border-(--warning)/40"
 
       "D" ->
-        "bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800"
+        "bg-(--warning-soft) text-(--warning) border-(--warning)/40"
 
       "F" ->
-        "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-800"
+        "bg-(--danger-soft) text-(--danger) border-(--danger)/40"
 
       _ ->
-        "bg-neutral-100 text-neutral-600 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700"
+        "bg-(--surface-muted) text-(--muted) border-(--border)"
     end
   end
 

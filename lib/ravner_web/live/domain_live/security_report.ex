@@ -275,80 +275,69 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
-      <div class="max-w-6xl mx-auto px-6 py-8">
+    <Layouts.section_shell
+      flash={@flash}
+      current_scope={@current_scope}
+      current_path={assigns[:current_path] || ""}
+      label="Inventory sections"
+    >
+      <:sidebar>
+        <Layouts.inventory_sidebar active={:domains} />
+      </:sidebar>
+      <div class="py-2">
         <%!-- Breadcrumb --%>
-        <nav class="flex items-center gap-1 text-xs font-light text-neutral-500 mb-4">
-          <.link navigate={~p"/domains"} class="hover:text-neutral-900 transition-colors">
-            Domains
-          </.link>
-          <.icon name="hero-chevron-right" class="w-3 h-3" />
-          <.link
-            navigate={~p"/domains/#{@domain.id}"}
-            class="hover:text-neutral-900 transition-colors"
-          >
-            {@domain.name}
-          </.link>
-          <.icon name="hero-chevron-right" class="w-3 h-3" />
-          <span class="text-neutral-900 font-medium">Security Report</span>
-        </nav>
+        <RavnerWeb.DS.breadcrumb
+          items={[
+            {"Domains", ~p"/domains"},
+            {@domain.name, ~p"/domains/#{@domain.id}"},
+            {"Security report", nil}
+          ]}
+          class="mb-4"
+        />
 
         <%!-- Header --%>
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
           <div>
             <div class="flex items-center gap-3">
-              <h1 class="text-2xl font-light tracking-tight">Security & Threat Report</h1>
+              <h1 class="text-2xl font-normal tracking-tight">Security & Threat Report</h1>
               <span class="text-xs font-mono text-neutral-400 bg-neutral-100 px-2 py-0.5 rounded">
                 {@domain.name}
               </span>
             </div>
-            <p class="text-xs font-light text-neutral-500 mt-1">
+            <p class="text-xs font-normal text-neutral-500 mt-1">
               Automated in-process audit: CVE vulnerabilities, sensitive file exposures, TLS & security headers, port exposure, and dark web infostealers.
             </p>
           </div>
 
           <div class="flex items-center gap-2 shrink-0">
             <%= if Ravner.Accounts.ScopeResolver.can_scan_domain?(@current_scope, @domain) do %>
-              <button
+              <RavnerWeb.DS.button
+                size={:sm}
                 id="run-repo-scan-btn"
                 phx-click="run_repo_scan"
                 disabled={!is_nil(@running_scan)}
-                class={[
-                  "btn-line text-xs inline-flex items-center gap-1.5 text-emerald-700 border-emerald-300 hover:bg-emerald-50 dark:text-emerald-300 dark:border-emerald-700 dark:hover:bg-emerald-950",
-                  !is_nil(@running_scan) && "opacity-50 cursor-not-allowed"
-                ]}
-                title="Scan connected code repositories for dependency CVEs via OSV.dev"
               >
-                <.icon
-                  name="hero-code-bracket"
-                  class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400"
-                /> Scan Repositories
-              </button>
+                <.icon name="hero-code-bracket" class="size-3.5" /> Scan Repositories
+              </RavnerWeb.DS.button>
 
-              <button
+              <RavnerWeb.DS.button
+                variant={:primary}
+                size={:sm}
                 id="run-security-scan-btn"
                 phx-click="run_security_scan"
                 disabled={!is_nil(@running_scan)}
-                class={[
-                  "btn-line text-xs inline-flex items-center gap-1.5",
-                  !is_nil(@running_scan) && "opacity-50 cursor-not-allowed"
-                ]}
               >
-                <.icon name="hero-bolt" class="w-3.5 h-3.5 text-blue-600" /> Run Security Scan
-              </button>
+                <.icon name="hero-bolt" class="size-3.5" /> Run Security Scan
+              </RavnerWeb.DS.button>
 
-              <button
+              <RavnerWeb.DS.button
+                size={:sm}
                 id="run-breach-scan-btn"
                 phx-click="run_breach_scan"
                 disabled={!is_nil(@running_scan)}
-                class={[
-                  "btn-line text-xs inline-flex items-center gap-1.5 text-neutral-600 hover:text-red-600",
-                  !is_nil(@running_scan) && "opacity-50 cursor-not-allowed"
-                ]}
               >
-                <.icon name="hero-finger-print" class="w-3.5 h-3.5 text-red-500" />
-                Check Dark Web Leaks
-              </button>
+                <.icon name="hero-finger-print" class="size-3.5" /> Check Dark Web Leaks
+              </RavnerWeb.DS.button>
             <% end %>
           </div>
         </div>
@@ -379,61 +368,61 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-8">
           <%!-- Total Findings --%>
           <div class="card-line p-4">
-            <div class="text-3xs uppercase tracking-wider text-neutral-500 mb-1">
+            <div class="text-xs text-(--muted) mb-1">
               Total Findings
             </div>
-            <div class="text-2xl font-light text-neutral-900">
+            <div class="font-display text-2xl text-(--text-strong)">
               {length(@all_findings)}
             </div>
             <div class="flex items-center gap-2 mt-2 text-2xs">
               <span class="text-red-600 font-medium font-mono">{@severity_counts.critical} crit</span>
-              <span class="text-neutral-300">·</span>
+              <span class="text-neutral-400 dark:text-neutral-300">·</span>
               <span class="text-orange-600 font-medium font-mono">{@severity_counts.high} high</span>
-              <span class="text-neutral-300">·</span>
+              <span class="text-neutral-400 dark:text-neutral-300">·</span>
               <span class="text-yellow-600 font-medium font-mono">{@severity_counts.medium} med</span>
             </div>
           </div>
 
           <%!-- CVE Vulnerabilities --%>
           <div class="card-line p-4">
-            <div class="text-3xs uppercase tracking-wider text-neutral-500 mb-1">Known CVEs</div>
-            <div class="text-2xl font-light text-neutral-900">
+            <div class="text-xs text-(--muted) mb-1">Known CVEs</div>
+            <div class="font-display text-2xl text-(--text-strong)">
               {length(@cve_findings)}
             </div>
-            <div class="text-2xs text-neutral-400 font-light mt-2 truncate">
+            <div class="text-2xs text-neutral-400 font-normal mt-2 truncate">
               Google OSV.dev Intelligence
             </div>
           </div>
 
           <%!-- Exposures & Probes --%>
           <div class="card-line p-4">
-            <div class="text-3xs uppercase tracking-wider text-neutral-500 mb-1">
+            <div class="text-xs text-(--muted) mb-1">
               Exposed Files & Panels
             </div>
-            <div class="text-2xl font-light text-neutral-900">
+            <div class="font-display text-2xl text-(--text-strong)">
               {length(@exposure_findings)}
             </div>
-            <div class="text-2xs text-neutral-400 font-light mt-2 truncate">
+            <div class="text-2xs text-neutral-400 font-normal mt-2 truncate">
               .env, .git, actuators, debuggers
             </div>
           </div>
 
           <%!-- Open Ports --%>
           <div class="card-line p-4">
-            <div class="text-3xs uppercase tracking-wider text-neutral-500 mb-1">
+            <div class="text-xs text-(--muted) mb-1">
               Exposed Ports
             </div>
-            <div class="text-2xl font-light text-neutral-900">
+            <div class="font-display text-2xl text-(--text-strong)">
               {length(@port_findings)}
             </div>
-            <div class="text-2xs text-neutral-400 font-light mt-2 truncate">
+            <div class="text-2xs text-neutral-400 font-normal mt-2 truncate">
               Databases & admin services
             </div>
           </div>
 
           <%!-- Dark Web Leaks --%>
           <div class="card-line p-4">
-            <div class="text-3xs uppercase tracking-wider text-neutral-500 mb-1">
+            <div class="text-xs text-(--muted) mb-1">
               Dark Web Infostealers
             </div>
             <div class="flex items-center gap-2 mt-0.5">
@@ -457,82 +446,75 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
                   {String.upcase(heat)}
                 </span>
               <% else %>
-                <span class="text-sm font-light text-neutral-400">Not checked</span>
+                <span class="text-sm font-normal text-neutral-400">Not checked</span>
               <% end %>
             </div>
-            <div class="text-2xs text-neutral-400 font-light mt-2 truncate">
+            <div class="text-2xs text-neutral-400 font-normal mt-2 truncate">
               Hudson Rock OSINT
             </div>
           </div>
         </div>
 
         <%!-- Tab Navigation --%>
-        <div class="border-b border-neutral-200 mb-6">
-          <div class="flex items-center gap-1 overflow-x-auto text-xs">
-            <.tab_button
-              variant={:compact}
+        <div class="mb-6">
+          <RavnerWeb.DS.tab_list label="Security findings" class="tab-list-scroll">
+            <RavnerWeb.DS.tab
               active={@active_tab == :all}
-              count={length(@all_findings)}
               phx-click="set_tab"
               phx-value-tab="all"
             >
               All Findings
-            </.tab_button>
-            <.tab_button
-              variant={:compact}
+              <RavnerWeb.DS.tag>{length(@all_findings)}</RavnerWeb.DS.tag>
+            </RavnerWeb.DS.tab>
+            <RavnerWeb.DS.tab
               active={@active_tab == :cves}
-              count={length(@cve_findings)}
               phx-click="set_tab"
               phx-value-tab="cves"
             >
               CVEs & Vulnerabilities
-            </.tab_button>
-            <.tab_button
-              variant={:compact}
+              <RavnerWeb.DS.tag>{length(@cve_findings)}</RavnerWeb.DS.tag>
+            </RavnerWeb.DS.tab>
+            <RavnerWeb.DS.tab
               active={@active_tab == :exposures}
-              count={length(@exposure_findings)}
               phx-click="set_tab"
               phx-value-tab="exposures"
             >
               Exposed Files & Panels
-            </.tab_button>
-            <.tab_button
-              variant={:compact}
+              <RavnerWeb.DS.tag>{length(@exposure_findings)}</RavnerWeb.DS.tag>
+            </RavnerWeb.DS.tab>
+            <RavnerWeb.DS.tab
               active={@active_tab == :tls_headers}
-              count={length(@tls_header_findings)}
               phx-click="set_tab"
               phx-value-tab="tls_headers"
             >
               TLS & Security Headers
-            </.tab_button>
-            <.tab_button
-              variant={:compact}
+              <RavnerWeb.DS.tag>{length(@tls_header_findings)}</RavnerWeb.DS.tag>
+            </RavnerWeb.DS.tab>
+            <RavnerWeb.DS.tab
               active={@active_tab == :ports}
-              count={length(@port_findings)}
               phx-click="set_tab"
               phx-value-tab="ports"
             >
               Exposed Ports
-            </.tab_button>
-            <.tab_button
-              variant={:compact}
+              <RavnerWeb.DS.tag>{length(@port_findings)}</RavnerWeb.DS.tag>
+            </RavnerWeb.DS.tab>
+            <RavnerWeb.DS.tab
               active={@active_tab == :breach}
-              count={length(@breach_findings)}
               phx-click="set_tab"
               phx-value-tab="breach"
             >
               Dark Web Intelligence
-            </.tab_button>
-            <.tab_button
-              variant={:compact}
+              <RavnerWeb.DS.tag>{length(@breach_findings)}</RavnerWeb.DS.tag>
+            </RavnerWeb.DS.tab>
+            <RavnerWeb.DS.tab
               active={@active_tab == :history}
-              count={length(@past_scans)}
               phx-click="set_tab"
               phx-value-tab="history"
             >
               Scan History
-            </.tab_button>
-          </div>
+              <RavnerWeb.DS.tag>{length(@past_scans)}</RavnerWeb.DS.tag>
+            </RavnerWeb.DS.tab>
+          </RavnerWeb.DS.tab_list>
         </div>
 
         <%!-- Tab Content --%>
@@ -560,7 +542,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
                   value={@search_query}
                   phx-keyup="search"
                   phx-debounce="150"
-                  class="w-full text-xs font-light pl-9 pr-3 py-1.5 border border-neutral-200 rounded-md focus:border-neutral-900 focus:outline-none"
+                  class="input-line w-full pl-9"
                 />
               </div>
 
@@ -616,7 +598,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
               <div class="card-line py-16 text-center">
                 <.icon name="hero-check-badge" class="w-10 h-10 text-green-500 mx-auto mb-2" />
                 <h3 class="text-sm font-medium text-neutral-900">No findings matched</h3>
-                <p class="text-xs font-light text-neutral-500 mt-1 max-w-sm mx-auto">
+                <p class="text-xs font-normal text-neutral-500 mt-1 max-w-sm mx-auto">
                   <%= if @search_query != "" || @selected_severity do %>
                     No security findings match your active filters. Try clearing the filter or search query.
                   <% else %>
@@ -636,7 +618,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
         <%!-- Finding Detail Modal --%>
         <DomainModals.finding_detail_modal :if={@selected_finding} finding={@selected_finding} />
       </div>
-    </Layouts.app>
+    </Layouts.section_shell>
     """
   end
 
@@ -650,25 +632,12 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
 
   defp severity_pill(assigns) do
     ~H"""
-    <button
-      phx-click="filter_severity"
-      phx-value-severity={@value}
-      class={[
-        "text-2xs font-medium px-2.5 py-1 rounded-full border transition-colors inline-flex items-center gap-1",
-        @active && @variant == "critical" && "bg-red-600 text-white border-red-600",
-        @active && @variant == "high" && "bg-orange-600 text-white border-orange-600",
-        @active && @variant == "medium" && "bg-yellow-500 text-white border-yellow-500",
-        @active && @variant == "low" && "bg-blue-600 text-white border-blue-600",
-        @active && @variant == "info" && "bg-neutral-800 text-white border-neutral-800",
-        @active && @variant == "default" && "bg-neutral-900 text-white border-neutral-900",
-        !@active && "bg-white text-neutral-600 border-neutral-200 hover:border-neutral-400"
-      ]}
-    >
+    <RavnerWeb.DS.toggle active={@active} phx-click="filter_severity" phx-value-severity={@value}>
       {@label}
       <%= if @count do %>
-        <span class="opacity-75 font-mono text-3xs">({@count})</span>
+        <span class="tabular-nums">({@count})</span>
       <% end %>
-    </button>
+    </RavnerWeb.DS.toggle>
     """
   end
 
@@ -708,14 +677,14 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
             </span>
           </div>
 
-          <p class="text-xs text-neutral-500 font-mono font-light truncate mt-0.5">
+          <p class="text-xs text-neutral-500 font-mono font-normal truncate mt-0.5">
             {@finding.target}
           </p>
 
           <%= if @finding.detail && is_map(@finding.detail) do %>
             <% detail = @finding.detail %>
             <%= if detail["description"] || detail["summary"] do %>
-              <p class="text-xs text-neutral-600 font-light mt-2 line-clamp-2 leading-relaxed">
+              <p class="text-xs text-neutral-600 font-normal mt-2 line-clamp-2 leading-relaxed">
                 {detail["description"] || detail["summary"]}
               </p>
             <% end %>
@@ -762,7 +731,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
             <h3 class="text-base font-normal text-neutral-900">
               Dark Web Infostealer & Compromised Credential Intelligence
             </h3>
-            <p class="text-xs text-neutral-500 font-light mt-1">
+            <p class="text-xs text-neutral-500 font-normal mt-1">
               Active infostealer malware logs (RedLine, Lumma, Vidar, Racoon) collected from cybercriminal networks via Hudson Rock OSINT.
             </p>
           </div>
@@ -803,7 +772,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
               <span class="text-3xs uppercase tracking-wider text-neutral-500 block mb-1">
                 Compromised Employees
               </span>
-              <span class="text-2xl font-light text-neutral-900 font-mono">
+              <span class="text-2xl font-normal text-neutral-900 font-mono">
                 {@stats["employees"] || 0}
               </span>
               <span class="text-3xs text-neutral-400 block mt-1">
@@ -815,7 +784,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
               <span class="text-3xs uppercase tracking-wider text-neutral-500 block mb-1">
                 Compromised Users / Clients
               </span>
-              <span class="text-2xl font-light text-neutral-900 font-mono">
+              <span class="text-2xl font-normal text-neutral-900 font-mono">
                 {@stats["users"] || 0}
               </span>
               <span class="text-3xs text-neutral-400 block mt-1">
@@ -854,7 +823,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
             </div>
           <% end %>
         <% else %>
-          <div class="py-8 text-center text-neutral-400 font-light text-xs">
+          <div class="py-8 text-center text-neutral-400 font-normal text-xs">
             No dark web intelligence scan has been run yet for {@domain.name}. Click "Check Dark Web Leaks" above to check.
           </div>
         <% end %>
@@ -890,7 +859,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
             <th class="py-3 px-4">Summary</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-neutral-100 font-light">
+        <tbody class="divide-y divide-neutral-100 font-normal">
           <%= for scan <- @scans do %>
             <tr class="hover:bg-neutral-50/50">
               <td class="py-3 px-4 font-mono font-medium text-neutral-900">
