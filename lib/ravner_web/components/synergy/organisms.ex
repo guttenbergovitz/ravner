@@ -36,12 +36,12 @@ defmodule RavnerWeb.Components.Synergy.Organisms do
         </div>
         <p :if={@eyebrow} class="section-label mb-1">{@eyebrow}</p>
         <div class="flex items-center gap-3 flex-wrap">
-          <h1 class="text-2xl font-light tracking-tight text-neutral-900 dark:text-neutral-100">
+          <h1 class="text-2xl font-normal tracking-tight text-neutral-900 dark:text-neutral-100">
             {@title}
           </h1>
           {render_slot(@badge)}
         </div>
-        <p :if={@subtitle} class="text-sm font-light text-neutral-500 dark:text-neutral-400 mt-1">
+        <p :if={@subtitle} class="text-sm font-normal text-neutral-500 dark:text-neutral-400 mt-1">
           {@subtitle}
         </p>
       </div>

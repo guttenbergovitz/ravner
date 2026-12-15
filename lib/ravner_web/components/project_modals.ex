@@ -157,7 +157,7 @@ defmodule RavnerWeb.Components.ProjectModals do
           <div class="text-3xs uppercase tracking-wider font-semibold text-red-700 dark:text-red-300">
             Critical
           </div>
-          <div class="text-lg font-bold text-red-700 dark:text-red-200 font-mono">
+          <div class="text-lg font-semibold text-red-700 dark:text-red-200 font-mono">
             {@viewing_repo_vulnerabilities.repository.critical_vuln_count}
           </div>
         </div>
@@ -165,7 +165,7 @@ defmodule RavnerWeb.Components.ProjectModals do
           <div class="text-3xs uppercase tracking-wider font-semibold text-orange-700 dark:text-orange-300">
             High
           </div>
-          <div class="text-lg font-bold text-orange-700 dark:text-orange-200 font-mono">
+          <div class="text-lg font-semibold text-orange-700 dark:text-orange-200 font-mono">
             {@viewing_repo_vulnerabilities.repository.high_vuln_count}
           </div>
         </div>
@@ -173,13 +173,13 @@ defmodule RavnerWeb.Components.ProjectModals do
           <div class="text-3xs uppercase tracking-wider font-semibold text-yellow-700 dark:text-yellow-300">
             Medium
           </div>
-          <div class="text-lg font-bold text-yellow-700 dark:text-yellow-200 font-mono">
+          <div class="text-lg font-semibold text-yellow-700 dark:text-yellow-200 font-mono">
             {@viewing_repo_vulnerabilities.repository.medium_vuln_count}
           </div>
         </div>
         <div class="p-2.5 rounded border border-neutral-200 bg-neutral-50 dark:bg-neutral-800 dark:border-neutral-700 text-center">
           <div class="text-3xs uppercase tracking-wider text-neutral-500">Low / Info</div>
-          <div class="text-lg font-bold text-neutral-700 dark:text-neutral-300 font-mono">
+          <div class="text-lg font-semibold text-neutral-700 dark:text-neutral-300 font-mono">
             {@viewing_repo_vulnerabilities.repository.low_vuln_count}
           </div>
         </div>
@@ -188,7 +188,7 @@ defmodule RavnerWeb.Components.ProjectModals do
       <%!-- Vulnerabilities List --%>
       <div class="divide-y divide-neutral-100 dark:divide-neutral-800">
         <%= if @viewing_repo_vulnerabilities.vulnerabilities == [] do %>
-          <div class="py-12 text-center text-neutral-400 text-xs font-light">
+          <div class="py-12 text-center text-neutral-400 text-xs font-normal">
             <.icon name="hero-shield-check" class="w-8 h-8 text-emerald-500 mx-auto mb-2" />
             No known vulnerabilities detected for this repository.
           </div>
@@ -197,7 +197,7 @@ defmodule RavnerWeb.Components.ProjectModals do
             <div class="py-3.5 space-y-1.5">
               <div class="flex items-center justify-between gap-2 flex-wrap">
                 <div class="flex items-center gap-2">
-                  <.synergy_badge tone={severity_tone(v.severity)} class="font-bold">
+                  <.synergy_badge tone={severity_tone(v.severity)} class="font-semibold">
                     {v.severity}
                   </.synergy_badge>
                   <a
@@ -224,7 +224,7 @@ defmodule RavnerWeb.Components.ProjectModals do
                 </div>
               </div>
 
-              <p class="text-xs text-neutral-700 dark:text-neutral-300 leading-relaxed font-light">
+              <p class="text-xs text-neutral-700 dark:text-neutral-300 leading-relaxed font-normal">
                 {v.summary}
               </p>
 
@@ -241,7 +241,7 @@ defmodule RavnerWeb.Components.ProjectModals do
       </div>
 
       <:footer>
-        <div class="flex-1 text-2xs text-neutral-400 font-light">
+        <div class="flex-1 text-2xs text-neutral-400 font-normal">
           <%= if @viewing_repo_vulnerabilities.repository.last_scanned_at do %>
             Last scanned {format_relative_timestamp(
               @viewing_repo_vulnerabilities.repository.last_scanned_at

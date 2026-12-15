@@ -42,7 +42,7 @@ defmodule RavnerWeb.Components.DomainModals do
       on_close="bulk_action_cancel"
       size={:md}
     >
-      <p class="text-sm font-light text-neutral-500">
+      <p class="text-sm font-normal text-neutral-500">
         <%= case @bulk_action do %>
           <% :delete -> %>
             This action cannot be undone.
@@ -147,9 +147,9 @@ defmodule RavnerWeb.Components.DomainModals do
             </div>
           </.form>
         <% :import -> %>
-          <p class="text-sm font-light text-neutral-400 mb-8">Apex domains only, one per line.</p>
+          <p class="text-sm font-normal text-neutral-400 mb-8">Apex domains only, one per line.</p>
           <%= if @import_results do %>
-            <div class="p-6 bg-neutral-50 border border-neutral-200 text-sm font-light mb-8 dark:bg-neutral-800 dark:border-neutral-700">
+            <div class="p-6 bg-neutral-50 border border-neutral-200 text-sm font-normal mb-8 dark:bg-neutral-800 dark:border-neutral-700">
               Added: {length(@import_results.added)} | Skipped: {length(@import_results.skipped)} |
               Ignored: {length(@import_results.ignored)}
             </div>
@@ -170,7 +170,7 @@ defmodule RavnerWeb.Components.DomainModals do
               <textarea
                 name="import[domains]"
                 rows="10"
-                class="w-full p-4 border border-neutral-200 bg-transparent text-sm font-light font-mono resize-none focus:outline-none focus:border-neutral-900 dark:border-neutral-700 dark:focus:border-neutral-300"
+                class="w-full p-4 border border-neutral-200 bg-transparent text-sm font-normal font-mono resize-none focus:outline-none focus:border-neutral-900 dark:border-neutral-700 dark:focus:border-neutral-300"
                 placeholder="example.com\nexample.co.uk"
                 required
               ></textarea>
@@ -231,7 +231,7 @@ defmodule RavnerWeb.Components.DomainModals do
             <h4 class="font-medium text-neutral-500 uppercase tracking-wider text-3xs mb-1">
               Description
             </h4>
-            <p class="text-neutral-700 leading-relaxed font-light text-sm">
+            <p class="text-neutral-700 leading-relaxed font-normal text-sm">
               {@detail["description"] || @detail["summary"]}
             </p>
           </div>
@@ -243,7 +243,7 @@ defmodule RavnerWeb.Components.DomainModals do
             <h4 class="font-medium text-blue-900 uppercase tracking-wider text-3xs mb-0.5">
               Recommended Remediation
             </h4>
-            <p class="text-blue-950 leading-relaxed font-light">
+            <p class="text-blue-950 leading-relaxed font-normal">
               {@detail["remediation"]}
             </p>
           </div>
@@ -255,7 +255,7 @@ defmodule RavnerWeb.Components.DomainModals do
             <h4 class="font-medium text-neutral-500 uppercase tracking-wider text-3xs mb-1">
               Observed Evidence
             </h4>
-            <pre class="bg-neutral-900 text-neutral-100 p-3 rounded font-mono text-2xs overflow-x-auto whitespace-pre-wrap break-all">{@detail["evidence"]}</pre>
+            <pre class="bg-neutral-900 text-neutral-400 dark:text-neutral-300 p-3 rounded font-mono text-2xs overflow-x-auto whitespace-pre-wrap break-all">{@detail["evidence"]}</pre>
           </div>
         <% end %>
 
@@ -381,14 +381,14 @@ defmodule RavnerWeb.Components.DomainModals do
                       {finding.severity}
                     </span>
                   </div>
-                  <p class="text-sm text-neutral-500 mt-1 font-light break-all">
+                  <p class="text-sm text-neutral-500 mt-1 font-normal break-all">
                     {finding.target}
                   </p>
                   <%= if finding.detail && is_map(finding.detail) do %>
                     <% detail = finding.detail %>
                     <div class="mt-3 text-xs space-y-2">
                       <%= if detail["description"] || detail["summary"] do %>
-                        <p class="text-neutral-600 leading-relaxed font-light">
+                        <p class="text-neutral-600 leading-relaxed font-normal">
                           {detail["description"] || detail["summary"]}
                         </p>
                       <% end %>
@@ -498,7 +498,7 @@ defmodule RavnerWeb.Components.DomainModals do
       <% else %>
         <div class="flex flex-col items-center justify-center py-8 text-neutral-400">
           <.icon name="hero-check-badge" class="w-8 h-8 mb-2" />
-          <p class="text-sm font-light">No findings</p>
+          <p class="text-sm font-normal">No findings</p>
         </div>
       <% end %>
       <:footer>
