@@ -193,6 +193,24 @@ defmodule Ravner.Accounts.OneTimeLoginTest do
       assert {:error, :not_found} = Accounts.consume_one_time_login_token(token)
     end
 
+    test "peek validates token without consuming it" do
+      admin = insert_user(%{role: :admin})
+      target = insert_user(%{role: :project_manager})
+
+      {:ok, link} =
+        Accounts.generate_one_time_login_link(target, admin, fn token ->
+          "https://example.com/users/log-in/one-time/#{token}"
+        end)
+
+      token = String.replace(link, "https://example.com/users/log-in/one-time/", "")
+
+      assert {:ok, %User{id: id}} = Accounts.peek_one_time_login_token(token)
+      assert id == target.id
+      assert {:ok, _} = Accounts.peek_one_time_login_token(token)
+      assert {:ok, _} = Accounts.consume_one_time_login_token(token)
+      assert {:error, :not_found} = Accounts.peek_one_time_login_token(token)
+    end
+
     test "refuses link generation for inactive users" do
       admin = insert_user(%{role: :admin})
       inactive_user = insert_user(%{role: :project_manager, active: false})

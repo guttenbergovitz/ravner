@@ -80,12 +80,40 @@ defmodule RavnerWeb.UserSessionControllerTest do
       {:ok, link} =
         Accounts.generate_one_time_login_link(user, admin, &~p"/users/log-in/one-time/#{&1}")
 
-      conn = get(conn, link)
+      conn = post(conn, link)
       assert get_session(conn, :user_token)
       assert redirected_to(conn) == ~p"/users/settings"
       assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "Logged in via one-time link"
 
       refute is_nil(Accounts.get_user!(user.id).confirmed_at)
+    end
+
+    test "GET renders confirm page without consuming the token", %{
+      conn: conn,
+      unconfirmed_user: user
+    } do
+      admin = user_fixture(%{role: :admin})
+
+      {:ok, link} =
+        Accounts.generate_one_time_login_link(user, admin, &~p"/users/log-in/one-time/#{&1}")
+
+      # Repeated GETs (link previews, scanners) must not burn the token
+      conn = get(conn, link)
+      assert html_response(conn, 200) =~ "one_time_login_form"
+      refute get_session(conn, :user_token)
+
+      conn = get(build_conn(), link)
+      assert html_response(conn, 200) =~ "one_time_login_form"
+
+      # The POST still works afterwards
+      conn = post(build_conn(), link)
+      assert get_session(conn, :user_token)
+      assert redirected_to(conn) == ~p"/users/settings"
+
+      # Token is single-use
+      conn = post(build_conn(), link)
+      assert redirected_to(conn) == ~p"/users/log-in"
+      assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "invalid or has expired"
     end
 
     test "handles deactivated user", %{conn: conn, user: user} do

@@ -7,7 +7,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
 
   alias Ravner.{Accounts, DeliverySettings, Domains, Inventory, SecurityScans, Uptime}
   alias Ravner.Domains.DriftDetector
-  alias Ravner.Governance.{RiskExceptions, RiskSnapshots}
+  alias Ravner.Governance.{ComplianceScope, RiskExceptions, RiskSnapshots}
   alias Ravner.Notifications.Rules
 
   @type status :: :pass | :partial | :fail
@@ -40,14 +40,32 @@ defmodule Ravner.Governance.ComplianceEvaluator do
   @doc """
   Evaluates all 12 live controls and optionally filters by framework
   (`"all"`, `"iso27001"`, `"nis2"`, or `"dora"`).
+
+  Controls are limited to frameworks the organization is in scope for (see
+  `Ravner.Governance.ComplianceScope`). When the requested framework is explicitly
+  out of scope, `controls` is empty and `out_of_scope` is `true`.
   """
   @spec evaluate(String.t()) :: evaluation()
   def evaluate(framework \\ "all") do
-    controls =
-      build_all_controls()
-      |> filter_by_framework(framework)
+    scope = ComplianceScope.get()
 
-    summarize(controls, framework)
+    in_scope =
+      for fw <- ComplianceScope.frameworks(), ComplianceScope.in_scope?(scope[fw]), do: fw
+
+    out_of_scope =
+      framework in ComplianceScope.frameworks() and framework not in in_scope
+
+    controls =
+      if out_of_scope do
+        []
+      else
+        build_all_controls()
+        |> filter_by_scope(in_scope)
+        |> filter_by_framework(framework)
+      end
+
+    eval = summarize(controls, framework)
+    Map.merge(eval, %{scope: scope, out_of_scope: out_of_scope})
   end
 
   @doc """
@@ -65,6 +83,14 @@ defmodule Ravner.Governance.ComplianceEvaluator do
         "| #{badge} | **#{c.title}** | #{clauses} | #{c.evidence} |"
       end)
 
+    scope_rows =
+      Enum.map_join(ComplianceScope.frameworks(), "\n", fn fw ->
+        entry = eval.scope[fw]
+        basis = ComplianceScope.basis_label(fw, entry.basis) || "not recorded"
+        note = if entry.note, do: " Note: #{entry.note}", else: ""
+        "- **#{framework_label(fw)}**: #{scope_status(entry)} (basis: #{basis}).#{note}"
+      end)
+
     """
     # Ravner Compliance Readiness Audit Pack (#{fw_label})
     Generated: #{ts}
@@ -74,6 +100,9 @@ defmodule Ravner.Governance.ComplianceEvaluator do
     - **Passing Controls**: #{eval.passing_count}
     - **Partial Controls**: #{eval.partial_count}
     - **Failing Controls**: #{eval.failing_count}
+
+    ## Regulatory Scope
+    #{scope_rows}
 
     ## Control Evidence Matrix
 
@@ -513,6 +542,16 @@ defmodule Ravner.Governance.ComplianceEvaluator do
   end
 
   # ── Aggregation & Formatting ────────────────────────────────────────────────
+
+  defp filter_by_scope(controls, in_scope) do
+    Enum.filter(controls, fn c ->
+      Enum.any?(in_scope, &(not is_nil(Map.get(c.frameworks, String.to_existing_atom(&1)))))
+    end)
+  end
+
+  defp scope_status(%{applicable: true}), do: "in scope"
+  defp scope_status(%{applicable: false}), do: "not in scope"
+  defp scope_status(_), do: "not yet assessed"
 
   defp filter_by_framework(controls, "iso27001"),
     do: Enum.filter(controls, &(not is_nil(&1.frameworks.iso27001)))

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-15
+
+### Added
+
+- **Regulatory scope on Compliance Readiness**: Administrators record whether the organization is legally subject to ISO 27001:2022, NIS2 and DORA, with the legal basis (for example Essential or Important entity under NIS2, financial entity under DORA Art. 2) and a free-text note. Frameworks marked "not in scope" are excluded from scores and show the recorded basis instead of an empty table. Frameworks that have not been assessed stay included. Editors can view the scope but cannot change it. The Markdown audit pack includes a Regulatory Scope section.
+
+### Fixed
+
+- **One-time login links**: Opening a one-time login link no longer uses it up. The link now opens a confirmation page and the token is consumed only when the user presses "Log in". Link previews, chat unfurlers and mail scanners previously consumed the link, so the recipient saw "invalid or expired". Links already issued keep working.
+- **Compliance test coverage**: The compliance evaluator tests passed a keyword list to `evaluate/1`, which silently returned all controls. They now pass the framework name.
+
 ## [0.38.2] - 2026-12-12
 
 ### Changed
