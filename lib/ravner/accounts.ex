@@ -434,6 +434,21 @@ defmodule Ravner.Accounts do
     end
   end
 
+  @doc """
+  Checks a one-time login token without consuming it. Used by the GET confirm page so
+  that link previews, mail scanners and prefetchers cannot burn the single-use token.
+  """
+  @spec peek_one_time_login_token(binary()) ::
+          {:ok, User.t()} | {:error, :not_found | :inactive}
+  def peek_one_time_login_token(token) when is_binary(token) do
+    with {:ok, query} <- UserToken.verify_one_time_login_token_query(token),
+         {user, _token_record} <- Repo.one(query) do
+      if user.active, do: {:ok, user}, else: {:error, :inactive}
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
   ## Token helper
 
   defp insert_user_token!(%UserToken{} = user_token) do

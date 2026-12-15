@@ -4,7 +4,7 @@ defmodule RavnerWeb.AdminLive.Compliance do
   """
   use RavnerWeb, :live_view
 
-  alias Ravner.Governance.ComplianceEvaluator
+  alias Ravner.Governance.{ComplianceEvaluator, ComplianceScope}
 
   @valid_frameworks ~w(all iso27001 nis2 dora)
   @valid_statuses ~w(all fail partial pass)
@@ -17,6 +17,7 @@ defmodule RavnerWeb.AdminLive.Compliance do
      |> assign(:framework, "all")
      |> assign(:status_filter, "all")
      |> assign(:expanded_controls, MapSet.new())
+     |> assign(:can_edit_scope, admin?(socket.assigns.current_scope))
      |> evaluate_and_assign()}
   end
 
@@ -28,6 +29,31 @@ defmodule RavnerWeb.AdminLive.Compliance do
   @impl true
   def handle_event("set_status", %{"status" => st}, socket) when st in @valid_statuses do
     {:noreply, socket |> assign(:status_filter, st) |> filter_controls()}
+  end
+
+  @impl true
+  def handle_event("save_scope", %{"scope" => attrs}, socket) do
+    fw = attrs["framework"]
+
+    cond do
+      not admin?(socket.assigns.current_scope) ->
+        {:noreply, put_flash(socket, :error, "Only administrators can change regulatory scope.")}
+
+      ComplianceScope.put(
+        fw,
+        parse_applicable(attrs["applicable"]),
+        attrs["basis"],
+        attrs["note"]
+      ) ==
+          :ok ->
+        {:noreply,
+         socket
+         |> put_flash(:info, "Scope saved for #{fw}.")
+         |> evaluate_and_assign()}
+
+      true ->
+        {:noreply, put_flash(socket, :error, "Unknown framework.")}
+    end
   end
 
   @impl true
@@ -59,8 +85,21 @@ defmodule RavnerWeb.AdminLive.Compliance do
 
     socket
     |> assign(:evaluation, eval)
+    |> assign(:scope, eval.scope)
     |> filter_controls()
   end
+
+  defp framework_name("iso27001"), do: "ISO 27001:2022"
+  defp framework_name("nis2"), do: "NIS2"
+  defp framework_name("dora"), do: "DORA"
+  defp framework_name(_), do: "All"
+
+  defp admin?(%{user: %{role: :admin}}), do: true
+  defp admin?(_), do: false
+
+  defp parse_applicable("true"), do: true
+  defp parse_applicable("false"), do: false
+  defp parse_applicable(_), do: nil
 
   defp filter_controls(socket) do
     controls = socket.assigns.evaluation.controls

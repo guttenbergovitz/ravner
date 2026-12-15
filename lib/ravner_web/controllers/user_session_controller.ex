@@ -88,7 +88,23 @@ defmodule RavnerWeb.UserSessionController do
     end
   end
 
+  # GET only inspects the token. Consuming it here would let link previews and
+  # mail scanners burn the single-use link before the user clicks it.
   def one_time_login(conn, %{"token" => token}) do
+    case Accounts.peek_one_time_login_token(token) do
+      {:ok, user} ->
+        render(conn, :one_time_login,
+          user: user,
+          token: token,
+          form: Phoenix.Component.to_form(%{}, as: "user")
+        )
+
+      {:error, reason} ->
+        one_time_login_error(conn, reason)
+    end
+  end
+
+  def one_time_login_confirm(conn, %{"token" => token}) do
     case Accounts.consume_one_time_login_token(token) do
       {:ok, user} ->
         conn
@@ -96,19 +112,21 @@ defmodule RavnerWeb.UserSessionController do
         |> put_session(:user_return_to, ~p"/users/settings")
         |> UserAuth.log_in_user(user)
 
-      {:error, :inactive} ->
-        conn
-        |> put_flash(
-          :error,
-          "Your account has been deactivated. Please contact an administrator."
-        )
-        |> redirect(to: ~p"/users/log-in")
-
-      {:error, _} ->
-        conn
-        |> put_flash(:error, "The one-time login link is invalid or has expired.")
-        |> redirect(to: ~p"/users/log-in")
+      {:error, reason} ->
+        one_time_login_error(conn, reason)
     end
+  end
+
+  defp one_time_login_error(conn, :inactive) do
+    conn
+    |> put_flash(:error, "Your account has been deactivated. Please contact an administrator.")
+    |> redirect(to: ~p"/users/log-in")
+  end
+
+  defp one_time_login_error(conn, _reason) do
+    conn
+    |> put_flash(:error, "The one-time login link is invalid or has expired.")
+    |> redirect(to: ~p"/users/log-in")
   end
 
   def delete(conn, _params) do

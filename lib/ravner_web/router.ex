@@ -265,6 +265,7 @@ defmodule RavnerWeb.Router do
     get("/auth/oidc/login", OidcAuthController, :login)
     get("/auth/oidc/callback", OidcAuthController, :callback)
     get("/users/log-in/one-time/:token", UserSessionController, :one_time_login)
+    post("/users/log-in/one-time/:token", UserSessionController, :one_time_login_confirm)
     get("/users/log-in/:token", UserSessionController, :confirm)
     post("/users/log-in", UserSessionController, :create)
     delete("/users/log-out", UserSessionController, :delete)

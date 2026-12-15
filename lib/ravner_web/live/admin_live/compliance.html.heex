@@ -28,6 +28,88 @@
       </div>
     </div>
 
+    <%!-- Regulatory Scope: which frameworks the organization is legally subject to --%>
+    <div
+      id="compliance-scope-card"
+      class="border border-neutral-200 dark:border-neutral-700 rounded-lg p-5 print:hidden"
+    >
+      <div class="flex flex-col md:flex-row md:items-start justify-between gap-2 mb-4">
+        <div>
+          <div class="text-3xs uppercase tracking-widest text-neutral-400">Regulatory Scope</div>
+          <p class="text-xs text-neutral-500 mt-1 max-w-2xl">
+            Record whether the organization is legally subject to each framework, and on what basis.
+            Controls for frameworks marked "not in scope" are excluded from scores.
+            Not-yet-assessed frameworks are included until a decision is recorded.
+          </p>
+        </div>
+        <p :if={!@can_edit_scope} class="text-2xs text-neutral-400">
+          Only administrators can change the scope.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <%= for fw <- ["iso27001", "nis2", "dora"] do %>
+          <% entry = @scope[fw] %>
+          <form
+            id={"compliance-scope-#{fw}"}
+            phx-submit="save_scope"
+            class="space-y-2 text-xs"
+          >
+            <input type="hidden" name="scope[framework]" value={fw} />
+            <div class="font-medium text-neutral-900 dark:text-neutral-100">
+              {framework_name(fw)}
+            </div>
+
+            <select
+              id={"compliance-scope-applicable-#{fw}"}
+              name="scope[applicable]"
+              disabled={!@can_edit_scope}
+              class="w-full text-xs border border-neutral-200 dark:border-neutral-700 rounded bg-white dark:bg-neutral-900 px-2 py-1.5"
+            >
+              <option value="" selected={entry.applicable == nil}>Not yet assessed</option>
+              <option value="true" selected={entry.applicable == true}>
+                In scope (subject to it)
+              </option>
+              <option value="false" selected={entry.applicable == false}>Not in scope</option>
+            </select>
+
+            <select
+              id={"compliance-scope-basis-#{fw}"}
+              name="scope[basis]"
+              disabled={!@can_edit_scope}
+              class="w-full text-xs border border-neutral-200 dark:border-neutral-700 rounded bg-white dark:bg-neutral-900 px-2 py-1.5"
+            >
+              <option value="">Legal basis…</option>
+              <option
+                :for={{value, label} <- ComplianceScope.bases(fw)}
+                value={value}
+                selected={entry.basis == value}
+              >
+                {label}
+              </option>
+            </select>
+
+            <textarea
+              id={"compliance-scope-note-#{fw}"}
+              name="scope[note]"
+              rows="2"
+              disabled={!@can_edit_scope}
+              placeholder="Why: sector, size thresholds, contract, etc."
+              class="w-full text-xs border border-neutral-200 dark:border-neutral-700 rounded bg-white dark:bg-neutral-900 px-2 py-1.5"
+            >{entry.note}</textarea>
+
+            <button
+              :if={@can_edit_scope}
+              type="submit"
+              class="btn-line text-xs"
+            >
+              Save {framework_name(fw)} scope
+            </button>
+          </form>
+        <% end %>
+      </div>
+    </div>
+
     <%!-- Framework Tabs --%>
     <div class="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 dark:border-neutral-800 pb-px">
       <div class="flex items-center gap-6">
@@ -125,8 +207,22 @@
       </div>
     </div>
 
+    <%!-- Out-of-scope framework: explain instead of showing an empty table --%>
+    <div
+      :if={@evaluation.out_of_scope}
+      id="compliance-out-of-scope"
+      class="border border-dashed border-neutral-300 dark:border-neutral-700 rounded-lg p-6 text-sm text-neutral-600 dark:text-neutral-300"
+    >
+      <span class="font-medium">{framework_name(@framework)}</span> is recorded as not in scope.
+      Basis: {ComplianceScope.basis_label(@framework, @scope[@framework].basis) || "not recorded"}.
+      Change it in the Regulatory Scope section above if this is wrong.
+    </div>
+
     <%!-- Controls Evidence Table --%>
-    <div class="border border-neutral-200 dark:border-neutral-700 overflow-x-auto">
+    <div
+      :if={!@evaluation.out_of_scope}
+      class="border border-neutral-200 dark:border-neutral-700 overflow-x-auto"
+    >
       <table class="w-full text-sm">
         <thead>
           <tr class="border-b border-neutral-200 dark:border-neutral-700 text-left text-3xs font-normal text-neutral-400 uppercase tracking-wider">
