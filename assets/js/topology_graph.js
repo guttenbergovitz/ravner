@@ -105,7 +105,7 @@ export const TopologyGraph = {
             "text-valign": "center",
             "text-halign": "center",
             "font-size": "10px",
-            "font-family": "Lato, ui-sans-serif, system-ui, sans-serif",
+            "font-family": "DM Sans, ui-sans-serif, system-ui, sans-serif",
             color: "data(textColor)",
             "background-color": "data(bgColor)",
             "border-color": "data(borderColor)",
