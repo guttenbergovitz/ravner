@@ -178,17 +178,13 @@ defmodule RavnerWeb.DomainComponents do
     ~H"""
     <%= if @risk_grade do %>
       <%= if @risk_grade != "N/A" and is_integer(@risk_score) do %>
-        <span
-          class={[
-            "inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-mono font-semibold border shrink-0",
-            Ravner.Governance.RiskScore.badge_classes(@risk_grade)
-          ]}
+        <RavnerWeb.DS.status_badge
+          tone={Ravner.Governance.RiskScore.tone(@risk_grade)}
           title={"Cyber Risk Posture: #{@risk_score}/100 (#{@risk_grade})"}
         >
-          <.icon name="hero-shield-check" class="w-3 h-3 opacity-75" />
-          <span>{@risk_grade}</span>
-          <span class="text-xs opacity-75">{@risk_score}</span>
-        </span>
+          <.icon name="hero-shield-check" class="size-3" />
+          {@risk_grade} <span class="opacity-75">{@risk_score}</span>
+        </RavnerWeb.DS.status_badge>
       <% else %>
         <span
           class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-mono font-semibold border shrink-0 bg-(--surface-muted) text-(--muted) border-(--border)"
@@ -226,26 +222,17 @@ defmodule RavnerWeb.DomainComponents do
         </div>
 
         <div class="flex items-center gap-2 border-l border-(--border) pl-4">
-          <button
-            phx-click="select_all_matching"
-            class="text-xs text-(--muted) hover:text-(--text-strong) transition-colors"
-          >
+          <RavnerWeb.DS.button size={:xs} phx-click="select_all_matching">
             All {@total}
-          </button>
+          </RavnerWeb.DS.button>
           <span class="text-(--muted)">·</span>
-          <button
-            phx-click="select_visible"
-            class="text-xs text-(--muted) hover:text-(--text-strong) transition-colors"
-          >
+          <RavnerWeb.DS.button size={:xs} phx-click="select_visible">
             Visible {@visible_count}
-          </button>
+          </RavnerWeb.DS.button>
           <span class="text-(--muted)">·</span>
-          <button
-            phx-click="clear_selection"
-            class="text-xs text-(--danger) hover:text-(--danger) transition-colors"
-          >
+          <RavnerWeb.DS.button size={:xs} phx-click="clear_selection" class="text-(--danger)">
             Clear
-          </button>
+          </RavnerWeb.DS.button>
         </div>
       </div>
 

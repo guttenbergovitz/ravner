@@ -176,22 +176,18 @@ defmodule RavnerWeb.DomainLive.IndexRow do
             data-row-techs
           >
             <%= for {tech, matched?} <- @visible_techs do %>
-              <button
-                type="button"
+              <RavnerWeb.DS.toggle
+                size={:sm}
+                active={matched?}
                 phx-click="toggle_facet"
                 phx-value-type="technology"
                 phx-value-id={tech}
                 phx-stop
                 title={"Filter by #{tech}"}
-                class={[
-                  "inline-flex items-center rounded-md border px-2 py-0.5 text-xs transition-colors cursor-pointer max-w-[160px] truncate",
-                  matched? && "border-(--info) bg-(--info-soft) text-(--info)",
-                  !matched? &&
-                    "border-(--border) text-(--muted) hover:border-(--border-strong) hover:text-(--text)"
-                ]}
+                class="max-w-[160px] truncate"
               >
                 {tech}
-              </button>
+              </RavnerWeb.DS.toggle>
             <% end %>
             <span
               :if={@extra_tech_count > 0}
@@ -231,16 +227,13 @@ defmodule RavnerWeb.DomainLive.IndexRow do
               <% end %>
 
               <%= if meta.risk_grade && meta.risk_grade != "N/A" && is_integer(meta.risk_score) do %>
-                <span
-                  class={[
-                    "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-medium shrink-0",
-                    Ravner.Governance.RiskScore.badge_classes(meta.risk_grade)
-                  ]}
+                <RavnerWeb.DS.status_badge
+                  tone={Ravner.Governance.RiskScore.tone(meta.risk_grade)}
                   title={"Cyber risk posture: #{meta.risk_score}/100"}
                 >
                   <.icon name="hero-shield-check" class="size-3.5" />
                   {meta.risk_grade} · {meta.risk_score}
-                </span>
+                </RavnerWeb.DS.status_badge>
               <% end %>
             </div>
 

@@ -485,19 +485,15 @@
                 <%= if n == :ellipsis do %>
                   <span class="px-2 py-1 text-xs text-(--muted)">…</span>
                 <% else %>
-                  <button
+                  <RavnerWeb.DS.button
+                    size={:xs}
+                    variant={if @page == n, do: :primary, else: :secondary}
                     phx-click="paginate"
                     phx-value-page={n}
-                    class={[
-                      "w-8 h-8 text-xs transition-colors rounded",
-                      if(@page == n,
-                        do: "bg-(--text-strong) text-(--bg) font-normal",
-                        else: "text-(--muted) hover:bg-(--surface-muted) font-normal"
-                      )
-                    ]}
+                    aria-current={if @page == n, do: "page"}
                   >
                     {n}
-                  </button>
+                  </RavnerWeb.DS.button>
                 <% end %>
               <% end %>
             </div>

@@ -217,7 +217,7 @@ defmodule Ravner.Governance.RiskScoreTest do
     end
   end
 
-  describe "score_to_grade/1 and badge_classes/1" do
+  describe "score_to_grade/1 and tone/1" do
     test "maps score thresholds to executive letter grades" do
       assert RiskScore.score_to_grade(100) == "A+"
       assert RiskScore.score_to_grade(95) == "A+"
@@ -234,14 +234,14 @@ defmodule Ravner.Governance.RiskScoreTest do
       assert RiskScore.score_to_grade(nil) == "N/A"
     end
 
-    test "returns distinct styling classes per grade" do
-      assert String.contains?(RiskScore.badge_classes("A+"), "--success")
-      assert String.contains?(RiskScore.badge_classes("A"), "--success")
-      assert String.contains?(RiskScore.badge_classes("B"), "--info")
-      assert String.contains?(RiskScore.badge_classes("C"), "--warning")
-      assert String.contains?(RiskScore.badge_classes("D"), "--warning")
-      assert String.contains?(RiskScore.badge_classes("F"), "--danger")
-      assert String.contains?(RiskScore.badge_classes("N/A"), "--muted")
+    test "maps grades to DS status tones" do
+      assert RiskScore.tone("A+") == :success
+      assert RiskScore.tone("A") == :success
+      assert RiskScore.tone("B") == :info
+      assert RiskScore.tone("C") == :warning
+      assert RiskScore.tone("D") == :warning
+      assert RiskScore.tone("F") == :danger
+      assert RiskScore.tone("N/A") == :neutral
     end
   end
 

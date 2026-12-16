@@ -426,30 +426,6 @@ defmodule Ravner.Governance.RiskScore do
   def tone("F"), do: :danger
   def tone(_), do: :neutral
 
-  @doc "Token-based badge classes for a risk grade (legacy; prefer `tone/1` with `DS.status_badge`)."
-  @spec badge_classes(String.t()) :: String.t()
-  def badge_classes(grade) do
-    case grade do
-      g when g in ["A+", "A"] ->
-        "bg-(--success-soft) text-(--success) border-(--success)/40"
-
-      "B" ->
-        "bg-(--info-soft) text-(--info) border-(--info)/40"
-
-      "C" ->
-        "bg-(--warning-soft) text-(--warning) border-(--warning)/40"
-
-      "D" ->
-        "bg-(--warning-soft) text-(--warning) border-(--warning)/40"
-
-      "F" ->
-        "bg-(--danger-soft) text-(--danger) border-(--danger)/40"
-
-      _ ->
-        "bg-(--surface-muted) text-(--muted) border-(--border)"
-    end
-  end
-
   # ── Deduction Calculation Helpers ──────────────────────────────────────────
 
   defp compute_vuln_deductions(crit, high, med) do
