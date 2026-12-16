@@ -236,6 +236,41 @@
   --shadow: 0 14px 38px rgba(0, 0, 0, 0.16);
 }
 
+/* Royal palette (guttenbergovitz-theme palette.json `royal`). Dark only: the palette has no
+   royal light, so this block applies with .dark and is ignored in light mode. */
+.dark.royal {
+  color-scheme: dark;
+  --bg: #32243f;
+  --surface: #3b2b4a;
+  --surface-raised: #43325a;
+  --surface-muted: #281c34;
+  --text: #e2d2bc;
+  --text-strong: #f0e0c8;
+  --muted: #b4a2ad;
+  --border: #473656;
+  --border-strong: #5e4c70;
+  --accent: #d29a72;
+  --accent-hover: #dcb08a;
+  --accent-action: #d29a72;
+  --accent-action-hover: #dcb08a;
+  --accent-soft: #4a3850;
+  --on-accent: #32243f;
+  --success: #9cb583;
+  --success-soft: color-mix(in srgb, var(--success) 22%, var(--surface));
+  --warning: #dcbe8c;
+  --warning-soft: color-mix(in srgb, var(--warning) 22%, var(--surface));
+  --info: #9aa2d0;
+  --info-soft: color-mix(in srgb, var(--info) 22%, var(--surface));
+  --danger: #c47f8a;
+  --danger-soft: color-mix(in srgb, var(--danger) 22%, var(--surface));
+  --shadow: 0 14px 38px rgba(10, 0, 20, 0.32);
+}
+
+/* Crown toggle is inactive in light mode because royal is dark only. */
+html:not(.dark) #royal-toggle {
+  opacity: 0.45;
+}
+
 /* Synergy names kept as aliases of the semantic tokens above */
 :root {
   --synergy-surface-page: var(--bg);

@@ -207,6 +207,30 @@ defmodule RavnerWeb.Layouts do
       <.icon name="hero-moon" class="size-4 block dark:hidden" />
       <.icon name="hero-sun" class="size-4 hidden dark:block" />
     </button>
+    <button
+      id={if @ids?, do: "royal-toggle", else: "royal-toggle-mobile"}
+      phx-hook=".RoyalToggle"
+      type="button"
+      class="inline-flex items-center justify-center size-9 rounded-md text-(--muted) aria-pressed:text-(--accent-action) hover:bg-(--surface-muted) hover:text-(--text-strong) transition-colors"
+      title="Royal palette (dark only)"
+      aria-label="Royal palette"
+      aria-pressed="false"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        class="size-4"
+        aria-hidden="true"
+      >
+        <path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z" />
+        <path d="M5 21h14" />
+      </svg>
+    </button>
     <details class="relative group">
       <summary class="inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-(--muted) hover:bg-(--surface-muted) hover:text-(--text-strong) cursor-pointer list-none select-none transition-colors [&::-webkit-details-marker]:hidden">
         <.icon name="hero-user-circle" class="size-5" />
@@ -237,6 +261,24 @@ defmodule RavnerWeb.Layouts do
             const isDark = html.classList.toggle("dark");
             localStorage.setItem("theme", isDark ? "dark" : "light");
           };
+          this.el.addEventListener("click", this.onClick);
+        },
+        destroyed() {
+          if (this.onClick) this.el.removeEventListener("click", this.onClick);
+        }
+      }
+    </script>
+    <script :type={Phoenix.LiveView.ColocatedHook} name=".RoyalToggle">
+      export default {
+        mounted() {
+          const html = document.documentElement;
+          this.sync = () => this.el.setAttribute("aria-pressed", String(html.classList.contains("royal")));
+          this.onClick = () => {
+            const on = html.classList.toggle("royal");
+            localStorage.setItem("palette", on ? "royal" : "standard");
+            this.sync();
+          };
+          this.sync();
           this.el.addEventListener("click", this.onClick);
         },
         destroyed() {
