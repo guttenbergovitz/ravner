@@ -10,7 +10,18 @@ defmodule RavnerWeb.OwnershipLive.ProjectShow do
   alias RavnerWeb.VcsCoordinator
 
   @impl true
-  def mount(%{"id" => id}, _session, socket) do
+  def mount(%{"id" => id} = params, session, socket) do
+    if Inventory.record_exists?(Ravner.Inventory.Project, id) do
+      do_mount(params, session, socket)
+    else
+      {:ok,
+       socket
+       |> put_flash(:error, "Project not found.")
+       |> push_navigate(to: ~p"/ownership")}
+    end
+  end
+
+  defp do_mount(%{"id" => id}, _session, socket) do
     scope = socket.assigns[:current_scope]
 
     if scope && not ScopeResolver.can_view_project?(scope, id) do
@@ -90,8 +101,8 @@ defmodule RavnerWeb.OwnershipLive.ProjectShow do
          )
        )
        |> assign(
-         :mermaid_chart,
-         Ravner.Architecture.MermaidSerializer.serialize_project(project)
+         :landscape_graph,
+         Ravner.Architecture.ProjectGraph.build(project)
        )}
     end
   end
@@ -264,8 +275,8 @@ defmodule RavnerWeb.OwnershipLive.ProjectShow do
          |> assign(:project, updated_project)
          |> assign(:creating_app?, false)
          |> assign(
-           :mermaid_chart,
-           Ravner.Architecture.MermaidSerializer.serialize_project(updated_project)
+           :landscape_graph,
+           Ravner.Architecture.ProjectGraph.build(updated_project)
          )}
 
       {:error, changeset} ->

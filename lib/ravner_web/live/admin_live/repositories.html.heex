@@ -1,4 +1,13 @@
-<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
+<Layouts.section_shell
+  flash={@flash}
+  current_scope={@current_scope}
+  current_path={assigns[:current_path]}
+  label="Section navigation"
+  sidebar_id="page-sidebar"
+>
+  <:sidebar>
+    <Layouts.page_sidebar current_path={assigns[:current_path]} current_scope={@current_scope} />
+  </:sidebar>
   <div class="page-container py-10 space-y-8">
     <RavnerWeb.DS.page_header
       eyebrow="Inventory"
@@ -76,7 +85,7 @@
         <%= for p <- @providers_status do %>
           <div
             id={"vcs-provider-card-#{p.provider}"}
-            class="flex items-center justify-between gap-3 rounded-md border border-(--border) bg-(--surface-raised) p-3"
+            class="card-line p-3 flex items-center justify-between gap-3 bg-(--surface-raised)"
           >
             <div class="min-w-0">
               <p class="text-sm font-medium text-(--text-strong)">{p.name}</p>
@@ -233,7 +242,7 @@
       </div>
     <% else %>
       <RavnerWeb.DS.card class="overflow-x-auto p-0" id="repositories-table-container">
-        <table class="table-line" id="repositories-table">
+        <table class="table-line w-full" id="repositories-table">
           <thead>
             <tr>
               <th scope="col">Repository</th>
@@ -470,4 +479,4 @@
     manual_form={@manual_form}
     connect_form={@connect_form}
   />
-</Layouts.app>
+</Layouts.section_shell>

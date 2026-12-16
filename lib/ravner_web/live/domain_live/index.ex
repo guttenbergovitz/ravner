@@ -196,6 +196,14 @@ defmodule RavnerWeb.DomainLive.Index do
   end
 
   @impl true
+  def handle_event("set_quick", %{"view" => view}, socket) do
+    picked = parse_quick(view)
+    next = if picked == socket.assigns.quick_filter, do: nil, else: picked
+    params = build_params(socket, quick: next, page: 1)
+    {:noreply, push_patch(socket, to: ~p"/domains?#{params}")}
+  end
+
+  @impl true
   def handle_event("clear_filter", %{"type" => type}, socket) do
     overrides =
       case type do
@@ -549,6 +557,8 @@ defmodule RavnerWeb.DomainLive.Index do
     |> assign(:brand_filter, [])
     |> assign(:lifecycle_filter, [])
     |> assign(:technology_filter, [])
+    |> assign(:quick_filter, nil)
+    |> assign(:quick_counts, %{})
     |> assign(:tech_search, "")
     |> assign(:tech_sort, "count")
     |> assign(:show_archived, false)
@@ -580,6 +590,7 @@ defmodule RavnerWeb.DomainLive.Index do
 
     socket
     |> assign_index_state(result, domains, filters, facets)
+    |> assign(:quick_counts, Domains.quick_view_counts(filter_list))
     |> maybe_clear_selection(filters)
   end
 
@@ -643,6 +654,7 @@ defmodule RavnerWeb.DomainLive.Index do
     |> assign(:org_filter, filters.org_id)
     |> assign(:brand_filter, filters.brand_id)
     |> assign(:technology_filter, filters.technology)
+    |> assign(:quick_filter, filters.quick)
     |> assign(:facets, facets)
     |> assign_domains(domains)
   end
@@ -737,9 +749,21 @@ defmodule RavnerWeb.DomainLive.Index do
       organization_id: params |> Map.get("organization_id", "") |> parse_int_list(),
       brand_id: params |> Map.get("brand_id", "") |> parse_int_list(),
       technology: params |> Map.get("technology", "") |> parse_string_list(),
+      quick: params |> Map.get("quick", "") |> parse_quick(),
       page: params |> Map.get("page", "1") |> Integer.parse() |> elem(0)
     }
   end
+
+  defp parse_quick(s) when s in ["", nil], do: nil
+
+  defp parse_quick(s) do
+    Enum.find(Domains.quick_views(), &(Atom.to_string(&1) == s))
+  end
+
+  def quick_view_label(:needs_attention), do: "Needs attention"
+  def quick_view_label(:ssl_expiring), do: "SSL expiring"
+  def quick_view_label(:unreachable), do: "Unreachable"
+  def quick_view_label(:no_brand), do: "No brand"
 
   defp parse_string_list(""), do: []
   defp parse_string_list(nil), do: []
@@ -869,9 +893,12 @@ defmodule RavnerWeb.DomainLive.Index do
         Map.get(socket.assigns, :hide_placeholders, false)
       )
 
+    quick = Keyword.get(overrides, :quick, Map.get(socket.assigns, :quick_filter))
+
     [
       search: search,
       ip: ip,
+      quick: if(quick, do: Atom.to_string(quick), else: ""),
       include_subdomains: if(subdomains, do: "true", else: ""),
       monitored_only: if(monitored, do: "true", else: ""),
       show_archived: if(show_archived, do: "true", else: ""),

@@ -54,7 +54,7 @@ defmodule RavnerWeb.Layouts do
     ~H"""
     <header
       id="app-header"
-      class="dark sticky top-0 z-40 bg-(--bg) text-(--text) border-b border-(--border)"
+      class="sticky top-0 z-40 text-(--text) border-b border-(--border)"
     >
       <div class="page-container flex items-center justify-between gap-8 h-16">
         <div class="flex items-center gap-10 min-w-0">
@@ -196,17 +196,57 @@ defmodule RavnerWeb.Layouts do
 
   defp account_controls(assigns) do
     ~H"""
-    <button
-      id={if @ids?, do: "theme-toggle", else: "theme-toggle-mobile"}
-      phx-hook=".ThemeToggle"
-      type="button"
-      class="inline-flex items-center justify-center size-9 rounded-md text-(--muted) hover:bg-(--surface-muted) hover:text-(--text-strong) transition-colors"
-      title="Toggle theme"
-      aria-label="Toggle dark mode"
+    <div
+      id={if @ids?, do: "theme-switch", else: "theme-switch-mobile"}
+      phx-hook=".ThemeSwitch"
+      role="group"
+      aria-label="Theme"
+      class="inline-flex items-center rounded-md border border-(--border) p-0.5"
     >
-      <.icon name="hero-moon" class="size-4 block dark:hidden" />
-      <.icon name="hero-sun" class="size-4 hidden dark:block" />
-    </button>
+      <button
+        type="button"
+        data-theme-value="royal"
+        aria-pressed="false"
+        title="Royal (dark)"
+        aria-label="Royal theme"
+        class="theme-option inline-flex items-center justify-center size-8 rounded text-(--muted) hover:text-(--text-strong) aria-pressed:bg-(--surface-muted) aria-pressed:text-(--accent-action) transition-colors"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="size-4"
+          aria-hidden="true"
+        >
+          <path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z" />
+          <path d="M5 21h14" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        data-theme-value="dark"
+        aria-pressed="false"
+        title="Dark"
+        aria-label="Dark theme"
+        class="theme-option inline-flex items-center justify-center size-8 rounded text-(--muted) hover:text-(--text-strong) aria-pressed:bg-(--surface-muted) aria-pressed:text-(--accent-action) transition-colors"
+      >
+        <.icon name="hero-moon" class="size-4" />
+      </button>
+      <button
+        type="button"
+        data-theme-value="light"
+        aria-pressed="false"
+        title="Light"
+        aria-label="Light theme"
+        class="theme-option inline-flex items-center justify-center size-8 rounded text-(--muted) hover:text-(--text-strong) aria-pressed:bg-(--surface-muted) aria-pressed:text-(--accent-action) transition-colors"
+      >
+        <.icon name="hero-sun" class="size-4" />
+      </button>
+    </div>
     <details class="relative group">
       <summary class="inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-(--muted) hover:bg-(--surface-muted) hover:text-(--text-strong) cursor-pointer list-none select-none transition-colors [&::-webkit-details-marker]:hidden">
         <.icon name="hero-user-circle" class="size-5" />
@@ -229,14 +269,26 @@ defmodule RavnerWeb.Layouts do
         </.link>
       </div>
     </details>
-    <script :type={Phoenix.LiveView.ColocatedHook} name=".ThemeToggle">
+    <script :type={Phoenix.LiveView.ColocatedHook} name=".ThemeSwitch">
       export default {
         mounted() {
-          this.onClick = () => {
-            const html = document.documentElement;
-            const isDark = html.classList.toggle("dark");
-            localStorage.setItem("theme", isDark ? "dark" : "light");
+          const html = document.documentElement;
+          const current = () => html.classList.contains("royal") ? "royal" : html.classList.contains("dark") ? "dark" : "light";
+          this.sync = () => {
+            const active = current();
+            this.el.querySelectorAll("[data-theme-value]").forEach((b) =>
+              b.setAttribute("aria-pressed", String(b.dataset.themeValue === active)));
           };
+          this.onClick = (e) => {
+            const btn = e.target.closest("[data-theme-value]");
+            if (!btn || !this.el.contains(btn)) return;
+            const value = btn.dataset.themeValue;
+            html.classList.toggle("dark", value !== "light");
+            html.classList.toggle("royal", value === "royal");
+            localStorage.setItem("theme", value);
+            this.sync();
+          };
+          this.sync();
           this.el.addEventListener("click", this.onClick);
         },
         destroyed() {
@@ -247,8 +299,47 @@ defmodule RavnerWeb.Layouts do
     """
   end
 
+  @doc "Page footer: wordmark, version and the same nav groups as the top bar, role-gated."
+  attr(:current_scope, :map, default: nil)
+
+  def page_footer(assigns) do
+    groups =
+      case assigns.current_scope do
+        %{user: %{}} = scope -> scope |> nav_groups() |> Enum.reject(&(&1.items == []))
+        _ -> []
+      end
+
+    assigns = assign(assigns, :groups, groups)
+
+    ~H"""
+    <footer class="border-t border-(--border) bg-(--surface-muted) pb-(--activity-bar)">
+      <div class="page-container py-8 space-y-8">
+        <div class="flex items-baseline justify-between gap-4">
+          <span class="font-display text-base text-(--text-strong)">Ravner</span>
+          <span class="text-xs text-(--muted)">v{Application.spec(:ravner, :vsn)}</span>
+        </div>
+        <nav :if={@groups != []} aria-label="Footer" class="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          <div :for={group <- @groups}>
+            <h2 class="text-sm font-medium text-(--text-strong) mb-2">{group.title}</h2>
+            <ul class="space-y-1.5">
+              <li :for={item <- group.items}>
+                <.link
+                  navigate={item.path}
+                  class="text-sm text-(--muted) hover:text-(--text-strong) transition-colors"
+                >
+                  {item.label}
+                </.link>
+              </li>
+            </ul>
+          </div>
+        </nav>
+      </div>
+    </footer>
+    """
+  end
+
   # Navigation model. Role gates mirror the old dropdowns.
-  defp nav_groups(scope) do
+  def nav_groups(scope) do
     role = scope.user.role
     editor? = role in [:admin, :editor]
     admin? = role == :admin
@@ -266,13 +357,7 @@ defmodule RavnerWeb.Layouts do
         icon: "hero-server-stack",
         items:
           [
-            item("nav-domains", "Domains", "/domains", "hero-globe-alt"),
-            item(
-              "nav-applications",
-              "Applications",
-              "/ownership/landscape",
-              "hero-cube-transparent"
-            )
+            item("nav-domains", "Domains", "/domains", "hero-globe-alt")
           ] ++
             if(editor?,
               do: [
@@ -292,6 +377,12 @@ defmodule RavnerWeb.Layouts do
         icon: "hero-user-group",
         items: [
           item("nav-ownership", "Brands & organizations", "/ownership", "hero-building-office"),
+          item(
+            "nav-applications",
+            "Applications",
+            "/ownership/landscape",
+            "hero-cube-transparent"
+          ),
           item("nav-delivery", "Delivery", "/ownership/delivery", "hero-truck")
         ]
       },
@@ -354,19 +445,29 @@ defmodule RavnerWeb.Layouts do
             )
       },
       %{
-        title: "Admin",
-        icon: "hero-cog-8-tooth",
+        title: "People & access",
+        icon: "hero-users",
         items:
           if(admin?,
             do: [
               item("nav-users", "Users & logins", "/admin/users", "hero-users"),
               item("nav-people", "People", "/admin/people", "hero-identification"),
               item("nav-invites", "Invites", "/admin/invites", "hero-envelope-open"),
-              item("nav-api-tokens", "API tokens", "/admin/api-tokens", "hero-key"),
+              item("nav-api-tokens", "API tokens", "/admin/api-tokens", "hero-key")
+            ],
+            else: []
+          )
+      },
+      %{
+        title: "System",
+        icon: "hero-cpu-chip",
+        items:
+          if(admin?,
+            do: [
               item("nav-settings", "Settings", "/admin/settings", "hero-adjustments-horizontal"),
               item(
                 "nav-delivery-settings",
-                "Delivery",
+                "Delivery channels",
                 "/admin/settings/delivery",
                 "hero-paper-airplane"
               ),
@@ -375,7 +476,17 @@ defmodule RavnerWeb.Layouts do
                 "Notifications",
                 "/admin/settings/notifications",
                 "hero-bell"
-              ),
+              )
+            ],
+            else: []
+          )
+      },
+      %{
+        title: "Docs",
+        icon: "hero-book-open",
+        items:
+          if(admin?,
+            do: [
               item("nav-design-system", "Design system", "/admin/design-system", "hero-swatch"),
               Map.put(
                 item("nav-api-docs", "API docs", "/api/swagger-ui", "hero-document-text"),
@@ -433,172 +544,25 @@ defmodule RavnerWeb.Layouts do
   slot(:inner_block, required: true)
 
   def admin_shell(assigns) do
-    path = assigns[:current_path] || ""
-    is_admin? = assigns[:current_scope] && assigns.current_scope.user.role == :admin
+    admin? = assigns[:current_scope] && assigns.current_scope.user.role == :admin
+    {section, active_path} = RavnerWeb.NavContext.resolve(assigns[:current_path])
 
     assigns =
       assigns
-      |> assign(:resolved_path, path)
-      |> assign(:is_admin?, is_admin?)
+      |> assign(:section, section)
+      |> assign(:active_path, active_path)
+      |> assign(:is_admin?, admin?)
 
     ~H"""
     <Layouts.section_shell
       flash={@flash}
       current_scope={@current_scope}
       current_path={@current_path}
-      label="Admin sections"
+      label="Section navigation"
       sidebar_id="admin-sidebar"
     >
       <:sidebar>
-        <RavnerWeb.DS.side_nav_group title="People & Access">
-          <RavnerWeb.DS.side_nav_link
-            :if={@is_admin?}
-            to={~p"/admin/users"}
-            icon="hero-users"
-            label="Users & Logins"
-            active={String.starts_with?(@resolved_path, "/admin/users")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            to={~p"/admin/people"}
-            icon="hero-identification"
-            label="People Directory"
-            active={String.starts_with?(@resolved_path, "/admin/people")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            :if={@is_admin?}
-            to={~p"/admin/invites"}
-            icon="hero-envelope-open"
-            label="Invites"
-            active={String.starts_with?(@resolved_path, "/admin/invites")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            :if={@is_admin?}
-            to={~p"/admin/api-tokens"}
-            icon="hero-key"
-            label="API Tokens"
-            active={String.starts_with?(@resolved_path, "/admin/api-tokens")}
-          />
-        </RavnerWeb.DS.side_nav_group>
-        <RavnerWeb.DS.side_nav_group title="Notifications & Delivery">
-          <RavnerWeb.DS.side_nav_link
-            to={~p"/admin/settings/delivery"}
-            icon="hero-paper-airplane"
-            label="Delivery Channels"
-            active={String.starts_with?(@resolved_path, "/admin/settings/delivery")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            to={~p"/admin/settings/notifications"}
-            icon="hero-bell-alert"
-            label="Routing Rules & Logs"
-            active={String.starts_with?(@resolved_path, "/admin/settings/notifications")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            to={~p"/admin/uptime/notifications"}
-            icon="hero-clock"
-            label="Legacy Uptime Policies"
-            active={String.starts_with?(@resolved_path, "/admin/uptime/notifications")}
-          />
-        </RavnerWeb.DS.side_nav_group>
-        <RavnerWeb.DS.side_nav_group title="Integrations & Keys">
-          <RavnerWeb.DS.side_nav_link
-            to={~p"/admin/settings"}
-            icon="hero-wrench-screwdriver"
-            label="Scanners & VCS Keys"
-            active={@resolved_path == "/admin/settings"}
-          />
-          <RavnerWeb.DS.side_nav_link
-            to={~p"/admin/settings/sso"}
-            icon="hero-finger-print"
-            label="Single Sign-On (OIDC)"
-            active={String.starts_with?(@resolved_path, "/admin/settings/sso")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            to={~p"/admin/settings/ticketing"}
-            icon="hero-ticket"
-            label="Issue Trackers"
-            active={String.starts_with?(@resolved_path, "/admin/settings/ticketing")}
-          />
-        </RavnerWeb.DS.side_nav_group>
-        <RavnerWeb.DS.side_nav_group title="Operations & System">
-          <RavnerWeb.DS.side_nav_link
-            to={~p"/admin/triage"}
-            icon="hero-funnel"
-            label="Asset Triage"
-            active={String.starts_with?(@resolved_path, "/admin/triage")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            to={~p"/admin/renewals"}
-            icon="hero-calendar-days"
-            label="Renewal Calendar"
-            active={String.starts_with?(@resolved_path, "/admin/renewals")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            to={~p"/admin/risk-exceptions"}
-            icon="hero-document-check"
-            label="Risk Exceptions"
-            active={String.starts_with?(@resolved_path, "/admin/risk-exceptions")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            to={~p"/admin/compliance"}
-            icon="hero-clipboard-document-check"
-            label="Compliance Readiness"
-            active={String.starts_with?(@resolved_path, "/admin/compliance")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            to={~p"/admin/reports/executive"}
-            icon="hero-document-chart-bar"
-            label="Executive Report"
-            active={String.starts_with?(@resolved_path, "/admin/reports/executive")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            :if={@is_admin?}
-            to={~p"/admin/certificates"}
-            icon="hero-lock-closed"
-            label="SSL Certificates"
-            active={String.starts_with?(@resolved_path, "/admin/certificates")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            :if={@is_admin?}
-            to={~p"/admin/domain-registrations"}
-            icon="hero-globe-alt"
-            label="Domain Registrations"
-            active={String.starts_with?(@resolved_path, "/admin/domain-registrations")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            :if={@is_admin?}
-            to={~p"/admin/breach-findings"}
-            icon="hero-shield-exclamation"
-            label="Breach Findings"
-            active={String.starts_with?(@resolved_path, "/admin/breach-findings")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            :if={@is_admin?}
-            to={~p"/admin/jobs"}
-            icon="hero-queue-list"
-            label="Background Jobs"
-            active={String.starts_with?(@resolved_path, "/admin/jobs")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            to={~p"/admin/telemetry"}
-            icon="hero-chart-bar-square"
-            label="Telemetry & OTel"
-            active={String.starts_with?(@resolved_path, "/admin/telemetry")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            :if={@is_admin?}
-            to={~p"/admin/settings/system"}
-            icon="hero-cpu-chip"
-            label="System Status"
-            active={String.starts_with?(@resolved_path, "/admin/settings/system")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            :if={@is_admin?}
-            to={~p"/admin/settings/backup"}
-            icon="hero-archive-box"
-            label="Backup & Restore"
-            active={String.starts_with?(@resolved_path, "/admin/settings/backup")}
-          />
-        </RavnerWeb.DS.side_nav_group>
+        <Layouts.page_sidebar current_path={@current_path} current_scope={@current_scope} />
       </:sidebar>
       {render_slot(@inner_block)}
     </Layouts.section_shell>
@@ -688,49 +652,49 @@ defmodule RavnerWeb.Layouts do
     """
   end
 
-  @doc "Inventory section navigation for the section shell sidebar. `active` is the current item key."
-  attr(:active, :atom, required: true)
+  @doc """
+  Page sidebar resolved from the request path: picks the thematic section and
+  the active link, and hides admin-only links for non-admins.
+  """
+  attr(:current_path, :string, default: nil)
+  attr(:current_scope, :map, default: nil)
 
-  def inventory_sidebar(assigns) do
+  def page_sidebar(assigns) do
+    {section, active_path} = RavnerWeb.NavContext.resolve(assigns.current_path)
+    admin? = !!(assigns.current_scope && assigns.current_scope.user.role == :admin)
+
+    assigns =
+      assigns
+      |> assign(:section, section)
+      |> assign(:active_path, active_path)
+      |> assign(:is_admin?, admin?)
+
     ~H"""
-    <RavnerWeb.DS.side_nav_group title="Inventory">
+    <Layouts.context_sidebar section={@section} active_path={@active_path} is_admin?={@is_admin?} />
+    """
+  end
+
+  @doc """
+  Contextual sidebar: shows only the links of one thematic section (see `RavnerWeb.NavContext`).
+  `active_path` marks the current link; `is_admin?` hides admin-only links.
+  """
+  attr(:section, :atom, required: true)
+  attr(:active_path, :string, default: nil)
+  attr(:is_admin?, :boolean, default: false)
+
+  def context_sidebar(assigns) do
+    section = RavnerWeb.NavContext.section(assigns.section)
+    links = RavnerWeb.NavContext.visible_links(assigns.section, assigns.is_admin?)
+    assigns = assigns |> assign(:title, section.title) |> assign(:links, links)
+
+    ~H"""
+    <RavnerWeb.DS.side_nav_group title={@title}>
       <RavnerWeb.DS.side_nav_link
-        to={~p"/domains"}
-        icon="hero-globe-alt"
-        label="Domains"
-        active={@active == :domains}
-      />
-      <RavnerWeb.DS.side_nav_link
-        to={~p"/ownership/landscape"}
-        icon="hero-cube-transparent"
-        label="Applications"
-        active={@active == :applications}
-      />
-      <RavnerWeb.DS.side_nav_link
-        to={~p"/admin/repositories"}
-        icon="hero-code-bracket"
-        label="Repositories"
-        active={@active == :repositories}
-      />
-    </RavnerWeb.DS.side_nav_group>
-    <RavnerWeb.DS.side_nav_group title="Operations">
-      <RavnerWeb.DS.side_nav_link
-        to={~p"/admin/triage"}
-        icon="hero-funnel"
-        label="Asset triage"
-        active={@active == :triage}
-      />
-      <RavnerWeb.DS.side_nav_link
-        to={~p"/admin/certificates"}
-        icon="hero-lock-closed"
-        label="SSL certificates"
-        active={@active == :certificates}
-      />
-      <RavnerWeb.DS.side_nav_link
-        to={~p"/uptime"}
-        icon="hero-signal"
-        label="Uptime"
-        active={@active == :uptime}
+        :for={link <- @links}
+        to={link.path}
+        icon={link.icon}
+        label={link.label}
+        active={link.path == @active_path}
       />
     </RavnerWeb.DS.side_nav_group>
     """

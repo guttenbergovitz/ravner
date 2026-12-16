@@ -478,4 +478,11 @@ defmodule RavnerWeb.OwnershipLive.Landscape do
     common = MapSet.intersection(vs_ids, cap_ids)
     Enum.filter(vs.applications || [], &MapSet.member?(common, &1.id))
   end
+
+  defp criticality_tone(c) when c in ["mission_critical", "tier_1"], do: :danger
+  defp criticality_tone(_), do: :neutral
+
+  defp doc_tone("documented"), do: :success
+  defp doc_tone("partial"), do: :warning
+  defp doc_tone(_), do: :danger
 end

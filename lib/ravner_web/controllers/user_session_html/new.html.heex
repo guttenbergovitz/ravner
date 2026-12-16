@@ -1,7 +1,7 @@
 <Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
   <div class="max-w-md mx-auto px-6 py-20">
-    <h1 class="text-3xl font-normal tracking-tight mb-3">Log in</h1>
-    <p :if={@current_scope} class="text-sm font-normal text-neutral-500 mb-12">
+    <h1 class="font-display text-3xl text-(--text-strong) mb-3">Log in</h1>
+    <p :if={@current_scope} class="text-sm font-normal text-(--muted) mb-12">
       You need to reauthenticate to perform sensitive actions.
     </p>
     <div :if={!@current_scope} class="mb-12"></div>
@@ -19,16 +19,16 @@
       <.link
         href={~p"/auth/oidc/login"}
         id="btn-oidc-login"
-        class="w-full inline-flex items-center justify-center gap-2 px-6 py-3 border border-neutral-900 bg-neutral-900 text-white text-sm font-normal tracking-wide uppercase transition-all duration-200 hover:bg-neutral-700 hover:border-neutral-700"
+        class="w-full inline-flex items-center justify-center gap-2 px-6 py-3 border bg-(--accent-action) text-(--on-accent) border-(--accent-action) text-sm font-normal transition-all duration-200 hover:bg-(--surface-muted) hover:border-(--border)"
       >
         <.icon name="hero-key" class="w-4 h-4" />
         <span>Sign in with {oidc.provider_label}</span>
       </.link>
       <div class="relative my-6 text-center">
         <div class="absolute inset-0 flex items-center">
-          <div class="w-full border-t border-neutral-200"></div>
+          <div class="w-full border-t border-(--border)"></div>
         </div>
-        <span class="relative bg-white px-3 text-3xs uppercase tracking-widest text-neutral-400">
+        <span class="relative bg-(--surface) px-3 text-xs text-(--muted)">
           Or local account
         </span>
       </div>

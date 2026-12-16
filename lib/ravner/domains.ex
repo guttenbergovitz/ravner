@@ -378,6 +378,12 @@ defmodule Ravner.Domains do
   @spec list_domains_filtered_all(keyword()) :: [Domain.t()]
   defdelegate list_domains_filtered_all(opts \\ []), to: Query
 
+  @doc "Preset listing views (`:needs_attention`, `:ssl_expiring`, `:unreachable`, `:no_brand`)."
+  defdelegate quick_views(), to: Query
+
+  @doc "Counts per quick view under the other active filters."
+  defdelegate quick_view_counts(opts \\ []), to: Query
+
   @spec suggest_domains(String.t() | term(), integer() | keyword(), keyword()) :: [String.t()]
   defdelegate suggest_domains(query, limit_or_opts \\ 5, opts \\ []), to: Query
 

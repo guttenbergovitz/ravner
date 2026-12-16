@@ -42,12 +42,12 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTest do
     assert html =~ "storefront"
     assert html =~ "mission_critical"
     assert html =~ "Overview"
-    assert html =~ "Topology Map"
+    assert html =~ "Topology map"
     assert html =~ "Domains"
     assert html =~ "Datastores"
-    assert html =~ "Dependencies &amp; Integrations"
-    assert html =~ "Policy Constraints"
-    assert html =~ "Audit Trail"
+    assert html =~ "Dependencies and integrations"
+    assert html =~ "Policy constraints"
+    assert html =~ "Audit trail"
   end
 
   test "updates application metadata via modal form", %{conn: conn, app: app} do

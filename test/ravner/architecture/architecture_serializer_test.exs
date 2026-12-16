@@ -3,6 +3,7 @@ defmodule Ravner.Architecture.ArchitectureSerializerTest do
 
   alias Ravner.Architecture.ArchiMateSerializer
   alias Ravner.Architecture.MermaidSerializer
+  alias Ravner.Architecture.ProjectGraph
   alias Ravner.Inventory.Application
   alias Ravner.Inventory.ArchitectureConstraint
   alias Ravner.Inventory.Datastore
@@ -44,17 +45,21 @@ defmodule Ravner.Architecture.ArchitectureSerializerTest do
     {:ok, project: project, app: app}
   end
 
-  test "serializes project to valid Mermaid flowchart", %{project: project} do
-    mermaid = MermaidSerializer.serialize_project(project)
+  test "builds project landscape graph in topology shape", %{project: project} do
+    graph = ProjectGraph.build(project)
 
-    assert is_binary(mermaid)
-    assert String.starts_with?(mermaid, "flowchart TB")
-    assert mermaid =~ "Global Commerce"
-    assert mermaid =~ "E-Commerce Web"
-    assert mermaid =~ "shop.example.com"
-    assert mermaid =~ "Checkout DB"
-    assert mermaid =~ "EAA Accessibility"
-    assert mermaid =~ "AWS Frankfurt"
+    ids = Enum.map(graph.nodes, & &1.id)
+    assert "project:42" in ids
+    assert Enum.any?(graph.nodes, &(&1.kind == "application" and &1.label == "E-Commerce Web"))
+    assert Enum.any?(graph.nodes, &(&1.label == "Checkout DB" and &1.layer == "infrastructure"))
+
+    assert Enum.any?(
+             graph.nodes,
+             &(&1.label == "AWS Frankfurt" and &1.kind == "infrastructure_node")
+           )
+
+    # every edge points at known nodes, so the cytoscape hook keeps them all
+    assert Enum.all?(graph.edges, &(&1.source in ids and &1.target in ids))
   end
 
   test "serializes project to valid ArchiMate 3.1 XML format", %{project: project} do

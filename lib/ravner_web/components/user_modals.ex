@@ -40,7 +40,7 @@ defmodule RavnerWeb.Components.UserModals do
             placeholder="Repeat password"
           />
         <% else %>
-          <div class="text-sm font-normal text-neutral-500 border-b border-neutral-200 pb-4">
+          <div class="text-sm font-normal text-(--muted) border-b border-(--border) pb-4">
             {@user.email}
           </div>
           <.input field={@form[:name]} type="text" label="Name" />
@@ -86,8 +86,8 @@ defmodule RavnerWeb.Components.UserModals do
       </.form>
 
       <%= if @live_action == :edit do %>
-        <div class="border-t border-neutral-200 pt-6 mt-6 space-y-4">
-          <h3 class="text-sm font-normal tracking-wide uppercase text-neutral-500">
+        <div class="border-t border-(--border) pt-6 mt-6 space-y-4">
+          <h3 class="text-sm font-normal text-(--muted)">
             Password & Access Management
           </h3>
 
@@ -96,7 +96,7 @@ defmodule RavnerWeb.Components.UserModals do
             phx-click="generate_one_time_login"
             phx-value-id={@user.id}
             id="generate-one-time-login-btn"
-            class="w-full px-4 py-2 border border-neutral-200 text-xs font-normal tracking-wide uppercase transition-all hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-700 text-amber-700 dark:text-amber-400"
+            class="w-full px-4 py-2 border border-(--border) text-xs font-normal transition-all hover:bg-(--surface-muted) text-(--warning)"
           >
             Generate One-Time Login Link (48h)
           </button>
@@ -106,7 +106,7 @@ defmodule RavnerWeb.Components.UserModals do
             phx-click="reset_password_token"
             phx-value-id={@user.id}
             data-confirm={"Send password reset link to #{@user.email}?"}
-            class="w-full px-4 py-2 border border-neutral-200 text-xs font-normal tracking-wide uppercase transition-all hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-700"
+            class="w-full px-4 py-2 border border-(--border) text-xs font-normal transition-all hover:bg-(--surface-muted)"
           >
             Send reset link via email
           </button>
@@ -116,13 +116,13 @@ defmodule RavnerWeb.Components.UserModals do
             phx-click="reset_password_random"
             phx-value-id={@user.id}
             data-confirm={"Generate and send a random password to #{@user.email}?"}
-            class="w-full px-4 py-2 border border-neutral-200 text-xs font-normal tracking-wide uppercase transition-all hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-700"
+            class="w-full px-4 py-2 border border-(--border) text-xs font-normal transition-all hover:bg-(--surface-muted)"
           >
             Generate random password
           </button>
 
-          <div class="border-t border-neutral-100 pt-4">
-            <p class="text-xs font-normal text-neutral-500 mb-3">Set password manually</p>
+          <div class="border-t border-(--border) pt-4">
+            <p class="text-xs font-normal text-(--muted) mb-3">Set password manually</p>
 
             <.form
               for={@manual_password_form}
@@ -148,13 +148,13 @@ defmodule RavnerWeb.Components.UserModals do
           </div>
         </div>
 
-        <div class="border-t border-red-100 pt-6 mt-6">
+        <div class="border-t border-(--danger) pt-6 mt-6">
           <button
             type="button"
             phx-click="delete_user"
             phx-value-id={@user.id}
             data-confirm={"Are you sure you want to delete #{@user.email}? This cannot be undone."}
-            class="w-full px-4 py-2 border border-red-200 text-red-600 text-xs font-normal tracking-wide uppercase transition-all hover:bg-red-50 cursor-pointer"
+            class="w-full px-4 py-2 border border-(--danger) text-(--danger) text-xs font-normal transition-all hover:bg-(--danger-soft) cursor-pointer"
           >
             Delete user
           </button>
@@ -182,7 +182,7 @@ defmodule RavnerWeb.Components.UserModals do
       size={:md}
     >
       <div class="mb-4">
-        <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1.5 font-mono">
+        <label class="block text-xs text-(--muted) mb-1.5 font-mono">
           Login URL for {@one_time_login_user.email}
         </label>
         <input
@@ -190,7 +190,7 @@ defmodule RavnerWeb.Components.UserModals do
           id="one-time-login-url-input"
           value={@one_time_login_link}
           readonly
-          class="w-full text-xs font-mono px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 rounded select-all"
+          class="w-full text-xs font-mono px-3 py-2 border border-(--border) bg-(--surface-muted) rounded-md select-all"
         />
       </div>
       <:footer>

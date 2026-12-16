@@ -43,11 +43,11 @@
           label="Include under investigation"
         />
       </.form>
-      <p class="text-2xs text-neutral-400">
+      <p class="text-2xs text-(--muted)">
         {if @include_under_review,
           do: "Operational + under investigation",
           else: "Operational assets only"}
-        <span class="text-neutral-400 dark:text-neutral-300">·</span>
+        <span class="text-(--muted)">·</span>
         placeholder domains, planned applications, and retired records are excluded.
       </p>
     </div>
@@ -83,11 +83,11 @@
             <div class={[
               "text-2xl font-normal mt-1",
               outages > 0 && "text-(--danger) text-(--danger)",
-              outages == 0 && "text-neutral-900 dark:text-neutral-100"
+              outages == 0 && "text-(--text-strong)"
             ]}>
               {outages}
             </div>
-            <div class="text-2xs text-neutral-500 mt-1">
+            <div class="text-2xs text-(--muted) mt-1">
               {if outages > 0, do: "Inspect downtime monitors", else: "All monitors operational"}
             </div>
           </div>
@@ -121,11 +121,11 @@
             <div class={[
               "text-2xl font-normal mt-1",
               ssl_attention > 0 && "text-(--warning) text-(--warning)",
-              ssl_attention == 0 && "text-neutral-900 dark:text-neutral-100"
+              ssl_attention == 0 && "text-(--text-strong)"
             ]}>
               {ssl_attention}
             </div>
-            <div class="text-2xs text-neutral-500 mt-1">
+            <div class="text-2xs text-(--muted) mt-1">
               Expired or &le; 14d (Apex, www &amp; Priority)
             </div>
           </div>
@@ -159,11 +159,11 @@
             <div class={[
               "text-2xl font-normal mt-1",
               critical_threats > 0 && "text-(--danger) text-(--danger)",
-              critical_threats == 0 && "text-neutral-900 dark:text-neutral-100"
+              critical_threats == 0 && "text-(--text-strong)"
             ]}>
               {critical_threats}
             </div>
-            <div class="text-2xs text-neutral-500 mt-1">
+            <div class="text-2xs text-(--muted) mt-1">
               {if critical_threats > 0,
                 do: "Review critical findings",
                 else: "No critical threats"}
@@ -194,14 +194,14 @@
             <div class="font-display text-base text-(--text-strong)">
               Unclassified Assets
             </div>
-            <div class="text-2xl font-normal mt-1 text-neutral-900 dark:text-neutral-100">
+            <div class="text-2xl font-normal mt-1 text-(--text-strong)">
               {orphans}
             </div>
-            <div class="text-2xs text-neutral-500 mt-1">
+            <div class="text-2xs text-(--muted) mt-1">
               {if orphans > 0, do: "Open Asset Triage workbench", else: "All assets classified"}
             </div>
           </div>
-          <.icon name="hero-funnel" class="w-5 h-5 shrink-0 text-neutral-400" />
+          <.icon name="hero-funnel" class="w-5 h-5 shrink-0 text-(--muted)" />
         </.link>
       </div>
     <% end %>
@@ -263,7 +263,7 @@
         <.icon name="hero-shield-check" class="w-3.5 h-3.5" />
         <span>Security &amp; Threats</span>
         <%= if @security_summary.ok? && @security_summary.result.critical > 0 do %>
-          <span class="px-1.5 py-0.5 text-4xs font-semibold bg-(--danger-soft) text-(--danger) bg-(--danger-soft)/60 text-(--danger) rounded-full">
+          <span class="px-1.5 py-0.5 text-xs font-semibold bg-(--danger-soft)/60 text-(--danger) rounded-full">
             {@security_summary.result.critical}
           </span>
         <% end %>
@@ -322,17 +322,17 @@
                         </div>
                         <div>
                           <div class="flex items-center gap-2 mb-1">
-                            <span class="px-2 py-0.5 text-4xs font-mono font-semibold uppercase tracking-widest rounded bg-(--danger-soft) text-(--danger) bg-(--danger-soft)/80 text-(--danger) border border-(--danger)/40">
+                            <span class="px-2 py-0.5 text-xs font-mono font-semibold rounded bg-(--danger-soft) text-(--danger) bg-(--danger-soft)/80 border border-(--danger)/40">
                               Immediate Attention
                             </span>
-                            <span class="text-2xs text-neutral-400 uppercase tracking-wider">
+                            <span class="text-2xs text-(--muted)">
                               Threat Detection
                             </span>
                           </div>
-                          <h3 class="text-base font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight">
+                          <h3 class="text-base font-semibold text-(--text-strong)">
                             High Risk Security Vulnerabilities Detected
                           </h3>
-                          <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
+                          <p class="text-xs text-(--muted) mt-1">
                             {@security_summary.result.critical} critical and {@security_summary.result.high} high severity findings identified across {@security_summary.result.domains_at_risk_count} domain(s).
                           </p>
                         </div>
@@ -340,30 +340,30 @@
 
                       <%!-- Right: Metric Cards & Action Button --%>
                       <div class="flex flex-wrap sm:flex-nowrap items-center gap-4 sm:gap-6 self-start lg:self-center shrink-0">
-                        <div class="flex items-center gap-4 sm:gap-6 border-l border-neutral-200 dark:border-neutral-700 pl-4 sm:pl-6">
+                        <div class="flex items-center gap-4 sm:gap-6 border-l border-(--border) pl-4 sm:pl-6">
                           <div class="text-center sm:text-right">
-                            <div class="text-3xs font-mono uppercase tracking-widest text-(--danger) text-(--danger) font-semibold">
+                            <div class="text-xs font-mono text-(--danger) font-semibold">
                               Critical
                             </div>
                             <div class="text-2xl font-normal text-(--danger) text-(--danger)">
                               {@security_summary.result.critical}
                             </div>
                           </div>
-                          <div class="text-center sm:text-right border-l border-neutral-100 dark:border-neutral-700/60 pl-4 sm:pl-6">
-                            <div class="text-3xs font-mono uppercase tracking-widest text-(--warning) text-(--warning) font-semibold">
+                          <div class="text-center sm:text-right border-l border-(--border) pl-4 sm:pl-6">
+                            <div class="text-xs font-mono text-(--warning) font-semibold">
                               High
                             </div>
                             <div class="text-2xl font-normal text-(--warning) text-(--warning)">
                               {@security_summary.result.high}
                             </div>
                           </div>
-                          <div class="text-center sm:text-right border-l border-neutral-100 dark:border-neutral-700/60 pl-4 sm:pl-6">
-                            <div class="text-3xs font-mono uppercase tracking-widest text-neutral-400 font-medium">
+                          <div class="text-center sm:text-right border-l border-(--border) pl-4 sm:pl-6">
+                            <div class="text-xs font-mono text-(--muted) font-medium">
                               At Risk
                             </div>
-                            <div class="text-2xl font-normal text-neutral-900 dark:text-neutral-100">
+                            <div class="text-2xl font-normal text-(--text-strong)">
                               {@security_summary.result.domains_at_risk_count}
-                              <span class="text-xs text-neutral-400 font-normal">dom</span>
+                              <span class="text-xs text-(--muted) font-normal">dom</span>
                             </div>
                           </div>
                         </div>
@@ -392,34 +392,34 @@
                   >
                     <div class="flex items-center justify-between mb-4">
                       <div>
-                        <h2 class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+                        <h2 class="text-sm font-medium text-(--text-strong)">
                           Unacknowledged Infrastructure &amp; Shadow-IT Drift
                         </h2>
-                        <p class="text-xs font-normal text-neutral-400 mt-0.5">
+                        <p class="text-xs font-normal text-(--muted) mt-0.5">
                           Unexpected IP, hosting provider, or subdomain changes detected during scans.
                         </p>
                       </div>
-                      <span class="text-3xs font-mono uppercase px-2 py-0.5 rounded bg-(--warning-soft) text-(--warning) border border-(--warning)/40 bg-(--warning-soft)/50 text-(--warning) border-(--warning)/40">
+                      <span class="text-xs font-mono px-2 py-0.5 rounded bg-(--warning-soft) text-(--warning) border border-(--warning)/40 bg-(--warning-soft)/50">
                         {length(dashboard.drift_events)} active
                       </span>
                     </div>
-                    <div class="divide-y divide-neutral-100 dark:divide-neutral-700">
+                    <div class="divide-y divide-(--border)">
                       <%= for ev <- dashboard.drift_events do %>
                         <div
                           id={"drift-event-#{ev.id}"}
                           class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                         >
                           <div class="flex items-center gap-3 min-w-0">
-                            <span class="text-4xs font-mono uppercase px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-700 text-neutral-700 dark:text-neutral-200 shrink-0">
+                            <span class="text-xs font-mono px-1.5 py-0.5 rounded bg-(--surface-muted) text-(--muted) shrink-0">
                               {ev.drift_type}
                             </span>
                             <.link
                               navigate={~p"/domains/#{ev.domain_id}"}
-                              class="font-medium text-neutral-900 dark:text-neutral-100 hover:underline shrink-0"
+                              class="font-medium text-(--text-strong) hover:underline shrink-0"
                             >
                               {ev.domain.name}
                             </.link>
-                            <span class="text-neutral-400 font-mono text-2xs truncate">
+                            <span class="text-(--muted) font-mono text-2xs truncate">
                               {ev.previous_value || "—"} &rarr; {ev.new_value || "—"}
                             </span>
                           </div>
@@ -429,7 +429,7 @@
                               id={"btn-ack-drift-#{ev.id}"}
                               phx-click="ack_drift"
                               phx-value-id={ev.id}
-                              class="text-2xs px-2.5 py-1 border border-neutral-200 dark:border-neutral-700 rounded hover:border-neutral-500 transition-colors cursor-pointer shrink-0 self-start sm:self-auto"
+                              class="btn-line btn-xs text-2xs px-2.5 cursor-pointer shrink-0 self-start sm:self-auto"
                             >
                               Acknowledge
                             </button>
@@ -451,40 +451,40 @@
                         <RavnerWeb.DS.panel_title>
                           Critical Applications &amp; Ownership Readiness
                         </RavnerWeb.DS.panel_title>
-                        <p class="text-xs font-normal text-neutral-400 mt-0.5">
+                        <p class="text-xs font-normal text-(--muted) mt-0.5">
                           Mission Critical &amp; Tier 1 workloads — missing technical owners highlighted first.
                         </p>
                       </div>
                       <.link
                         navigate={~p"/ownership/landscape"}
-                        class="text-2xs text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200 underline decoration-neutral-300"
+                        class="text-2xs text-(--muted) hover:text-(--text-strong) underline decoration-neutral-300"
                       >
                         View Landscape &rarr;
                       </.link>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                       <%= for app <- dashboard.critical_apps do %>
-                        <div class="border border-neutral-200 dark:border-neutral-700 rounded p-4 flex flex-col justify-between gap-3">
+                        <div class="card-line p-4 flex flex-col justify-between gap-3">
                           <div>
                             <div class="flex items-center justify-between gap-2 mb-1.5">
-                              <span class="text-4xs uppercase font-mono px-1.5 py-0.5 rounded bg-(--danger-soft) text-(--danger) border border-(--danger)/40 bg-(--danger-soft)/60 text-(--danger) border-(--danger)/40">
+                              <span class="text-xs font-mono px-1.5 py-0.5 rounded bg-(--danger-soft) text-(--danger) border border-(--danger)/40 bg-(--danger-soft)/60">
                                 {app.criticality}
                               </span>
-                              <span class="text-4xs uppercase font-mono text-neutral-400">
+                              <span class="text-xs font-mono text-(--muted)">
                                 {app.app_type}
                               </span>
                             </div>
                             <.link
                               navigate={~p"/ownership/applications/#{app.id}"}
-                              class="text-sm font-medium text-neutral-900 dark:text-neutral-100 hover:underline block truncate"
+                              class="text-sm font-medium text-(--text-strong) hover:underline block truncate"
                             >
                               {app.name}
                             </.link>
-                            <div class="text-2xs text-neutral-400 mt-1">
+                            <div class="text-2xs text-(--muted) mt-1">
                               Project: {if app.project, do: app.project.name, else: "Unassigned"}
                             </div>
                           </div>
-                          <div class="flex items-center justify-between gap-2 pt-2 border-t border-neutral-100 dark:border-neutral-700/60 text-2xs">
+                          <div class="flex items-center justify-between gap-2 pt-2 border-t border-(--border) text-2xs">
                             <%= if app.technical_owner do %>
                               <span class="text-(--success) text-(--success) truncate">
                                 Owner: {app.technical_owner.first_name} {app.technical_owner.last_name}
@@ -496,7 +496,7 @@
                             <% end %>
                             <.link
                               navigate={~p"/ownership/applications/#{app.id}?tab=topology"}
-                              class="text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200 shrink-0"
+                              class="text-(--muted) hover:text-(--text-strong) shrink-0"
                             >
                               Topology &rarr;
                             </.link>
@@ -514,70 +514,64 @@
                   ssl_expired = dashboard.stats.ssl.expired
                   ssl_soon_7d = dashboard.stats.ssl.soon_7d
                   ssl_soon_30d = dashboard.stats.ssl.soon_30d
-                  ssl_healthy = max(0, ssl_total - ssl_expired - ssl_soon_7d - ssl_soon_30d)
-
-                  {p_ssl_healthy, p_ssl_expired, p_ssl_soon_7d, _p_ssl_soon_30d} =
-                    if ssl_total > 0 do
-                      {
-                        ssl_healthy * 100.0 / ssl_total,
-                        ssl_expired * 100.0 / ssl_total,
-                        ssl_soon_7d * 100.0 / ssl_total,
-                        ssl_soon_30d * 100.0 / ssl_total
-                      }
-                    else
-                      {100.0, 0.0, 0.0, 0.0}
-                    end %>
+                  ssl_healthy = max(0, ssl_total - ssl_expired - ssl_soon_7d - ssl_soon_30d) %>
                   <div class="card-line p-8 flex flex-col md:flex-row items-center gap-8">
-                    <%!-- CSS Conic Gradient Donut --%>
-                    <div
-                      class="relative w-40 h-40 rounded-full shrink-0 flex items-center justify-center"
-                      style={"background: conic-gradient(var(--success) 0% #{p_ssl_healthy}%, var(--danger) #{p_ssl_healthy}% #{p_ssl_healthy + p_ssl_expired}%, var(--warning) #{p_ssl_healthy + p_ssl_expired}% #{p_ssl_healthy + p_ssl_expired + p_ssl_soon_7d}%, #737373 #{p_ssl_healthy + p_ssl_expired + p_ssl_soon_7d}% 100%)"}
-                    >
-                      <div class="absolute w-28 h-28 bg-(--surface) rounded-full flex flex-col items-center justify-center">
-                        <span class="text-2xl font-normal text-neutral-900 dark:text-neutral-100">
+                    <%!-- SSL donut --%>
+                    <div class="relative w-40 h-40 shrink-0">
+                      <RavnerWeb.DS.donut
+                        label="Certificate health distribution"
+                        segments={[
+                          %{value: ssl_healthy, tone: :success, label: "Healthy"},
+                          %{value: ssl_expired, tone: :danger, label: "Expired"},
+                          %{value: ssl_soon_7d, tone: :warning, label: "Expires within 7 days"},
+                          %{value: ssl_soon_30d, tone: :muted, label: "Expires within 30 days"}
+                        ]}
+                      />
+                      <div class="absolute inset-0 m-auto w-28 h-28 bg-(--surface) rounded-full flex flex-col items-center justify-center">
+                        <span class="text-2xl font-normal text-(--text-strong)">
                           {ssl_total}
                         </span>
-                        <span class="text-4xs uppercase tracking-wider text-neutral-400 font-normal">
+                        <span class="text-xs text-(--muted) font-normal">
                           Certs
                         </span>
                       </div>
                     </div>
                     <div class="flex-1 w-full space-y-4">
-                      <div class="flex items-center justify-between border-b border-neutral-50 dark:border-neutral-700 pb-2">
+                      <div class="flex items-center justify-between border-b border-(--border) pb-2">
                         <div>
                           <RavnerWeb.DS.panel_title>
                             SSL / TLS Health (Primary)
                           </RavnerWeb.DS.panel_title>
-                          <p class="text-3xs text-neutral-400">
+                          <p class="text-xs text-(--muted)">
                             Apex, www.* &amp; Priority operational domains
                           </p>
                         </div>
                         <%= if is_admin? do %>
                           <.link
                             navigate={~p"/admin/certificates"}
-                            class="text-2xs text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200 underline decoration-neutral-300"
+                            class="text-2xs text-(--muted) hover:text-(--text-strong) underline decoration-neutral-300"
                           >
                             Triage &rarr;
                           </.link>
                         <% else %>
-                          <.icon name="hero-shield-check" class="w-4 h-4 text-neutral-400" />
+                          <.icon name="hero-shield-check" class="w-4 h-4 text-(--muted)" />
                         <% end %>
                       </div>
                       <div class="grid grid-cols-2 gap-x-6 gap-y-3 text-xs">
                         <div class="flex items-center gap-2">
                           <span class="w-2.5 h-2.5 bg-(--success) rounded-full shrink-0"></span>
-                          <span class="text-neutral-500 font-normal">
+                          <span class="text-(--muted) font-normal">
                             Healthy:
-                            <strong class="text-neutral-900 font-medium dark:text-neutral-100">
+                            <strong class="text-(--text-strong) font-medium">
                               {ssl_healthy}
                             </strong>
                           </span>
                         </div>
                         <div class="flex items-center gap-2">
                           <span class="w-2.5 h-2.5 bg-(--danger) rounded-full shrink-0"></span>
-                          <span class="text-neutral-500 font-normal">
+                          <span class="text-(--muted) font-normal">
                             Expired:
-                            <strong class="text-neutral-900 font-medium dark:text-neutral-100">
+                            <strong class="text-(--text-strong) font-medium">
                               {ssl_expired}
                             </strong>
                           </span>
@@ -585,18 +579,19 @@
                         <div class="flex items-center gap-2">
                           <span class="w-2.5 h-2.5 bg-(--warning-soft) rounded border border-(--warning)/40 flex items-center justify-center shrink-0">
                           </span>
-                          <span class="text-neutral-500 font-normal">
+                          <span class="text-(--muted) font-normal">
                             Exp 7d:
-                            <strong class="text-neutral-900 font-medium dark:text-neutral-100">
+                            <strong class="text-(--text-strong) font-medium">
                               {ssl_soon_7d}
                             </strong>
                           </span>
                         </div>
                         <div class="flex items-center gap-2">
-                          <span class="w-2.5 h-2.5 bg-neutral-500 rounded-full shrink-0"></span>
-                          <span class="text-neutral-500 font-normal">
+                          <span class="w-2.5 h-2.5 bg-(--surface-muted) rounded-full shrink-0">
+                          </span>
+                          <span class="text-(--muted) font-normal">
                             Exp 30d:
-                            <strong class="text-neutral-900 font-medium dark:text-neutral-100">
+                            <strong class="text-(--text-strong) font-medium">
                               {ssl_soon_30d}
                             </strong>
                           </span>
@@ -606,78 +601,85 @@
                   </div>
 
                   <%!-- Donut Card 2: Connectivity Donut --%>
-                  <% http_total =
-                    dashboard.stats.http.http_200 + dashboard.stats.http.http_3xx +
-                      dashboard.stats.http.http_4xx_5xx +
-                      dashboard.stats.http.http_unscanned
-
-                  {p200, p3xx, p4xx_5xx, _punscanned} =
-                    if http_total > 0 do
-                      {
-                        dashboard.stats.http.http_200 * 100.0 / http_total,
-                        dashboard.stats.http.http_3xx * 100.0 / http_total,
-                        dashboard.stats.http.http_4xx_5xx * 100.0 / http_total,
-                        dashboard.stats.http.http_unscanned * 100.0 / http_total
-                      }
-                    else
-                      {0.0, 0.0, 0.0, 100.0}
-                    end %>
                   <div class="card-line p-8 flex flex-col md:flex-row items-center gap-8">
-                    <%!-- CSS Conic Gradient Donut --%>
-                    <div
-                      class="relative w-40 h-40 rounded-full shrink-0 flex items-center justify-center"
-                      style={"background: conic-gradient(var(--success) 0% #{p200}%, var(--info) #{p200}% #{p200 + p3xx}%, var(--danger) #{p200 + p3xx}% #{p200 + p3xx + p4xx_5xx}%, var(--border) #{p200 + p3xx + p4xx_5xx}% 100%)"}
-                    >
-                      <div class="absolute w-28 h-28 bg-(--surface) rounded-full flex flex-col items-center justify-center">
-                        <span class="text-2xl font-normal text-neutral-900 dark:text-neutral-100">
+                    <%!-- HTTP donut --%>
+                    <div class="relative w-40 h-40 shrink-0">
+                      <RavnerWeb.DS.donut
+                        label="HTTP status distribution"
+                        segments={[
+                          %{
+                            value: dashboard.stats.http.http_200,
+                            tone: :success,
+                            label: "200 OK"
+                          },
+                          %{
+                            value: dashboard.stats.http.http_3xx,
+                            tone: :info,
+                            label: "3xx redirect"
+                          },
+                          %{
+                            value: dashboard.stats.http.http_4xx_5xx,
+                            tone: :danger,
+                            label: "4xx/5xx"
+                          },
+                          %{
+                            value: dashboard.stats.http.http_unscanned,
+                            tone: :border,
+                            label: "Not scanned"
+                          }
+                        ]}
+                      />
+                      <div class="absolute inset-0 m-auto w-28 h-28 bg-(--surface) rounded-full flex flex-col items-center justify-center">
+                        <span class="text-2xl font-normal text-(--text-strong)">
                           {dashboard.stats.http.http_200 + dashboard.stats.http.http_3xx +
                             dashboard.stats.http.http_4xx_5xx}
                         </span>
-                        <span class="text-4xs uppercase tracking-wider text-neutral-400 font-normal">
+                        <span class="text-xs text-(--muted) font-normal">
                           Active HTTP
                         </span>
                       </div>
                     </div>
                     <div class="flex-1 w-full space-y-4">
-                      <div class="flex items-center justify-between border-b border-neutral-50 dark:border-neutral-700 pb-2">
+                      <div class="flex items-center justify-between border-b border-(--border) pb-2">
                         <RavnerWeb.DS.panel_title>
                           Operational Connectivity
                         </RavnerWeb.DS.panel_title>
-                        <.icon name="hero-globe-alt" class="w-4 h-4 text-neutral-400" />
+                        <.icon name="hero-globe-alt" class="w-4 h-4 text-(--muted)" />
                       </div>
                       <div class="grid grid-cols-2 gap-x-6 gap-y-3 text-xs">
                         <div class="flex items-center gap-2">
                           <span class="w-2.5 h-2.5 bg-(--success) rounded-full shrink-0"></span>
-                          <span class="text-neutral-500 font-normal">
+                          <span class="text-(--muted) font-normal">
                             200 OK:
-                            <strong class="text-neutral-900 font-medium dark:text-neutral-100">
+                            <strong class="text-(--text-strong) font-medium">
                               {dashboard.stats.http.http_200}
                             </strong>
                           </span>
                         </div>
                         <div class="flex items-center gap-2">
                           <span class="w-2.5 h-2.5 bg-(--info) rounded-full shrink-0"></span>
-                          <span class="text-neutral-500 font-normal">
+                          <span class="text-(--muted) font-normal">
                             3xx Redirect:
-                            <strong class="text-neutral-900 font-medium dark:text-neutral-100">
+                            <strong class="text-(--text-strong) font-medium">
                               {dashboard.stats.http.http_3xx}
                             </strong>
                           </span>
                         </div>
                         <div class="flex items-center gap-2">
                           <span class="w-2.5 h-2.5 bg-(--danger) rounded-full shrink-0"></span>
-                          <span class="text-neutral-500 font-normal">
+                          <span class="text-(--muted) font-normal">
                             4xx/5xx Err:
-                            <strong class="text-neutral-900 font-medium dark:text-neutral-100">
+                            <strong class="text-(--text-strong) font-medium">
                               {dashboard.stats.http.http_4xx_5xx}
                             </strong>
                           </span>
                         </div>
                         <div class="flex items-center gap-2">
-                          <span class="w-2.5 h-2.5 bg-neutral-200 rounded-full shrink-0"></span>
-                          <span class="text-neutral-500 font-normal">
+                          <span class="w-2.5 h-2.5 bg-(--surface-muted) rounded-full shrink-0">
+                          </span>
+                          <span class="text-(--muted) font-normal">
                             Unscanned:
-                            <strong class="text-neutral-900 font-medium dark:text-neutral-100">
+                            <strong class="text-(--text-strong) font-medium">
                               {dashboard.stats.http.http_unscanned}
                             </strong>
                           </span>
@@ -694,13 +696,13 @@
                     <RavnerWeb.DS.panel_title>
                       Domain Registration Overview
                     </RavnerWeb.DS.panel_title>
-                    <div class="flex items-end justify-between mt-3 pb-3 border-b border-neutral-50 dark:border-neutral-700">
-                      <span class="text-xs font-normal text-neutral-500 uppercase tracking-wider">
+                    <div class="flex items-end justify-between mt-3 pb-3 border-b border-(--border)">
+                      <span class="text-xs font-normal text-(--muted)">
                         Tracked Apex
                       </span>
                       <span class="text-lg font-normal">
                         {dashboard.stats.domain.total}
-                        <span class="text-3xs opacity-40">/ {dashboard.stats.total_apex}</span>
+                        <span class="text-xs opacity-40">/ {dashboard.stats.total_apex}</span>
                       </span>
                     </div>
                     <div class="grid grid-cols-3 gap-2 pt-4 text-center">
@@ -708,23 +710,23 @@
                         <div class="text-lg font-normal text-(--danger)">
                           {dashboard.stats.domain.expired}
                         </div>
-                        <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-0.5">
+                        <div class="text-xs text-(--muted) mt-0.5">
                           Expired
                         </div>
                       </div>
-                      <div class="border-l border-neutral-50 dark:border-neutral-700">
+                      <div class="border-l border-(--border)">
                         <div class="text-lg font-normal text-(--warning)">
                           {dashboard.stats.domain.soon_7d}
                         </div>
-                        <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-0.5">
+                        <div class="text-xs text-(--muted) mt-0.5">
                           Expires 7d
                         </div>
                       </div>
-                      <div class="border-l border-neutral-50 dark:border-neutral-700">
-                        <div class="text-lg font-normal text-neutral-700 dark:text-neutral-300">
+                      <div class="border-l border-(--border)">
+                        <div class="text-lg font-normal text-(--muted)">
                           {dashboard.stats.domain.soon_30d}
                         </div>
-                        <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-0.5">
+                        <div class="text-xs text-(--muted) mt-0.5">
                           Expires 30d
                         </div>
                       </div>
@@ -734,13 +736,13 @@
                   <%!-- SSL Certificate Overview --%>
                   <div class="card-line p-6">
                     <RavnerWeb.DS.panel_title>SSL Health Summary</RavnerWeb.DS.panel_title>
-                    <div class="flex items-end justify-between mt-3 pb-3 border-b border-neutral-50 dark:border-neutral-700">
-                      <span class="text-xs font-normal text-neutral-500 uppercase tracking-wider">
+                    <div class="flex items-end justify-between mt-3 pb-3 border-b border-(--border)">
+                      <span class="text-xs font-normal text-(--muted)">
                         Secured Domains
                       </span>
                       <span class="text-lg font-normal">
                         {dashboard.stats.ssl.total}
-                        <span class="text-3xs opacity-40">/ {dashboard.stats.total_apex}</span>
+                        <span class="text-xs opacity-40">/ {dashboard.stats.total_apex}</span>
                       </span>
                     </div>
                     <div class="grid grid-cols-3 gap-2 pt-4 text-center">
@@ -748,23 +750,23 @@
                         <div class="text-lg font-normal text-(--danger)">
                           {dashboard.stats.ssl.expired}
                         </div>
-                        <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-0.5">
+                        <div class="text-xs text-(--muted) mt-0.5">
                           Expired
                         </div>
                       </div>
-                      <div class="border-l border-neutral-50 dark:border-neutral-700">
+                      <div class="border-l border-(--border)">
                         <div class="text-lg font-normal text-(--warning)">
                           {dashboard.stats.ssl.soon_7d}
                         </div>
-                        <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-0.5">
+                        <div class="text-xs text-(--muted) mt-0.5">
                           Expires 7d
                         </div>
                       </div>
-                      <div class="border-l border-neutral-50 dark:border-neutral-700">
-                        <div class="text-lg font-normal text-neutral-700 dark:text-neutral-300">
+                      <div class="border-l border-(--border)">
+                        <div class="text-lg font-normal text-(--muted)">
                           {dashboard.stats.ssl.soon_30d}
                         </div>
-                        <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-0.5">
+                        <div class="text-xs text-(--muted) mt-0.5">
                           Expires 30d
                         </div>
                       </div>
@@ -784,27 +786,27 @@
                       Filtered strictly to show active, priority production assets returning 200 OK. Outdated redirectors and abandoned domain certs are hidden.
                     </p>
                     <%= if dashboard.stats.ssl_alerts == [] do %>
-                      <div class="py-12 text-center border border-dashed border-neutral-200 text-sm font-normal text-neutral-400 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50 rounded-lg">
+                      <div class="py-12 text-center border border-dashed border-(--border) text-sm font-normal text-(--muted) bg-(--surface-muted) rounded-lg">
                         All production certificates are within safe limits.
                       </div>
                     <% else %>
-                      <div class="card-line divide-y divide-neutral-100 max-h-[350px] overflow-y-auto dark:divide-neutral-700">
+                      <div class="card-line divide-y divide-(--border) max-h-[350px] overflow-y-auto">
                         <%= for alert <- dashboard.stats.ssl_alerts do %>
                           <.link
                             navigate={~p"/domains/#{alert.id}"}
-                            class="block hover:bg-neutral-50 transition-colors p-5 dark:hover:bg-neutral-700"
+                            class="block hover:bg-(--surface-muted) transition-colors p-5"
                           >
                             <div class="flex items-center justify-between">
                               <div>
-                                <div class="text-sm font-normal text-neutral-900 dark:text-neutral-100">
+                                <div class="text-sm font-normal text-(--text-strong)">
                                   {alert.name}
                                 </div>
-                                <div class="text-3xs font-normal text-neutral-400 mt-1 uppercase tracking-wider">
+                                <div class="text-xs font-normal text-(--muted) mt-1">
                                   Expires {Calendar.strftime(alert.valid_until, "%d-%m-%Y")}
                                 </div>
                               </div>
                               <span class={[
-                                "text-4xs font-normal px-2.5 py-0.5 border uppercase tracking-widest",
+                                "text-xs font-normal px-2.5 py-0.5 border",
                                 if(alert.status == :expired,
                                   do: "text-(--danger) bg-(--danger-soft) border-(--danger)/25",
                                   else:
@@ -832,27 +834,27 @@
                       Filtered strictly to show expiring domain names under active or priority lifecycle management.
                     </p>
                     <%= if dashboard.stats.domain_alerts == [] do %>
-                      <div class="py-12 text-center border border-dashed border-neutral-200 text-sm font-normal text-neutral-400 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50 rounded-lg">
+                      <div class="py-12 text-center border border-dashed border-(--border) text-sm font-normal text-(--muted) bg-(--surface-muted) rounded-lg">
                         All active domain registrations are secure.
                       </div>
                     <% else %>
-                      <div class="card-line divide-y divide-neutral-100 max-h-[350px] overflow-y-auto dark:divide-neutral-700">
+                      <div class="card-line divide-y divide-(--border) max-h-[350px] overflow-y-auto">
                         <%= for alert <- dashboard.stats.domain_alerts do %>
                           <.link
                             navigate={~p"/domains/#{alert.id}"}
-                            class="block hover:bg-neutral-50 transition-colors p-5 dark:hover:bg-neutral-700"
+                            class="block hover:bg-(--surface-muted) transition-colors p-5"
                           >
                             <div class="flex items-center justify-between">
                               <div>
-                                <div class="text-sm font-normal text-neutral-900 dark:text-neutral-100">
+                                <div class="text-sm font-normal text-(--text-strong)">
                                   {alert.name}
                                 </div>
-                                <div class="text-3xs font-normal text-neutral-400 mt-1 uppercase tracking-wider">
+                                <div class="text-xs font-normal text-(--muted) mt-1">
                                   Expires {Calendar.strftime(alert.expiration_date, "%d-%m-%Y")}
                                 </div>
                               </div>
                               <span class={[
-                                "text-4xs font-normal px-2.5 py-0.5 border uppercase tracking-widest",
+                                "text-xs font-normal px-2.5 py-0.5 border",
                                 if(alert.status == :expired,
                                   do: "text-(--danger) bg-(--danger-soft) border-(--danger)/25",
                                   else:
@@ -875,58 +877,58 @@
               <%!-- TAB 2: GOVERNANCE & GAPS --%>
               <div class="space-y-8">
                 <div class="card-line p-8">
-                  <h3 class="text-sm font-normal text-neutral-800 dark:text-neutral-200 mb-2">
+                  <h3 class="text-sm font-normal text-(--text-strong) mb-2">
                     Corporate Governance & Asset Gaps
                   </h3>
-                  <p class="text-xs font-normal text-neutral-400 leading-relaxed mb-6">
+                  <p class="text-xs font-normal text-(--muted) leading-relaxed mb-6">
                     Track orphaned infrastructure and administrative metadata gaps. Every registered domain name must resolve to an owner or an explicit parent brand to prevent compliance breaches.
                   </p>
                   <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                     <.link
                       navigate={~p"/domains"}
-                      class="border border-neutral-100 p-6 flex flex-col justify-between hover:border-neutral-400 transition-colors group dark:border-neutral-700 dark:hover:border-neutral-500 rounded-lg"
+                      class="card-line p-6 flex flex-col justify-between transition-colors group rounded-lg"
                     >
                       <div>
-                        <h4 class="text-4xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
+                        <h4 class="text-xs font-normal text-(--muted) mb-1">
                           Missing PM / PO
                         </h4>
-                        <p class="text-2xl font-normal text-neutral-900 group-hover:text-neutral-600 transition-colors dark:text-neutral-100 dark:group-hover:text-neutral-300">
+                        <p class="text-2xl font-normal text-(--text-strong) group-hover:text-(--muted) transition-colors">
                           {dashboard.stats.governance.missing_pm}
                         </p>
                       </div>
-                      <div class="mt-4 text-3xs font-normal text-neutral-500">
+                      <div class="mt-4 text-xs font-normal text-(--muted)">
                         Domains without assigned project managers or product owners.
                       </div>
                     </.link>
                     <.link
                       navigate={~p"/ownership"}
-                      class="border border-neutral-100 p-6 flex flex-col justify-between hover:border-neutral-400 transition-colors group dark:border-neutral-700 dark:hover:border-neutral-500 rounded-lg"
+                      class="card-line p-6 flex flex-col justify-between transition-colors group rounded-lg"
                     >
                       <div>
-                        <h4 class="text-4xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
+                        <h4 class="text-xs font-normal text-(--muted) mb-1">
                           Unassigned Projects
                         </h4>
-                        <p class="text-2xl font-normal text-neutral-900 group-hover:text-neutral-600 transition-colors dark:text-neutral-100 dark:group-hover:text-neutral-300">
+                        <p class="text-2xl font-normal text-(--text-strong) group-hover:text-(--muted) transition-colors">
                           {dashboard.stats.governance.missing_project}
                         </p>
                       </div>
-                      <div class="mt-4 text-3xs font-normal text-neutral-500">
+                      <div class="mt-4 text-xs font-normal text-(--muted)">
                         Domains not connected to an active cost-center project.
                       </div>
                     </.link>
                     <.link
                       navigate={~p"/ownership"}
-                      class="border border-neutral-100 p-6 flex flex-col justify-between hover:border-neutral-400 transition-colors group dark:border-neutral-700 dark:hover:border-neutral-500 rounded-lg"
+                      class="card-line p-6 flex flex-col justify-between transition-colors group rounded-lg"
                     >
                       <div>
-                        <h4 class="text-4xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
+                        <h4 class="text-xs font-normal text-(--muted) mb-1">
                           Orphaned Brands
                         </h4>
-                        <p class="text-2xl font-normal text-neutral-900 group-hover:text-neutral-600 transition-colors dark:text-neutral-100 dark:group-hover:text-neutral-300">
+                        <p class="text-2xl font-normal text-(--text-strong) group-hover:text-(--muted) transition-colors">
                           {dashboard.stats.governance.missing_brand}
                         </p>
                       </div>
-                      <div class="mt-4 text-3xs font-normal text-neutral-500">
+                      <div class="mt-4 text-xs font-normal text-(--muted)">
                         Domains not mapped to any corporate brand umbrella.
                       </div>
                     </.link>
@@ -937,25 +939,25 @@
               <%!-- TAB 3: INFRASTRUCTURE & VENDORS --%>
               <div class="space-y-8">
                 <div class="card-line p-8">
-                  <h3 class="text-sm font-normal text-neutral-800 dark:text-neutral-200 mb-2">
+                  <h3 class="text-sm font-normal text-(--text-strong) mb-2">
                     Infrastructure & Vendor Distribution
                   </h3>
-                  <p class="text-xs font-normal text-neutral-400 leading-relaxed mb-6">
+                  <p class="text-xs font-normal text-(--muted) leading-relaxed mb-6">
                     Review cloud vendor hosting profiles, certificate authority market share, and DNS registrar distribution across the entire portfolio.
                   </p>
                   <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
                     <%!-- Donut Category 1: SSL Issuers --%>
                     <div class="card-line p-6 space-y-4">
-                      <h4 class="text-3xs font-normal uppercase tracking-widest text-neutral-400">
+                      <h4 class="text-xs font-normal text-(--muted)">
                         Top Issuers
                       </h4>
                       <div class="space-y-3">
                         <%= for {issuer, count} <- dashboard.stats.ssl.issuers do %>
-                          <div class="flex items-center justify-between text-xs border-b border-neutral-50 dark:border-neutral-700 pb-1.5">
-                            <span class="font-normal text-neutral-600 truncate mr-4 dark:text-neutral-400">
+                          <div class="flex items-center justify-between text-xs border-b border-(--border) pb-1.5">
+                            <span class="font-normal text-(--muted) truncate mr-4">
                               {issuer}
                             </span>
-                            <strong class="font-normal text-neutral-900">{count}</strong>
+                            <strong class="font-normal text-(--text-strong)">{count}</strong>
                           </div>
                         <% end %>
                       </div>
@@ -963,16 +965,16 @@
 
                     <%!-- Donut Category 2: Hosting Platform --%>
                     <div class="card-line p-6 space-y-4">
-                      <h4 class="text-3xs font-normal uppercase tracking-widest text-neutral-400">
+                      <h4 class="text-xs font-normal text-(--muted)">
                         Hosting Reach
                       </h4>
                       <div class="space-y-3">
                         <%= for {host, count} <- dashboard.stats.infra.hosting do %>
-                          <div class="flex items-center justify-between text-xs border-b border-neutral-50 dark:border-neutral-700 pb-1.5">
-                            <span class="font-normal text-neutral-600 truncate mr-4 dark:text-neutral-400">
+                          <div class="flex items-center justify-between text-xs border-b border-(--border) pb-1.5">
+                            <span class="font-normal text-(--muted) truncate mr-4">
                               {host}
                             </span>
-                            <strong class="font-normal text-neutral-900">{count}</strong>
+                            <strong class="font-normal text-(--text-strong)">{count}</strong>
                           </div>
                         <% end %>
                       </div>
@@ -980,16 +982,16 @@
 
                     <%!-- Donut Category 3: Registrars --%>
                     <div class="card-line p-6 space-y-4">
-                      <h4 class="text-3xs font-normal uppercase tracking-widest text-neutral-400">
+                      <h4 class="text-xs font-normal text-(--muted)">
                         Top Registrars
                       </h4>
                       <div class="space-y-3">
                         <%= for {registrar, count} <- dashboard.stats.infra.registrars do %>
-                          <div class="flex items-center justify-between text-xs border-b border-neutral-50 dark:border-neutral-700 pb-1.5">
-                            <span class="font-normal text-neutral-600 truncate mr-4 dark:text-neutral-400">
+                          <div class="flex items-center justify-between text-xs border-b border-(--border) pb-1.5">
+                            <span class="font-normal text-(--muted) truncate mr-4">
                               {registrar}
                             </span>
-                            <strong class="font-normal text-neutral-900">{count}</strong>
+                            <strong class="font-normal text-(--text-strong)">{count}</strong>
                           </div>
                         <% end %>
                       </div>
@@ -1002,30 +1004,30 @@
               <div class="space-y-10">
                 <%!-- Row 1: Cards --%>
                 <div class="space-y-4">
-                  <h3 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200 flex items-center gap-3">
+                  <h3 class="text-xs font-normal text-(--text-strong) flex items-center gap-3">
                     <.icon name="hero-chart-bar" class="w-3.5 h-3.5 inline mr-1" />
                     Portfolio Lifecycle Distribution
-                    <span class="h-px flex-1 bg-neutral-100 dark:bg-neutral-700"></span>
+                    <span class="h-px flex-1 bg-(--surface-muted)"></span>
                   </h3>
                   <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
                     <%= for s <- dashboard.stats.lifecycle_list do %>
-                      <div class="card-line p-5 hover:border-neutral-900 transition-colors group cursor-default dark:hover:border-neutral-100">
-                        <div class="text-4xs font-normal uppercase tracking-widest text-neutral-400 mb-2 truncate group-hover:text-neutral-900 transition-colors dark:group-hover:text-neutral-100">
+                      <div class="card-line p-5 hover:border-(--border-strong) transition-colors group cursor-default">
+                        <div class="text-xs font-normal text-(--muted) mb-2 truncate group-hover:text-(--text-strong) transition-colors">
                           {s.label}
                         </div>
-                        <div class="text-2xl font-normal text-neutral-900 dark:text-neutral-100">
+                        <div class="text-2xl font-normal text-(--text-strong)">
                           {s.total}
                         </div>
-                        <div class="flex items-center gap-2 mt-2 text-4xs font-normal text-neutral-400">
+                        <div class="flex items-center gap-2 mt-2 text-xs font-normal text-(--muted)">
                           <span>
                             Apex:
-                            <span class="text-neutral-600 font-normal dark:text-neutral-300">
+                            <span class="text-(--muted) font-normal">
                               {s.apex}
                             </span>
                           </span>
                           <span>
                             Subs:
-                            <span class="text-neutral-600 font-normal dark:text-neutral-300">
+                            <span class="text-(--muted) font-normal">
                               {s.sub}
                             </span>
                           </span>
@@ -1040,16 +1042,16 @@
                   <%!-- Largest Trees --%>
                   <div class="card-line p-8">
                     <div class="flex items-center justify-between mb-6">
-                      <h4 class="text-3xs font-normal uppercase tracking-widest text-neutral-400">
+                      <h4 class="text-xs font-normal text-(--muted)">
                         Largest Subdomain Trees
                       </h4>
                       <.icon
                         name="hero-sitemap"
-                        class="w-4 h-4 text-neutral-400 dark:text-neutral-300"
+                        class="w-4 h-4 text-(--muted)"
                       />
                     </div>
                     <%= if dashboard.stats.top_by_subs == [] do %>
-                      <div class="py-8 text-center text-sm font-normal text-neutral-400">
+                      <div class="py-8 text-center text-sm font-normal text-(--muted)">
                         No subdomains discovered yet.
                       </div>
                     <% else %>
@@ -1058,19 +1060,17 @@
                           <div class="flex items-center justify-between">
                             <.link
                               navigate={~p"/domains?search=#{name}"}
-                              class="text-sm font-normal text-neutral-900 hover:text-neutral-500 transition-colors truncate mr-4 dark:text-neutral-100 dark:hover:text-neutral-400"
+                              class="text-sm font-normal text-(--text-strong) hover:text-(--muted) transition-colors truncate mr-4"
                             >
                               {name}
                             </.link>
                             <div class="flex items-center gap-3">
-                              <div class="w-24 h-1 bg-neutral-100 dark:bg-neutral-700">
-                                <div
-                                  class="h-1 bg-neutral-400"
-                                  style={"width: #{min(count * 100 / dashboard.top_subs_max, 100)}%;"}
-                                >
-                                </div>
-                              </div>
-                              <span class="text-xs font-normal text-neutral-500 w-6 text-right">
+                              <RavnerWeb.DS.bar
+                                value={min(count * 100 / dashboard.top_subs_max, 100)}
+                                tone={:info}
+                                class="w-24"
+                              />
+                              <span class="text-xs font-normal text-(--muted) w-6 text-right">
                                 {count}
                               </span>
                             </div>
@@ -1083,7 +1083,7 @@
                   <%!-- Performance Charts --%>
                   <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div class="card-line p-6 flex flex-col justify-between">
-                      <h4 class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-4">
+                      <h4 class="text-xs font-normal text-(--muted) mb-4">
                         HTTP Status Summary
                       </h4>
                       <div
@@ -1096,22 +1096,20 @@
                           :for={row <- dashboard.http_chart}
                           class="grid grid-cols-[80px_1fr_32px] items-center gap-2 text-2xs"
                         >
-                          <span class="text-right text-neutral-400">{row.label}</span>
-                          <div class="h-1 bg-neutral-100 dark:bg-neutral-700">
-                            <div
-                              class={["h-1 transition-all duration-300", row.color_class]}
-                              style={"width: #{row.percentage}%"}
-                            >
-                            </div>
-                          </div>
-                          <span class="text-right text-neutral-600 dark:text-neutral-300">
+                          <span class="text-right text-(--muted)">{row.label}</span>
+                          <RavnerWeb.DS.bar
+                            value={row.percentage}
+                            tone={row.tone}
+                            label={row.label}
+                          />
+                          <span class="text-right text-(--muted)">
                             {row.value}
                           </span>
                         </div>
                       </div>
                     </div>
                     <div class="card-line p-6 flex flex-col justify-between">
-                      <h4 class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-4">
+                      <h4 class="text-xs font-normal text-(--muted) mb-4">
                         Scan Freshness Summary
                       </h4>
                       <div
@@ -1124,15 +1122,13 @@
                           :for={row <- dashboard.scan_chart}
                           class="grid grid-cols-[80px_1fr_32px] items-center gap-2 text-2xs"
                         >
-                          <span class="text-right text-neutral-400">{row.label}</span>
-                          <div class="h-1 bg-neutral-100 dark:bg-neutral-700">
-                            <div
-                              class={["h-1 transition-all duration-300", row.color_class]}
-                              style={"width: #{row.percentage}%"}
-                            >
-                            </div>
-                          </div>
-                          <span class="text-right text-neutral-600 dark:text-neutral-300">
+                          <span class="text-right text-(--muted)">{row.label}</span>
+                          <RavnerWeb.DS.bar
+                            value={row.percentage}
+                            tone={row.tone}
+                            label={row.label}
+                          />
+                          <span class="text-right text-(--muted)">
                             {row.value}
                           </span>
                         </div>

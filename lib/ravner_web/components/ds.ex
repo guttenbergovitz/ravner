@@ -83,7 +83,8 @@ defmodule RavnerWeb.DS do
   attr :class, :any, default: nil
 
   attr :rest, :global,
-    include: ~w(id type disabled phx-click phx-value-tab phx-value-scope phx-target)
+    include:
+      ~w(id type disabled onclick phx-click phx-hook phx-value-tab phx-value-scope phx-target)
 
   slot :inner_block, required: true
 
@@ -132,7 +133,7 @@ defmodule RavnerWeb.DS do
     ~H"""
     <nav
       aria-label="Breadcrumb"
-      class={["flex flex-wrap items-center gap-2 text-sm text-(--muted)", @class]}
+      class={["flex min-h-5 flex-wrap items-center gap-2 text-sm text-(--muted)", @class]}
     >
       <%= for {{label, path}, i} <- Enum.with_index(@items) do %>
         <span :if={i > 0} aria-hidden="true">/</span>
@@ -151,6 +152,7 @@ defmodule RavnerWeb.DS do
   attr :value, :any, required: true
   attr :note, :string, default: nil
   attr :navigate, :string, default: nil
+  attr :meter, :integer, default: nil
   attr :class, :any, default: nil
 
   def metric(assigns) do
@@ -160,10 +162,10 @@ defmodule RavnerWeb.DS do
       navigate={@navigate}
       class={["card-line block transition-colors hover:border-(--border-strong)", @class]}
     >
-      <.metric_body label={@label} value={@value} note={@note} />
+      <.metric_body label={@label} value={@value} note={@note} meter={@meter} />
     </.link>
     <div :if={!@navigate} class={["card-line", @class]}>
-      <.metric_body label={@label} value={@value} note={@note} />
+      <.metric_body label={@label} value={@value} note={@note} meter={@meter} />
     </div>
     """
   end
@@ -171,13 +173,208 @@ defmodule RavnerWeb.DS do
   attr :label, :string, required: true
   attr :value, :any, required: true
   attr :note, :string, default: nil
+  attr :meter, :integer, default: nil
 
   defp metric_body(assigns) do
     ~H"""
     <p class="font-display text-3xl tabular-nums text-(--text-strong)">{@value}</p>
-    <p class="font-display text-base leading-tight text-(--text-strong)">{@label}</p>
+    <p class="text-sm font-medium text-(--text)">{@label}</p>
     <p :if={@note} class="mt-1 text-xs text-(--muted)">{@note}</p>
+    <.meter :if={@meter} value={@meter} class="mt-3" />
     """
+  end
+
+  @doc "Progress bar, 0–100. Tone follows the value: >=80 success, >=50 warning, else danger."
+  attr :value, :integer, required: true
+  attr :class, :any, default: nil
+
+  def meter(assigns) do
+    assigns = assign(assigns, :tone, meter_tone(assigns.value))
+
+    ~H"""
+    <progress class={["meter", "meter-#{@tone}", @class]} value={@value} max="100" aria-label="Score">
+    </progress>
+    """
+  end
+
+  defp meter_tone(v) when v >= 80, do: "success"
+  defp meter_tone(v) when v >= 50, do: "warning"
+  defp meter_tone(_), do: "danger"
+
+  @doc "Single-value bar, 0–100, fixed tone. Native progress element, no inline width."
+  attr :value, :any, required: true
+  attr :tone, :atom, default: :info, values: [:neutral, :info, :success, :warning, :danger]
+  attr :label, :string, default: nil
+  attr :class, :any, default: nil
+
+  def bar(assigns) do
+    ~H"""
+    <progress
+      class={["meter", "meter-#{@tone}", @class]}
+      value={@value}
+      max="100"
+      aria-label={@label}
+    >
+    </progress>
+    """
+  end
+
+  @doc """
+  Donut chart from segments `%{value, tone, label}`. Pure SVG, values as attributes (no inline style).
+  Tones: :success, :info, :warning, :danger, :muted, :border. Track ring shows when empty.
+  """
+  attr :segments, :list, required: true
+  attr :label, :string, required: true
+  attr :class, :any, default: nil
+
+  def donut(assigns) do
+    assigns = assign(assigns, :rows, segment_rows(assigns.segments))
+
+    ~H"""
+    <svg viewBox="0 0 36 36" class={["block size-full", @class]} role="img" aria-label={@label}>
+      <circle
+        cx="18"
+        cy="18"
+        r="15.9155"
+        fill="none"
+        stroke-width="3.5"
+        class="stroke-(--surface-muted)"
+      />
+      <circle
+        :for={r <- @rows}
+        cx="18"
+        cy="18"
+        r="15.9155"
+        fill="none"
+        stroke-width="3.5"
+        pathLength="100"
+        stroke-dasharray={"#{round2(r.pct)} #{round2(100 - r.pct)}"}
+        stroke-dashoffset={-round2(r.start)}
+        transform="rotate(-90 18 18)"
+        class={stroke_tone(r.tone)}
+      >
+        <title>{r.label}: {r.value}</title>
+      </circle>
+    </svg>
+    """
+  end
+
+  @doc """
+  Single bar split into segments `%{value, tone, label}`. SVG rects, values as attributes.
+  """
+  attr :segments, :list, required: true
+  attr :label, :string, required: true
+  attr :class, :any, default: nil
+
+  def stacked_bar(assigns) do
+    assigns = assign(assigns, :rows, segment_rows(assigns.segments))
+
+    ~H"""
+    <svg
+      viewBox="0 0 100 1"
+      preserveAspectRatio="none"
+      role="img"
+      aria-label={@label}
+      class={["block w-full h-3 rounded-full overflow-hidden bg-(--surface-muted)", @class]}
+    >
+      <rect
+        :for={r <- @rows}
+        x={round2(r.start)}
+        y="0"
+        width={round2(r.pct)}
+        height="1"
+        class={fill_tone(r.tone)}
+      >
+        <title>{r.label}: {r.value}</title>
+      </rect>
+    </svg>
+    """
+  end
+
+  defp segment_rows(segments) do
+    segments = Enum.filter(segments, &(&1.value > 0))
+    total = segments |> Enum.map(& &1.value) |> Enum.sum()
+
+    {rows, _} =
+      Enum.map_reduce(segments, 0.0, fn s, acc ->
+        pct = if total > 0, do: s.value * 100.0 / total, else: 0.0
+        {Map.merge(s, %{pct: pct, start: acc}), acc + pct}
+      end)
+
+    rows
+  end
+
+  defp round2(n), do: Float.round(n * 1.0, 2)
+
+  defp stroke_tone(:success), do: "stroke-(--success)"
+  defp stroke_tone(:info), do: "stroke-(--info)"
+  defp stroke_tone(:warning), do: "stroke-(--warning)"
+  defp stroke_tone(:danger), do: "stroke-(--danger)"
+  defp stroke_tone(:muted), do: "stroke-(--muted)"
+  defp stroke_tone(:border), do: "stroke-(--border)"
+  defp stroke_tone(_), do: "stroke-(--surface-muted)"
+
+  defp fill_tone(:success), do: "fill-(--success)"
+  defp fill_tone(:info), do: "fill-(--info)"
+  defp fill_tone(:warning), do: "fill-(--warning)"
+  defp fill_tone(:danger), do: "fill-(--danger)"
+  defp fill_tone(:muted), do: "fill-(--muted)"
+  defp fill_tone(:border), do: "fill-(--border)"
+  defp fill_tone(_), do: "fill-(--surface-muted)"
+
+  @doc """
+  Line chart for 0–100 values, oldest first. Pure SVG, points as an attribute (no inline style).
+  Gridlines at 0, 50 and 100.
+  """
+  attr :values, :list, required: true
+  attr :label, :string, required: true
+  attr :class, :any, default: nil
+
+  def trend_chart(assigns) do
+    assigns = assign(assigns, :points, trend_points(assigns.values))
+
+    ~H"""
+    <svg
+      viewBox="0 0 100 40"
+      preserveAspectRatio="none"
+      role="img"
+      aria-label={@label}
+      class={["block h-40 w-full", @class]}
+    >
+      <line
+        :for={y <- [0, 20, 40]}
+        x1="0"
+        x2="100"
+        y1={y}
+        y2={y}
+        stroke-width="1"
+        vector-effect="non-scaling-stroke"
+        class="stroke-(--border)"
+      />
+      <polyline
+        :if={@points != ""}
+        points={@points}
+        fill="none"
+        stroke-width="2"
+        stroke-linejoin="round"
+        vector-effect="non-scaling-stroke"
+        class="stroke-(--accent-action)"
+      />
+    </svg>
+    """
+  end
+
+  defp trend_points([]), do: ""
+
+  defp trend_points(values) do
+    n = length(values)
+    step = if n > 1, do: 100 / (n - 1), else: 0
+
+    values
+    |> Enum.with_index()
+    |> Enum.map_join(" ", fn {v, i} ->
+      "#{round2(i * step)},#{round2(40 - v * 0.4)}"
+    end)
   end
 
   @doc "Section heading. Mono accent eyebrow + DM Serif title. level :h2 = section (2xl), :h3 = panel (xl)."
@@ -187,6 +384,7 @@ defmodule RavnerWeb.DS do
   attr :link_label, :string, default: nil
   attr :link_navigate, :string, default: nil
   attr :class, :any, default: nil
+  slot :actions
 
   def section_header(assigns) do
     ~H"""
@@ -209,10 +407,13 @@ defmodule RavnerWeb.DS do
       <.link
         :if={@link_label && @link_navigate}
         navigate={@link_navigate}
-        class="font-mono text-3xs uppercase tracking-[0.12em] text-(--accent-hover) hover:text-(--accent-action)"
+        class="text-sm font-semibold text-(--accent-hover) hover:text-(--accent-action)"
       >
         {@link_label}
       </.link>
+      <div :if={@actions != []} class="flex shrink-0 flex-wrap items-center gap-2">
+        {render_slot(@actions)}
+      </div>
     </div>
     """
   end
@@ -244,15 +445,19 @@ defmodule RavnerWeb.DS do
   @doc "Status pill. Always carries a text label (never colour alone). Tones: danger, warning, success, info, neutral."
   attr :tone, :atom, default: :neutral, values: [:danger, :warning, :success, :info, :neutral]
   attr :class, :any, default: nil
+  attr :rest, :global
   slot :inner_block, required: true
 
   def status_badge(assigns) do
     ~H"""
-    <span class={[
-      "inline-flex items-center rounded-full px-2.5 py-0.5 font-mono text-3xs uppercase tracking-[0.08em]",
-      tone_classes(@tone),
-      @class
-    ]}>
+    <span
+      class={[
+        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold",
+        tone_classes(@tone),
+        @class
+      ]}
+      {@rest}
+    >
       {render_slot(@inner_block)}
     </span>
     """
@@ -260,11 +465,8 @@ defmodule RavnerWeb.DS do
 
   defp tone_classes(:danger), do: "bg-(--danger-soft) text-(--danger)"
   defp tone_classes(:success), do: "bg-(--success-soft) text-(--success)"
-  defp tone_classes(:info), do: "bg-(--surface-muted) text-(--info)"
-
-  defp tone_classes(:warning),
-    do: "bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
-
+  defp tone_classes(:info), do: "bg-(--info-soft) text-(--info)"
+  defp tone_classes(:warning), do: "bg-(--warning-soft) text-(--warning)"
   defp tone_classes(:neutral), do: "bg-(--surface-muted) text-(--muted)"
 
   @doc "Empty state: plain text with a next step. No box."
@@ -282,13 +484,22 @@ defmodule RavnerWeb.DS do
   end
 
   @doc "Empty state wrapper for ad-hoc content: centred, no box (Seder: empty states are text, not boxes)."
+  attr :title, :string, default: nil
   attr :class, :any, default: nil
+  attr :compact, :boolean, default: false
+  attr :rest, :global
   slot :inner_block, required: true
 
   def empty_block(assigns) do
     ~H"""
-    <div class={["py-16 text-center", @class]}>
-      {render_slot(@inner_block)}
+    <div
+      class={[if(@compact, do: "py-2 text-sm text-(--muted)", else: "py-16 text-center"), @class]}
+      {@rest}
+    >
+      <p :if={@title} class="font-display text-lg text-(--text-strong)">{@title}</p>
+      <div :if={@inner_block != []} class={[@title && "mt-2 text-sm text-(--muted)"]}>
+        {render_slot(@inner_block)}
+      </div>
     </div>
     """
   end
@@ -409,7 +620,7 @@ defmodule RavnerWeb.DS do
 
   attr :rest, :global,
     include:
-      ~w(id disabled form name value phx-click phx-target phx-value-id phx-value-action phx-value-page phx-value-lifecycle data-confirm title aria-label aria-expanded aria-pressed)
+      ~w(id disabled form name value phx-click phx-target phx-value-id phx-value-query phx-value-domain_id phx-value-dependency_id phx-value-service_id phx-value-value_stream_id phx-value-capability_id phx-value-code phx-value-message phx-value-action phx-value-page phx-value-lifecycle data-confirm title aria-label aria-expanded aria-pressed)
 
   attr :type, :string, default: "button"
   slot :inner_block, required: true
@@ -426,7 +637,7 @@ defmodule RavnerWeb.DS do
   attr :variant, :atom, default: :secondary, values: [:secondary, :primary]
   attr :size, :atom, default: :md, values: [:md, :sm, :xs]
   attr :class, :any, default: nil
-  attr :rest, :global, include: ~w(id navigate patch href method title)
+  attr :rest, :global, include: ~w(id navigate patch href method download title aria-label)
   slot :inner_block, required: true
 
   def link_button(assigns) do
@@ -455,7 +666,7 @@ defmodule RavnerWeb.DS do
   def page_header(assigns) do
     ~H"""
     <header class={["mb-10 flex flex-col gap-6", @class]}>
-      <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="flex min-h-24 flex-wrap items-end justify-between gap-4">
         <div class="min-w-0">
           <p :if={@eyebrow} class="eyebrow">{@eyebrow}</p>
           <h1 class={["font-display text-3xl text-(--text-strong)", @eyebrow && "mt-2"]}>{@title}</h1>
@@ -465,7 +676,7 @@ defmodule RavnerWeb.DS do
           {render_slot(@actions)}
         </div>
       </div>
-      <div :if={@stats != []} class="flex flex-wrap gap-x-10 gap-y-4">
+      <div :if={@stats != []} class="flex min-h-14 flex-wrap items-start gap-x-10 gap-y-4">
         {render_slot(@stats)}
       </div>
     </header>
@@ -477,12 +688,16 @@ defmodule RavnerWeb.DS do
   attr :value, :any, required: true
   attr :id, :string, default: nil
   attr :class, :any, default: nil
+  slot :badge
 
   def stat(assigns) do
     ~H"""
     <div class={["min-w-0", @class]}>
-      <p id={@id} class="font-display text-xl tabular-nums text-(--text-strong)">{@value}</p>
-      <p class="mt-1 font-mono text-3xs uppercase tracking-[0.12em] text-(--muted)">{@label}</p>
+      <div class="flex items-center gap-2">
+        <p id={@id} class="font-display text-xl tabular-nums text-(--text-strong)">{@value}</p>
+        {render_slot(@badge)}
+      </div>
+      <p class="mt-1 text-xs text-(--muted)">{@label}</p>
     </div>
     """
   end
@@ -687,19 +902,27 @@ defmodule RavnerWeb.DS do
   @doc "Select with label. Options are {label, value} tuples; optional prompt row."
   attr :id, :string, default: nil
   attr :name, :string, required: true
-  attr :label, :string, required: true
+  attr :label, :any, default: nil
+  attr :compact, :boolean, default: false
   attr :options, :list, default: []
+  attr :value, :any, default: nil
   attr :prompt, :string, default: nil
   attr :class, :any, default: nil
   attr :rest, :global, include: ~w(disabled form required)
 
   def select(assigns) do
     ~H"""
-    <div class={["flex min-w-[10rem] flex-col gap-1.5", @class]}>
-      <label class="form-label" for={@id}>{@label}</label>
-      <select id={@id} name={@name} class="input-line pr-8" {@rest}>
+    <div class={[!@compact && "flex min-w-[10rem] flex-col gap-1.5", @class]}>
+      <label :if={@label} class="form-label" for={@id}>{@label}</label>
+      <select
+        id={@id}
+        name={@name}
+        class={[if(@compact, do: "input-line-sm pr-8", else: "input-line pr-8")]}
+        aria-label={@label || @name}
+        {@rest}
+      >
         <option :if={@prompt} value="">{@prompt}</option>
-        <option :for={{label, value} <- @options} value={value}>{label}</option>
+        <option :for={{label, opt} <- @options} value={opt} selected={@value == opt}>{label}</option>
       </select>
     </div>
     """
@@ -843,6 +1066,399 @@ defmodule RavnerWeb.DS do
       <RavnerWeb.CoreComponents.icon name={@icon} class="size-3.5 shrink-0 opacity-80" />
       <span class="side-nav-label truncate">{@label}</span>
     </.link>
+    """
+  end
+
+  @doc "Toolbar organism: one bordered row with a start and end cluster. Wraps on narrow screens."
+  attr :id, :string, default: nil
+  attr :class, :any, default: nil
+  slot :left
+  slot :right
+
+  def toolbar(assigns) do
+    ~H"""
+    <div
+      id={@id}
+      class={[
+        "card-line flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3",
+        @class
+      ]}
+    >
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2">{render_slot(@left)}</div>
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2">{render_slot(@right)}</div>
+    </div>
+    """
+  end
+
+  @doc "Labelled group of toolbar controls (for toolbar start or end clusters)."
+  attr :label, :string, default: nil
+  attr :class, :any, default: nil
+  slot :inner_block, required: true
+
+  def toolbar_group(assigns) do
+    ~H"""
+    <div class={["flex flex-wrap items-center gap-2", @class]}>
+      <span :if={@label} class="text-xs text-(--muted)">{@label}</span>
+      {render_slot(@inner_block)}
+    </div>
+    """
+  end
+
+  @doc "Compact term/definition list: one row per term, label left, description right on wide screens. For glossaries and help panels."
+  attr :class, :any, default: nil
+
+  slot :item, required: true do
+    attr :term, :string, required: true
+  end
+
+  def definition_list(assigns) do
+    ~H"""
+    <dl class={["divide-y divide-(--border)", @class]}>
+      <div :for={item <- @item} class="grid gap-1 py-3 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-6">
+        <dt class="text-sm font-semibold text-(--text-strong)">{item.term}</dt>
+        <dd class="text-sm text-(--muted)">{render_slot(item)}</dd>
+      </div>
+    </dl>
+    """
+  end
+
+  @doc "Initials avatar. Neutral surface by default; `active` uses the accent-soft tint for a lead or owner."
+  attr :initials, :string, required: true
+  attr :active, :boolean, default: false
+  attr :size, :atom, default: :md, values: [:sm, :md]
+  attr :class, :any, default: nil
+
+  def avatar(assigns) do
+    ~H"""
+    <span
+      aria-hidden="true"
+      class={[
+        "inline-flex shrink-0 items-center justify-center rounded-full font-semibold",
+        @size == :md && "h-9 w-9 text-sm",
+        @size == :sm && "h-7 w-7 text-xs",
+        (@active && "bg-(--accent-soft) text-(--accent-hover)") ||
+          "bg-(--surface-muted) text-(--muted)",
+        @class
+      ]}
+    >
+      {@initials}
+    </span>
+    """
+  end
+
+  @doc "Person row: avatar, name and meta line, optional trailing slot. Navigates when `navigate` is set."
+  attr :navigate, :string, default: nil
+  attr :initials, :string, required: true
+  attr :name, :string, required: true
+  attr :active, :boolean, default: false
+  attr :class, :any, default: nil
+  slot :meta
+  slot :trailing
+
+  def person_row(assigns) do
+    ~H"""
+    <.link
+      :if={@navigate}
+      navigate={@navigate}
+      class={[
+        "group flex items-center justify-between gap-4 transition-colors hover:bg-(--surface-muted)",
+        @class
+      ]}
+    >
+      <.person_row_body {assigns} />
+    </.link>
+    <div
+      :if={!@navigate}
+      class={["flex items-center justify-between gap-4", @class]}
+    >
+      <.person_row_body {assigns} />
+    </div>
+    """
+  end
+
+  attr :initials, :string, required: true
+  attr :name, :string, required: true
+  attr :active, :boolean, default: false
+  slot :meta
+  slot :trailing
+
+  defp person_row_body(assigns) do
+    ~H"""
+    <span class="flex min-w-0 items-center gap-3">
+      <.avatar initials={@initials} active={@active} />
+      <span class="min-w-0">
+        <span class="block truncate text-sm font-semibold text-(--text-strong) group-hover:text-(--accent-hover)">
+          {@name}
+        </span>
+        <span :if={@meta != []} class="block truncate text-xs text-(--muted)">
+          {render_slot(@meta)}
+        </span>
+      </span>
+    </span>
+    <span :if={@trailing != []} class="flex shrink-0 items-center gap-3">
+      {render_slot(@trailing)}
+    </span>
+    """
+  end
+
+  @doc "List row: title, meta line and trailing slot, the whole row is a link. Use inside a `card` with `divide-y`."
+  attr :navigate, :string, required: true
+  attr :title, :string, required: true
+  attr :class, :any, default: nil
+  slot :meta
+  slot :trailing
+
+  def list_row(assigns) do
+    ~H"""
+    <.link
+      navigate={@navigate}
+      class={[
+        "group flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-(--surface-muted)",
+        @class
+      ]}
+    >
+      <span class="min-w-0">
+        <span class="block truncate text-sm font-semibold text-(--text-strong) group-hover:text-(--accent-hover)">
+          {@title}
+        </span>
+        <span
+          :if={@meta != []}
+          class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-(--muted)"
+        >
+          {render_slot(@meta)}
+        </span>
+      </span>
+      <span :if={@trailing != []} class="flex shrink-0 items-center gap-4 text-xs text-(--muted)">
+        {render_slot(@trailing)}
+        <RavnerWeb.CoreComponents.icon
+          name="hero-chevron-right"
+          class="h-4 w-4 transition-colors group-hover:text-(--text)"
+        />
+      </span>
+    </.link>
+    """
+  end
+
+  @doc "Two-letter initials from first and last name (blank-safe)."
+  def initials(first, last) do
+    String.first(first || "") <> String.first(last || "")
+  end
+
+  @doc "Initials from a single display name: first letters of the first two words."
+  def name_initials(name) do
+    name
+    |> to_string()
+    |> String.split(~r/[\s@.]+/, trim: true)
+    |> Enum.take(2)
+    |> Enum.map_join(&String.first/1)
+    |> String.upcase()
+  end
+
+  @doc """
+  Settings section: title and description on the left, controls on the right. Stacks on narrow screens.
+  Use for every admin settings block instead of hand-rolled card headers.
+  """
+  attr :title, :string, required: true
+  attr :description, :string, default: nil
+  attr :id, :string, default: nil
+  attr :class, :any, default: nil
+  slot :inner_block, required: true
+
+  def setting_section(assigns) do
+    ~H"""
+    <section
+      id={@id}
+      class={["card-line grid gap-6 p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]", @class]}
+    >
+      <header class="min-w-0">
+        <h2 class="font-display text-xl text-(--text-strong)">{@title}</h2>
+        <p :if={@description} class="mt-2 text-sm text-(--muted)">{@description}</p>
+      </header>
+      <div class="min-w-0 space-y-4">
+        {render_slot(@inner_block)}
+      </div>
+    </section>
+    """
+  end
+
+  @doc "Form field: label, optional hint on the right, control in the slot, optional error line. Use for every modal and form input."
+  attr :label, :string, required: true
+  attr :for, :string, default: nil
+  attr :hint, :string, default: nil
+  attr :error, :string, default: nil
+  attr :class, :any, default: nil
+  slot :inner_block, required: true
+
+  def field(assigns) do
+    ~H"""
+    <div class={["flex min-w-0 flex-col gap-1.5", @class]}>
+      <div class="flex items-baseline justify-between gap-3">
+        <label for={@for} class="form-label">{@label}</label>
+        <span :if={@hint} class="text-xs text-(--muted)">{@hint}</span>
+      </div>
+      {render_slot(@inner_block)}
+      <p :if={@error} class="text-xs text-(--danger)">{@error}</p>
+    </div>
+    """
+  end
+
+  @doc "Footer row of a modal or form: secondary actions first, primary last, right aligned."
+  attr :class, :any, default: nil
+  slot :inner_block, required: true
+
+  def form_actions(assigns) do
+    ~H"""
+    <div class={[
+      "flex flex-wrap items-center justify-end gap-2 border-t border-(--border) pt-4",
+      @class
+    ]}>
+      {render_slot(@inner_block)}
+    </div>
+    """
+  end
+
+  @doc "Label over value pair for facts and metadata. Empty values render an em dash via the inner block."
+  attr :label, :string, required: true
+  attr :class, :any, default: nil
+  slot :inner_block, required: true
+
+  def fact(assigns) do
+    ~H"""
+    <div class={["min-w-0", @class]}>
+      <span class="form-label">{@label}</span>
+      <div class="mt-1 min-w-0 break-words text-sm text-(--text-strong)">
+        {render_slot(@inner_block)}
+      </div>
+    </div>
+    """
+  end
+
+  @doc "Resource card: badges and actions on top, title, optional mono meta line, body and a footer with ids. For datastores, nodes, services."
+  attr :id, :string, default: nil
+  attr :title, :string, required: true
+  attr :meta, :string, default: nil
+  attr :class, :any, default: nil
+  slot :badges
+  slot :actions
+  slot :inner_block
+  slot :footer
+
+  def resource_card(assigns) do
+    ~H"""
+    <RavnerWeb.DS.card id={@id} class={["flex flex-col justify-between p-5", @class]}>
+      <div>
+        <div class="mb-3 flex items-start justify-between gap-2">
+          <div class="flex min-w-0 flex-wrap items-center gap-1.5">{render_slot(@badges)}</div>
+          <div :if={@actions != []} class="flex shrink-0 items-center gap-1">
+            {render_slot(@actions)}
+          </div>
+        </div>
+        <h3 class="font-display text-lg leading-tight text-(--text-strong)">{@title}</h3>
+        <p :if={@meta} class="mt-1 truncate font-mono text-xs text-(--muted)">{@meta}</p>
+        <div :if={@inner_block != []} class="mt-2 text-xs text-(--muted)">
+          {render_slot(@inner_block)}
+        </div>
+      </div>
+      <div
+        :if={@footer != []}
+        class="mt-4 flex items-center justify-between gap-2 border-t border-(--border) pt-3 font-mono text-xs text-(--muted)"
+      >
+        {render_slot(@footer)}
+      </div>
+    </RavnerWeb.DS.card>
+    """
+  end
+
+  @doc "Selectable card (single choice tile). Uses aria-pressed; selected state is accent-soft with an accent border."
+  attr :id, :string, default: nil
+  attr :selected, :boolean, default: false
+  attr :class, :any, default: nil
+  attr :rest, :global
+  slot :inner_block, required: true
+
+  def choice_card(assigns) do
+    ~H"""
+    <button
+      type="button"
+      id={@id}
+      aria-pressed={to_string(@selected)}
+      class={[
+        "rounded-md border p-3 text-left transition-colors",
+        @selected && "border-(--accent) bg-(--accent-soft) text-(--text-strong)",
+        !@selected &&
+          "border-(--border) bg-(--surface-raised) text-(--text) hover:border-(--border-strong)",
+        @class
+      ]}
+      {@rest}
+    >
+      {render_slot(@inner_block)}
+    </button>
+    """
+  end
+
+  @doc "Removable chip for a selected value. Remove button gets `remove_event` plus any phx-value-* attrs."
+  attr :tone, :atom, default: :neutral, values: [:neutral, :active]
+  attr :remove_event, :string, default: nil
+  attr :class, :any, default: nil
+  attr :rest, :global
+  slot :inner_block, required: true
+
+  def chip(assigns) do
+    ~H"""
+    <span class={[
+      "inline-flex items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-xs",
+      @tone == :active && "border-(--accent) bg-(--accent-soft) text-(--text-strong)",
+      @tone == :neutral && "border-(--border) bg-(--surface-muted) text-(--text)",
+      @class
+    ]}>
+      {render_slot(@inner_block)}
+      <button
+        :if={@remove_event}
+        type="button"
+        phx-click={@remove_event}
+        aria-label="Remove"
+        class="rounded-sm p-0.5 text-(--muted) hover:text-(--text-strong)"
+        {@rest}
+      >
+        <RavnerWeb.CoreComponents.icon name="hero-x-mark" class="h-3 w-3" />
+      </button>
+    </span>
+    """
+  end
+
+  @doc "Picker row: title, optional meta line and a status tag (Linked / Select). Used in repository and domain pickers."
+  attr :id, :string, default: nil
+  attr :selected, :boolean, default: false
+  attr :label, :string, default: nil
+  attr :class, :any, default: nil
+  attr :rest, :global
+  slot :title, required: true
+  slot :meta
+
+  def select_row(assigns) do
+    ~H"""
+    <button
+      type="button"
+      id={@id}
+      aria-pressed={to_string(@selected)}
+      class={[
+        "flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors",
+        @selected && "bg-(--surface-muted)",
+        !@selected && "hover:bg-(--surface-muted)",
+        @class
+      ]}
+      {@rest}
+    >
+      <span class="min-w-0">
+        <span class="block truncate font-mono text-xs text-(--text-strong)">
+          {render_slot(@title)}
+        </span>
+        <span :if={@meta != []} class="block truncate text-xs text-(--muted)">
+          {render_slot(@meta)}
+        </span>
+      </span>
+      <.tag tone={if @selected, do: "active", else: "neutral"}>{@label}</.tag>
+    </button>
     """
   end
 end

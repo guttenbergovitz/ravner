@@ -6,8 +6,8 @@
   <div class="page-container py-8">
     <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
       <div>
-        <h1 class="text-2xl font-normal tracking-tight">Domain Registrations</h1>
-        <p class="text-sm font-normal text-neutral-500 mt-1">
+        <h1 class="font-display text-3xl text-(--text-strong)">Domain Registrations</h1>
+        <p class="text-sm font-normal text-(--muted) mt-1">
           WHOIS / RDAP registration expiry across operational domains. Deprecate retired domains inline.
         </p>
       </div>
@@ -39,9 +39,9 @@
           value={@search_query}
           phx-debounce="150"
           placeholder="Search domain or registrar..."
-          class="w-full pl-9 pr-3 py-2 text-xs border border-neutral-200 dark:border-neutral-700 rounded bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100"
+          class="input-line w-full pl-9 pr-3 text-xs text-(--text-strong)"
         />
-        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-400">
+        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-(--muted)">
           <.icon name="hero-magnifying-glass" class="w-4 h-4" />
         </div>
       </form>
@@ -61,11 +61,11 @@
               phx-click="set_status"
               phx-value-status={id}
               class={[
-                "text-3xs uppercase font-mono px-2.5 py-1.5 rounded border transition-colors cursor-pointer",
+                "text-xs font-mono px-2.5 py-1.5 rounded border transition-colors cursor-pointer",
                 @status_filter == id &&
-                  "bg-neutral-900 text-white border-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100",
+                  "bg-(--accent-soft) text-(--text-strong) border-(--accent)",
                 @status_filter != id &&
-                  "bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700 hover:border-neutral-400"
+                  "bg-(--surface) text-(--muted) border-(--border) hover:border-(--border-strong)"
               ]}
             >
               {label}
@@ -73,28 +73,28 @@
           <% end %>
         </div>
 
-        <label class="inline-flex items-center gap-2 text-xs text-neutral-500 cursor-pointer">
+        <label class="inline-flex items-center gap-2 text-xs text-(--muted) cursor-pointer">
           <input
             type="checkbox"
             id="reg-toggle-retired"
             checked={@include_retired?}
             phx-click="toggle_retired"
-            class="rounded border-neutral-300 text-neutral-900 dark:border-neutral-600 dark:bg-neutral-800"
+            class="rounded border-(--border) text-(--text-strong)"
           />
           <span>Include retired</span>
         </label>
       </div>
     </div>
 
-    <div class="border border-neutral-200 dark:border-neutral-700 overflow-x-auto">
+    <div class="card-line overflow-x-auto">
       <%= if @domains == [] do %>
-        <div class="p-12 text-center text-sm font-normal text-neutral-400">
+        <div class="p-12 text-center text-sm font-normal text-(--muted)">
           No domain registrations match your current filter.
         </div>
       <% else %>
-        <table class="w-full text-sm">
+        <table class="table-line w-full">
           <thead>
-            <tr class="border-b border-neutral-200 dark:border-neutral-700 text-left text-3xs font-normal text-neutral-400 uppercase tracking-wider">
+            <tr class="border-b border-(--border) text-left text-xs font-normal text-(--muted)">
               <th class="px-5 py-3.5">Domain</th>
               <th class="px-5 py-3.5">Status</th>
               <th class="px-5 py-3.5">Expires</th>
@@ -103,32 +103,32 @@
               <th class="px-5 py-3.5 text-right">Quick Action</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800">
+          <tbody class="divide-y divide-(--border)">
             <%= for domain <- @domains do %>
               <% expiring_soon = domain.days_remaining != nil && domain.days_remaining <= 30 %>
               <% expired = domain.days_remaining != nil && domain.days_remaining < 0 %>
               <% retired? = domain.lifecycle_state in [:deprecated, :decommissioned, :abandoned] %>
               <tr
                 id={"reg-row-#{domain.id}"}
-                class="hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-800/50"
+                class="hover:bg-(--surface-muted) transition-colors"
               >
                 <td class="px-5 py-3.5">
                   <.link
                     navigate={~p"/domains/#{domain.id}"}
-                    class="font-normal text-neutral-800 dark:text-neutral-100 hover:underline"
+                    class="font-normal text-(--text-strong) hover:underline"
                   >
                     {domain.name}
                   </.link>
                 </td>
                 <td class="px-5 py-3.5 whitespace-nowrap">
                   <span class={[
-                    "text-3xs font-normal px-2 py-0.5 border uppercase tracking-wider",
+                    "text-xs font-normal px-2 py-0.5 border",
                     expired &&
-                      "text-red-700 bg-red-50 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-800",
+                      "text-(--danger) bg-(--danger-soft) border-(--danger)",
                     expiring_soon && !expired &&
-                      "text-amber-700 bg-amber-50 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800",
+                      "text-(--warning) bg-(--warning-soft) border-(--warning)",
                     !expiring_soon &&
-                      "text-green-700 bg-green-50 border-green-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800"
+                      "text-(--success) bg-(--success-soft) border-(--success)"
                   ]}>
                     <%= if expired do %>
                       Expired ({abs(domain.days_remaining)}d ago)
@@ -137,13 +137,13 @@
                     <% end %>
                   </span>
                 </td>
-                <td class="px-5 py-3.5 font-normal text-xs whitespace-nowrap text-neutral-500">
+                <td class="px-5 py-3.5 font-normal text-xs whitespace-nowrap text-(--muted)">
                   {if domain.expiration_date,
                     do: Calendar.strftime(domain.expiration_date, "%Y-%m-%d"),
                     else: "—"}
                 </td>
                 <td
-                  class="px-5 py-3.5 text-neutral-500 font-normal text-xs truncate max-w-[200px]"
+                  class="px-5 py-3.5 text-(--muted) font-normal text-xs truncate max-w-[200px]"
                   title={domain.registrar}
                 >
                   {domain.registrar || "—"}
@@ -153,7 +153,7 @@
                     <input type="hidden" name="domain_id" value={domain.id} />
                     <select
                       name="lifecycle_state"
-                      class="text-2xs py-1 pl-2 pr-6 border border-neutral-200 dark:border-neutral-700 rounded bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-200"
+                      class="input-line w-full text-2xs pl-2 pr-6 text-(--muted)"
                     >
                       <%= for {label, val} <- @lifecycle_options do %>
                         <option value={val} selected={to_string(domain.lifecycle_state) == val}>
@@ -170,13 +170,13 @@
                       id={"btn-deprecate-reg-#{domain.id}"}
                       phx-click="deprecate_domain"
                       phx-value-id={domain.id}
-                      class="inline-flex items-center gap-1 text-2xs text-neutral-500 hover:text-red-600 dark:hover:text-red-400 border border-neutral-200 dark:border-neutral-700 hover:border-red-300 px-2 py-1 rounded transition-colors cursor-pointer"
+                      class="inline-flex items-center gap-1 text-2xs text-(--muted) hover:text-(--danger) card-line hover:border-(--danger) px-2 py-1 transition-colors cursor-pointer"
                     >
                       <.icon name="hero-archive-box-x-mark" class="w-3.5 h-3.5" />
                       <span>Deprecate</span>
                     </button>
                   <% else %>
-                    <span class="text-3xs font-mono text-neutral-400 uppercase">Retired</span>
+                    <span class="text-xs font-mono text-(--muted)">Retired</span>
                   <% end %>
                 </td>
               </tr>

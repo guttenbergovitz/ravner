@@ -5,35 +5,35 @@
 >
   <div class="page-container py-8">
     <div class="flex items-center justify-between mb-8">
-      <h1 class="text-2xl font-normal tracking-tight">System Status</h1>
+      <h1 class="font-display text-3xl text-(--text-strong)">System Status</h1>
       <button phx-click="refresh" class="btn-line text-xs flex items-center gap-1.5">
         <.icon name="hero-arrow-path" class="w-4 h-4" /> Refresh
       </button>
     </div>
 
     <%!-- Mailer --%>
-    <div class="border border-neutral-200 p-6 mb-6">
+    <div class="card-line p-6 mb-6">
       <div class="flex items-center justify-between mb-4">
-        <h2 class="text-lg font-normal tracking-tight">Mailer</h2>
+        <h2 class="font-display text-xl text-(--text-strong)">Mailer</h2>
         <%= if @checks.mailer.configured? do %>
-          <span class="flex items-center gap-1 text-xs text-green-600">
+          <span class="flex items-center gap-1 text-xs text-(--success)">
             <.icon name="hero-check-circle" class="w-4 h-4" /> Configured
           </span>
         <% else %>
-          <span class="flex items-center gap-1 text-xs text-red-500">
+          <span class="flex items-center gap-1 text-xs text-(--danger)">
             <.icon name="hero-x-circle" class="w-4 h-4" /> Not configured
           </span>
         <% end %>
       </div>
 
       <dl class="grid grid-cols-2 gap-x-8 gap-y-2 text-sm mb-4">
-        <dt class="text-neutral-500">Adapter</dt>
+        <dt class="text-(--muted)">Adapter</dt>
         <dd class="font-mono">{@checks.mailer.adapter || "—"}</dd>
-        <dt class="text-neutral-500">Relay</dt>
+        <dt class="text-(--muted)">Relay</dt>
         <dd class="font-mono">{@checks.mailer.relay || "—"}</dd>
-        <dt class="text-neutral-500">Port</dt>
+        <dt class="text-(--muted)">Port</dt>
         <dd class="font-mono">{@checks.mailer.port || "—"}</dd>
-        <dt class="text-neutral-500">Sender</dt>
+        <dt class="text-(--muted)">Sender</dt>
         <dd class="font-mono">{@checks.mailer.mail_from}</dd>
       </dl>
 
@@ -47,15 +47,15 @@
     </div>
 
     <%!-- Database --%>
-    <div class="border border-neutral-200 p-6 mb-6">
+    <div class="card-line p-6 mb-6">
       <div class="flex items-center justify-between">
-        <h2 class="text-lg font-normal tracking-tight">Database</h2>
+        <h2 class="font-display text-xl text-(--text-strong)">Database</h2>
         <%= if @checks.database.status == :ok do %>
-          <span class="flex items-center gap-1 text-xs text-green-600">
+          <span class="flex items-center gap-1 text-xs text-(--success)">
             <.icon name="hero-check-circle" class="w-4 h-4" /> Connected
           </span>
         <% else %>
-          <span class="flex items-center gap-1 text-xs text-red-500">
+          <span class="flex items-center gap-1 text-xs text-(--danger)">
             <.icon name="hero-x-circle" class="w-4 h-4" /> {Map.get(
               @checks.database,
               :message,
@@ -67,15 +67,15 @@
     </div>
 
     <%!-- Oban --%>
-    <div class="border border-neutral-200 p-6 mb-6">
+    <div class="card-line p-6 mb-6">
       <div class="flex items-center justify-between">
-        <h2 class="text-lg font-normal tracking-tight">Oban (Background Jobs)</h2>
+        <h2 class="font-display text-xl text-(--text-strong)">Oban (Background Jobs)</h2>
         <%= if @checks.oban.status == :ok do %>
-          <span class="flex items-center gap-1 text-xs text-green-600">
+          <span class="flex items-center gap-1 text-xs text-(--success)">
             <.icon name="hero-check-circle" class="w-4 h-4" /> Running
           </span>
         <% else %>
-          <span class="flex items-center gap-1 text-xs text-red-500">
+          <span class="flex items-center gap-1 text-xs text-(--danger)">
             <.icon name="hero-x-circle" class="w-4 h-4" /> Not running
           </span>
         <% end %>
@@ -83,15 +83,14 @@
     </div>
 
     <%!-- External tools --%>
-    <div class="border border-neutral-200 p-6">
-      <h2 class="text-lg font-normal tracking-tight mb-4">External Tools</h2>
+    <RavnerWeb.DS.setting_section title="External Tools">
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <%= for {tool, available?} <- @checks.tools do %>
           <div class={[
             "flex items-center gap-2 px-3 py-2 border text-sm font-mono",
             if(available?,
-              do: "border-green-200 text-green-700 bg-green-50",
-              else: "border-red-200 text-red-600 bg-red-50"
+              do: "border-(--success) text-(--success) bg-(--success-soft)",
+              else: "border-(--danger) text-(--danger) bg-(--danger-soft)"
             )
           ]}>
             <%= if available? do %>
@@ -103,6 +102,6 @@
           </div>
         <% end %>
       </div>
-    </div>
+    </RavnerWeb.DS.setting_section>
   </div>
 </Layouts.admin_shell>

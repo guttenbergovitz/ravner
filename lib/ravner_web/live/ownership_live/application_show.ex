@@ -20,7 +20,18 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
   alias RavnerWeb.OwnershipLive.ApplicationShowTabs
 
   @impl true
-  def mount(%{"id" => id}, _session, socket) do
+  def mount(%{"id" => id} = params, session, socket) do
+    if Inventory.record_exists?(Ravner.Inventory.Application, id) do
+      do_mount(params, session, socket)
+    else
+      {:ok,
+       socket
+       |> put_flash(:error, "Application not found.")
+       |> push_navigate(to: ~p"/ownership")}
+    end
+  end
+
+  defp do_mount(%{"id" => id}, _session, socket) do
     scope = socket.assigns[:current_scope]
     app = Inventory.get_application!(id)
 
@@ -1083,4 +1094,11 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
 
     assign(socket, :constraint_form, form)
   end
+
+  defp doc_status_tone("documented"), do: :success
+  defp doc_status_tone("partial"), do: :warning
+  defp doc_status_tone(_), do: :danger
+
+  defp criticality_tone(c) when c in ["mission_critical", "tier_1"], do: :danger
+  defp criticality_tone(_), do: :neutral
 end

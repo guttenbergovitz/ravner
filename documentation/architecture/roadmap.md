@@ -15,7 +15,7 @@ This document outlines known architectural bottlenecks and the planned technical
   - **TLS & Header Security Audit (`Ravner.Scans.TlsHeaderAudit`)**: In-process `:ssl` deprecated TLS 1.0/1.1 handshake test and HTTP security headers audit (HSTS, CSP, X-Frame-Options).
   - **Zero-Lag CVE Intelligence**: In-process package matching against Google OSV.dev with dual-layer caching (`CveCache` ETS L1 + Postgres L2).
   - **Consolidated UI & Reporting**: Dedicated `/domains/:id/security` report page, bulk security scanning in domain listings, and a Portfolio Threat Posture tab on the main dashboard.
-  - **Heavy Scanner Isolation**: External Nuclei and Lonkero runners are preserved strictly as optional on-demand heavy scans.
+  - **Heavy Scanner Isolation**: The external Nuclei runner is preserved strictly as an optional on-demand heavy scan. Lonkero was removed (licensed, private distribution).
 
 ## 3. Temporal Visibility & Audit Trails (Status: Resolved / Implemented in v0.18.0)
 

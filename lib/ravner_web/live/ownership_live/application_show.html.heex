@@ -1,220 +1,124 @@
-<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
-  <div class="max-w-[1400px] mx-auto px-6 py-10">
-    <% crumbs =
-      [{"Ownership", ~p"/ownership"}, {"Landscape", ~p"/ownership/landscape"}] ++
-        if(@app.project,
-          do: [
-            {@app.project.display_name || @app.project.name,
-             ~p"/ownership/projects/#{@app.project.id}?tab=landscape"}
-          ],
-          else: []
-        ) ++
-        [{@app.name, nil}] %>
-    <RavnerWeb.DS.breadcrumb items={crumbs} class="mb-6" />
-
-    <%!-- Header Card --%>
-    <div class="flex items-start justify-between mb-8 border-b border-neutral-100 pb-8 dark:border-neutral-800">
-      <div>
-        <div class="flex items-center gap-3 mb-2 flex-wrap">
-          <span class="text-3xs uppercase font-mono px-2 py-0.5 rounded border bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800 font-semibold">
-            {@app.app_type}
-          </span>
-          <h1 class="text-3xl font-normal tracking-tight text-neutral-900 dark:text-neutral-100">
-            {@app.name}
-          </h1>
-          <span class="text-xs font-mono text-neutral-400">
-            ({@app.slug})
-          </span>
-          <span class={[
-            "text-3xs uppercase font-mono px-2 py-0.5 border rounded",
-            if(@app.criticality in ["mission_critical", "tier_1"],
-              do:
-                "bg-red-50 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800",
-              else:
-                "bg-neutral-50 text-neutral-600 border-neutral-200 dark:bg-neutral-900 dark:text-neutral-300 dark:border-neutral-700"
-            )
-          ]}>
-            {@app.criticality}
-          </span>
-          <span class="text-3xs uppercase font-mono px-2 py-0.5 rounded border bg-neutral-100 text-neutral-600 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700">
-            Status: {@app.lifecycle_state}
-          </span>
-          <span
-            id="app-custody-badge"
-            class={[
-              "text-3xs uppercase font-mono px-2 py-0.5 rounded border",
-              if(@app.code_custody == "agency",
-                do:
-                  "bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800",
-                else:
-                  "bg-neutral-50 text-neutral-600 border-neutral-200 dark:bg-neutral-900 dark:text-neutral-300 dark:border-neutral-700"
-              )
-            ]}
-          >
-            Code: {@app.code_custody || "internal"}
-          </span>
-          <span
-            id="app-doc-status-badge"
-            class={[
-              "text-3xs uppercase font-mono px-2 py-0.5 rounded border",
-              case @app.documentation_status do
-                "documented" ->
-                  "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800"
-
-                "partial" ->
-                  "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800"
-
-                _ ->
-                  "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800"
-              end
-            ]}
-          >
-            Docs: {@app.documentation_status || "undocumented"}
-          </span>
-          <%= if @can_manage? do %>
-            <.link
-              navigate={~p"/ownership/applications/#{@app.id}/edit"}
-              id="btn-edit-app-workbench"
-              class="text-3xs uppercase tracking-widest bg-neutral-900 text-white hover:bg-neutral-800 border border-neutral-900 px-2.5 py-1 transition-colors dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100 inline-flex items-center gap-1"
-            >
-              <.icon name="hero-pencil-square" class="w-3 h-3" /> Edit Application
-            </.link>
-            <button
-              type="button"
-              phx-click="open_edit_metadata"
-              id="btn-edit-app-metadata"
-              title="Quick edit metadata"
-              class="text-neutral-400 hover:text-neutral-800 border border-neutral-200 p-1 transition-colors dark:border-neutral-700 dark:hover:text-neutral-200 cursor-pointer"
-            >
-              <.icon name="hero-adjustments-horizontal" class="w-3.5 h-3.5" />
-            </button>
-          <% end %>
-        </div>
-
-        <%= if @app.description do %>
-          <p class="text-sm font-normal text-neutral-500 dark:text-neutral-400 max-w-2xl leading-relaxed">
-            {@app.description}
-          </p>
-        <% end %>
-
-        <%= if @app.project do %>
-          <div class="mt-3 flex items-center gap-2 text-xs text-neutral-500">
-            <span>Project:</span>
-            <.link
-              navigate={~p"/ownership/projects/#{@app.project.id}?tab=landscape"}
-              class="font-medium text-neutral-800 dark:text-neutral-200 hover:underline inline-flex items-center gap-1"
-            >
-              {@app.project.display_name || @app.project.name}
-              <.icon name="hero-arrow-top-right-on-square" class="w-3 h-3" />
-            </.link>
-          </div>
-        <% end %>
-
-        <%!-- Technical Contacts Strip --%>
-        <div
-          id="app-technical-contacts"
-          class="mt-4 flex flex-wrap items-center gap-3 text-xs"
+<Layouts.section_shell
+  flash={@flash}
+  current_scope={@current_scope}
+  current_path={assigns[:current_path]}
+  label="Section navigation"
+  sidebar_id="page-sidebar"
+>
+  <:sidebar>
+    <Layouts.page_sidebar current_path={assigns[:current_path]} current_scope={@current_scope} />
+  </:sidebar>
+  <div class="page-container py-10">
+    <RavnerWeb.DS.page_header title={@app.name} eyebrow={@app.app_type} lead={@app.description}>
+      <:actions>
+        <RavnerWeb.DS.status_badge id="app-custody-badge" tone={:neutral}>
+          Code: {@app.code_custody || "internal"}
+        </RavnerWeb.DS.status_badge>
+        <RavnerWeb.DS.status_badge
+          id="app-doc-status-badge"
+          tone={doc_status_tone(@app.documentation_status)}
         >
-          <div class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded border border-neutral-200 dark:border-neutral-700 bg-neutral-50/70 dark:bg-neutral-800/40">
-            <.icon name="hero-wrench-screwdriver" class="w-3.5 h-3.5 text-neutral-400" />
-            <span class="text-3xs uppercase tracking-wider text-neutral-400">Tech Owner:</span>
-            <%= if @app.technical_owner do %>
-              <.link
-                navigate={~p"/ownership/people/#{@app.technical_owner.id}"}
-                class="font-medium text-neutral-900 dark:text-neutral-100 hover:underline"
-              >
-                {@app.technical_owner.first_name} {@app.technical_owner.last_name}
-              </.link>
-              <%= if @app.technical_owner.email do %>
-                <span class="text-2xs text-neutral-400">({@app.technical_owner.email})</span>
-              <% end %>
-              <%= if @app.technical_owner.teams_handle do %>
-                <span class="text-3xs font-mono px-1.5 py-0.5 rounded bg-neutral-200/70 dark:bg-neutral-700 text-neutral-700 dark:text-neutral-200">
-                  Teams: {@app.technical_owner.teams_handle}
-                </span>
-              <% end %>
-            <% else %>
-              <span class="text-neutral-400 italic">Unassigned</span>
-            <% end %>
-          </div>
+          Docs: {@app.documentation_status || "undocumented"}
+        </RavnerWeb.DS.status_badge>
+        <RavnerWeb.DS.status_badge tone={criticality_tone(@app.criticality)}>
+          {@app.criticality}
+        </RavnerWeb.DS.status_badge>
+        <RavnerWeb.DS.tag>Status: {@app.lifecycle_state}</RavnerWeb.DS.tag>
+        <RavnerWeb.DS.link_button
+          :if={@can_manage?}
+          id="btn-edit-app-workbench"
+          navigate={~p"/ownership/applications/#{@app.id}/edit"}
+          size={:sm}
+        >
+          <.icon name="hero-pencil-square" class="h-3.5 w-3.5" /> Edit application
+        </RavnerWeb.DS.link_button>
+        <RavnerWeb.DS.button
+          :if={@can_manage?}
+          id="btn-edit-app-metadata"
+          size={:xs}
+          phx-click="open_edit_metadata"
+          title="Quick edit metadata"
+          aria-label="Quick edit metadata"
+        >
+          <.icon name="hero-adjustments-horizontal" class="h-3.5 w-3.5" />
+        </RavnerWeb.DS.button>
+      </:actions>
+      <:stats>
+        <RavnerWeb.DS.stat label="Domains" value={length(@app.domains || [])} />
+        <RavnerWeb.DS.stat label="Datastores" value={length(@app.datastores || [])} />
+        <RavnerWeb.DS.stat label="Services" value={length(@app.external_services || [])} />
+        <RavnerWeb.DS.stat label="Constraints" value={length(@app.constraints || [])} />
+      </:stats>
+    </RavnerWeb.DS.page_header>
 
-          <%= if @app.backup_contact do %>
-            <div class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded border border-neutral-200 dark:border-neutral-700 bg-neutral-50/70 dark:bg-neutral-800/40">
-              <.icon name="hero-user" class="w-3.5 h-3.5 text-neutral-400" />
-              <span class="text-3xs uppercase tracking-wider text-neutral-400">Backup:</span>
-              <.link
-                navigate={~p"/ownership/people/#{@app.backup_contact.id}"}
-                class="font-medium text-neutral-900 dark:text-neutral-100 hover:underline"
-              >
-                {@app.backup_contact.first_name} {@app.backup_contact.last_name}
-              </.link>
-            </div>
-          <% end %>
-        </div>
-      </div>
+    <p
+      :if={@app.project || @app.slug}
+      class="-mt-6 mb-6 flex flex-wrap gap-x-4 text-sm text-(--muted)"
+    >
+      <span :if={@app.project}>
+        Project:
+        <RavnerWeb.DS.text_link navigate={
+          ~p"/ownership/projects/#{@app.project.id}?tab=landscape"
+        }>
+          {@app.project.display_name || @app.project.name}
+        </RavnerWeb.DS.text_link>
+      </span>
+      <span class="font-mono text-xs">{@app.slug}</span>
+    </p>
 
-      <%!-- Stats metrics --%>
-      <div class="flex gap-6 shrink-0">
-        <div class="text-right">
-          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
-            Domains
-          </div>
-          <div class="text-2xl font-normal text-neutral-900 dark:text-neutral-100 font-mono">
-            {length(@app.domains || [])}
-          </div>
-        </div>
-        <div class="text-right border-l border-neutral-100 pl-6 dark:border-neutral-800">
-          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
-            Datastores
-          </div>
-          <div class="text-2xl font-normal text-neutral-900 dark:text-neutral-100 font-mono">
-            {length(@app.datastores || [])}
-          </div>
-        </div>
-        <div class="text-right border-l border-neutral-100 pl-6 dark:border-neutral-800">
-          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
-            Services
-          </div>
-          <div class="text-2xl font-normal text-neutral-900 dark:text-neutral-100 font-mono">
-            {length(@app.external_services || [])}
-          </div>
-        </div>
-        <div class="text-right border-l border-neutral-100 pl-6 dark:border-neutral-800">
-          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
-            Constraints
-          </div>
-          <div class="text-2xl font-normal text-neutral-900 dark:text-neutral-100 font-mono">
-            {length(@app.constraints || [])}
-          </div>
-        </div>
+    <RavnerWeb.DS.card
+      id="app-technical-contacts"
+      class="mb-8 flex flex-wrap items-center gap-x-10 gap-y-4 px-6 py-5"
+    >
+      <div class="min-w-0">
+        <p class="text-xs text-(--muted)">Technical owner</p>
+        <%= if @app.technical_owner do %>
+          <p class="mt-0.5 flex flex-wrap items-center gap-2 text-sm">
+            <RavnerWeb.DS.text_link navigate={~p"/ownership/people/#{@app.technical_owner.id}"}>
+              {@app.technical_owner.first_name} {@app.technical_owner.last_name}
+            </RavnerWeb.DS.text_link>
+            <span :if={@app.technical_owner.email} class="text-xs text-(--muted)">
+              {@app.technical_owner.email}
+            </span>
+            <RavnerWeb.DS.tag :if={@app.technical_owner.teams_handle}>
+              Teams: {@app.technical_owner.teams_handle}
+            </RavnerWeb.DS.tag>
+          </p>
+        <% else %>
+          <p class="mt-0.5 text-sm text-(--muted)">Unassigned</p>
+        <% end %>
       </div>
+      <div :if={@app.backup_contact} class="min-w-0">
+        <p class="text-xs text-(--muted)">Backup</p>
+        <p class="mt-0.5 text-sm">
+          <RavnerWeb.DS.text_link navigate={~p"/ownership/people/#{@app.backup_contact.id}"}>
+            {@app.backup_contact.first_name} {@app.backup_contact.last_name}
+          </RavnerWeb.DS.text_link>
+        </p>
+      </div>
+    </RavnerWeb.DS.card>
+
+    <div
+      :if={@quick_readiness_gaps != []}
+      id="app-readiness-attention-banner"
+      class="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-md bg-(--warning-soft) px-5 py-4"
+    >
+      <div class="min-w-0 text-sm text-(--text)">
+        <span class="font-semibold text-(--text-strong)">
+          {length(@quick_readiness_gaps)} readiness {if length(@quick_readiness_gaps) == 1,
+            do: "gap",
+            else: "gaps"}:
+        </span>
+        <span>{Enum.join(@quick_readiness_gaps, " · ")}</span>
+      </div>
+      <RavnerWeb.DS.link_button
+        size={:sm}
+        patch={~p"/ownership/applications/#{@app.id}?tab=topology"}
+      >
+        Inspect and remediate
+      </RavnerWeb.DS.link_button>
     </div>
 
-    <%!-- Readiness Gaps Attention Banner (surfaced before tabs so gaps are visible on Overview) --%>
-    <%= if @quick_readiness_gaps != [] do %>
-      <div
-        id="app-readiness-attention-banner"
-        class="mb-6 border border-amber-200 bg-amber-50/60 dark:border-amber-800/80 dark:bg-amber-950/30 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
-      >
-        <div class="flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
-          <.icon name="hero-exclamation-triangle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-          <div>
-            <span class="font-medium">
-              {length(@quick_readiness_gaps)} Readiness Gap(s):
-            </span>
-            <span class="font-normal ml-1">{Enum.join(@quick_readiness_gaps, " · ")}</span>
-          </div>
-        </div>
-        <.link
-          patch={~p"/ownership/applications/#{@app.id}?tab=topology"}
-          class="text-3xs font-mono uppercase tracking-wider text-amber-800 dark:text-amber-300 hover:underline shrink-0"
-        >
-          Inspect &amp; Remediate &rarr;
-        </.link>
-      </div>
-    <% end %>
-
-    <%!-- Tabs --%>
     <RavnerWeb.DS.tab_list label="Section views">
       <RavnerWeb.DS.tab
         active={@current_tab == "overview"}
@@ -227,7 +131,7 @@
         active={@current_tab == "topology"}
         patch={~p"/ownership/applications/#{@app.id}?tab=topology"}
       >
-        Topology Map
+        Topology map
         <RavnerWeb.DS.tag :if={@quick_readiness_gaps != []}>
           {length(@quick_readiness_gaps)}
         </RavnerWeb.DS.tag>
@@ -248,26 +152,26 @@
         active={@current_tab == "services"}
         patch={~p"/ownership/applications/#{@app.id}?tab=services"}
       >
-        Dependencies & Integrations ({length(@upstream_deps) +
+        Dependencies and integrations ({length(@upstream_deps) +
           length(@app.external_services || [])})
       </RavnerWeb.DS.tab>
       <RavnerWeb.DS.tab
         active={@current_tab == "constraints"}
         patch={~p"/ownership/applications/#{@app.id}?tab=constraints"}
       >
-        Policy Constraints ({length(@app.constraints || [])})
+        Policy constraints ({length(@app.constraints || [])})
       </RavnerWeb.DS.tab>
       <RavnerWeb.DS.tab
         active={@current_tab == "architecture"}
         patch={~p"/ownership/applications/#{@app.id}?tab=architecture"}
       >
-        Architecture Links
+        Architecture links
       </RavnerWeb.DS.tab>
       <RavnerWeb.DS.tab
         active={@current_tab == "audit"}
         patch={~p"/ownership/applications/#{@app.id}?tab=audit"}
       >
-        Audit Trail ({@versions_count})
+        Audit trail ({@versions_count})
       </RavnerWeb.DS.tab>
     </RavnerWeb.DS.tab_list>
 
@@ -378,4 +282,4 @@
     app={@app}
     linking_capability?={@linking_capability?}
   />
-</Layouts.app>
+</Layouts.section_shell>

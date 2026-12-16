@@ -21,7 +21,7 @@ defmodule RavnerWeb.AdminLive.SystemStatusTest do
       assert html =~ "System Status"
       assert html =~ "External Tools"
 
-      for tool <- ~w(dnsx katana lighthouse lonkero naabu nuclei pa11y whois) do
+      for tool <- ~w(dnsx katana lighthouse naabu nuclei pa11y whois) do
         assert html =~ tool
       end
     end

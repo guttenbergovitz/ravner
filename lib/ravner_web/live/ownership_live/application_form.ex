@@ -576,4 +576,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationForm do
 
   defp id_to_string(nil), do: ""
   defp id_to_string(id), do: to_string(id)
+
+  defp summary_criticality_tone(c) when c in ["mission_critical", "tier_1"], do: :danger
+  defp summary_criticality_tone(_), do: :neutral
 end

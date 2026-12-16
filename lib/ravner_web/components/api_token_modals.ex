@@ -20,13 +20,13 @@ defmodule RavnerWeb.Components.ApiTokenModals do
       on_close="close_create_modal"
       size={:md}
     >
-      <div class="mb-4 flex items-center justify-between gap-2 px-3 py-2 bg-neutral-50 dark:bg-neutral-800/70 border border-neutral-200 dark:border-neutral-700 rounded-md">
-        <span class="text-2xs text-neutral-500">Quick preset:</span>
+      <div class="mb-4 flex items-center justify-between gap-2 px-3 py-2 bg-(--surface-muted) border border-(--border) rounded-md">
+        <span class="text-2xs text-(--muted)">Quick preset:</span>
         <button
           id="btn-preset-claude-mcp"
           type="button"
           phx-click="apply_mcp_preset"
-          class="text-3xs font-mono uppercase px-2.5 py-1 border border-indigo-300 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded transition-colors cursor-pointer dark:border-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-200"
+          class="text-xs font-mono px-2.5 py-1 border border-(--info) bg-(--info-soft) text-(--info) hover:bg-(--info-soft) rounded-md transition-colors cursor-pointer"
         >
           Claude / MCP (Read-Only)
         </button>
@@ -34,8 +34,8 @@ defmodule RavnerWeb.Components.ApiTokenModals do
 
       <form id="api-token-form" phx-submit="save_token" class="space-y-4">
         <div>
-          <label class="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1">
-            Token Name / Application <span class="text-red-500">*</span>
+          <label class="block text-xs font-medium text-(--text) mb-1">
+            Token Name / Application <span class="text-(--danger)">*</span>
           </label>
           <input
             type="text"
@@ -43,18 +43,18 @@ defmodule RavnerWeb.Components.ApiTokenModals do
             value={@form["name"]}
             required
             placeholder="e.g. Claude MCP (Read-Only), GitHub Actions CI, Prometheus Metrics"
-            class="w-full px-3 py-2 text-xs border border-neutral-200 dark:border-neutral-700 rounded-md bg-transparent text-neutral-900 dark:text-neutral-100 focus:outline-none focus:border-blue-500"
+            class="w-full px-3 py-2 text-xs border border-(--border) rounded-md bg-transparent text-(--text-strong) focus:outline-none focus:border-(--info)"
           />
         </div>
 
         <div class="grid grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1">
-              Access Role <span class="text-neutral-400">(Least Privilege)</span>
+            <label class="block text-xs font-medium text-(--text) mb-1">
+              Access Role <span class="text-(--muted)">(Least Privilege)</span>
             </label>
             <select
               name="token[role]"
-              class="w-full px-3 py-2 text-xs border border-neutral-200 dark:border-neutral-700 rounded-md bg-transparent text-neutral-900 dark:text-neutral-100 focus:outline-none focus:border-blue-500"
+              class="w-full px-3 py-2 text-xs border border-(--border) rounded-md bg-transparent text-(--text-strong) focus:outline-none focus:border-(--info)"
             >
               <option value="viewer" selected={(@form["role"] || "viewer") == "viewer"}>
                 Viewer (Read-Only queries, Recommended)
@@ -69,12 +69,12 @@ defmodule RavnerWeb.Components.ApiTokenModals do
           </div>
 
           <div>
-            <label class="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1">
+            <label class="block text-xs font-medium text-(--text) mb-1">
               Expiration Period
             </label>
             <select
               name="token[expiry_preset]"
-              class="w-full px-3 py-2 text-xs border border-neutral-200 dark:border-neutral-700 rounded-md bg-transparent text-neutral-900 dark:text-neutral-100 focus:outline-none focus:border-blue-500"
+              class="w-full px-3 py-2 text-xs border border-(--border) rounded-md bg-transparent text-(--text-strong) focus:outline-none focus:border-(--info)"
             >
               <option value="30" selected={@form["expiry_preset"] == "30"}>30 days</option>
               <option value="90" selected={(@form["expiry_preset"] || "90") == "90"}>
@@ -89,48 +89,48 @@ defmodule RavnerWeb.Components.ApiTokenModals do
         </div>
 
         <div>
-          <label class="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1">
+          <label class="block text-xs font-medium text-(--text) mb-1">
             Allowed Source IPs / CIDR
-            <span class="text-neutral-400 font-normal">(Optional, one per line)</span>
+            <span class="text-(--muted) font-normal">(Optional, one per line)</span>
           </label>
           <textarea
             name="token[allowed_ips]"
             rows="2"
             placeholder="192.168.1.100&#10;10.0.0.0/8"
-            class="w-full px-3 py-2 text-xs font-mono border border-neutral-200 dark:border-neutral-700 rounded-md bg-transparent text-neutral-900 dark:text-neutral-100 focus:outline-none focus:border-blue-500"
+            class="w-full px-3 py-2 text-xs font-mono border border-(--border) rounded-md bg-transparent text-(--text-strong) focus:outline-none focus:border-(--info)"
           >{@form["allowed_ips"]}</textarea>
-          <p class="text-2xs text-neutral-500 mt-1">
+          <p class="text-2xs text-(--muted) mt-1">
             Leave empty to allow requests from any IP address.
           </p>
         </div>
 
         <div>
-          <label class="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1">
+          <label class="block text-xs font-medium text-(--text) mb-1">
             Allowed Request URL Patterns
-            <span class="text-neutral-400 font-normal">(One per line)</span>
+            <span class="text-(--muted) font-normal">(One per line)</span>
           </label>
           <textarea
             name="token[allowed_paths]"
             rows="3"
-            class="w-full px-3 py-2 text-xs font-mono border border-neutral-200 dark:border-neutral-700 rounded-md bg-transparent text-neutral-900 dark:text-neutral-100 focus:outline-none focus:border-blue-500"
+            class="w-full px-3 py-2 text-xs font-mono border border-(--border) rounded-md bg-transparent text-(--text-strong) focus:outline-none focus:border-(--info)"
           >{@form["allowed_paths"] || "GET /api/v1/*"}</textarea>
-          <p class="text-2xs text-neutral-500 mt-1">
-            Supports methods and wildcards, e.g. <code class="text-blue-500">POST /mcp</code>, <code class="text-blue-500">GET /api/v1/applications*</code>.
+          <p class="text-2xs text-(--muted) mt-1">
+            Supports methods and wildcards, e.g. <code class="text-(--info)">POST /mcp</code>, <code class="text-(--info)">GET /api/v1/applications*</code>.
           </p>
         </div>
 
-        <div class="pt-4 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-end gap-3">
+        <div class="pt-4 border-t border-(--border) flex items-center justify-end gap-3">
           <button
             type="button"
             phx-click="close_create_modal"
-            class="px-4 py-2 text-xs text-neutral-600 hover:text-neutral-800 dark:text-neutral-400 transition-colors"
+            class="px-4 py-2 text-xs text-(--text) hover:text-(--text-strong) transition-colors"
           >
             Cancel
           </button>
           <button
             id="submit-create-token"
             type="submit"
-            class="px-4 py-2 text-xs font-medium bg-blue-600 hover:bg-blue-500 text-white rounded-md shadow-xs transition-colors"
+            class="px-4 py-2 text-xs font-medium bg-(--info-soft) hover:bg-(--info-soft) text-(--on-accent) rounded-md shadow-xs transition-colors"
           >
             Generate Token
           </button>
@@ -159,14 +159,14 @@ defmodule RavnerWeb.Components.ApiTokenModals do
       on_close="close_secret_modal"
       size={:md}
     >
-      <div class="my-4 p-3.5 bg-neutral-50 dark:bg-neutral-800/80 rounded-md border border-neutral-200 dark:border-neutral-700">
-        <label class="block text-3xs uppercase font-mono tracking-wider text-neutral-400 mb-1">
+      <div class="my-4 p-3.5 bg-(--surface-muted) rounded-md border border-(--border)">
+        <label class="block text-xs font-mono text-(--muted) mb-1">
           Your API Secret Token
         </label>
         <div class="flex items-center justify-between gap-2">
           <code
             id="generated-token-value"
-            class="text-xs font-mono break-all text-neutral-900 dark:text-neutral-100 selection:bg-blue-200"
+            class="text-xs font-mono break-all text-(--text-strong) selection:bg-(--info-soft)"
           >
             {@generated_secret}
           </code>
@@ -176,28 +176,28 @@ defmodule RavnerWeb.Components.ApiTokenModals do
       <div
         :if={@is_mcp? and @mcp_endpoint_url}
         id="mcp-claude-cli-snippet"
-        class="my-4 p-3.5 bg-indigo-50/60 dark:bg-indigo-950/40 rounded-md border border-indigo-200 dark:border-indigo-800 space-y-3"
+        class="my-4 p-3.5 bg-(--info-soft) rounded-md border border-(--info) space-y-3"
       >
         <div>
-          <label class="block text-3xs uppercase font-mono tracking-wider text-indigo-600 dark:text-indigo-300 mb-1">
+          <label class="block text-xs font-mono text-(--info) mb-1">
             Connect Claude Code (HTTP MCP)
           </label>
-          <code class="block text-2xs font-mono break-all text-neutral-800 dark:text-neutral-200 select-all">
+          <code class="block text-2xs font-mono break-all text-(--text) select-all">
             claude mcp add --transport http ravner {@mcp_endpoint_url} --header "Authorization: Bearer {@generated_secret}"
           </code>
         </div>
-        <div class="pt-2 border-t border-indigo-200/70 dark:border-indigo-800/70">
-          <label class="block text-3xs uppercase font-mono tracking-wider text-indigo-600 dark:text-indigo-300 mb-1">
+        <div class="pt-2 border-t border-(--info)">
+          <label class="block text-xs font-mono text-(--info) mb-1">
             Connect Claude Desktop (via mcp-remote)
           </label>
-          <code class="block text-2xs font-mono break-all text-neutral-800 dark:text-neutral-200 select-all">
+          <code class="block text-2xs font-mono break-all text-(--text) select-all">
             npx -y mcp-remote {@mcp_endpoint_url} --header "Authorization: Bearer {@generated_secret}"
           </code>
         </div>
       </div>
 
-      <div class="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded text-amber-800 dark:text-amber-300 text-xs">
-        <.icon name="hero-exclamation-triangle" class="w-4 h-4 inline mr-1 text-amber-600" />
+      <div class="p-3 bg-(--warning-soft) border border-(--warning) rounded-md text-(--warning) text-xs">
+        <.icon name="hero-exclamation-triangle" class="w-4 h-4 inline mr-1 text-(--warning)" />
         For security reasons, Ravner only stores a one-way cryptographic SHA-256 hash. You must store this token in your password manager or CI secrets immediately.
       </div>
       <:footer>
@@ -205,7 +205,7 @@ defmodule RavnerWeb.Components.ApiTokenModals do
           id="btn-confirm-token-copied"
           type="button"
           phx-click="close_secret_modal"
-          class="px-4 py-2 text-xs font-medium bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-100 rounded-md transition-colors"
+          class="px-4 py-2 text-xs font-medium bg-(--surface) hover:bg-(--surface-muted) text-(--on-accent) rounded-md transition-colors"
         >
           Done, I have copied it
         </button>

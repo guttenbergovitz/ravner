@@ -24,8 +24,8 @@ defmodule RavnerWeb.Components.DeliveryModals do
       size={:md}
     >
       <%= if @generated_invite_link do %>
-        <div class="mb-4 p-4 border border-blue-200 bg-blue-50/50 dark:border-blue-800 dark:bg-blue-950/30">
-          <p class="text-xs font-medium text-blue-900 dark:text-blue-200 mb-2">
+        <div class="mb-4 p-4 border border-(--info) bg-(--info-soft)">
+          <p class="text-xs font-medium text-(--info) mb-2">
             Invitation link created successfully!
           </p>
           <input
@@ -33,7 +33,7 @@ defmodule RavnerWeb.Components.DeliveryModals do
             id="generated-delivery-invite-url"
             value={@generated_invite_link}
             readonly
-            class="w-full text-xs font-mono px-3 py-2 border border-blue-300 dark:border-blue-700 bg-white dark:bg-neutral-900 rounded select-all"
+            class="w-full text-xs font-mono px-3 py-2 border border-(--info) bg-(--surface) rounded-md select-all"
           />
         </div>
         <div class="flex justify-end pt-2">
@@ -78,7 +78,7 @@ defmodule RavnerWeb.Components.DeliveryModals do
           <% else %>
             <input type="hidden" name="invite[role]" value="project_manager" />
           <% end %>
-          <div class="flex justify-end gap-3 pt-4 border-t border-neutral-100 dark:border-neutral-700">
+          <div class="flex justify-end gap-3 pt-4 border-t border-(--border)">
             <button
               type="button"
               phx-click="close_invite_delivery"
@@ -88,7 +88,7 @@ defmodule RavnerWeb.Components.DeliveryModals do
             </button>
             <button
               type="submit"
-              class="btn-line-filled text-xs py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white"
+              class="btn-line-filled text-xs py-2 px-4 bg-(--info-soft) hover:bg-(--info-soft) text-(--on-accent)"
             >
               Send Invitation
             </button>
@@ -117,7 +117,7 @@ defmodule RavnerWeb.Components.DeliveryModals do
       size={:md}
     >
       <div class="mb-4">
-        <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1.5 font-mono">
+        <label class="block text-xs text-(--muted) mb-1.5 font-mono">
           Login URL for {@one_time_login_user.email}
         </label>
         <input
@@ -125,7 +125,7 @@ defmodule RavnerWeb.Components.DeliveryModals do
           id="one-time-login-url-input"
           value={@one_time_login_link}
           readonly
-          class="w-full text-xs font-mono px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 rounded select-all"
+          class="w-full text-xs font-mono px-3 py-2 border border-(--border) bg-(--surface-muted) rounded-md select-all"
         />
       </div>
       <:footer>

@@ -17,7 +17,7 @@ defmodule RavnerWeb.DashboardLive.IndexTest do
     test "renders dashboard with tabs navigation", %{conn: conn} do
       {:ok, view, html} = live(conn, ~p"/dashboard")
 
-      assert html =~ "Portfolio Dashboard"
+      assert html =~ "Portfolio analysis"
       assert has_element?(view, "#dashboard-tab-security")
       assert has_element?(view, "button[phx-value-tab='risks']")
     end

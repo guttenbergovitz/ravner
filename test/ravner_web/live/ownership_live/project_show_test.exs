@@ -52,7 +52,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTest do
       {:ok, view, _html} = live(conn, ~p"/ownership/projects/#{project.id}?tab=repositories")
 
       assert has_element?(view, "#empty-link-repo-btn")
-      assert has_element?(view, "h3", "No repositories linked")
+      assert has_element?(view, "p", "No repositories linked")
     end
 
     test "opens link repository modal and allows linking a manual repository", %{
@@ -123,7 +123,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTest do
       |> render_click()
 
       refute has_element?(view, "#repo-card-#{repo.id}")
-      assert has_element?(view, "h3", "No repositories linked")
+      assert has_element?(view, "p", "No repositories linked")
     end
 
     test "displays domain badge for repositories attached to a domain and project-wide badge for shared repositories",
@@ -169,7 +169,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTest do
 
       # Domain-attached repository displays domain link with (Primary) indicator
       assert has_element?(view, "#repo-card-#{domain_repo.id}", domain.name)
-      assert has_element?(view, "#repo-card-#{domain_repo.id}", "(Primary)")
+      assert has_element?(view, "#repo-card-#{domain_repo.id}", "(primary)")
     end
 
     test "displays vulnerability badge and opens vulnerability inspection modal",
@@ -209,7 +209,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTest do
 
       # Shows vulnerable badge with counter
       assert has_element?(view, "#repo-card-#{repo.id}", "2 CVEs")
-      assert has_element?(view, "#repo-card-#{repo.id}", "(1 crit)")
+      assert has_element?(view, "#repo-card-#{repo.id}", "(1 critical)")
 
       # Click to view vulnerabilities in modal
       view
@@ -259,10 +259,10 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTest do
 
       {:ok, view, _html} = live(conn, ~p"/ownership/projects/#{updated_project.id}?tab=team")
 
-      assert has_element?(view, "h2", "Project Leadership")
-      assert has_element?(view, "div", "Alice PM")
-      assert has_element?(view, "div", "Bob PO")
-      assert has_element?(view, "h2", "Technical Team Roster")
+      assert has_element?(view, "h2", "Project leadership")
+      assert has_element?(view, "span", "Alice PM")
+      assert has_element?(view, "span", "Bob PO")
+      assert has_element?(view, "h2", "Technical team roster")
     end
   end
 
@@ -280,8 +280,8 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTest do
 
       {:ok, view, _html} = live(conn, ~p"/ownership/projects/#{project.id}?tab=domains")
 
-      assert has_element?(view, "h2", "Assigned Domains")
-      assert has_element?(view, "h3", "No domains assigned")
+      assert has_element?(view, "h2", "Assigned domains")
+      assert has_element?(view, "p", "No domains assigned")
       assert has_element?(view, "#open-assign-domain-btn")
 
       # Open Assign Domain modal
@@ -303,7 +303,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTest do
 
       # Domain now appears in assigned domains list
       assert has_element?(view, "a", domain.name)
-      assert has_element?(view, "span", "Inherits PM/PO")
+      assert has_element?(view, "span", "Inherits PM and PO")
 
       # Unassign domain
       view
@@ -311,7 +311,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTest do
       |> render_click()
 
       # Back to empty state
-      assert has_element?(view, "h3", "No domains assigned")
+      assert has_element?(view, "p", "No domains assigned")
     end
   end
 
@@ -322,7 +322,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTest do
     } do
       {:ok, _view, html} = live(conn, ~p"/ownership/projects/#{project.id}")
 
-      assert html =~ "Risk Posture"
+      assert html =~ "Risk posture"
       assert html =~ "N/A"
       assert html =~ "—"
     end
@@ -353,7 +353,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTest do
 
       {:ok, _view, html} = live(conn, ~p"/ownership/projects/#{project.id}")
 
-      assert html =~ "Risk Posture"
+      assert html =~ "Risk posture"
       assert html =~ "100"
       assert html =~ "A+"
     end
@@ -363,11 +363,11 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTest do
     test "renders empty state when project has no applications", %{conn: conn, project: project} do
       {:ok, view, _html} = live(conn, ~p"/ownership/projects/#{project.id}?tab=landscape")
 
-      assert has_element?(view, "h3", "No Applications Modeled Yet")
+      assert has_element?(view, "p", "No applications modelled yet")
       assert has_element?(view, "#export-archimate-btn")
     end
 
-    test "renders applications grid and Mermaid topology when applications exist", %{
+    test "renders applications grid and topology when applications exist", %{
       conn: conn,
       admin: admin,
       project: project
@@ -413,8 +413,8 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTest do
 
       {:ok, view, _html} = live(conn, ~p"/ownership/projects/#{project.id}?tab=landscape")
 
-      assert has_element?(view, "h4", "Storefront Web App")
-      assert has_element?(view, "#project-landscape-mermaid")
+      assert has_element?(view, "h3", "Storefront Web App")
+      assert has_element?(view, "#project-landscape-graph[phx-hook='TopologyGraph']")
       assert has_element?(view, "#export-archimate-btn")
     end
 
@@ -425,5 +425,12 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTest do
       assert response(conn, 200) =~ "<model xmlns=\"http://www.opengroup.org/xsd/archimate/3.0/\""
       assert response(conn, 200) =~ "identifier=\"model-project-#{project.id}\""
     end
+  end
+
+  test "unknown project id redirects to ownership with a flash", %{conn: conn} do
+    assert {:error, {:live_redirect, %{to: "/ownership", flash: flash}}} =
+             live(conn, ~p"/ownership/projects/999999")
+
+    assert flash["error"] =~ "Project not found"
   end
 end

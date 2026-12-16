@@ -27,9 +27,9 @@ defmodule RavnerWeb.Components.Synergy.Atoms do
     ~H"""
     <span
       class={[
-        "inline-flex items-center gap-1 border uppercase tracking-wider font-medium rounded-sm",
+        "inline-flex items-center gap-1 border font-medium rounded-sm",
         @mono && "font-mono",
-        @size == :xs && "px-1.5 py-0.5 text-3xs",
+        @size == :xs && "px-1.5 py-0.5 text-xs",
         @size == :sm && "px-2 py-0.5 text-2xs",
         tone_classes(@tone),
         @class
@@ -82,7 +82,7 @@ defmodule RavnerWeb.Components.Synergy.Atoms do
     <button
       type={@type}
       class={[
-        "inline-flex items-center justify-center gap-1.5 uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
+        "inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
         button_variant_classes(@variant),
         button_size_classes(@size),
         @class
@@ -119,7 +119,7 @@ defmodule RavnerWeb.Components.Synergy.Atoms do
   def synergy_kbd(assigns) do
     ~H"""
     <kbd class={[
-      "inline-flex items-center px-1.5 py-0.5 text-3xs font-mono border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 rounded-sm",
+      "inline-flex items-center px-1.5 py-0.5 text-xs font-mono border border-(--border) bg-(--surface-muted) text-(--muted) rounded-sm",
       @class
     ]}>
       {render_slot(@inner_block)}
@@ -128,46 +128,40 @@ defmodule RavnerWeb.Components.Synergy.Atoms do
   end
 
   defp tone_classes(:neutral),
-    do:
-      "bg-neutral-100 text-neutral-700 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:border-neutral-700"
+    do: "bg-(--surface-muted) text-(--muted) border-(--border)"
 
   defp tone_classes(:info),
-    do:
-      "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800"
+    do: "bg-(--info-soft) text-(--info) border-(--info)"
 
   defp tone_classes(:success),
-    do:
-      "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800"
+    do: "bg-(--success-soft) text-(--success) border-(--success)"
 
   defp tone_classes(:warning),
-    do:
-      "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800"
+    do: "bg-(--warning-soft) text-(--warning) border-(--warning)"
 
   defp tone_classes(:danger),
-    do:
-      "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-800"
+    do: "bg-(--danger-soft) text-(--danger) border-(--danger)"
 
   defp tone_classes(:accent),
-    do:
-      "bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-800"
+    do: "bg-(--info-soft) text-(--info) border-(--info)"
 
-  defp dot_classes(:neutral), do: "bg-neutral-400"
-  defp dot_classes(:info), do: "bg-blue-500"
-  defp dot_classes(:success), do: "bg-emerald-500"
-  defp dot_classes(:warning), do: "bg-amber-500"
-  defp dot_classes(:danger), do: "bg-red-500"
-  defp dot_classes(:accent), do: "bg-purple-500"
+  defp dot_classes(:neutral), do: "bg-(--muted)"
+  defp dot_classes(:info), do: "bg-(--info)"
+  defp dot_classes(:success), do: "bg-(--success)"
+  defp dot_classes(:warning), do: "bg-(--warning)"
+  defp dot_classes(:danger), do: "bg-(--danger)"
+  defp dot_classes(:accent), do: "bg-(--accent-action)"
 
   defp button_variant_classes(:line), do: "btn-line"
   defp button_variant_classes(:filled), do: "btn-line-filled"
 
   defp button_variant_classes(:ghost),
     do:
-      "border border-transparent text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:text-neutral-100 dark:hover:bg-neutral-800"
+      "border border-transparent text-(--muted) hover:text-(--text-strong) hover:bg-(--surface-muted)"
 
   defp button_variant_classes(:danger),
     do:
-      "border border-red-300 text-red-700 hover:bg-red-600 hover:text-white hover:border-red-600 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-700 dark:hover:text-white"
+      "border border-(--danger) text-(--danger) hover:bg-(--danger) hover:text-(--on-accent) hover:border-(--danger)"
 
   defp button_size_classes(:xs), do: "!px-2.5 !py-1 !text-3xs"
   defp button_size_classes(:sm), do: "!px-3.5 !py-1.5 !text-xs"

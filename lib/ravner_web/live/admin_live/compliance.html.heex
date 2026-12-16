@@ -3,116 +3,108 @@
   current_scope={@current_scope}
   current_path={assigns[:current_path]}
 >
-  <div class="page-container py-8 space-y-6">
-    <%!-- Header --%>
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div>
-        <h1 class="text-2xl font-normal tracking-tight">Compliance Readiness</h1>
-        <p class="text-sm font-normal text-neutral-500 mt-1">
-          Live, evidence-backed readiness controls mapped to ISO 27001:2022, NIS2, and DORA.
-        </p>
-      </div>
-      <div class="flex flex-wrap items-center gap-2 print:hidden">
-        <button
-          type="button"
-          id="btn-export-audit-pack"
-          phx-click="export_audit_pack"
-          phx-hook="CsvDownload"
-          class="btn-line text-xs"
-        >
-          <.icon name="hero-arrow-down-tray" class="w-3.5 h-3.5" /> Export Audit Pack (MD)
-        </button>
-        <button type="button" onclick="window.print()" class="btn-line-filled text-xs">
-          <.icon name="hero-printer" class="w-3.5 h-3.5" /> Print / PDF
-        </button>
-      </div>
-    </div>
-
-    <%!-- Regulatory Scope: which frameworks the organization is legally subject to --%>
-    <div
-      id="compliance-scope-card"
-      class="border border-neutral-200 dark:border-neutral-700 rounded-lg p-5 print:hidden"
+  <div class="space-y-8">
+    <RavnerWeb.DS.page_header
+      eyebrow="Governance"
+      title="Compliance Readiness"
+      lead="Live, evidence-backed readiness controls mapped to ISO 27001:2022, NIS2 and DORA."
     >
-      <div class="flex flex-col md:flex-row md:items-start justify-between gap-2 mb-4">
-        <div>
-          <div class="text-3xs uppercase tracking-widest text-neutral-400">Regulatory Scope</div>
-          <p class="text-xs text-neutral-500 mt-1 max-w-2xl">
-            Record whether the organization is legally subject to each framework, and on what basis.
-            Controls for frameworks marked "not in scope" are excluded from scores.
-            Not-yet-assessed frameworks are included until a decision is recorded.
-          </p>
+      <:actions>
+        <div class="flex flex-wrap items-center gap-2 print:hidden">
+          <RavnerWeb.DS.button
+            id="btn-export-audit-pack"
+            size={:sm}
+            phx-click="export_audit_pack"
+            phx-hook="CsvDownload"
+          >
+            <.icon name="hero-arrow-down-tray" class="size-3.5" /> Export audit pack (MD)
+          </RavnerWeb.DS.button>
+          <RavnerWeb.DS.button
+            variant={:primary}
+            size={:sm}
+            onclick="window.print()"
+          >
+            <.icon name="hero-printer" class="size-3.5" /> Print / PDF
+          </RavnerWeb.DS.button>
         </div>
-        <p :if={!@can_edit_scope} class="text-2xs text-neutral-400">
+      </:actions>
+    </RavnerWeb.DS.page_header>
+
+    <%!-- Regulatory scope: which frameworks the organization is legally subject to --%>
+    <RavnerWeb.DS.disclosure
+      id="compliance-scope-card"
+      title="Regulatory scope"
+      meta={scope_meta(@scope)}
+      class="print:hidden"
+    >
+      <div class="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+        <p class="max-w-2xl text-sm text-(--muted)">
+          Record whether the organization is legally subject to each framework, and on what basis.
+          Controls for frameworks marked "not in scope" are excluded from scores.
+          Not-yet-assessed frameworks are included until a decision is recorded.
+        </p>
+        <p :if={!@can_edit_scope} class="text-xs text-(--muted)">
           Only administrators can change the scope.
         </p>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
         <%= for fw <- ["iso27001", "nis2", "dora"] do %>
           <% entry = @scope[fw] %>
-          <form
-            id={"compliance-scope-#{fw}"}
-            phx-submit="save_scope"
-            class="space-y-2 text-xs"
-          >
+          <form id={"compliance-scope-#{fw}"} phx-submit="save_scope" class="space-y-3">
             <input type="hidden" name="scope[framework]" value={fw} />
-            <div class="font-medium text-neutral-900 dark:text-neutral-100">
+            <p class="font-display text-lg leading-tight text-(--text-strong)">
               {framework_name(fw)}
-            </div>
+            </p>
 
-            <select
+            <RavnerWeb.DS.select
               id={"compliance-scope-applicable-#{fw}"}
               name="scope[applicable]"
+              label="Applicability"
+              value={to_string(entry.applicable)}
+              options={[
+                {"Not yet assessed", ""},
+                {"In scope (subject to it)", "true"},
+                {"Not in scope", "false"}
+              ]}
               disabled={!@can_edit_scope}
-              class="w-full text-xs border border-neutral-200 dark:border-neutral-700 rounded bg-white dark:bg-neutral-900 px-2 py-1.5"
-            >
-              <option value="" selected={entry.applicable == nil}>Not yet assessed</option>
-              <option value="true" selected={entry.applicable == true}>
-                In scope (subject to it)
-              </option>
-              <option value="false" selected={entry.applicable == false}>Not in scope</option>
-            </select>
+            />
 
-            <select
+            <RavnerWeb.DS.select
               id={"compliance-scope-basis-#{fw}"}
               name="scope[basis]"
+              label="Legal basis"
+              value={entry.basis}
+              prompt="Legal basis…"
+              options={
+                Enum.map(ComplianceScope.bases(fw), fn {value, label} -> {label, value} end)
+              }
               disabled={!@can_edit_scope}
-              class="w-full text-xs border border-neutral-200 dark:border-neutral-700 rounded bg-white dark:bg-neutral-900 px-2 py-1.5"
-            >
-              <option value="">Legal basis…</option>
-              <option
-                :for={{value, label} <- ComplianceScope.bases(fw)}
-                value={value}
-                selected={entry.basis == value}
-              >
-                {label}
-              </option>
-            </select>
+            />
 
-            <textarea
-              id={"compliance-scope-note-#{fw}"}
-              name="scope[note]"
-              rows="2"
-              disabled={!@can_edit_scope}
-              placeholder="Why: sector, size thresholds, contract, etc."
-              class="w-full text-xs border border-neutral-200 dark:border-neutral-700 rounded bg-white dark:bg-neutral-900 px-2 py-1.5"
-            >{entry.note}</textarea>
+            <div class="flex min-w-[10rem] flex-col gap-1.5">
+              <label class="form-label" for={"compliance-scope-note-#{fw}"}>Reason</label>
+              <textarea
+                id={"compliance-scope-note-#{fw}"}
+                name="scope[note]"
+                rows="2"
+                disabled={!@can_edit_scope}
+                placeholder="Sector, size thresholds, contract, etc."
+                class="input-line py-2"
+              >{entry.note}</textarea>
+            </div>
 
-            <button
-              :if={@can_edit_scope}
-              type="submit"
-              class="btn-line text-xs"
-            >
+            <RavnerWeb.DS.button :if={@can_edit_scope} type="submit" size={:sm}>
               Save {framework_name(fw)} scope
-            </button>
+            </RavnerWeb.DS.button>
           </form>
         <% end %>
       </div>
-    </div>
+    </RavnerWeb.DS.disclosure>
 
-    <%!-- Framework Tabs --%>
-    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 dark:border-neutral-800 pb-px">
-      <RavnerWeb.DS.tab_list label="Framework" class="border-0">
+    <%!-- Framework tabs and status filter --%>
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <RavnerWeb.DS.tab_list label="Framework">
         <%= for {id, label} <- [
           {"all", "All controls"},
           {"iso27001", "ISO 27001:2022"},
@@ -126,178 +118,113 @@
             phx-value-framework={id}
           >
             {label}
+            <RavnerWeb.DS.tag :if={out_of_scope?(@scope, id)}>Not in scope</RavnerWeb.DS.tag>
           </RavnerWeb.DS.tab>
         <% end %>
       </RavnerWeb.DS.tab_list>
 
-      <div class="flex items-center gap-1 pb-2.5">
+      <div class="flex items-center gap-2">
         <%= for {id, label} <- [
           {"all", "All"},
           {"fail", "Failing"},
           {"partial", "Partial"},
           {"pass", "Passing"}
         ] do %>
-          <button
-            type="button"
+          <RavnerWeb.DS.toggle
             id={"compliance-st-#{id}"}
+            size={:sm}
+            active={@status_filter == id}
             phx-click="set_status"
             phx-value-status={id}
-            class={[
-              "text-3xs uppercase font-mono px-2.5 py-1 rounded border transition-colors cursor-pointer",
-              @status_filter == id &&
-                "bg-neutral-900 text-white border-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100",
-              @status_filter != id &&
-                "bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700 hover:border-neutral-400"
-            ]}
           >
             {label}
-          </button>
+          </RavnerWeb.DS.toggle>
         <% end %>
       </div>
     </div>
 
-    <%!-- Overall Readiness Summary --%>
-    <div id="compliance-summary-bar" class="grid grid-cols-1 md:grid-cols-4 gap-4">
-      <div class="md:col-span-1 border border-neutral-200 dark:border-neutral-700 rounded-lg p-5">
-        <div class="text-3xs uppercase tracking-widest text-neutral-400">Overall Readiness</div>
-        <div class="text-3xl font-normal mt-1 text-neutral-900 dark:text-neutral-100">
-          {@evaluation.overall_score}%
-        </div>
-        <div class="w-full h-1.5 bg-neutral-100 dark:bg-neutral-800 rounded-full mt-3 overflow-hidden">
-          <div
-            class={[
-              "h-full transition-all",
-              @evaluation.overall_score >= 80 && "bg-emerald-500",
-              (@evaluation.overall_score >= 50 and @evaluation.overall_score < 80) &&
-                "bg-amber-500",
-              @evaluation.overall_score < 50 && "bg-red-500"
-            ]}
-            style={"width: #{@evaluation.overall_score}%"}
-          >
-          </div>
-        </div>
-      </div>
-
-      <div class="border border-neutral-200 dark:border-neutral-700 rounded-lg p-5">
-        <div class="text-3xs uppercase tracking-widest text-neutral-400">Passing</div>
-        <div class="text-2xl font-normal mt-1 text-emerald-600 dark:text-emerald-400">
-          {@evaluation.passing_count}
-        </div>
-      </div>
-
-      <div class="border border-neutral-200 dark:border-neutral-700 rounded-lg p-5">
-        <div class="text-3xs uppercase tracking-widest text-neutral-400">Partial</div>
-        <div class="text-2xl font-normal mt-1 text-amber-600 dark:text-amber-400">
-          {@evaluation.partial_count}
-        </div>
-      </div>
-
-      <div class="border border-neutral-200 dark:border-neutral-700 rounded-lg p-5">
-        <div class="text-3xs uppercase tracking-widest text-neutral-400">Failing</div>
-        <div class="text-2xl font-normal mt-1 text-red-600 dark:text-red-400">
-          {@evaluation.failing_count}
-        </div>
-      </div>
+    <%!-- Overall readiness summary --%>
+    <div id="compliance-summary-bar" class="grid grid-cols-1 gap-4 md:grid-cols-4">
+      <RavnerWeb.DS.metric
+        label="Overall readiness"
+        value={"#{@evaluation.overall_score}%"}
+        meter={@evaluation.overall_score}
+      />
+      <RavnerWeb.DS.metric label="Passing" value={@evaluation.passing_count} />
+      <RavnerWeb.DS.metric label="Partial" value={@evaluation.partial_count} />
+      <RavnerWeb.DS.metric label="Failing" value={@evaluation.failing_count} />
     </div>
 
     <%!-- Out-of-scope framework: explain instead of showing an empty table --%>
-    <div
-      :if={@evaluation.out_of_scope}
-      id="compliance-out-of-scope"
-      class="border border-dashed border-neutral-300 dark:border-neutral-700 rounded-lg p-6 text-sm text-neutral-600 dark:text-neutral-300"
-    >
-      <span class="font-medium">{framework_name(@framework)}</span> is recorded as not in scope.
-      Basis: {ComplianceScope.basis_label(@framework, @scope[@framework].basis) || "not recorded"}.
-      Change it in the Regulatory Scope section above if this is wrong.
-    </div>
+    <RavnerWeb.DS.empty_block :if={@evaluation.out_of_scope} id="compliance-out-of-scope">
+      <p>
+        <span class="font-medium text-(--text-strong)">{framework_name(@framework)}</span>
+        is recorded as not in scope. Basis: {ComplianceScope.basis_label(
+          @framework,
+          @scope[@framework].basis
+        ) || "not recorded"}.
+        Change it under Regulatory scope, above, if this is wrong.
+      </p>
+    </RavnerWeb.DS.empty_block>
 
-    <%!-- Controls Evidence Table --%>
-    <div
-      :if={!@evaluation.out_of_scope}
-      class="border border-neutral-200 dark:border-neutral-700 overflow-x-auto"
-    >
-      <table class="w-full text-sm">
+    <%!-- Controls evidence table --%>
+    <RavnerWeb.DS.card :if={!@evaluation.out_of_scope} class="overflow-x-auto p-0">
+      <table class="table-line w-full">
         <thead>
-          <tr class="border-b border-neutral-200 dark:border-neutral-700 text-left text-3xs font-normal text-neutral-400 uppercase tracking-wider">
-            <th class="px-5 py-3.5">Status</th>
-            <th class="px-5 py-3.5">Control &amp; Pillar</th>
-            <th class="px-5 py-3.5">Framework Mapping</th>
-            <th class="px-5 py-3.5">Live Evidence</th>
-            <th class="px-5 py-3.5 text-right print:hidden">Action</th>
+          <tr>
+            <th scope="col">Status</th>
+            <th scope="col">Control &amp; pillar</th>
+            <th scope="col">Framework mapping</th>
+            <th scope="col">Live evidence</th>
+            <th scope="col" class="text-right print:hidden">Action</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800">
+        <tbody>
           <%= for control <- @controls do %>
-            <tr
-              id={"compliance-row-#{control.id}"}
-              class="hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-800/50"
-            >
-              <td class="px-5 py-4 whitespace-nowrap">
-                <span class={[
-                  "text-3xs font-mono uppercase px-2 py-0.5 rounded border",
-                  control.status == :pass &&
-                    "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800",
-                  control.status == :partial &&
-                    "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800",
-                  control.status == :fail &&
-                    "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-800"
-                ]}>
+            <tr id={"compliance-row-#{control.id}"}>
+              <td class="whitespace-nowrap">
+                <RavnerWeb.DS.status_badge tone={status_tone(control.status)}>
                   {control.status}
-                </span>
+                </RavnerWeb.DS.status_badge>
               </td>
-              <td class="px-5 py-4">
-                <div class="font-medium text-neutral-900 dark:text-neutral-100">
-                  {control.title}
-                </div>
-                <div class="text-2xs text-neutral-400 mt-0.5">{control.pillar}</div>
+              <td>
+                <p class="font-medium text-(--text-strong)">{control.title}</p>
+                <p class="mt-0.5 text-xs text-(--muted)">{control.pillar}</p>
               </td>
-              <td class="px-5 py-4">
-                <div class="flex flex-wrap gap-1 text-3xs font-mono">
-                  <%= if control.frameworks.iso27001 do %>
-                    <span class="px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
-                      ISO {control.frameworks.iso27001}
-                    </span>
-                  <% end %>
-                  <%= if control.frameworks.nis2 do %>
-                    <span class="px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
-                      NIS2 {control.frameworks.nis2}
-                    </span>
-                  <% end %>
-                  <%= if control.frameworks.dora do %>
-                    <span class="px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
-                      DORA {control.frameworks.dora}
-                    </span>
-                  <% end %>
+              <td>
+                <div class="flex flex-wrap gap-1.5">
+                  <RavnerWeb.DS.tag :if={control.frameworks.iso27001}>
+                    ISO {control.frameworks.iso27001}
+                  </RavnerWeb.DS.tag>
+                  <RavnerWeb.DS.tag :if={control.frameworks.nis2}>
+                    NIS2 {control.frameworks.nis2}
+                  </RavnerWeb.DS.tag>
+                  <RavnerWeb.DS.tag :if={control.frameworks.dora}>
+                    DORA {control.frameworks.dora}
+                  </RavnerWeb.DS.tag>
                 </div>
               </td>
-              <td class="px-5 py-4 text-xs text-neutral-600 dark:text-neutral-300 max-w-sm">
-                {control.evidence}
-              </td>
-              <td class="px-5 py-4 text-right whitespace-nowrap print:hidden">
+              <td class="max-w-sm text-sm text-(--muted)">{control.evidence}</td>
+              <td class="whitespace-nowrap text-right print:hidden">
                 <div class="inline-flex items-center gap-3">
                   <% items = Map.get(control, :items, []) %>
                   <% expanded? = MapSet.member?(@expanded_controls, control.id) %>
-                  <button
+                  <RavnerWeb.DS.button
                     :if={items != []}
                     id={"compliance-details-btn-#{control.id}"}
-                    type="button"
+                    size={:xs}
                     phx-click="toggle_control_details"
                     phx-value-id={control.id}
-                    class="text-3xs font-mono uppercase px-2 py-0.5 border border-neutral-200 dark:border-neutral-700 rounded hover:border-neutral-400 text-neutral-600 dark:text-neutral-300 cursor-pointer inline-flex items-center gap-1"
                   >
-                    <span>Details ({length(items)})</span>
+                    Details ({length(items)})
                     <.icon
                       name={if expanded?, do: "hero-chevron-up", else: "hero-chevron-down"}
-                      class="w-3 h-3"
+                      class="size-3"
                     />
-                  </button>
-                  <.link
-                    navigate={control.remediate_href}
-                    class="text-2xs text-neutral-700 dark:text-neutral-200 hover:underline inline-flex items-center gap-1"
-                  >
-                    <span>{control.remediate_label}</span>
-                    <.icon name="hero-arrow-right" class="w-3 h-3" />
-                  </.link>
+                  </RavnerWeb.DS.button>
+                  <RavnerWeb.DS.text_link navigate={control.remediate_href}>
+                    {control.remediate_label} <.icon name="hero-arrow-right" class="size-3" />
+                  </RavnerWeb.DS.text_link>
                 </div>
               </td>
             </tr>
@@ -305,45 +232,39 @@
             <tr
               :if={drill_items != [] and MapSet.member?(@expanded_controls, control.id)}
               id={"compliance-details-#{control.id}"}
-              class="bg-neutral-50/80 dark:bg-neutral-900/60"
             >
-              <td colspan="5" class="px-6 py-4">
-                <div class="text-3xs font-mono uppercase tracking-widest text-neutral-400 mb-2">
-                  Affected Assets ({length(drill_items)})
-                </div>
-                <ul class="divide-y divide-neutral-200/70 dark:divide-neutral-800 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900">
-                  <li
-                    :for={item <- drill_items}
-                    class="px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs"
-                  >
-                    <div>
-                      <span class="font-medium text-neutral-900 dark:text-neutral-100">
-                        {item.label}
-                      </span>
-                      <span class="text-neutral-400 ml-2 text-2xs">{item.detail}</span>
-                    </div>
-                    <div class="flex items-center gap-3 print:hidden">
-                      <.link
-                        :if={item.accept_risk_href}
-                        navigate={item.accept_risk_href}
-                        class="text-3xs font-mono uppercase px-2 py-0.5 border border-amber-300 text-amber-800 hover:bg-amber-50 dark:border-amber-700 dark:text-amber-300 dark:hover:bg-amber-950/40"
-                      >
-                        Accept Risk
-                      </.link>
-                      <.link
-                        navigate={item.href}
-                        class="text-2xs text-neutral-700 dark:text-neutral-200 hover:underline inline-flex items-center gap-1"
-                      >
-                        Open <.icon name="hero-arrow-right" class="w-3 h-3" />
-                      </.link>
-                    </div>
-                  </li>
-                </ul>
+              <td colspan="5" class="bg-(--surface-muted)">
+                <p class="eyebrow mb-3">Affected assets ({length(drill_items)})</p>
+                <RavnerWeb.DS.card class="p-0">
+                  <ul class="divide-y divide-(--border)">
+                    <li
+                      :for={item <- drill_items}
+                      class="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-sm"
+                    >
+                      <div>
+                        <span class="font-medium text-(--text-strong)">{item.label}</span>
+                        <span class="ml-2 text-xs text-(--muted)">{item.detail}</span>
+                      </div>
+                      <div class="flex items-center gap-3 print:hidden">
+                        <RavnerWeb.DS.link_button
+                          :if={item.accept_risk_href}
+                          size={:xs}
+                          navigate={item.accept_risk_href}
+                        >
+                          Accept risk
+                        </RavnerWeb.DS.link_button>
+                        <RavnerWeb.DS.text_link navigate={item.href}>
+                          Open <.icon name="hero-arrow-right" class="size-3" />
+                        </RavnerWeb.DS.text_link>
+                      </div>
+                    </li>
+                  </ul>
+                </RavnerWeb.DS.card>
               </td>
             </tr>
           <% end %>
         </tbody>
       </table>
-    </div>
+    </RavnerWeb.DS.card>
   </div>
 </Layouts.admin_shell>

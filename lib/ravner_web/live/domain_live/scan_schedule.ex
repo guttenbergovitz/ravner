@@ -21,10 +21,10 @@ defmodule RavnerWeb.DomainLive.ScanSchedule do
 
       <%!-- Uptime monitoring link --%>
       <%= if @domain.domain_metadata && @domain.domain_metadata.heartbeat_interval_minutes do %>
-        <div class="mt-4 pt-4 border-t border-neutral-100 dark:border-neutral-800">
+        <div class="mt-4 pt-4 border-t border-(--border)">
           <.link
             navigate={~p"/uptime/#{@domain.id}"}
-            class="flex items-center gap-2 text-xs text-neutral-500 hover:text-neutral-700 transition-colors dark:hover:text-neutral-300"
+            class="flex items-center gap-2 text-xs text-(--muted) hover:text-(--muted) transition-colors"
           >
             <.icon name="hero-chart-bar" class="w-3.5 h-3.5" /> View uptime monitoring detail
           </.link>

@@ -12,6 +12,77 @@ defmodule RavnerWeb.DomainLive.IndexTest do
     {:ok, conn: log_in_user(conn, admin), admin: admin}
   end
 
+  describe "facet popovers" do
+    test "theme switch offers royal, dark and light", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/domains")
+      assert has_element?(view, "#theme-switch [data-theme-value='royal']")
+      assert has_element?(view, "#theme-switch [data-theme-value='dark']")
+      assert has_element?(view, "#theme-switch [data-theme-value='light']")
+    end
+
+    test "brand, organization and project popovers have a search input", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/domains")
+
+      for kind <- ["brand", "org", "project"] do
+        assert has_element?(view, "#facet-search-#{kind}[phx-hook='FacetSearch']")
+        assert has_element?(view, "#facet-list-#{kind}")
+      end
+    end
+  end
+
+  describe "quick views" do
+    test "no-brand view lists only domains without brand, counts shown", %{conn: conn} do
+      orphan = DomainsFixtures.domain_fixture(%{name: "orphan-qv.example"})
+      _other = DomainsFixtures.domain_fixture(%{name: "other-qv.example"})
+
+      {:ok, view, _html} = live(conn, ~p"/domains")
+      assert has_element?(view, "#quick-view-no_brand")
+
+      {:ok, view, _html} = live(conn, ~p"/domains?quick=no_brand")
+      html = render(view)
+
+      assert html =~ orphan.name
+      assert has_element?(view, "#active-filters-bar")
+      assert has_element?(view, "#quick-view-no_brand[aria-pressed='true']")
+    end
+
+    test "ssl_expiring view includes only domains with cert expiring within 14 days", %{
+      conn: conn
+    } do
+      soon = DomainsFixtures.domain_fixture(%{name: "soon-qv.example"})
+      later = DomainsFixtures.domain_fixture(%{name: "later-qv.example"})
+      now = DateTime.utc_now()
+
+      {:ok, _} =
+        Domains.upsert_domain_metadata(soon.id, %{
+          ssl_valid_until: DateTime.add(now, 5 * 86_400, :second)
+        })
+
+      {:ok, _} =
+        Domains.upsert_domain_metadata(later.id, %{
+          ssl_valid_until: DateTime.add(now, 90 * 86_400, :second)
+        })
+
+      counts = Domains.quick_view_counts(scope: nil)
+      assert counts.ssl_expiring >= 1
+
+      {:ok, view, _html} = live(conn, ~p"/domains?quick=ssl_expiring")
+      html = render(view)
+      assert html =~ "soon-qv.example"
+      refute html =~ "later-qv.example"
+    end
+
+    test "set_quick toggles the view on and off", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/domains")
+
+      view |> element("#quick-view-unreachable") |> render_click()
+      assert_patch(view, ~p"/domains?quick=unreachable")
+
+      view |> element("#quick-view-unreachable") |> render_click()
+      assert_patch(view, ~p"/domains")
+    end
+  end
+
   describe "index route" do
     test "renders directly", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/domains")
@@ -34,7 +105,7 @@ defmodule RavnerWeb.DomainLive.IndexTest do
       )
       |> render_click()
 
-      assert has_element?(view, "#lifecycle-menu-#{domain.id} button.bg-orange-500")
+      assert has_element?(view, "#lifecycle-menu-#{domain.id} button[class*='--warning']")
       assert Domains.get_domain!(domain.id).lifecycle_state == :deprecated
     end
 
@@ -153,7 +224,7 @@ defmodule RavnerWeb.DomainLive.IndexTest do
       )
       |> render_click()
 
-      assert has_element?(view, "#lifecycle-menu-#{subdomain.id} button.bg-orange-500")
+      assert has_element?(view, "#lifecycle-menu-#{subdomain.id} button[class*='--warning']")
       assert Domains.get_domain!(subdomain.id).lifecycle_state == :deprecated
     end
 

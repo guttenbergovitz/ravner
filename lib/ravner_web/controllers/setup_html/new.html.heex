@@ -2,16 +2,16 @@
   <div class="max-w-sm mx-auto py-16 text-center">
     <.icon
       name="hero-cog-6-tooth"
-      class="w-8 h-8 text-neutral-400 dark:text-neutral-300 mx-auto mb-6"
+      class="w-8 h-8 text-(--muted) mx-auto mb-6"
     />
 
-    <h1 class="text-2xl font-normal tracking-tight mb-2">Initial Setup</h1>
-    <p class="text-sm font-normal text-neutral-500 mb-10">
+    <h1 class="font-display text-2xl text-(--text-strong) mb-2">Initial Setup</h1>
+    <p class="text-sm font-normal text-(--muted) mb-10">
       Create the root account to get started.
     </p>
 
     <%= if @changeset && @changeset.action do %>
-      <div class="mb-8 p-4 border border-red-300 bg-red-50 text-sm font-normal text-red-700">
+      <div class="mb-8 p-4 border border-(--danger) bg-(--danger-soft) text-sm font-normal text-(--danger)">
         <p class="font-normal mb-1">Please fix the following errors:</p>
         <ul class="list-disc list-inside space-y-1">
           <%= for {field, {msg, _}} <- @changeset.errors do %>
@@ -29,7 +29,7 @@
       class="space-y-6 text-left"
     >
       <div>
-        <label class="block text-xs font-normal tracking-wide uppercase text-neutral-500 mb-2">
+        <label class="block text-xs font-normal text-(--muted) mb-2">
           Email
         </label>
         <input
@@ -47,7 +47,7 @@
       </div>
 
       <div>
-        <label class="block text-xs font-normal tracking-wide uppercase text-neutral-500 mb-2">
+        <label class="block text-xs font-normal text-(--muted) mb-2">
           Password
         </label>
         <input
@@ -63,7 +63,7 @@
       </div>
 
       <div>
-        <label class="block text-xs font-normal tracking-wide uppercase text-neutral-500 mb-2">
+        <label class="block text-xs font-normal text-(--muted) mb-2">
           Confirm password
         </label>
         <input

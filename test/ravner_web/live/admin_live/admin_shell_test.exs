@@ -5,32 +5,31 @@ defmodule RavnerWeb.AdminLive.AdminShellTest do
 
   alias Ravner.AccountsFixtures
 
-  test "renders 4-section Admin sidebar across core admin pages and restricts editor links", %{
-    conn: conn
-  } do
+  test "contextual sidebar shows the section of the current page", %{conn: conn} do
     admin = AccountsFixtures.user_fixture(%{role: :admin})
     admin_conn = log_in_user(conn, admin)
 
-    for path <- [
-          ~p"/admin/users",
-          ~p"/admin/settings/delivery",
-          ~p"/admin/settings/notifications"
-        ] do
-      {:ok, view, html} = live(admin_conn, path)
-      assert has_element?(view, "#admin-sidebar")
-      assert html =~ "People &amp; Access"
-      assert html =~ "Notifications &amp; Delivery"
-      assert html =~ "Integrations &amp; Keys"
-      assert html =~ "Operations &amp; System"
-    end
+    {:ok, view, html} = live(admin_conn, ~p"/admin/users")
+    assert has_element?(view, "#admin-sidebar")
+    assert html =~ "People &amp; access"
+    assert html =~ "Users &amp; logins"
+    refute has_element?(view, "#admin-sidebar", "Delivery channels")
 
-    # Editor on /admin/triage sees editor-accessible sidebar sections without admin-only groups
+    {:ok, view, html} = live(admin_conn, ~p"/admin/settings/delivery")
+    assert has_element?(view, "#admin-sidebar")
+    assert html =~ "Notifications &amp; delivery"
+    assert html =~ "Routing rules &amp; logs"
+    refute has_element?(view, "#admin-sidebar", "People &amp; access")
+  end
+
+  test "editor sees only links allowed for the editor role", %{conn: conn} do
     editor = AccountsFixtures.user_fixture(%{role: :editor})
-    editor_conn = log_in_user(build_conn(), editor)
+    editor_conn = log_in_user(conn, editor)
+
     {:ok, view, html} = live(editor_conn, ~p"/admin/triage")
     assert has_element?(view, "#admin-sidebar")
-    assert html =~ "People Directory"
-    assert html =~ "Asset Triage"
-    refute html =~ "Backup &amp; Restore"
+    assert html =~ "Inventory"
+    assert html =~ "Asset triage"
+    refute html =~ "Backup &amp; restore"
   end
 end

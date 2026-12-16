@@ -26,6 +26,22 @@ import {hooks as colocatedHooks} from "phoenix-colocated/ravner"
 import topbar from "../vendor/topbar"
 import {TopologyGraph} from "./topology_graph"
 
+// Client-side search inside facet popovers: hides rows whose text does not match.
+const FacetSearch = {
+  mounted() {
+    this.apply = () => {
+      const list = document.getElementById(this.el.dataset.target)
+      if (!list) return
+      const q = this.el.value.trim().toLowerCase()
+      for (const row of list.children) {
+        row.hidden = q !== "" && !row.textContent.toLowerCase().includes(q)
+      }
+    }
+    this.el.addEventListener("input", this.apply)
+  },
+  updated() { this.apply() },
+}
+
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 
 const CsvDownload = {
@@ -50,7 +66,7 @@ const liveSocket = new LiveSocket("/live", Socket, {
   // any latency to the initial WS handshake.
   longPollFallbackMs: 30_000,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks, CsvDownload, TopologyGraph},
+  hooks: {...colocatedHooks, CsvDownload, FacetSearch, TopologyGraph},
 })
 
 // Show progress bar on live navigation and form submits
@@ -102,3 +118,14 @@ if (process.env.NODE_ENV === "development") {
   })
 }
 
+
+// Filter popovers (<details data-popover>) close on outside click or Escape.
+document.addEventListener("click", (e) => {
+  document.querySelectorAll("details[data-popover][open]").forEach((d) => {
+    if (!d.contains(e.target)) d.open = false
+  })
+})
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return
+  document.querySelectorAll("details[data-popover][open]").forEach((d) => (d.open = false))
+})

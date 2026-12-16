@@ -157,7 +157,10 @@ defmodule RavnerWeb.DomainLive.A11yReport do
       label="Inventory sections"
     >
       <:sidebar>
-        <Layouts.inventory_sidebar active={:domains} />
+        <Layouts.page_sidebar
+          current_path={assigns[:current_path]}
+          current_scope={assigns[:current_scope]}
+        />
       </:sidebar>
       <div class="py-2">
         <%!-- Header --%>
@@ -173,7 +176,7 @@ defmodule RavnerWeb.DomainLive.A11yReport do
         <div class="flex items-center justify-between mb-8">
           <div>
             <h1 class="text-2xl font-normal tracking-tight">Accessibility Report</h1>
-            <p class="text-sm font-normal text-neutral-500 mt-1">
+            <p class="text-sm font-normal text-(--muted) mt-1">
               WCAG 2.1 AA · EN 301 549 · European Accessibility Act
             </p>
           </div>
@@ -183,8 +186,8 @@ defmodule RavnerWeb.DomainLive.A11yReport do
             <%= if @scan do %>
               <span class={[
                 "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border",
-                eaa_compliant?(@scan) && "bg-green-50 text-green-700 border-green-200",
-                !eaa_compliant?(@scan) && "bg-red-50 text-red-700 border-red-200"
+                eaa_compliant?(@scan) && "bg-(--success-soft) text-(--success) border-(--success)",
+                !eaa_compliant?(@scan) && "bg-(--danger-soft) text-(--danger) border-(--danger)"
               ]}>
                 <%= if eaa_compliant?(@scan) do %>
                   <.icon name="hero-check-circle" class="w-4 h-4" /> EAA Compliant
@@ -198,7 +201,7 @@ defmodule RavnerWeb.DomainLive.A11yReport do
               id="rescan-a11y-btn"
               phx-click="rescan"
               disabled={!Ravner.Accounts.ScopeResolver.can_scan_domain?(@current_scope, @domain)}
-              class="text-xs font-normal px-3 py-1.5 border border-neutral-300 text-neutral-600 hover:border-neutral-900 hover:text-neutral-900 transition-colors"
+              class="text-xs font-normal px-3 py-1.5 border border-(--border) text-(--muted) hover:border-(--border-strong) hover:text-(--text-strong) transition-colors"
             >
               Re-scan
             </button>
@@ -207,7 +210,7 @@ defmodule RavnerWeb.DomainLive.A11yReport do
 
         <%= if is_nil(@scan) do %>
           <div class="card-line py-12 text-center">
-            <p class="text-sm font-normal text-neutral-400">
+            <p class="text-sm font-normal text-(--muted)">
               No accessibility scan results yet. Run a scan from the domain page.
             </p>
           </div>
@@ -216,7 +219,7 @@ defmodule RavnerWeb.DomainLive.A11yReport do
           <div class="grid grid-cols-4 gap-4 mb-8">
             <div class="card-line text-center py-4">
               <div class="text-2xl font-normal">{@scan.violations_count || 0}</div>
-              <div class="text-3xs uppercase tracking-wide text-neutral-500 mt-1">
+              <div class="text-xs text-(--muted) mt-1">
                 Violations
               </div>
             </div>
@@ -224,13 +227,13 @@ defmodule RavnerWeb.DomainLive.A11yReport do
               <div class="card-line text-center py-4">
                 <div class={[
                   "text-2xl font-normal",
-                  group.count == 0 && "text-green-600",
-                  group.count > 0 && group.count <= 5 && "text-yellow-600",
-                  group.count > 5 && "text-red-600"
+                  group.count == 0 && "text-(--success)",
+                  group.count > 0 && group.count <= 5 && "text-(--warning)",
+                  group.count > 5 && "text-(--danger)"
                 ]}>
                   {group.count}
                 </div>
-                <div class="text-3xs uppercase tracking-wide text-neutral-500 mt-1">
+                <div class="text-xs text-(--muted) mt-1">
                   {group.number}. {group.name}
                 </div>
               </div>
@@ -238,7 +241,7 @@ defmodule RavnerWeb.DomainLive.A11yReport do
           </div>
 
           <%!-- Scan metadata --%>
-          <div class="flex items-center gap-4 text-xs font-normal text-neutral-400 mb-6">
+          <div class="flex items-center gap-4 text-xs font-normal text-(--muted) mb-6">
             <span>URL: {@scan.url}</span>
             <span>·</span>
             <span>Standard: {@scan.standard}</span>
@@ -258,8 +261,8 @@ defmodule RavnerWeb.DomainLive.A11yReport do
                   <div class="flex items-center gap-3">
                     <span class={[
                       "w-7 h-7 flex items-center justify-center text-xs font-medium rounded-full",
-                      group.count == 0 && "bg-green-100 text-green-700",
-                      group.count > 0 && "bg-red-100 text-red-700"
+                      group.count == 0 && "bg-(--success-soft) text-(--success)",
+                      group.count > 0 && "bg-(--danger-soft) text-(--danger)"
                     ]}>
                       {group.count}
                     </span>
@@ -272,19 +275,19 @@ defmodule RavnerWeb.DomainLive.A11yReport do
                   <.icon
                     name="hero-chevron-down"
                     class={[
-                      "w-4 h-4 text-neutral-400 transition-transform",
+                      "w-4 h-4 text-(--muted) transition-transform",
                       MapSet.member?(@expanded, group.key) && "rotate-180"
                     ]}
                   />
                 </button>
 
                 <%= if MapSet.member?(@expanded, group.key) && group.count > 0 do %>
-                  <div class="mt-4 border-t border-neutral-100 pt-4 space-y-3">
+                  <div class="mt-4 border-t border-(--border) pt-4 space-y-3">
                     <%= for issue <- group.issues do %>
-                      <div class="text-sm border-l-2 border-red-200 pl-3 py-1">
-                        <p class="font-normal text-neutral-800">{issue["message"]}</p>
-                        <div class="flex flex-wrap items-center gap-3 mt-1.5 text-3xs text-neutral-400">
-                          <span class="font-mono bg-neutral-50 px-1.5 py-0.5 border border-neutral-100">
+                      <div class="text-sm border-l-2 border-(--danger) pl-3 py-1">
+                        <p class="font-normal text-(--text-strong)">{issue["message"]}</p>
+                        <div class="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-(--muted)">
+                          <span class="font-mono bg-(--surface-muted) px-1.5 py-0.5 border border-(--border)">
                             {issue["code"]}
                           </span>
                           <%= if guideline_from_code(issue["code"]) do %>
@@ -296,7 +299,7 @@ defmodule RavnerWeb.DomainLive.A11yReport do
                         </div>
                         <%= if issue["context"] do %>
                           <pre
-                            class="mt-1.5 text-3xs font-mono text-neutral-500 bg-neutral-50 border border-neutral-100 p-2 overflow-x-auto max-h-16"
+                            class="mt-1.5 text-xs font-mono text-(--muted) bg-(--surface-muted) border border-(--border) p-2 overflow-x-auto max-h-16"
                             phx-no-curly-interpolation
                           >{issue["context"]}</pre>
                         <% end %>

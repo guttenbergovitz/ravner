@@ -48,7 +48,7 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
   def domain_facets_sidebar(assigns) do
     ~H"""
     <div id="domain-filter-bar" phx-hook=".FilterPopovers" class="flex flex-wrap items-center gap-2">
-      <details id="filter-brand" class="group relative">
+      <details id="filter-brand" data-popover class="group relative">
         <summary class="btn-line btn-sm list-none cursor-pointer gap-2 [&::-webkit-details-marker]:hidden">
           Brand
           <span
@@ -60,15 +60,27 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
           <.icon name="hero-chevron-down" class="size-3 transition-transform group-open:rotate-180" />
         </summary>
         <div class="absolute left-0 top-full z-40 mt-2 w-80 max-h-[28rem] overflow-y-auto card-line p-3">
+          <input
+            type="search"
+            placeholder="Search brands…"
+            aria-label="Search brands"
+            class="input-line-sm mb-2 w-full"
+            id="facet-search-brand"
+            phx-hook="FacetSearch"
+            data-target="facet-list-brand"
+          />
           <div>
-            <div class="space-y-1 max-h-48 overflow-y-auto pr-2 scrollbar-thin animate-in fade-in slide-in-from-top-1 duration-200">
+            <div
+              id="facet-list-brand"
+              class="space-y-1 max-h-48 overflow-y-auto pr-2 scrollbar-thin animate-in fade-in slide-in-from-top-1 duration-200"
+            >
               <% visible_brands =
                 Enum.filter(@facets.brands, fn {id, _, count} ->
                   @show_empty_facets || count > 0 || id in @brand_filter
                 end) %>
               <div
                 :if={visible_brands == []}
-                class="px-2 py-3 text-3xs font-normal text-(--muted) italic"
+                class="px-2 py-3 text-xs font-normal text-(--muted) italic"
               >
                 None available
               </div>
@@ -89,7 +101,7 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
           </div>
         </div>
       </details>
-      <details id="filter-org" class="group relative">
+      <details id="filter-org" data-popover class="group relative">
         <summary class="btn-line btn-sm list-none cursor-pointer gap-2 [&::-webkit-details-marker]:hidden">
           Organization
           <span
@@ -101,15 +113,27 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
           <.icon name="hero-chevron-down" class="size-3 transition-transform group-open:rotate-180" />
         </summary>
         <div class="absolute left-0 top-full z-40 mt-2 w-80 max-h-[28rem] overflow-y-auto card-line p-3">
+          <input
+            type="search"
+            placeholder="Search organizations…"
+            aria-label="Search organizations"
+            class="input-line-sm mb-2 w-full"
+            id="facet-search-org"
+            phx-hook="FacetSearch"
+            data-target="facet-list-org"
+          />
           <div>
-            <div class="space-y-1 max-h-48 overflow-y-auto pr-2 scrollbar-thin animate-in fade-in slide-in-from-top-1 duration-200">
+            <div
+              id="facet-list-org"
+              class="space-y-1 max-h-48 overflow-y-auto pr-2 scrollbar-thin animate-in fade-in slide-in-from-top-1 duration-200"
+            >
               <% visible_orgs =
                 Enum.filter(@facets.organizations, fn {id, _, count} ->
                   @show_empty_facets || count > 0 || id in @org_filter
                 end) %>
               <div
                 :if={visible_orgs == []}
-                class="px-2 py-3 text-3xs font-normal text-(--muted) italic"
+                class="px-2 py-3 text-xs font-normal text-(--muted) italic"
               >
                 None available
               </div>
@@ -130,7 +154,7 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
           </div>
         </div>
       </details>
-      <details id="filter-project" class="group relative">
+      <details id="filter-project" data-popover class="group relative">
         <summary class="btn-line btn-sm list-none cursor-pointer gap-2 [&::-webkit-details-marker]:hidden">
           Project
           <span
@@ -142,15 +166,27 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
           <.icon name="hero-chevron-down" class="size-3 transition-transform group-open:rotate-180" />
         </summary>
         <div class="absolute left-0 top-full z-40 mt-2 w-80 max-h-[28rem] overflow-y-auto card-line p-3">
+          <input
+            type="search"
+            placeholder="Search projects…"
+            aria-label="Search projects"
+            class="input-line-sm mb-2 w-full"
+            id="facet-search-project"
+            phx-hook="FacetSearch"
+            data-target="facet-list-project"
+          />
           <div>
-            <div class="space-y-1 max-h-64 overflow-y-auto pr-2 scrollbar-thin animate-in fade-in slide-in-from-top-1 duration-200">
+            <div
+              id="facet-list-project"
+              class="space-y-1 max-h-64 overflow-y-auto pr-2 scrollbar-thin animate-in fade-in slide-in-from-top-1 duration-200"
+            >
               <% visible_projects =
                 Enum.filter(@facets.projects, fn {id, _, count} ->
                   @show_empty_facets || count > 0 || id in @project_filter
                 end) %>
               <div
                 :if={visible_projects == []}
-                class="px-2 py-3 text-3xs font-normal text-(--muted) italic"
+                class="px-2 py-3 text-xs font-normal text-(--muted) italic"
               >
                 None available
               </div>
@@ -171,7 +207,7 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
           </div>
         </div>
       </details>
-      <details id="filter-status" class="group relative">
+      <details id="filter-status" data-popover class="group relative">
         <summary class="btn-line btn-sm list-none cursor-pointer gap-2 [&::-webkit-details-marker]:hidden">
           Status
           <span
@@ -212,7 +248,7 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
           </div>
         </div>
       </details>
-      <details id="filter-technical" class="group relative">
+      <details id="filter-technical" data-popover class="group relative">
         <summary class="btn-line btn-sm list-none cursor-pointer gap-2 [&::-webkit-details-marker]:hidden">
           Technical
           <span
@@ -255,7 +291,7 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
           </div>
         </div>
       </details>
-      <details id="filter-technology" class="group relative">
+      <details id="filter-technology" data-popover class="group relative">
         <summary class="btn-line btn-sm list-none cursor-pointer gap-2 [&::-webkit-details-marker]:hidden">
           Technology
           <span
@@ -287,7 +323,7 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
                     placeholder="Filter tech…"
                     phx-debounce="100"
                     autocomplete="off"
-                    class="w-full pl-6 pr-2 py-1 text-3xs bg-(--surface-raised) border border-(--border) rounded-sm text-(--text-strong) placeholder-neutral-400 focus:outline-none focus:border-neutral-500"
+                    class="w-full pl-6 pr-2 py-1 text-xs bg-(--surface-raised) border border-(--border) rounded-sm text-(--text-strong) placeholder:text-(--muted) focus:outline-none focus:border-(--border-strong)"
                   />
                 </form>
                 <button
@@ -295,7 +331,7 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
                   type="button"
                   phx-click="toggle_tech_sort"
                   title="Toggle sort order (Most common vs Alphabetical)"
-                  class="px-1.5 py-1 text-4xs font-mono uppercase border border-(--border) rounded-sm text-(--muted) hover:text-(--text-strong) hover:border-neutral-400 transition-colors cursor-pointer shrink-0"
+                  class="px-1.5 py-1 text-xs font-mono border border-(--border) rounded-sm text-(--muted) hover:text-(--text-strong) hover:border-(--border-strong) transition-colors cursor-pointer shrink-0"
                 >
                   {if @tech_sort == "count", do: "Top", else: "A-Z"}
                 </button>
@@ -332,7 +368,7 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
                   end) %>
                 <div
                   :if={visible_technologies == []}
-                  class="px-2 py-3 text-3xs font-normal text-(--muted) italic"
+                  class="px-2 py-3 text-xs font-normal text-(--muted) italic"
                 >
                   {if q != "", do: "No matching technologies", else: "None detected"}
                 </div>
@@ -367,7 +403,7 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
                           "flex-1 flex items-center justify-between gap-2 px-2 py-1.5 text-left text-2xs font-normal transition-all cursor-pointer rounded-sm",
                           cond do
                             base_active ->
-                              "bg-neutral-900 text-white"
+                              "bg-(--accent-soft) text-(--text-strong)"
 
                             active_ver_count > 0 ->
                               "bg-(--info-soft) text-(--info) border border-(--info)/40 bg-(--info-soft)/40 text-(--info) border-(--info)/40"
@@ -381,13 +417,13 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
                           <span class="truncate">{base}</span>
                           <span
                             :if={active_ver_count > 0}
-                            class="text-4xs font-mono px-1 rounded bg-(--info)/70 text-(--info) bg-(--info) text-(--info) shrink-0"
+                            class="text-xs font-mono px-1 rounded bg-(--info)/70 text-(--info) bg-(--info) shrink-0"
                           >
                             {active_ver_count}v
                           </span>
                         </span>
                         <span class={[
-                          "tabular-nums text-3xs shrink-0",
+                          "tabular-nums text-xs shrink-0",
                           if(base_active,
                             do: "text-(--muted)",
                             else: "text-(--muted)"
@@ -409,16 +445,16 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
                           phx-value-type="technology"
                           phx-value-id={original}
                           class={[
-                            "w-full flex items-center justify-between gap-2 px-2 py-1 text-left text-3xs font-normal transition-all cursor-pointer rounded-sm",
+                            "w-full flex items-center justify-between gap-2 px-2 py-1 text-left text-xs font-normal transition-all cursor-pointer rounded-sm",
                             if(ver_active,
-                              do: "bg-(--info) text-white bg-(--info)",
+                              do: "bg-(--info) text-(--on-accent)",
                               else: "text-(--muted) hover:bg-(--surface-muted)"
                             )
                           ]}
                         >
                           <span class="truncate font-mono">{ver}</span>
                           <span class={[
-                            "tabular-nums text-4xs",
+                            "tabular-nums text-xs",
                             if(ver_active,
                               do: "text-(--info)",
                               else: "text-(--muted)"

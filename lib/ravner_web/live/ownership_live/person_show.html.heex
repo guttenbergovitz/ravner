@@ -1,240 +1,158 @@
-<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
-  <div class="max-w-[1400px] mx-auto px-6 py-10">
-    <% crumbs =
-      [{"Ownership", ~p"/ownership"}] ++
-        if(@person.organization,
-          do:
-            if(@person.organization.brand,
-              do: [
-                {@person.organization.brand.display_name || @person.organization.brand.name,
-                 ~p"/ownership/brands/#{@person.organization.brand.id}"}
-              ],
-              else: []
-            ) ++
-              [
-                {@person.organization.display_name || @person.organization.name,
-                 ~p"/ownership/organizations/#{@person.organization.id}"}
-              ],
-          else: []
-        ) ++
-        [{"#{@person.first_name} #{@person.last_name}", nil}] %>
-    <RavnerWeb.DS.breadcrumb items={crumbs} class="mb-6" />
+<Layouts.section_shell
+  flash={@flash}
+  current_scope={@current_scope}
+  current_path={assigns[:current_path]}
+  label="Section navigation"
+  sidebar_id="page-sidebar"
+>
+  <:sidebar>
+    <Layouts.page_sidebar current_path={assigns[:current_path]} current_scope={@current_scope} />
+  </:sidebar>
+  <div class="page-container py-10">
+    <RavnerWeb.DS.page_header
+      eyebrow={
+        if @person.organization,
+          do: "Person · " <> (@person.organization.display_name || @person.organization.name),
+          else: "Person"
+      }
+      title={"#{@person.first_name} #{@person.last_name}"}
+      lead={@person.title}
+    >
+      <:actions>
+        <RavnerWeb.DS.link_button
+          :if={@current_scope.user.role in [:admin, :editor]}
+          href={~p"/admin/people/#{@person.id}/edit"}
+          size={:sm}
+        >
+          Edit person
+        </RavnerWeb.DS.link_button>
+      </:actions>
+      <:stats>
+        <RavnerWeb.DS.stat label="Leadership" value={@stats.total_leadership_count} />
+        <RavnerWeb.DS.stat label="Team roles" value={@stats.roles_count} />
+      </:stats>
+    </RavnerWeb.DS.page_header>
 
-    <%!-- Header --%>
-    <div class="flex items-start justify-between mb-10 border-b border-neutral-100 pb-8">
-      <div class="flex items-start gap-6">
-        <div class="w-20 h-20 rounded-full bg-neutral-100 flex items-center justify-center text-2xl font-normal text-neutral-500 dark:bg-neutral-700 dark:text-neutral-400">
-          {String.first(@person.first_name)}{String.first(@person.last_name)}
-        </div>
-        <div>
-          <div class="flex items-center gap-3 mb-2">
-            <h1 class="text-3xl font-normal tracking-tight text-neutral-900 dark:text-neutral-100">
-              {@person.first_name} {@person.last_name}
-            </h1>
-            <%= if @current_scope.user.role in [:admin, :editor] do %>
-              <.link
-                href={~p"/admin/people/#{@person.id}/edit"}
-                class="text-3xs uppercase tracking-widest text-neutral-400 hover:text-neutral-600 border border-neutral-200 px-2 py-1 transition-colors"
-              >
-                Edit
-              </.link>
-            <% end %>
-          </div>
-          <%= if @person.title do %>
-            <p class="text-sm font-normal text-neutral-500">{@person.title}</p>
-          <% end %>
-          <div class="flex items-center gap-4 mt-3 text-xs font-normal text-neutral-400">
-            <%= if @person.email do %>
-              <a
-                href={"mailto:#{@person.email}"}
-                class="hover:text-neutral-600 transition-colors flex items-center gap-1"
-              >
-                <.icon name="hero-envelope" class="w-4 h-4" />
-                {@person.email}
-              </a>
-            <% end %>
-            <%= if @person.phone do %>
-              <a
-                href={"tel:#{@person.phone}"}
-                class="hover:text-neutral-600 transition-colors flex items-center gap-1"
-              >
-                <.icon name="hero-phone" class="w-4 h-4" />
-                {@person.phone}
-              </a>
-            <% end %>
-            <%= if @person.mobile do %>
-              <a
-                href={"tel:#{@person.mobile}"}
-                class="hover:text-neutral-600 transition-colors flex items-center gap-1"
-              >
-                <.icon name="hero-device-phone-mobile" class="w-4 h-4" />
-                {@person.mobile}
-              </a>
-            <% end %>
-          </div>
-          <%= if @person.organization do %>
-            <div class="mt-3 text-xs font-normal text-neutral-400">
-              <.link
-                navigate={~p"/ownership/organizations/#{@person.organization.id}"}
-                class="hover:text-neutral-600 transition-colors"
-              >
-                {@person.organization.display_name || @person.organization.name}
-              </.link>
-            </div>
-          <% end %>
-        </div>
-      </div>
-      <div class="flex gap-6 sm:gap-8 shrink-0">
-        <div>
-          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
-            Leadership
-          </div>
-          <div class="text-2xl font-normal text-neutral-900 dark:text-neutral-100">
-            {@stats.total_leadership_count}
-          </div>
-        </div>
-        <div class="border-l border-neutral-100 dark:border-neutral-800 pl-6 sm:pl-8 text-right">
-          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
-            Team Roles
-          </div>
-          <div class="text-2xl font-normal text-neutral-900 dark:text-neutral-100">
-            {@stats.roles_count}
-          </div>
-        </div>
-      </div>
+    <div class="-mt-6 mb-10 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-(--muted)">
+      <RavnerWeb.DS.avatar
+        initials={RavnerWeb.DS.initials(@person.first_name, @person.last_name)}
+        size={:md}
+        active={true}
+      />
+      <a :if={@person.email} href={"mailto:#{@person.email}"} class="hover:text-(--text)">
+        {@person.email}
+      </a>
+      <a :if={@person.phone} href={"tel:#{@person.phone}"} class="hover:text-(--text)">
+        {@person.phone}
+      </a>
+      <a :if={@person.mobile} href={"tel:#{@person.mobile}"} class="hover:text-(--text)">
+        {@person.mobile}
+      </a>
+      <RavnerWeb.DS.text_link
+        :if={@person.organization}
+        navigate={~p"/ownership/organizations/#{@person.organization.id}"}
+      >
+        {@person.organization.display_name || @person.organization.name}
+      </RavnerWeb.DS.text_link>
     </div>
 
-    <%!-- Governance Leadership & Management Responsibilities --%>
     <%= if @stats.total_leadership_count > 0 do %>
-      <div class="mb-10">
-        <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 flex items-center gap-3 dark:text-neutral-200 mb-4">
-          Leadership & Governance Responsibilities
-          <span class="h-px flex-1 bg-neutral-100 dark:bg-neutral-700"></span>
-        </h2>
+      <div class="mb-10 space-y-4">
+        <RavnerWeb.DS.section_header title="Leadership and governance responsibilities" />
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <%!-- Delivery Lead (PM) Projects --%>
-          <%= if @pm_projects != [] do %>
-            <RavnerWeb.DS.card class="p-5">
-              <div class="flex items-center justify-between mb-3">
-                <span class="text-3xs font-mono font-medium uppercase px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800">
-                  Delivery Lead (Project Manager)
-                </span>
-                <span class="text-xs text-neutral-400 font-mono">
-                  {length(@pm_projects)} project(s)
-                </span>
-              </div>
-              <ul class="divide-y divide-neutral-100 dark:divide-neutral-700">
-                <%= for p <- @pm_projects do %>
-                  <li class="py-2.5 flex items-center justify-between">
-                    <.link
-                      navigate={~p"/ownership/projects/#{p.project_id}"}
-                      class="text-sm font-medium text-neutral-900 hover:text-blue-600 dark:text-neutral-100 transition-colors"
-                    >
-                      {p.project_name}
-                    </.link>
-                    <span class="text-xs text-neutral-400">{p.organization_name}</span>
-                  </li>
-                <% end %>
-              </ul>
-            </RavnerWeb.DS.card>
-          <% end %>
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <RavnerWeb.DS.card :if={@pm_projects != []} class="p-5">
+            <div class="mb-3 flex items-center justify-between gap-2">
+              <RavnerWeb.DS.status_badge tone={:info}>
+                Delivery lead (project manager)
+              </RavnerWeb.DS.status_badge>
+              <span class="font-mono text-xs text-(--muted)">
+                {length(@pm_projects)} project(s)
+              </span>
+            </div>
+            <div class="divide-y divide-(--border)">
+              <RavnerWeb.DS.list_row
+                :for={p <- @pm_projects}
+                navigate={~p"/ownership/projects/#{p.project_id}"}
+                title={p.project_name}
+              >
+                <:trailing>
+                  <span class="text-xs text-(--muted)">{p.organization_name}</span>
+                </:trailing>
+              </RavnerWeb.DS.list_row>
+            </div>
+          </RavnerWeb.DS.card>
 
-          <%!-- Client Lead (PO) Projects --%>
-          <%= if @po_projects != [] do %>
-            <RavnerWeb.DS.card class="p-5">
-              <div class="flex items-center justify-between mb-3">
-                <span class="text-3xs font-mono font-medium uppercase px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800">
-                  Client Lead (Product Owner)
-                </span>
-                <span class="text-xs text-neutral-400 font-mono">
-                  {length(@po_projects)} project(s)
-                </span>
-              </div>
-              <ul class="divide-y divide-neutral-100 dark:divide-neutral-700">
-                <%= for p <- @po_projects do %>
-                  <li class="py-2.5 flex items-center justify-between">
-                    <.link
-                      navigate={~p"/ownership/projects/#{p.project_id}"}
-                      class="text-sm font-medium text-neutral-900 hover:text-amber-600 dark:text-neutral-100 transition-colors"
-                    >
-                      {p.project_name}
-                    </.link>
-                    <span class="text-xs text-neutral-400">{p.organization_name}</span>
-                  </li>
-                <% end %>
-              </ul>
-            </RavnerWeb.DS.card>
-          <% end %>
+          <RavnerWeb.DS.card :if={@po_projects != []} class="p-5">
+            <div class="mb-3 flex items-center justify-between gap-2">
+              <RavnerWeb.DS.status_badge tone={:warning}>
+                Client lead (product owner)
+              </RavnerWeb.DS.status_badge>
+              <span class="font-mono text-xs text-(--muted)">
+                {length(@po_projects)} project(s)
+              </span>
+            </div>
+            <div class="divide-y divide-(--border)">
+              <RavnerWeb.DS.list_row
+                :for={p <- @po_projects}
+                navigate={~p"/ownership/projects/#{p.project_id}"}
+                title={p.project_name}
+              >
+                <:trailing>
+                  <span class="text-xs text-(--muted)">{p.organization_name}</span>
+                </:trailing>
+              </RavnerWeb.DS.list_row>
+            </div>
+          </RavnerWeb.DS.card>
 
-          <%!-- Managed Brands --%>
-          <%= if @managed_brands != [] do %>
-            <RavnerWeb.DS.card class="p-5">
-              <div class="flex items-center justify-between mb-3">
-                <span class="text-3xs font-mono font-medium uppercase px-2 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800">
-                  Brand Manager
-                </span>
-                <span class="text-xs text-neutral-400 font-mono">
-                  {length(@managed_brands)} brand(s)
-                </span>
-              </div>
-              <ul class="divide-y divide-neutral-100 dark:divide-neutral-700">
-                <%= for b <- @managed_brands do %>
-                  <li class="py-2.5 flex items-center justify-between">
-                    <.link
-                      navigate={~p"/ownership/brands/#{b.brand_id}"}
-                      class="text-sm font-medium text-neutral-900 hover:text-purple-600 dark:text-neutral-100 transition-colors"
-                    >
-                      {b.display_name || b.brand_name}
-                    </.link>
-                    <span class="text-xs font-mono text-neutral-400">{b.slug}</span>
-                  </li>
-                <% end %>
-              </ul>
-            </RavnerWeb.DS.card>
-          <% end %>
+          <RavnerWeb.DS.card :if={@managed_brands != []} class="p-5">
+            <div class="mb-3 flex items-center justify-between gap-2">
+              <RavnerWeb.DS.status_badge tone={:neutral}>Brand manager</RavnerWeb.DS.status_badge>
+              <span class="font-mono text-xs text-(--muted)">
+                {length(@managed_brands)} brand(s)
+              </span>
+            </div>
+            <div class="divide-y divide-(--border)">
+              <RavnerWeb.DS.list_row
+                :for={b <- @managed_brands}
+                navigate={~p"/ownership/brands/#{b.brand_id}"}
+                title={b.display_name || b.brand_name}
+              >
+                <:trailing>
+                  <span class="font-mono text-xs text-(--muted)">{b.slug}</span>
+                </:trailing>
+              </RavnerWeb.DS.list_row>
+            </div>
+          </RavnerWeb.DS.card>
 
-          <%!-- Managed Organizations --%>
-          <%= if @managed_orgs != [] do %>
-            <RavnerWeb.DS.card class="p-5">
-              <div class="flex items-center justify-between mb-3">
-                <span class="text-3xs font-mono font-medium uppercase px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800">
-                  Organization Manager
-                </span>
-                <span class="text-xs text-neutral-400 font-mono">
-                  {length(@managed_orgs)} org(s)
-                </span>
-              </div>
-              <ul class="divide-y divide-neutral-100 dark:divide-neutral-700">
-                <%= for o <- @managed_orgs do %>
-                  <li class="py-2.5 flex items-center justify-between">
-                    <.link
-                      navigate={~p"/ownership/organizations/#{o.organization_id}"}
-                      class="text-sm font-medium text-neutral-900 hover:text-emerald-600 dark:text-neutral-100 transition-colors"
-                    >
-                      {o.display_name || o.organization_name}
-                    </.link>
-                    <span class="text-xs font-mono text-neutral-400">{o.type || o.slug}</span>
-                  </li>
-                <% end %>
-              </ul>
-            </RavnerWeb.DS.card>
-          <% end %>
+          <RavnerWeb.DS.card :if={@managed_orgs != []} class="p-5">
+            <div class="mb-3 flex items-center justify-between gap-2">
+              <RavnerWeb.DS.status_badge tone={:success}>
+                Organization manager
+              </RavnerWeb.DS.status_badge>
+              <span class="font-mono text-xs text-(--muted)">{length(@managed_orgs)} org(s)</span>
+            </div>
+            <div class="divide-y divide-(--border)">
+              <RavnerWeb.DS.list_row
+                :for={o <- @managed_orgs}
+                navigate={~p"/ownership/organizations/#{o.organization_id}"}
+                title={o.display_name || o.organization_name}
+              >
+                <:trailing>
+                  <span class="font-mono text-xs text-(--muted)">{o.type || o.slug}</span>
+                </:trailing>
+              </RavnerWeb.DS.list_row>
+            </div>
+          </RavnerWeb.DS.card>
         </div>
       </div>
     <% end %>
 
-    <%!-- Notes --%>
-    <%= if @person.notes do %>
-      <div class="mb-8 p-4 bg-neutral-50 border border-neutral-100 dark:bg-neutral-800 dark:border-neutral-700">
-        <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-2">
-          Notes
-        </div>
-        <p class="text-sm font-normal text-neutral-600">{@person.notes}</p>
-      </div>
-    <% end %>
+    <RavnerWeb.DS.card :if={@person.notes} class="mb-10 p-5">
+      <p class="mb-2 text-xs font-semibold text-(--text-strong)">Notes</p>
+      <p class="text-sm text-(--text)">{@person.notes}</p>
+    </RavnerWeb.DS.card>
 
-    <%!-- Search & Filter --%>
     <.synergy_filter_bar
       id="person-search"
       query={@search_query}
@@ -247,82 +165,53 @@
       class="mb-6"
     >
       <:actions>
-        <span
-          :if={@search_query != ""}
-          id="person-search-count"
-          class="text-xs font-normal text-neutral-400"
-        >
+        <span :if={@search_query != ""} id="person-search-count" class="text-xs text-(--muted)">
           {length(@roles)} of {length(@all_roles)} results
         </span>
       </:actions>
     </.synergy_filter_bar>
 
-    <%!-- Project Roles --%>
     <div class="space-y-6">
-      <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 flex items-center gap-3 dark:text-neutral-200">
-        Technical Team Roster Assignments
-        <span class="h-px flex-1 bg-neutral-100 dark:bg-neutral-700"></span>
-      </h2>
+      <RavnerWeb.DS.section_header title="Technical team roster assignments" />
 
       <%= if @roles == [] do %>
         <%= if @search_query != "" do %>
           <RavnerWeb.DS.empty_block>
-            <div class="text-sm font-normal text-neutral-400 mb-4">
-              No assignments matching "{@search_query}".
+            <p class="text-sm text-(--muted)">No assignments matching "{@search_query}".</p>
+            <div class="mt-4">
+              <RavnerWeb.DS.button size={:xs} phx-click="search" phx-value-query="">
+                Clear search
+              </RavnerWeb.DS.button>
             </div>
-            <button
-              phx-click="search"
-              phx-value-query=""
-              class="text-xs font-normal text-neutral-600 hover:text-neutral-900 underline"
-            >
-              Clear search
-            </button>
           </RavnerWeb.DS.empty_block>
         <% else %>
           <RavnerWeb.DS.empty_block>
-            <.icon
-              name="hero-folder"
-              class="w-10 h-10 text-neutral-400 dark:text-neutral-300 mx-auto mb-4"
-            />
-            <h3 class="text-sm font-normal text-neutral-500 mb-2">
-              Not assigned to any projects
-            </h3>
-            <p class="text-xs font-normal text-neutral-400 max-w-md mx-auto mb-4 leading-relaxed">
-              This person exists in the system but hasn't been assigned to any project yet.
-              Go to a project's edit page to add them to a team with a specific role.
+            <.icon name="hero-folder" class="mx-auto mb-4 h-10 w-10 text-(--muted)" />
+            <p class="text-sm font-semibold text-(--text-strong)">Not assigned to any projects</p>
+            <p class="mx-auto mt-1 max-w-md text-xs text-(--muted)">
+              This person exists but is not on a project team yet. Open a project's edit page to add them with a role.
             </p>
-            <.link
-              navigate={~p"/ownership"}
-              class="text-xs font-normal text-neutral-600 hover:text-neutral-900 underline"
-            >
-              Browse projects
-            </.link>
+            <div class="mt-4">
+              <RavnerWeb.DS.text_link navigate={~p"/ownership"}>
+                Browse projects
+              </RavnerWeb.DS.text_link>
+            </div>
           </RavnerWeb.DS.empty_block>
         <% end %>
       <% else %>
-        <RavnerWeb.DS.card class="divide-y divide-(--border)">
-          <%= for role <- @roles do %>
-            <.link
-              navigate={~p"/ownership/projects/#{role.project_id}"}
-              class="flex items-center justify-between p-4 hover:bg-neutral-50 transition-colors group dark:hover:bg-neutral-700"
-            >
-              <div>
-                <div class="text-sm font-normal text-neutral-900">{role.project_name}</div>
-                <div class="text-xs font-normal text-neutral-400">{role.organization_name}</div>
-              </div>
-              <div class="flex items-center gap-4">
-                <span class="text-3xs uppercase tracking-widest text-neutral-600 bg-neutral-100 px-2 py-1">
-                  {role.role}
-                </span>
-                <.icon
-                  name="hero-chevron-right"
-                  class="w-4 h-4 text-neutral-400 dark:text-neutral-300 group-hover:text-neutral-500 transition-colors"
-                />
-              </div>
-            </.link>
-          <% end %>
+        <RavnerWeb.DS.card class="divide-y divide-(--border) overflow-hidden">
+          <RavnerWeb.DS.list_row
+            :for={role <- @roles}
+            navigate={~p"/ownership/projects/#{role.project_id}"}
+            title={role.project_name}
+          >
+            <:meta>{role.organization_name}</:meta>
+            <:trailing>
+              <RavnerWeb.DS.tag>{role.role}</RavnerWeb.DS.tag>
+            </:trailing>
+          </RavnerWeb.DS.list_row>
         </RavnerWeb.DS.card>
       <% end %>
     </div>
   </div>
-</Layouts.app>
+</Layouts.section_shell>

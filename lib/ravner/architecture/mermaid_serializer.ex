@@ -5,42 +5,6 @@ defmodule Ravner.Architecture.MermaidSerializer do
   """
 
   alias Ravner.Inventory.Application
-  alias Ravner.Inventory.Project
-
-  @doc """
-  Generates a Mermaid flowchart string for a given `Ravner.Inventory.Project` struct,
-  visualizing all connected Applications, Datastores, Hosting Nodes, and Domains.
-  """
-  @spec serialize_project(Project.t()) :: String.t()
-  def serialize_project(%Project{} = project) do
-    lines = [
-      "flowchart TB",
-      "  classDef business fill:#e0f2fe,stroke:#0284c7,stroke-width:2px,color:#0369a1,rx:5,ry:5;",
-      "  classDef application fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#b45309,rx:5,ry:5;",
-      "  classDef tech fill:#f3e8ff,stroke:#9333ea,stroke-width:2px,color:#7e22ce,rx:5,ry:5;",
-      "  classDef domain fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#15803d,rx:5,ry:5;",
-      "  classDef constraint fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#b91c1c,rx:5,ry:5;",
-      "",
-      "  subgraph Project_#{project.id}[\"#{sanitize(project.name)} (#{format_type(project.project_type)})\"]"
-    ]
-
-    apps = project.applications || []
-
-    app_lines =
-      Enum.flat_map(apps, fn app ->
-        serialize_application_subgraph(app)
-      end)
-
-    all_lines =
-      lines ++
-        Enum.map(app_lines, &"    #{&1}") ++
-        [
-          "  end",
-          "  class Project_#{project.id} business"
-        ]
-
-    Enum.join(all_lines, "\n")
-  end
 
   @doc """
   Serializes a canonical 5-layer `Ravner.Architecture.TopologyGraph` map into
@@ -197,9 +161,4 @@ defmodule Ravner.Architecture.MermaidSerializer do
     |> String.replace("\"", "\\\"")
     |> String.replace("\n", " ")
   end
-
-  defp format_type(nil), do: "Project"
-
-  defp format_type(type),
-    do: type |> to_string() |> String.replace("_", " ") |> String.capitalize()
 end

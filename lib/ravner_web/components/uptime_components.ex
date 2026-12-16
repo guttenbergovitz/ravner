@@ -186,7 +186,7 @@ defmodule RavnerWeb.UptimeComponents do
         x={@padding_x - 6}
         y={label.y + 3}
         text-anchor="end"
-        class="fill-neutral-400 dark:fill-neutral-500"
+        class="fill-(--muted)"
         font-size="9"
         font-family="inherit"
       >
@@ -199,7 +199,7 @@ defmodule RavnerWeb.UptimeComponents do
         x={label.x}
         y={@height - 4}
         text-anchor="middle"
-        class="fill-neutral-400 dark:fill-neutral-500"
+        class="fill-(--muted)"
         font-size="9"
         font-family="inherit"
       >
@@ -265,11 +265,11 @@ defmodule RavnerWeb.UptimeComponents do
 
     ~H"""
     <div class={["text-xs", @class]}>
-      <p class="font-medium text-neutral-700 dark:text-neutral-300 mb-2">{@month_name}</p>
+      <p class="font-medium text-(--muted) mb-2">{@month_name}</p>
       <div class="grid grid-cols-7 gap-1">
         <span
           :for={day_name <- ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]}
-          class="text-center text-3xs text-neutral-400 font-medium pb-1"
+          class="text-center text-xs text-(--muted) font-medium pb-1"
         >
           {day_name}
         </span>
@@ -280,17 +280,17 @@ defmodule RavnerWeb.UptimeComponents do
                 <div></div>
               <% Date.compare(day, @today) == :gt -> %>
                 <%!-- Future day: empty/muted --%>
-                <div class="aspect-square rounded-sm flex items-center justify-center text-4xs text-neutral-400 dark:text-neutral-700">
+                <div class="aspect-square rounded-sm flex items-center justify-center text-xs text-(--muted)">
                   {day.day}
                 </div>
               <% true -> %>
                 <% pct = Map.get(@day_map, day) %>
                 <div
                   class={[
-                    "aspect-square rounded-sm flex items-center justify-center text-4xs font-medium transition-colors",
+                    "aspect-square rounded-sm flex items-center justify-center text-xs font-medium transition-colors",
                     calendar_cell_class(pct),
                     @on_click &&
-                      "cursor-pointer hover:ring-2 hover:ring-neutral-300 dark:hover:ring-neutral-600"
+                      "cursor-pointer hover:ring-2 hover:ring-(--info)"
                   ]}
                   title={calendar_title(day, pct)}
                   phx-click={@on_click}
@@ -311,22 +311,22 @@ defmodule RavnerWeb.UptimeComponents do
 
   # nil = no data collected
   defp calendar_cell_class(nil),
-    do: "bg-neutral-50 text-neutral-400 dark:bg-neutral-800/50 dark:text-neutral-500"
+    do: "bg-(--surface-muted) text-(--muted)"
 
   defp calendar_cell_class(percent) when percent >= 99.5,
-    do: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
+    do: "bg-(--success-soft) text-(--success)"
 
   defp calendar_cell_class(percent) when percent >= 98.0,
-    do: "bg-green-50 text-green-600 dark:bg-green-900/20 dark:text-green-500"
+    do: "bg-(--success-soft) text-(--success)"
 
   defp calendar_cell_class(percent) when percent >= 95.0,
-    do: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400"
+    do: "bg-(--warning-soft) text-(--warning)"
 
   defp calendar_cell_class(percent) when percent >= 90.0,
-    do: "bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400"
+    do: "bg-(--warning-soft) text-(--warning)"
 
   defp calendar_cell_class(_percent),
-    do: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400"
+    do: "bg-(--danger-soft) text-(--danger)"
 
   @doc """
   Renders a vertical bar chart showing uptime/availability % per time unit.
@@ -402,7 +402,7 @@ defmodule RavnerWeb.UptimeComponents do
         y={@padding_y + @chart_height / 2}
         text-anchor="middle"
         transform={"rotate(-90, 10, #{@padding_y + @chart_height / 2})"}
-        class="fill-neutral-400 dark:fill-neutral-500"
+        class="fill-(--muted)"
         font-size="9"
       >
         Uptime %
@@ -436,7 +436,7 @@ defmodule RavnerWeb.UptimeComponents do
         x={@padding_x - 4}
         y={Float.round(@padding_y + @chart_height - pct / 100 * @chart_height + 3, 1)}
         text-anchor="end"
-        class="fill-neutral-400 dark:fill-neutral-500"
+        class="fill-(--muted)"
         font-size="8"
       >
         {pct}%
@@ -476,7 +476,7 @@ defmodule RavnerWeb.UptimeComponents do
         x={Float.round(bar.x + bar.bar_width / 2, 1)}
         y={@height - 2}
         text-anchor="middle"
-        class="fill-neutral-400 dark:fill-neutral-500"
+        class="fill-(--muted)"
         font-size="8"
       >
         {bar.label}

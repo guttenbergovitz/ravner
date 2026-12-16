@@ -1,9 +1,9 @@
 <Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
   <div class="max-w-md mx-auto px-6 py-20">
-    <h1 class="text-3xl font-normal tracking-tight mb-3">Welcome</h1>
-    <p class="text-sm font-normal text-neutral-500 mb-12">{@user.email}</p>
+    <h1 class="font-display text-3xl text-(--text-strong) mb-3">Welcome</h1>
+    <p class="text-sm font-normal text-(--muted) mb-12">{@user.email}</p>
 
-    <div class="border border-neutral-200 px-8 py-6">
+    <div class="card-line px-8 py-6">
       <.form
         :if={!@user.confirmed_at}
         for={@form}
@@ -18,14 +18,14 @@
           name={@form[:remember_me].name}
           value="true"
           phx-disable-with="Confirming..."
-          class="w-full px-5 py-2.5 border border-neutral-900 bg-neutral-900 text-white text-sm font-normal tracking-wide uppercase transition-all duration-200 hover:bg-neutral-700 hover:border-neutral-700 cursor-pointer"
+          class="w-full px-5 py-2.5 border bg-(--accent-action) text-(--on-accent) border-(--accent-action) text-sm font-normal transition-all duration-200 hover:bg-(--surface-muted) hover:border-(--border) cursor-pointer"
         >
           Confirm and stay logged in
         </button>
         <button
           type="submit"
           phx-disable-with="Confirming..."
-          class="w-full px-5 py-2.5 border border-neutral-900 text-sm font-normal tracking-wide uppercase transition-all duration-200 bg-transparent hover:bg-neutral-900 hover:text-white cursor-pointer"
+          class="w-full px-5 py-2.5 border border-(--border-strong) text-sm font-normal transition-all duration-200 bg-transparent hover:bg-(--surface-muted) hover:text-(--on-accent) cursor-pointer"
         >
           Confirm and log in only this time
         </button>
@@ -44,7 +44,7 @@
           <button
             type="submit"
             phx-disable-with="Logging in..."
-            class="w-full px-5 py-2.5 border border-neutral-900 bg-neutral-900 text-white text-sm font-normal tracking-wide uppercase transition-all duration-200 hover:bg-neutral-700 hover:border-neutral-700 cursor-pointer"
+            class="w-full px-5 py-2.5 border bg-(--accent-action) text-(--on-accent) border-(--accent-action) text-sm font-normal transition-all duration-200 hover:bg-(--surface-muted) hover:border-(--border) cursor-pointer"
           >
             Log in
           </button>
@@ -54,21 +54,21 @@
             name={@form[:remember_me].name}
             value="true"
             phx-disable-with="Logging in..."
-            class="w-full px-5 py-2.5 border border-neutral-900 bg-neutral-900 text-white text-sm font-normal tracking-wide uppercase transition-all duration-200 hover:bg-neutral-700 hover:border-neutral-700 cursor-pointer"
+            class="w-full px-5 py-2.5 border bg-(--accent-action) text-(--on-accent) border-(--accent-action) text-sm font-normal transition-all duration-200 hover:bg-(--surface-muted) hover:border-(--border) cursor-pointer"
           >
             Keep me logged in on this device
           </button>
           <button
             type="submit"
             phx-disable-with="Logging in..."
-            class="w-full px-5 py-2.5 border border-neutral-900 text-sm font-normal tracking-wide uppercase transition-all duration-200 bg-transparent hover:bg-neutral-900 hover:text-white cursor-pointer"
+            class="w-full px-5 py-2.5 border border-(--border-strong) text-sm font-normal transition-all duration-200 bg-transparent hover:bg-(--surface-muted) hover:text-(--on-accent) cursor-pointer"
           >
             Log me in only this time
           </button>
         <% end %>
       </.form>
 
-      <p :if={!@user.confirmed_at} class="mt-6 text-xs font-normal text-neutral-400">
+      <p :if={!@user.confirmed_at} class="mt-6 text-xs font-normal text-(--muted)">
         Tip: If you prefer passwords, you can enable them in the user settings.
       </p>
     </div>

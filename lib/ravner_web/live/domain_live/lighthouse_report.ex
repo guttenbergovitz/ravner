@@ -149,7 +149,10 @@ defmodule RavnerWeb.DomainLive.LighthouseReport do
       label="Inventory sections"
     >
       <:sidebar>
-        <Layouts.inventory_sidebar active={:domains} />
+        <Layouts.page_sidebar
+          current_path={assigns[:current_path]}
+          current_scope={assigns[:current_scope]}
+        />
       </:sidebar>
       <div class="py-2">
         <%!-- Breadcrumb --%>
@@ -165,7 +168,7 @@ defmodule RavnerWeb.DomainLive.LighthouseReport do
         <div class="flex items-center justify-between mb-8">
           <div>
             <h1 class="text-2xl font-normal tracking-tight">PageSpeed Report</h1>
-            <p class="text-sm font-normal text-neutral-500 mt-1">
+            <p class="text-sm font-normal text-(--muted) mt-1">
               Google Lighthouse · Performance & SEO audit
             </p>
           </div>
@@ -173,7 +176,7 @@ defmodule RavnerWeb.DomainLive.LighthouseReport do
             id="rescan-lighthouse-btn"
             phx-click="rescan"
             disabled={!Ravner.Accounts.ScopeResolver.can_scan_domain?(@current_scope, @domain)}
-            class="text-xs font-normal px-3 py-1.5 border border-neutral-300 text-neutral-600 hover:border-neutral-900 hover:text-neutral-900 transition-colors"
+            class="text-xs font-normal px-3 py-1.5 border border-(--border) text-(--muted) hover:border-(--border-strong) hover:text-(--text-strong) transition-colors"
           >
             Re-scan
           </button>
@@ -181,7 +184,7 @@ defmodule RavnerWeb.DomainLive.LighthouseReport do
 
         <%= if is_nil(@scan) do %>
           <div class="card-line py-12 text-center">
-            <p class="text-sm font-normal text-neutral-400">
+            <p class="text-sm font-normal text-(--muted)">
               No Lighthouse scan results yet. Run a scan from the domain page.
             </p>
           </div>
@@ -211,37 +214,37 @@ defmodule RavnerWeb.DomainLive.LighthouseReport do
                     <span class="text-lg font-normal">{score || "—"}</span>
                   </div>
                 </div>
-                <span class="text-xs font-normal text-neutral-500">{label}</span>
+                <span class="text-xs font-normal text-(--muted)">{label}</span>
               </div>
             <% end %>
           </div>
 
           <%!-- Key metrics --%>
           <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-10">
-            <div class="border border-neutral-200 p-4 text-center dark:border-neutral-700">
+            <div class="border border-(--border) p-4 text-center">
               <div class="text-lg font-normal">{format_ms(@scan.fcp_ms)}</div>
-              <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1">FCP</div>
+              <div class="text-xs text-(--muted) mt-1">FCP</div>
             </div>
-            <div class="border border-neutral-200 p-4 text-center dark:border-neutral-700">
+            <div class="border border-(--border) p-4 text-center">
               <div class="text-lg font-normal">{format_ms(@scan.lcp_ms)}</div>
-              <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1">LCP</div>
+              <div class="text-xs text-(--muted) mt-1">LCP</div>
             </div>
-            <div class="border border-neutral-200 p-4 text-center dark:border-neutral-700">
+            <div class="border border-(--border) p-4 text-center">
               <div class="text-lg font-normal">{format_ms(@scan.tbt_ms)}</div>
-              <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1">TBT</div>
+              <div class="text-xs text-(--muted) mt-1">TBT</div>
             </div>
-            <div class="border border-neutral-200 p-4 text-center dark:border-neutral-700">
+            <div class="border border-(--border) p-4 text-center">
               <div class="text-lg font-normal">{format_cls(@scan.cls)}</div>
-              <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1">CLS</div>
+              <div class="text-xs text-(--muted) mt-1">CLS</div>
             </div>
-            <div class="border border-neutral-200 p-4 text-center dark:border-neutral-700">
+            <div class="border border-(--border) p-4 text-center">
               <div class="text-lg font-normal">{format_ms(@scan.speed_index_ms)}</div>
-              <div class="text-3xs uppercase tracking-wide text-neutral-400 mt-1">Speed Index</div>
+              <div class="text-xs text-(--muted) mt-1">Speed Index</div>
             </div>
           </div>
 
           <%!-- Scan metadata --%>
-          <div class="flex items-center gap-4 text-xs font-normal text-neutral-400 mb-6">
+          <div class="flex items-center gap-4 text-xs font-normal text-(--muted) mb-6">
             <span>URL: {@scan.url}</span>
             <span>·</span>
             <span>Scanned: {Calendar.strftime(@scan.completed_at, "%Y-%m-%d %H:%M")}</span>
@@ -250,26 +253,26 @@ defmodule RavnerWeb.DomainLive.LighthouseReport do
           <%!-- Opportunities --%>
           <%= if @opportunities != [] do %>
             <div class="card-line mb-6">
-              <h2 class="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mb-4 uppercase tracking-wider">
+              <h2 class="text-sm font-semibold text-(--text-strong) mb-4">
                 Opportunities
               </h2>
               <div class="space-y-4">
                 <%= for audit <- @opportunities do %>
-                  <div class="pb-4 border-b border-neutral-100 dark:border-neutral-800 last:border-0 last:pb-0">
+                  <div class="pb-4 border-b border-(--border) last:border-0 last:pb-0">
                     <div class="flex items-start justify-between text-sm">
-                      <span class="font-medium text-neutral-850 dark:text-neutral-200">
+                      <span class="font-medium text-(--muted)">
                         {audit["title"]}
                       </span>
                       <span
                         :if={audit["displayValue"]}
-                        class="text-xs font-mono text-amber-700 bg-amber-50 dark:bg-amber-950/20 dark:text-amber-400 px-2 py-0.5 border border-amber-100 dark:border-amber-900/30 shrink-0 ml-4"
+                        class="text-xs font-mono text-(--warning) bg-(--warning-soft) px-2 py-0.5 border border-(--warning) shrink-0 ml-4"
                       >
                         {audit["displayValue"]}
                       </span>
                     </div>
                     <p
                       :if={audit["description"]}
-                      class="text-xs font-normal text-neutral-500 dark:text-neutral-450 mt-1.5 leading-relaxed"
+                      class="text-xs font-normal text-(--muted) mt-1.5 leading-relaxed"
                     >
                       {format_description(audit["description"])}
                     </p>
@@ -282,26 +285,26 @@ defmodule RavnerWeb.DomainLive.LighthouseReport do
           <%!-- Diagnostics --%>
           <%= if @diagnostics != [] do %>
             <div class="card-line">
-              <h2 class="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mb-4 uppercase tracking-wider">
+              <h2 class="text-sm font-semibold text-(--text-strong) mb-4">
                 Diagnostics
               </h2>
               <div class="space-y-4">
                 <%= for audit <- @diagnostics do %>
-                  <div class="pb-4 border-b border-neutral-100 dark:border-neutral-800 last:border-0 last:pb-0">
+                  <div class="pb-4 border-b border-(--border) last:border-0 last:pb-0">
                     <div class="flex items-start justify-between text-sm">
-                      <span class="font-medium text-neutral-850 dark:text-neutral-200">
+                      <span class="font-medium text-(--muted)">
                         {audit["title"]}
                       </span>
                       <span
                         :if={audit["displayValue"]}
-                        class="text-xs font-mono text-neutral-600 bg-neutral-50 dark:bg-neutral-800 dark:text-neutral-450 px-2 py-0.5 border border-neutral-200 dark:border-neutral-700 shrink-0 ml-4"
+                        class="text-xs font-mono text-(--muted) bg-(--surface-muted) px-2 py-0.5 border border-(--border) shrink-0 ml-4"
                       >
                         {audit["displayValue"]}
                       </span>
                     </div>
                     <p
                       :if={audit["description"]}
-                      class="text-xs font-normal text-neutral-500 dark:text-neutral-450 mt-1.5 leading-relaxed"
+                      class="text-xs font-normal text-(--muted) mt-1.5 leading-relaxed"
                     >
                       {format_description(audit["description"])}
                     </p>

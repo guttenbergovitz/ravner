@@ -32,7 +32,7 @@ defmodule Ravner.ScanConfig do
       :security_scanner,
       :security_scan_mode
     ])
-    |> validate_inclusion(:security_scanner, ["nuclei", "lonkero"])
+    |> validate_inclusion(:security_scanner, ["nuclei"])
     |> validate_inclusion(:security_scan_mode, ["light", "heavy"])
     |> validate_values_in(:nuclei_severities, @valid_severities)
     |> validate_values_in(:nuclei_tags, @valid_tags)

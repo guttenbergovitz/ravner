@@ -1,5 +1,14 @@
-<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
-  <div class="mx-auto max-w-[1400px] px-6 py-10">
+<Layouts.section_shell
+  flash={@flash}
+  current_scope={@current_scope}
+  current_path={assigns[:current_path]}
+  label="Section navigation"
+  sidebar_id="page-sidebar"
+>
+  <:sidebar>
+    <Layouts.page_sidebar current_path={assigns[:current_path]} current_scope={@current_scope} />
+  </:sidebar>
+  <div class="page-container py-10">
     <RavnerWeb.DS.page_header
       eyebrow="Ownership"
       title="Ownership overview"
@@ -25,38 +34,25 @@
 
     <RavnerWeb.DS.disclosure
       id="ownership-onboarding-details"
-      open={@stats.brands_count == 0}
       title="How ownership works"
       meta="Brand → Organization → Project → People"
       class="mt-8 mb-10"
     >
-      <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        <div>
-          <p class="text-sm font-semibold text-(--text-strong)">Brand / company group</p>
-          <p class="mt-1 text-sm text-(--muted)">
-            The top-level entity: a corporate brand, holding company or product family (e.g. <em>Acme Corp</em>).
-          </p>
-        </div>
-        <div>
-          <p class="text-sm font-semibold text-(--text-strong)">Organization / department</p>
-          <p class="mt-1 text-sm text-(--muted)">
-            A legal entity, regional office, client or internal department under a brand (e.g. <em>Acme Germany GmbH</em>).
-          </p>
-        </div>
-        <div>
-          <p class="text-sm font-semibold text-(--text-strong)">Project / initiative</p>
-          <p class="mt-1 text-sm text-(--muted)">
-            A specific work effort with a defined team and deliverables (e.g. <em>Website Relaunch 2025</em>).
-          </p>
-        </div>
-        <div>
-          <p class="text-sm font-semibold text-(--text-strong)">Person / team member</p>
-          <p class="mt-1 text-sm text-(--muted)">
-            An individual on one or more projects, with a role such as Owner, Manager or Developer.
-          </p>
-        </div>
-      </div>
-      <p class="mt-6 max-w-3xl text-sm text-(--muted)">
+      <RavnerWeb.DS.definition_list>
+        <:item term="Brand / company group">
+          The top-level entity: a corporate brand, holding company or product family (e.g. <em>Acme Corp</em>).
+        </:item>
+        <:item term="Organization / department">
+          A legal entity, regional office, client or internal department under a brand (e.g. <em>Acme Germany GmbH</em>).
+        </:item>
+        <:item term="Project / initiative">
+          A specific work effort with a defined team and deliverables (e.g. <em>Website Relaunch 2025</em>).
+        </:item>
+        <:item term="Person / team member">
+          An individual on one or more projects, with a role such as Owner, Manager or Developer.
+        </:item>
+      </RavnerWeb.DS.definition_list>
+      <p class="mt-4 max-w-3xl text-sm text-(--muted)">
         <span class="font-semibold text-(--text)">Tip:</span>
         start with a brand, add organizations under it, assign projects and add people with roles.
         Link every domain to a project or organization so nothing falls through the cracks.
@@ -215,4 +211,4 @@
       </aside>
     </div>
   </div>
-</Layouts.app>
+</Layouts.section_shell>

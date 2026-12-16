@@ -94,26 +94,26 @@ defmodule RavnerWeb.OwnershipLive.PersonShowTest do
       assert html =~ "Leadership"
 
       # Governance section
-      assert has_element?(view, "h2", "Leadership & Governance Responsibilities")
+      assert has_element?(view, "h2", "Leadership and governance responsibilities")
 
       # Delivery Lead (PM) card
-      assert has_element?(view, "span", "Delivery Lead (Project Manager)")
+      assert has_element?(view, "span", "Delivery lead (project manager)")
       assert has_element?(view, "a", pm_project.name)
 
       # Client Lead (PO) card
-      assert has_element?(view, "span", "Client Lead (Product Owner)")
+      assert has_element?(view, "span", "Client lead (product owner)")
       assert has_element?(view, "a", po_project.name)
 
       # Brand Manager card
-      assert has_element?(view, "span", "Brand Manager")
+      assert has_element?(view, "span", "Brand manager")
       assert has_element?(view, "a", brand.name)
 
       # Organization Manager card
-      assert has_element?(view, "span", "Organization Manager")
+      assert has_element?(view, "span", "Organization manager")
       assert has_element?(view, "a", org.name)
 
       # Technical roster section
-      assert has_element?(view, "h2", "Technical Team Roster Assignments")
+      assert has_element?(view, "h2", "Technical team roster assignments")
     end
   end
 end
