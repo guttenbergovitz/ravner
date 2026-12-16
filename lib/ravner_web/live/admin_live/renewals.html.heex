@@ -91,7 +91,7 @@
               class={[
                 "text-xs font-mono px-2.5 py-1.5 rounded border transition-colors cursor-pointer",
                 @horizon == id &&
-                  "bg-(--surface-muted) text-(--on-accent) border-(--border-strong)",
+                  "bg-(--accent-soft) text-(--text-strong) border-(--accent)",
                 @horizon != id &&
                   "bg-(--surface) text-(--muted) border-(--border) hover:border-(--border-strong)"
               ]}
@@ -116,7 +116,7 @@
               class={[
                 "text-xs font-mono px-2.5 py-1.5 rounded border transition-colors cursor-pointer",
                 @kind_filter == id &&
-                  "bg-(--surface-muted) text-(--on-accent) border-(--border-strong)",
+                  "bg-(--accent-soft) text-(--text-strong) border-(--accent)",
                 @kind_filter != id &&
                   "bg-(--surface) text-(--muted) border-(--border) hover:border-(--border-strong)"
               ]}
@@ -149,21 +149,12 @@
           <tbody class="divide-y divide-(--border)">
             <%= for item <- @renewals do %>
               <% expired = item.days_remaining < 0 %>
-              <% soon = item.days_remaining >= 0 and item.days_remaining <= 14 %>
               <tr
                 id={"renewal-row-#{String.replace(item.id, ":", "-")}"}
                 class="hover:bg-(--surface-muted) transition-colors"
               >
                 <td class="px-5 py-3.5 whitespace-nowrap">
-                  <span class={[
-                    "inline-flex items-center gap-1 text-xs font-mono px-2 py-0.5 rounded border",
-                    item.kind == :ssl &&
-                      "bg-(--info-soft) text-(--info) border-(--info)",
-                    item.kind == :whois &&
-                      "bg-(--info-soft) text-(--info) border-(--info)",
-                    item.kind == :risk_exception &&
-                      "bg-(--warning-soft) text-(--warning) border-(--warning)"
-                  ]}>
+                  <RavnerWeb.DS.status_badge tone={kind_tone(item.kind)}>
                     <.icon
                       name={
                         case item.kind do
@@ -172,16 +163,14 @@
                           :risk_exception -> "hero-shield-exclamation"
                         end
                       }
-                      class="w-3 h-3"
+                      class="size-3"
                     />
-                    <span>
-                      {case item.kind do
-                        :ssl -> "SSL"
-                        :whois -> "WHOIS"
-                        :risk_exception -> "RISK"
-                      end}
-                    </span>
-                  </span>
+                    {case item.kind do
+                      :ssl -> "SSL"
+                      :whois -> "WHOIS"
+                      :risk_exception -> "Risk"
+                    end}
+                  </RavnerWeb.DS.status_badge>
                 </td>
                 <td class="px-5 py-3.5">
                   <.link
@@ -198,21 +187,13 @@
                   {Calendar.strftime(item.expires_at, "%Y-%m-%d")}
                 </td>
                 <td class="px-5 py-3.5 whitespace-nowrap">
-                  <span class={[
-                    "text-xs font-normal px-2 py-0.5 border",
-                    expired &&
-                      "text-(--danger) bg-(--danger-soft) border-(--danger)",
-                    soon &&
-                      "text-(--warning) bg-(--warning-soft) border-(--warning)",
-                    (!expired and !soon) &&
-                      "text-(--success) bg-(--success-soft) border-(--success)"
-                  ]}>
+                  <RavnerWeb.DS.status_badge tone={urgency_tone(item.days_remaining)}>
                     <%= if expired do %>
                       Overdue ({abs(item.days_remaining)}d)
                     <% else %>
                       In {item.days_remaining}d
                     <% end %>
-                  </span>
+                  </RavnerWeb.DS.status_badge>
                 </td>
                 <td class="px-5 py-3.5 text-2xs font-mono text-(--muted)">
                   {item.lifecycle_state}

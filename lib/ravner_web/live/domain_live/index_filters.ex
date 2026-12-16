@@ -403,7 +403,7 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
                           "flex-1 flex items-center justify-between gap-2 px-2 py-1.5 text-left text-2xs font-normal transition-all cursor-pointer rounded-sm",
                           cond do
                             base_active ->
-                              "bg-(--surface-muted) text-(--on-accent)"
+                              "bg-(--accent-soft) text-(--text-strong)"
 
                             active_ver_count > 0 ->
                               "bg-(--info-soft) text-(--info) border border-(--info)/40 bg-(--info-soft)/40 text-(--info) border-(--info)/40"

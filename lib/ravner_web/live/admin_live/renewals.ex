@@ -134,4 +134,11 @@ defmodule RavnerWeb.AdminLive.Renewals do
       str
     end
   end
+
+  defp kind_tone(:risk_exception), do: :warning
+  defp kind_tone(_kind), do: :info
+
+  defp urgency_tone(days) when days < 0, do: :danger
+  defp urgency_tone(days) when days <= 14, do: :warning
+  defp urgency_tone(_days), do: :success
 end
