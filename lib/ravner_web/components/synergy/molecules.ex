@@ -27,7 +27,7 @@ defmodule RavnerWeb.Components.Synergy.Molecules do
     ~H"""
     <div
       class={[
-        "border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-4 transition-colors",
+        "border border-(--border) bg-(--surface) p-4 transition-colors",
         @class
       ]}
       {@rest}
@@ -36,7 +36,7 @@ defmodule RavnerWeb.Components.Synergy.Molecules do
       <p class={["text-2xl font-normal tracking-tight", value_tone_classes(@tone)]}>
         {@value}
       </p>
-      <p :if={@hint} class="text-2xs text-neutral-400 dark:text-neutral-500 mt-1">
+      <p :if={@hint} class="text-2xs text-(--muted) mt-1">
         {@hint}
       </p>
     </div>
@@ -56,14 +56,14 @@ defmodule RavnerWeb.Components.Synergy.Molecules do
   def synergy_empty_state(assigns) do
     ~H"""
     <div class={[
-      "border border-dashed border-neutral-200 dark:border-neutral-700 px-6 py-10 text-center",
+      "border border-dashed border-(--border) px-6 py-10 text-center",
       @class
     ]}>
-      <.icon name={@icon} class="w-7 h-7 mx-auto mb-2.5 text-neutral-400 dark:text-neutral-600" />
-      <p class="text-sm font-normal text-neutral-700 dark:text-neutral-200">{@title}</p>
+      <.icon name={@icon} class="w-7 h-7 mx-auto mb-2.5 text-(--muted)" />
+      <p class="text-sm font-normal text-(--muted)">{@title}</p>
       <p
         :if={@description}
-        class="text-xs text-neutral-400 dark:text-neutral-500 mt-1 max-w-md mx-auto"
+        class="text-xs text-(--muted) mt-1 max-w-md mx-auto"
       >
         {@description}
       </p>
@@ -88,7 +88,7 @@ defmodule RavnerWeb.Components.Synergy.Molecules do
   def synergy_tab_bar(assigns) do
     ~H"""
     <div class={[
-      "inline-flex bg-neutral-100 dark:bg-neutral-800 p-1 rounded-md border border-neutral-200/80 dark:border-neutral-700/80",
+      "inline-flex bg-(--surface-muted) p-1 rounded-md border border-(--border)",
       @class
     ]}>
       <%= for tab <- @tabs do %>
@@ -101,19 +101,19 @@ defmodule RavnerWeb.Components.Synergy.Molecules do
           class={[
             "px-3.5 py-1.5 text-xs font-medium rounded-sm transition-colors cursor-pointer inline-flex items-center gap-1.5",
             active? &&
-              "bg-white text-neutral-900 shadow-xs dark:bg-neutral-700 dark:text-neutral-100",
+              "bg-(--surface) text-(--text-strong) shadow-xs",
             !active? &&
-              "text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200"
+              "text-(--muted) hover:text-(--text-strong)"
           ]}
         >
           <span>{label}</span>
           <span
             :if={!is_nil(count)}
             class={[
-              "text-3xs font-mono px-1.5 py-0.25 rounded-sm",
-              active? && "bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200",
+              "text-xs font-mono px-1.5 py-0.25 rounded-sm",
+              active? && "bg-(--surface-muted) text-(--muted)",
               !active? &&
-                "bg-neutral-200/70 text-neutral-500 dark:bg-neutral-700/70 dark:text-neutral-400"
+                "bg-(--surface-muted) text-(--muted)"
             ]}
           >
             {count}
@@ -192,7 +192,7 @@ defmodule RavnerWeb.Components.Synergy.Molecules do
           <label for={"#{@id}-query"} class="sr-only">{@label}</label>
           <.icon
             name="hero-magnifying-glass"
-            class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
+            class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-(--muted)"
           />
           <input
             type="text"
@@ -221,10 +221,10 @@ defmodule RavnerWeb.Components.Synergy.Molecules do
               name={filter.name}
               id={"#{@id}-#{filter.name}"}
               class={[
-                "border border-neutral-200 bg-white focus:outline-none focus:border-neutral-900 transition-colors dark:border-neutral-700 dark:bg-neutral-800 dark:focus:border-neutral-300",
+                "border border-(--border) bg-(--surface) focus:outline-none focus:border-(--border-strong) transition-colors",
                 if(@compact,
-                  do: "pl-3 pr-8 py-2.5 text-sm font-normal text-neutral-900 dark:text-neutral-100",
-                  else: "py-1.5 px-2 text-xs text-neutral-800 dark:text-neutral-200"
+                  do: "pl-3 pr-8 py-2.5 text-sm font-normal text-(--text-strong)",
+                  else: "py-1.5 px-2 text-xs text-(--text-strong)"
                 )
               ]}
             >
@@ -245,7 +245,7 @@ defmodule RavnerWeb.Components.Synergy.Molecules do
           type="button"
           phx-click={@on_reset}
           phx-value-query=""
-          class="text-xs font-normal text-neutral-500 hover:text-neutral-900 transition-colors cursor-pointer dark:text-neutral-400 dark:hover:text-neutral-100"
+          class="text-xs font-normal text-(--muted) hover:text-(--text-strong) transition-colors cursor-pointer"
         >
           {reset_label(@reset_label, @compact)}
         </button>
@@ -270,12 +270,12 @@ defmodule RavnerWeb.Components.Synergy.Molecules do
   def synergy_key_value(assigns) do
     ~H"""
     <div class={[
-      "flex items-baseline justify-between gap-4 py-2 border-b border-neutral-100 dark:border-neutral-800 last:border-b-0",
+      "flex items-baseline justify-between gap-4 py-2 border-b border-(--border) last:border-b-0",
       @class
     ]}>
       <span class="section-label shrink-0">{@label}</span>
       <span class={[
-        "text-xs text-neutral-900 dark:text-neutral-100 text-right truncate",
+        "text-xs text-(--text-strong) text-right truncate",
         @mono && "font-mono"
       ]}>
         <%= if @inner_block != [] do %>
@@ -302,10 +302,10 @@ defmodule RavnerWeb.Components.Synergy.Molecules do
   defp reset_label(nil, false), do: "Reset"
   defp reset_label(label, _compact), do: label
 
-  defp value_tone_classes(:neutral), do: "text-neutral-900 dark:text-neutral-100"
-  defp value_tone_classes(:info), do: "text-blue-600 dark:text-blue-400"
-  defp value_tone_classes(:success), do: "text-emerald-600 dark:text-emerald-400"
-  defp value_tone_classes(:warning), do: "text-amber-600 dark:text-amber-400"
-  defp value_tone_classes(:danger), do: "text-red-600 dark:text-red-400"
-  defp value_tone_classes(:accent), do: "text-purple-600 dark:text-purple-400"
+  defp value_tone_classes(:neutral), do: "text-(--text-strong)"
+  defp value_tone_classes(:info), do: "text-(--info)"
+  defp value_tone_classes(:success), do: "text-(--success)"
+  defp value_tone_classes(:warning), do: "text-(--warning)"
+  defp value_tone_classes(:danger), do: "text-(--danger)"
+  defp value_tone_classes(:accent), do: "text-(--accent-action)"
 end

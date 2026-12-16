@@ -60,7 +60,7 @@ defmodule RavnerWeb.DomainLive.ShowTest do
 
       {:ok, view, _html} = live(conn, ~p"/domains/#{domain.id}")
 
-      assert has_element?(view, "#lifecycle-menu-show .bg-teal-600")
+      assert has_element?(view, "#lifecycle-menu-show [class*='accent-action']")
     end
   end
 

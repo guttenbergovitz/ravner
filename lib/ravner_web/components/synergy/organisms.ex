@@ -27,7 +27,7 @@ defmodule RavnerWeb.Components.Synergy.Organisms do
   def synergy_page_header(assigns) do
     ~H"""
     <div class={[
-      "flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 pb-4 border-b border-neutral-200 dark:border-neutral-800",
+      "flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 pb-4 border-b border-(--border)",
       @class
     ]}>
       <div>
@@ -68,7 +68,7 @@ defmodule RavnerWeb.Components.Synergy.Organisms do
     ~H"""
     <section
       class={[
-        "border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 transition-colors",
+        "border border-(--border) bg-(--surface) transition-colors",
         @compact && "p-4",
         !@compact && "p-6",
         @class
@@ -133,7 +133,7 @@ defmodule RavnerWeb.Components.Synergy.Organisms do
         id={@dialog_id}
         phx-click-away={@close_cmd}
         class={[
-          "w-full bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 shadow-xl overflow-hidden",
+          "w-full bg-(--surface) border border-(--border) shadow-xl overflow-hidden",
           modal_size_classes(@size)
         ]}
       >
@@ -166,7 +166,7 @@ defmodule RavnerWeb.Components.Synergy.Organisms do
         <div
           :if={@footer != []}
           id={"#{@id}-footer"}
-          class="px-6 py-3.5 border-t border-(--border) bg-neutral-50/70 flex items-center justify-end gap-2"
+          class="px-6 py-3.5 border-t border-(--border) bg-(--surface-muted) flex items-center justify-end gap-2"
         >
           {render_slot(@footer)}
         </div>
@@ -199,7 +199,7 @@ defmodule RavnerWeb.Components.Synergy.Organisms do
 
     ~H"""
     <div class={[
-      "border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 overflow-hidden",
+      "border border-(--border) bg-(--surface) overflow-hidden",
       @class
     ]}>
       <div class="overflow-x-auto">

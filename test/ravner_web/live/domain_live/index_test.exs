@@ -34,7 +34,7 @@ defmodule RavnerWeb.DomainLive.IndexTest do
       )
       |> render_click()
 
-      assert has_element?(view, "#lifecycle-menu-#{domain.id} button.bg-orange-500")
+      assert has_element?(view, "#lifecycle-menu-#{domain.id} button[class*='--warning']")
       assert Domains.get_domain!(domain.id).lifecycle_state == :deprecated
     end
 
@@ -153,7 +153,7 @@ defmodule RavnerWeb.DomainLive.IndexTest do
       )
       |> render_click()
 
-      assert has_element?(view, "#lifecycle-menu-#{subdomain.id} button.bg-orange-500")
+      assert has_element?(view, "#lifecycle-menu-#{subdomain.id} button[class*='--warning']")
       assert Domains.get_domain!(subdomain.id).lifecycle_state == :deprecated
     end
 
