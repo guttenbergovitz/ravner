@@ -162,17 +162,14 @@ defmodule RavnerWeb.CoreComponents do
       <label>
         <span
           :if={@label}
-          class="block text-xs font-normal tracking-wide uppercase text-neutral-500 dark:text-neutral-400 mb-2"
+          class="form-label block mb-2"
         >
           {@label}
         </span>
         <select
           id={@id}
           name={@name}
-          class={[
-            "w-full px-0 py-3 border-0 border-b border-neutral-300 bg-transparent text-neutral-900 focus:outline-none focus:border-neutral-900 focus-visible:ring-2 focus-visible:ring-neutral-900/10 transition-colors text-sm dark:border-neutral-600 dark:text-neutral-100 dark:focus:border-neutral-300",
-            @errors != [] && "border-red-300"
-          ]}
+          class={["input-line pr-8", @errors != [] && "border-(--danger)"]}
           multiple={@multiple}
           {@rest}
         >
@@ -191,17 +188,14 @@ defmodule RavnerWeb.CoreComponents do
       <label>
         <span
           :if={@label}
-          class="block text-xs font-normal tracking-wide uppercase text-neutral-500 dark:text-neutral-400 mb-2"
+          class="form-label block mb-2"
         >
           {@label}
         </span>
         <textarea
           id={@id}
           name={@name}
-          class={[
-            "w-full px-0 py-3 border-0 border-b border-neutral-300 bg-transparent text-neutral-900 focus:outline-none focus:border-neutral-900 focus-visible:ring-2 focus-visible:ring-neutral-900/10 transition-colors text-sm resize-none dark:border-neutral-600 dark:text-neutral-100 dark:focus:border-neutral-300",
-            @errors != [] && "border-red-300"
-          ]}
+          class={["input-line py-2 min-h-20", @errors != [] && "border-(--danger)"]}
           {@rest}
         >{Phoenix.HTML.Form.normalize_value("textarea", @value)}</textarea>
       </label>
@@ -216,7 +210,7 @@ defmodule RavnerWeb.CoreComponents do
       <label>
         <span
           :if={@label}
-          class="block text-xs font-normal tracking-wide uppercase text-neutral-500 dark:text-neutral-400 mb-2"
+          class="form-label block mb-2"
         >
           {@label}
         </span>
@@ -225,10 +219,7 @@ defmodule RavnerWeb.CoreComponents do
           name={@name}
           id={@id}
           value={Phoenix.HTML.Form.normalize_value(@type, @value)}
-          class={[
-            "w-full px-0 py-3 border-0 border-b border-neutral-300 bg-transparent text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 focus-visible:ring-2 focus-visible:ring-neutral-900/10 transition-colors text-sm dark:border-neutral-600 dark:text-neutral-100 dark:placeholder-neutral-500 dark:focus:border-neutral-300",
-            @errors != [] && "border-red-300"
-          ]}
+          class={["input-line", @errors != [] && "border-(--danger)"]}
           {@rest}
         />
       </label>

@@ -83,7 +83,8 @@ defmodule RavnerWeb.DS do
   attr :class, :any, default: nil
 
   attr :rest, :global,
-    include: ~w(id type disabled phx-click phx-value-tab phx-value-scope phx-target)
+    include:
+      ~w(id type disabled onclick phx-click phx-hook phx-value-tab phx-value-scope phx-target)
 
   slot :inner_block, required: true
 
@@ -151,6 +152,7 @@ defmodule RavnerWeb.DS do
   attr :value, :any, required: true
   attr :note, :string, default: nil
   attr :navigate, :string, default: nil
+  attr :meter, :integer, default: nil
   attr :class, :any, default: nil
 
   def metric(assigns) do
@@ -160,10 +162,10 @@ defmodule RavnerWeb.DS do
       navigate={@navigate}
       class={["card-line block transition-colors hover:border-(--border-strong)", @class]}
     >
-      <.metric_body label={@label} value={@value} note={@note} />
+      <.metric_body label={@label} value={@value} note={@note} meter={@meter} />
     </.link>
     <div :if={!@navigate} class={["card-line", @class]}>
-      <.metric_body label={@label} value={@value} note={@note} />
+      <.metric_body label={@label} value={@value} note={@note} meter={@meter} />
     </div>
     """
   end
@@ -171,14 +173,33 @@ defmodule RavnerWeb.DS do
   attr :label, :string, required: true
   attr :value, :any, required: true
   attr :note, :string, default: nil
+  attr :meter, :integer, default: nil
 
   defp metric_body(assigns) do
     ~H"""
     <p class="font-display text-3xl tabular-nums text-(--text-strong)">{@value}</p>
     <p class="font-display text-base leading-tight text-(--text-strong)">{@label}</p>
     <p :if={@note} class="mt-1 text-xs text-(--muted)">{@note}</p>
+    <.meter :if={@meter} value={@meter} class="mt-3" />
     """
   end
+
+  @doc "Progress bar, 0–100. Tone follows the value: >=80 success, >=50 warning, else danger."
+  attr :value, :integer, required: true
+  attr :class, :any, default: nil
+
+  def meter(assigns) do
+    assigns = assign(assigns, :tone, meter_tone(assigns.value))
+
+    ~H"""
+    <progress class={["meter", "meter-#{@tone}", @class]} value={@value} max="100" aria-label="Score">
+    </progress>
+    """
+  end
+
+  defp meter_tone(v) when v >= 80, do: "success"
+  defp meter_tone(v) when v >= 50, do: "warning"
+  defp meter_tone(_), do: "danger"
 
   @doc "Section heading. Mono accent eyebrow + DM Serif title. level :h2 = section (2xl), :h3 = panel (xl)."
   attr :eyebrow, :string, default: nil
@@ -283,11 +304,16 @@ defmodule RavnerWeb.DS do
 
   @doc "Empty state wrapper for ad-hoc content: centred, no box (Seder: empty states are text, not boxes)."
   attr :class, :any, default: nil
+  attr :compact, :boolean, default: false
+  attr :rest, :global
   slot :inner_block, required: true
 
   def empty_block(assigns) do
     ~H"""
-    <div class={["py-16 text-center", @class]}>
+    <div
+      class={[if(@compact, do: "py-2 text-sm text-(--muted)", else: "py-16 text-center"), @class]}
+      {@rest}
+    >
       {render_slot(@inner_block)}
     </div>
     """
@@ -687,19 +713,27 @@ defmodule RavnerWeb.DS do
   @doc "Select with label. Options are {label, value} tuples; optional prompt row."
   attr :id, :string, default: nil
   attr :name, :string, required: true
-  attr :label, :string, required: true
+  attr :label, :any, default: nil
+  attr :compact, :boolean, default: false
   attr :options, :list, default: []
+  attr :value, :any, default: nil
   attr :prompt, :string, default: nil
   attr :class, :any, default: nil
   attr :rest, :global, include: ~w(disabled form required)
 
   def select(assigns) do
     ~H"""
-    <div class={["flex min-w-[10rem] flex-col gap-1.5", @class]}>
-      <label class="form-label" for={@id}>{@label}</label>
-      <select id={@id} name={@name} class="input-line pr-8" {@rest}>
+    <div class={[!@compact && "flex min-w-[10rem] flex-col gap-1.5", @class]}>
+      <label :if={@label} class="form-label" for={@id}>{@label}</label>
+      <select
+        id={@id}
+        name={@name}
+        class={[if(@compact, do: "input-line-sm pr-8", else: "input-line pr-8")]}
+        aria-label={@label || @name}
+        {@rest}
+      >
         <option :if={@prompt} value="">{@prompt}</option>
-        <option :for={{label, value} <- @options} value={value}>{label}</option>
+        <option :for={{label, opt} <- @options} value={opt} selected={@value == opt}>{label}</option>
       </select>
     </div>
     """

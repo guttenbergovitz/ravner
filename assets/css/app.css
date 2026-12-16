@@ -360,6 +360,23 @@
   }
 
   /* Button size modifier. Default is md (above); use btn-sm for toolbars and dense rows. */
+  .meter {
+    display: block;
+    width: 100%;
+    height: 0.375rem;
+    appearance: none;
+    border: 0;
+    border-radius: 999px;
+    background: var(--surface-muted);
+    overflow: hidden;
+  }
+  .meter::-webkit-progress-bar { background: var(--surface-muted); }
+  .meter::-webkit-progress-value { background: var(--meter-color); border-radius: 999px; }
+  .meter::-moz-progress-bar { background: var(--meter-color); border-radius: 999px; }
+  .meter-success { --meter-color: var(--success); }
+  .meter-warning { --meter-color: var(--warning); }
+  .meter-danger { --meter-color: var(--danger); }
+
   .btn-xs {
     min-height: 1.5rem;
     padding: 0 0.5rem;
@@ -421,6 +438,8 @@
   .tab-list {
     display: flex;
     flex-wrap: wrap;
+    gap: var(--space-5);
+    border-bottom: 1px solid var(--border);
   }
 
   .tab-list-scroll {
@@ -428,8 +447,6 @@
     gap: var(--space-3);
     overflow-x: auto;
     scrollbar-width: none;
-    gap: var(--space-5);
-    border-bottom: 1px solid var(--border);
   }
 
   .tab-line {
@@ -495,6 +512,12 @@
     font-family: var(--font-sans);
     font-size: var(--type-body);
     transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .input-line-sm {
+    min-height: 2rem;
+    padding: 0.25rem 0.625rem;
+    font-size: var(--type-small, 0.75rem);
   }
 
   .input-line::placeholder {
