@@ -12,6 +12,17 @@ defmodule RavnerWeb.DomainLive.IndexTest do
     {:ok, conn: log_in_user(conn, admin), admin: admin}
   end
 
+  describe "facet popovers" do
+    test "brand, organization and project popovers have a search input", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/domains")
+
+      for kind <- ["brand", "org", "project"] do
+        assert has_element?(view, "#facet-search-#{kind}[phx-hook='FacetSearch']")
+        assert has_element?(view, "#facet-list-#{kind}")
+      end
+    end
+  end
+
   describe "quick views" do
     test "no-brand view lists only domains without brand, counts shown", %{conn: conn} do
       orphan = DomainsFixtures.domain_fixture(%{name: "orphan-qv.example"})

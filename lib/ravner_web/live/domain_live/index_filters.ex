@@ -60,8 +60,20 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
           <.icon name="hero-chevron-down" class="size-3 transition-transform group-open:rotate-180" />
         </summary>
         <div class="absolute left-0 top-full z-40 mt-2 w-80 max-h-[28rem] overflow-y-auto card-line p-3">
+          <input
+            type="search"
+            placeholder="Search brands…"
+            aria-label="Search brands"
+            class="input-line-sm mb-2 w-full"
+            id="facet-search-brand"
+            phx-hook="FacetSearch"
+            data-target="facet-list-brand"
+          />
           <div>
-            <div class="space-y-1 max-h-48 overflow-y-auto pr-2 scrollbar-thin animate-in fade-in slide-in-from-top-1 duration-200">
+            <div
+              id="facet-list-brand"
+              class="space-y-1 max-h-48 overflow-y-auto pr-2 scrollbar-thin animate-in fade-in slide-in-from-top-1 duration-200"
+            >
               <% visible_brands =
                 Enum.filter(@facets.brands, fn {id, _, count} ->
                   @show_empty_facets || count > 0 || id in @brand_filter
@@ -101,8 +113,20 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
           <.icon name="hero-chevron-down" class="size-3 transition-transform group-open:rotate-180" />
         </summary>
         <div class="absolute left-0 top-full z-40 mt-2 w-80 max-h-[28rem] overflow-y-auto card-line p-3">
+          <input
+            type="search"
+            placeholder="Search organizations…"
+            aria-label="Search organizations"
+            class="input-line-sm mb-2 w-full"
+            id="facet-search-org"
+            phx-hook="FacetSearch"
+            data-target="facet-list-org"
+          />
           <div>
-            <div class="space-y-1 max-h-48 overflow-y-auto pr-2 scrollbar-thin animate-in fade-in slide-in-from-top-1 duration-200">
+            <div
+              id="facet-list-org"
+              class="space-y-1 max-h-48 overflow-y-auto pr-2 scrollbar-thin animate-in fade-in slide-in-from-top-1 duration-200"
+            >
               <% visible_orgs =
                 Enum.filter(@facets.organizations, fn {id, _, count} ->
                   @show_empty_facets || count > 0 || id in @org_filter
@@ -142,8 +166,20 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
           <.icon name="hero-chevron-down" class="size-3 transition-transform group-open:rotate-180" />
         </summary>
         <div class="absolute left-0 top-full z-40 mt-2 w-80 max-h-[28rem] overflow-y-auto card-line p-3">
+          <input
+            type="search"
+            placeholder="Search projects…"
+            aria-label="Search projects"
+            class="input-line-sm mb-2 w-full"
+            id="facet-search-project"
+            phx-hook="FacetSearch"
+            data-target="facet-list-project"
+          />
           <div>
-            <div class="space-y-1 max-h-64 overflow-y-auto pr-2 scrollbar-thin animate-in fade-in slide-in-from-top-1 duration-200">
+            <div
+              id="facet-list-project"
+              class="space-y-1 max-h-64 overflow-y-auto pr-2 scrollbar-thin animate-in fade-in slide-in-from-top-1 duration-200"
+            >
               <% visible_projects =
                 Enum.filter(@facets.projects, fn {id, _, count} ->
                   @show_empty_facets || count > 0 || id in @project_filter
