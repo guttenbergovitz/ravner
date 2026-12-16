@@ -914,4 +914,22 @@ defmodule RavnerWeb.DS do
     </div>
     """
   end
+
+  @doc "Compact term/definition list: one row per term, label left, description right on wide screens. For glossaries and help panels."
+  attr :class, :any, default: nil
+
+  slot :item, required: true do
+    attr :term, :string, required: true
+  end
+
+  def definition_list(assigns) do
+    ~H"""
+    <dl class={["divide-y divide-(--border)", @class]}>
+      <div :for={item <- @item} class="grid gap-1 py-3 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-6">
+        <dt class="text-sm font-semibold text-(--text-strong)">{item.term}</dt>
+        <dd class="text-sm text-(--muted)">{render_slot(item)}</dd>
+      </div>
+    </dl>
+    """
+  end
 end

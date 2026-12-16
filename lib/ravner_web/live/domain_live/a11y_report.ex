@@ -157,7 +157,10 @@ defmodule RavnerWeb.DomainLive.A11yReport do
       label="Inventory sections"
     >
       <:sidebar>
-        <Layouts.inventory_sidebar active={:domains} />
+        <Layouts.page_sidebar
+          current_path={assigns[:current_path]}
+          current_scope={assigns[:current_scope]}
+        />
       </:sidebar>
       <div class="py-2">
         <%!-- Header --%>

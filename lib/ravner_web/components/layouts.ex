@@ -266,13 +266,7 @@ defmodule RavnerWeb.Layouts do
         icon: "hero-server-stack",
         items:
           [
-            item("nav-domains", "Domains", "/domains", "hero-globe-alt"),
-            item(
-              "nav-applications",
-              "Applications",
-              "/ownership/landscape",
-              "hero-cube-transparent"
-            )
+            item("nav-domains", "Domains", "/domains", "hero-globe-alt")
           ] ++
             if(editor?,
               do: [
@@ -292,6 +286,12 @@ defmodule RavnerWeb.Layouts do
         icon: "hero-user-group",
         items: [
           item("nav-ownership", "Brands & organizations", "/ownership", "hero-building-office"),
+          item(
+            "nav-applications",
+            "Applications",
+            "/ownership/landscape",
+            "hero-cube-transparent"
+          ),
           item("nav-delivery", "Delivery", "/ownership/delivery", "hero-truck")
         ]
       },
@@ -433,172 +433,25 @@ defmodule RavnerWeb.Layouts do
   slot(:inner_block, required: true)
 
   def admin_shell(assigns) do
-    path = assigns[:current_path] || ""
-    is_admin? = assigns[:current_scope] && assigns.current_scope.user.role == :admin
+    admin? = assigns[:current_scope] && assigns.current_scope.user.role == :admin
+    {section, active_path} = RavnerWeb.NavContext.resolve(assigns[:current_path])
 
     assigns =
       assigns
-      |> assign(:resolved_path, path)
-      |> assign(:is_admin?, is_admin?)
+      |> assign(:section, section)
+      |> assign(:active_path, active_path)
+      |> assign(:is_admin?, admin?)
 
     ~H"""
     <Layouts.section_shell
       flash={@flash}
       current_scope={@current_scope}
       current_path={@current_path}
-      label="Admin sections"
+      label="Section navigation"
       sidebar_id="admin-sidebar"
     >
       <:sidebar>
-        <RavnerWeb.DS.side_nav_group title="People & Access">
-          <RavnerWeb.DS.side_nav_link
-            :if={@is_admin?}
-            to={~p"/admin/users"}
-            icon="hero-users"
-            label="Users & Logins"
-            active={String.starts_with?(@resolved_path, "/admin/users")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            to={~p"/admin/people"}
-            icon="hero-identification"
-            label="People Directory"
-            active={String.starts_with?(@resolved_path, "/admin/people")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            :if={@is_admin?}
-            to={~p"/admin/invites"}
-            icon="hero-envelope-open"
-            label="Invites"
-            active={String.starts_with?(@resolved_path, "/admin/invites")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            :if={@is_admin?}
-            to={~p"/admin/api-tokens"}
-            icon="hero-key"
-            label="API Tokens"
-            active={String.starts_with?(@resolved_path, "/admin/api-tokens")}
-          />
-        </RavnerWeb.DS.side_nav_group>
-        <RavnerWeb.DS.side_nav_group title="Notifications & Delivery">
-          <RavnerWeb.DS.side_nav_link
-            to={~p"/admin/settings/delivery"}
-            icon="hero-paper-airplane"
-            label="Delivery Channels"
-            active={String.starts_with?(@resolved_path, "/admin/settings/delivery")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            to={~p"/admin/settings/notifications"}
-            icon="hero-bell-alert"
-            label="Routing Rules & Logs"
-            active={String.starts_with?(@resolved_path, "/admin/settings/notifications")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            to={~p"/admin/uptime/notifications"}
-            icon="hero-clock"
-            label="Legacy Uptime Policies"
-            active={String.starts_with?(@resolved_path, "/admin/uptime/notifications")}
-          />
-        </RavnerWeb.DS.side_nav_group>
-        <RavnerWeb.DS.side_nav_group title="Integrations & Keys">
-          <RavnerWeb.DS.side_nav_link
-            to={~p"/admin/settings"}
-            icon="hero-wrench-screwdriver"
-            label="Scanners & VCS Keys"
-            active={@resolved_path == "/admin/settings"}
-          />
-          <RavnerWeb.DS.side_nav_link
-            to={~p"/admin/settings/sso"}
-            icon="hero-finger-print"
-            label="Single Sign-On (OIDC)"
-            active={String.starts_with?(@resolved_path, "/admin/settings/sso")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            to={~p"/admin/settings/ticketing"}
-            icon="hero-ticket"
-            label="Issue Trackers"
-            active={String.starts_with?(@resolved_path, "/admin/settings/ticketing")}
-          />
-        </RavnerWeb.DS.side_nav_group>
-        <RavnerWeb.DS.side_nav_group title="Operations & System">
-          <RavnerWeb.DS.side_nav_link
-            to={~p"/admin/triage"}
-            icon="hero-funnel"
-            label="Asset Triage"
-            active={String.starts_with?(@resolved_path, "/admin/triage")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            to={~p"/admin/renewals"}
-            icon="hero-calendar-days"
-            label="Renewal Calendar"
-            active={String.starts_with?(@resolved_path, "/admin/renewals")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            to={~p"/admin/risk-exceptions"}
-            icon="hero-document-check"
-            label="Risk Exceptions"
-            active={String.starts_with?(@resolved_path, "/admin/risk-exceptions")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            to={~p"/admin/compliance"}
-            icon="hero-clipboard-document-check"
-            label="Compliance Readiness"
-            active={String.starts_with?(@resolved_path, "/admin/compliance")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            to={~p"/admin/reports/executive"}
-            icon="hero-document-chart-bar"
-            label="Executive Report"
-            active={String.starts_with?(@resolved_path, "/admin/reports/executive")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            :if={@is_admin?}
-            to={~p"/admin/certificates"}
-            icon="hero-lock-closed"
-            label="SSL Certificates"
-            active={String.starts_with?(@resolved_path, "/admin/certificates")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            :if={@is_admin?}
-            to={~p"/admin/domain-registrations"}
-            icon="hero-globe-alt"
-            label="Domain Registrations"
-            active={String.starts_with?(@resolved_path, "/admin/domain-registrations")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            :if={@is_admin?}
-            to={~p"/admin/breach-findings"}
-            icon="hero-shield-exclamation"
-            label="Breach Findings"
-            active={String.starts_with?(@resolved_path, "/admin/breach-findings")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            :if={@is_admin?}
-            to={~p"/admin/jobs"}
-            icon="hero-queue-list"
-            label="Background Jobs"
-            active={String.starts_with?(@resolved_path, "/admin/jobs")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            to={~p"/admin/telemetry"}
-            icon="hero-chart-bar-square"
-            label="Telemetry & OTel"
-            active={String.starts_with?(@resolved_path, "/admin/telemetry")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            :if={@is_admin?}
-            to={~p"/admin/settings/system"}
-            icon="hero-cpu-chip"
-            label="System Status"
-            active={String.starts_with?(@resolved_path, "/admin/settings/system")}
-          />
-          <RavnerWeb.DS.side_nav_link
-            :if={@is_admin?}
-            to={~p"/admin/settings/backup"}
-            icon="hero-archive-box"
-            label="Backup & Restore"
-            active={String.starts_with?(@resolved_path, "/admin/settings/backup")}
-          />
-        </RavnerWeb.DS.side_nav_group>
+        <Layouts.page_sidebar current_path={@current_path} current_scope={@current_scope} />
       </:sidebar>
       {render_slot(@inner_block)}
     </Layouts.section_shell>
@@ -688,49 +541,49 @@ defmodule RavnerWeb.Layouts do
     """
   end
 
-  @doc "Inventory section navigation for the section shell sidebar. `active` is the current item key."
-  attr(:active, :atom, required: true)
+  @doc """
+  Page sidebar resolved from the request path: picks the thematic section and
+  the active link, and hides admin-only links for non-admins.
+  """
+  attr(:current_path, :string, default: nil)
+  attr(:current_scope, :map, default: nil)
 
-  def inventory_sidebar(assigns) do
+  def page_sidebar(assigns) do
+    {section, active_path} = RavnerWeb.NavContext.resolve(assigns.current_path)
+    admin? = !!(assigns.current_scope && assigns.current_scope.user.role == :admin)
+
+    assigns =
+      assigns
+      |> assign(:section, section)
+      |> assign(:active_path, active_path)
+      |> assign(:is_admin?, admin?)
+
     ~H"""
-    <RavnerWeb.DS.side_nav_group title="Inventory">
+    <Layouts.context_sidebar section={@section} active_path={@active_path} is_admin?={@is_admin?} />
+    """
+  end
+
+  @doc """
+  Contextual sidebar: shows only the links of one thematic section (see `RavnerWeb.NavContext`).
+  `active_path` marks the current link; `is_admin?` hides admin-only links.
+  """
+  attr(:section, :atom, required: true)
+  attr(:active_path, :string, default: nil)
+  attr(:is_admin?, :boolean, default: false)
+
+  def context_sidebar(assigns) do
+    section = RavnerWeb.NavContext.section(assigns.section)
+    links = RavnerWeb.NavContext.visible_links(assigns.section, assigns.is_admin?)
+    assigns = assigns |> assign(:title, section.title) |> assign(:links, links)
+
+    ~H"""
+    <RavnerWeb.DS.side_nav_group title={@title}>
       <RavnerWeb.DS.side_nav_link
-        to={~p"/domains"}
-        icon="hero-globe-alt"
-        label="Domains"
-        active={@active == :domains}
-      />
-      <RavnerWeb.DS.side_nav_link
-        to={~p"/ownership/landscape"}
-        icon="hero-cube-transparent"
-        label="Applications"
-        active={@active == :applications}
-      />
-      <RavnerWeb.DS.side_nav_link
-        to={~p"/admin/repositories"}
-        icon="hero-code-bracket"
-        label="Repositories"
-        active={@active == :repositories}
-      />
-    </RavnerWeb.DS.side_nav_group>
-    <RavnerWeb.DS.side_nav_group title="Operations">
-      <RavnerWeb.DS.side_nav_link
-        to={~p"/admin/triage"}
-        icon="hero-funnel"
-        label="Asset triage"
-        active={@active == :triage}
-      />
-      <RavnerWeb.DS.side_nav_link
-        to={~p"/admin/certificates"}
-        icon="hero-lock-closed"
-        label="SSL certificates"
-        active={@active == :certificates}
-      />
-      <RavnerWeb.DS.side_nav_link
-        to={~p"/uptime"}
-        icon="hero-signal"
-        label="Uptime"
-        active={@active == :uptime}
+        :for={link <- @links}
+        to={link.path}
+        icon={link.icon}
+        label={link.label}
+        active={link.path == @active_path}
       />
     </RavnerWeb.DS.side_nav_group>
     """

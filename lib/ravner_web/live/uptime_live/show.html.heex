@@ -5,7 +5,10 @@
   label="Operations sections"
 >
   <:sidebar>
-    <Layouts.inventory_sidebar active={:uptime} />
+    <Layouts.page_sidebar
+      current_path={assigns[:current_path]}
+      current_scope={assigns[:current_scope]}
+    />
   </:sidebar>
   <div class="py-2">
     <%!-- Header --%>

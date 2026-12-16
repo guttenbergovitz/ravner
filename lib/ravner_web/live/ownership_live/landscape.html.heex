@@ -1,4 +1,13 @@
-<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
+<Layouts.section_shell
+  flash={@flash}
+  current_scope={@current_scope}
+  current_path={assigns[:current_path]}
+  label="Section navigation"
+  sidebar_id="page-sidebar"
+>
+  <:sidebar>
+    <Layouts.page_sidebar current_path={assigns[:current_path]} current_scope={@current_scope} />
+  </:sidebar>
   <div class="page-container py-10">
     <RavnerWeb.DS.breadcrumb
       items={[{"Ownership", ~p"/ownership"}, {"Digital landscape", nil}]}
@@ -735,4 +744,4 @@
     editing_capability={@editing_capability}
     capability_form={@capability_form}
   />
-</Layouts.app>
+</Layouts.section_shell>

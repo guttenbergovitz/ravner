@@ -1,4 +1,13 @@
-<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
+<Layouts.section_shell
+  flash={@flash}
+  current_scope={@current_scope}
+  current_path={assigns[:current_path]}
+  label="Section navigation"
+  sidebar_id="page-sidebar"
+>
+  <:sidebar>
+    <Layouts.page_sidebar current_path={assigns[:current_path]} current_scope={@current_scope} />
+  </:sidebar>
   <div class="max-w-[1400px] mx-auto px-6 py-10">
     <RavnerWeb.DS.breadcrumb
       items={[{"Ownership", ~p"/ownership"}, {@brand.display_name || @brand.name, nil}]}
@@ -646,4 +655,4 @@
       all_organizations={@all_organizations}
     />
   </div>
-</Layouts.app>
+</Layouts.section_shell>
