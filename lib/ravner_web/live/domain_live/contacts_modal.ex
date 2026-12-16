@@ -221,7 +221,7 @@ defmodule RavnerWeb.DomainLive.ContactsModal do
                       ]}
                       title={candidate.email}
                     >
-                      <span class="w-4 h-4 rounded-full bg-(--surface-muted) text-4xs flex items-center justify-center font-semibold">
+                      <span class="w-4 h-4 rounded-full bg-(--surface-muted) text-xs flex items-center justify-center font-semibold">
                         {String.first(candidate.name || candidate.email || "?")}
                       </span>
                       <span class="font-normal truncate max-w-[130px]">{candidate.name}</span>
@@ -290,7 +290,7 @@ defmodule RavnerWeb.DomainLive.ContactsModal do
                       ]}
                       title={candidate.email}
                     >
-                      <span class="w-4 h-4 rounded-full bg-(--surface-muted) text-4xs flex items-center justify-center font-semibold">
+                      <span class="w-4 h-4 rounded-full bg-(--surface-muted) text-xs flex items-center justify-center font-semibold">
                         {String.first(candidate.name || candidate.email || "?")}
                       </span>
                       <span class="font-normal truncate max-w-[130px]">{candidate.name}</span>

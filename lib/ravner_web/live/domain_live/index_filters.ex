@@ -68,7 +68,7 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
                 end) %>
               <div
                 :if={visible_brands == []}
-                class="px-2 py-3 text-3xs font-normal text-(--muted) italic"
+                class="px-2 py-3 text-xs font-normal text-(--muted) italic"
               >
                 None available
               </div>
@@ -109,7 +109,7 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
                 end) %>
               <div
                 :if={visible_orgs == []}
-                class="px-2 py-3 text-3xs font-normal text-(--muted) italic"
+                class="px-2 py-3 text-xs font-normal text-(--muted) italic"
               >
                 None available
               </div>
@@ -150,7 +150,7 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
                 end) %>
               <div
                 :if={visible_projects == []}
-                class="px-2 py-3 text-3xs font-normal text-(--muted) italic"
+                class="px-2 py-3 text-xs font-normal text-(--muted) italic"
               >
                 None available
               </div>
@@ -287,7 +287,7 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
                     placeholder="Filter tech…"
                     phx-debounce="100"
                     autocomplete="off"
-                    class="w-full pl-6 pr-2 py-1 text-3xs bg-(--surface-raised) border border-(--border) rounded-sm text-(--text-strong) placeholder-neutral-400 focus:outline-none focus:border-neutral-500"
+                    class="w-full pl-6 pr-2 py-1 text-xs bg-(--surface-raised) border border-(--border) rounded-sm text-(--text-strong) placeholder:text-(--muted) focus:outline-none focus:border-(--border-strong)"
                   />
                 </form>
                 <button
@@ -295,7 +295,7 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
                   type="button"
                   phx-click="toggle_tech_sort"
                   title="Toggle sort order (Most common vs Alphabetical)"
-                  class="px-1.5 py-1 text-4xs font-mono uppercase border border-(--border) rounded-sm text-(--muted) hover:text-(--text-strong) hover:border-neutral-400 transition-colors cursor-pointer shrink-0"
+                  class="px-1.5 py-1 text-xs font-mono border border-(--border) rounded-sm text-(--muted) hover:text-(--text-strong) hover:border-(--border-strong) transition-colors cursor-pointer shrink-0"
                 >
                   {if @tech_sort == "count", do: "Top", else: "A-Z"}
                 </button>
@@ -332,7 +332,7 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
                   end) %>
                 <div
                   :if={visible_technologies == []}
-                  class="px-2 py-3 text-3xs font-normal text-(--muted) italic"
+                  class="px-2 py-3 text-xs font-normal text-(--muted) italic"
                 >
                   {if q != "", do: "No matching technologies", else: "None detected"}
                 </div>
@@ -367,7 +367,7 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
                           "flex-1 flex items-center justify-between gap-2 px-2 py-1.5 text-left text-2xs font-normal transition-all cursor-pointer rounded-sm",
                           cond do
                             base_active ->
-                              "bg-neutral-900 text-white"
+                              "bg-(--surface-muted) text-(--on-accent)"
 
                             active_ver_count > 0 ->
                               "bg-(--info-soft) text-(--info) border border-(--info)/40 bg-(--info-soft)/40 text-(--info) border-(--info)/40"
@@ -381,13 +381,13 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
                           <span class="truncate">{base}</span>
                           <span
                             :if={active_ver_count > 0}
-                            class="text-4xs font-mono px-1 rounded bg-(--info)/70 text-(--info) bg-(--info) text-(--info) shrink-0"
+                            class="text-xs font-mono px-1 rounded bg-(--info)/70 text-(--info) bg-(--info) shrink-0"
                           >
                             {active_ver_count}v
                           </span>
                         </span>
                         <span class={[
-                          "tabular-nums text-3xs shrink-0",
+                          "tabular-nums text-xs shrink-0",
                           if(base_active,
                             do: "text-(--muted)",
                             else: "text-(--muted)"
@@ -409,16 +409,16 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
                           phx-value-type="technology"
                           phx-value-id={original}
                           class={[
-                            "w-full flex items-center justify-between gap-2 px-2 py-1 text-left text-3xs font-normal transition-all cursor-pointer rounded-sm",
+                            "w-full flex items-center justify-between gap-2 px-2 py-1 text-left text-xs font-normal transition-all cursor-pointer rounded-sm",
                             if(ver_active,
-                              do: "bg-(--info) text-white bg-(--info)",
+                              do: "bg-(--info) text-(--on-accent)",
                               else: "text-(--muted) hover:bg-(--surface-muted)"
                             )
                           ]}
                         >
                           <span class="truncate font-mono">{ver}</span>
                           <span class={[
-                            "tabular-nums text-4xs",
+                            "tabular-nums text-xs",
                             if(ver_active,
                               do: "text-(--info)",
                               else: "text-(--muted)"

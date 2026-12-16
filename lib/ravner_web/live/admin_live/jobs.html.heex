@@ -73,7 +73,7 @@
             <%= for {worker, count} <- Enum.sort_by(@executing_by_worker, fn {_, c} -> -c end) do %>
               <% short_name = worker |> String.split(".") |> List.last() %>
               <span class="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-medium bg-(--info-soft) text-(--info) rounded">
-                <span class="w-2 h-2 bg-(--info-soft) rounded-full animate-pulse"></span>
+                <span class="w-2 h-2 bg-(--info) rounded-full animate-pulse"></span>
                 {short_name}: {count}
               </span>
             <% end %>

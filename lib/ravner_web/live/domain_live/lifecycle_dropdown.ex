@@ -105,11 +105,11 @@ defmodule RavnerWeb.DomainLive.LifecycleDropdown do
         <span class="capitalize">
           {@domain.lifecycle_state |> Atom.to_string() |> String.replace("_", " ")}
         </span>
-        <.icon :if={@allowed?} name="hero-chevron-down" class="w-3 h-3 text-neutral-400" />
+        <.icon :if={@allowed?} name="hero-chevron-down" class="w-3 h-3 text-(--muted)" />
       </button>
       <%= if @lifecycle_menu_open && @allowed? do %>
         <div
-          class="absolute left-0 top-7 z-50 bg-white border border-neutral-200 rounded-lg shadow-lg py-1 min-w-[170px] dark:bg-neutral-800 dark:border-neutral-700"
+          class="absolute left-0 top-7 z-50 bg-(--surface) border border-(--border) rounded-lg shadow-lg py-1 min-w-[170px]"
           phx-click-away="close_lifecycle_menu"
           phx-target={@myself}
         >
@@ -120,7 +120,7 @@ defmodule RavnerWeb.DomainLive.LifecycleDropdown do
               phx-value-state={state}
               phx-target={@myself}
               class={[
-                "w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700",
+                "w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left hover:bg-(--surface-muted) transition-colors",
                 @domain.lifecycle_state == state && "font-medium"
               ]}
             >

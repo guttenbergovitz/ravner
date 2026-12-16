@@ -27,9 +27,9 @@ defmodule RavnerWeb.DomainLive.ScanQualityPanels do
           class={[
             "text-xs font-normal px-2.5 py-1 border transition-colors",
             (@a11y_running? || @scanning || !@can_scan?) &&
-              "opacity-50 cursor-not-allowed border-neutral-200 text-neutral-400",
+              "opacity-50 cursor-not-allowed border-(--border) text-(--muted)",
             !(@a11y_running? || @scanning || !@can_scan?) &&
-              "border-neutral-300 text-neutral-600 hover:border-neutral-900 hover:text-neutral-900"
+              "border-(--border) text-(--muted) hover:border-(--border-strong) hover:text-(--text-strong)"
           ]}
         >
           <%= if @a11y_running? do %>
@@ -49,34 +49,34 @@ defmodule RavnerWeb.DomainLive.ScanQualityPanels do
           <div class="flex items-center gap-3">
             <span class={[
               "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
-              @a11y_scan.violations_count == 0 && "bg-green-100 text-green-700",
+              @a11y_scan.violations_count == 0 && "bg-(--success-soft) text-(--success)",
               @a11y_scan.violations_count > 0 && @a11y_scan.violations_count <= 5 &&
-                "bg-yellow-100 text-yellow-700",
-              @a11y_scan.violations_count > 5 && "bg-red-100 text-red-700"
+                "bg-(--warning-soft) text-(--warning)",
+              @a11y_scan.violations_count > 5 && "bg-(--danger-soft) text-(--danger)"
             ]}>
               {@a11y_scan.violations_count || 0} violations
             </span>
             <span
               :if={@a11y_scan.warnings_count && @a11y_scan.warnings_count > 0}
-              class="text-xs text-neutral-400"
+              class="text-xs text-(--muted)"
             >
               {@a11y_scan.warnings_count} warnings
             </span>
           </div>
 
-          <div :if={@a11y_scan.completed_at} class="text-3xs text-neutral-400">
+          <div :if={@a11y_scan.completed_at} class="text-xs text-(--muted)">
             Scanned {Calendar.strftime(@a11y_scan.completed_at, "%Y-%m-%d %H:%M")} · {@a11y_scan.standard}
           </div>
 
           <.link
             navigate={~p"/domains/#{@domain.id}/a11y"}
-            class="inline-flex items-center gap-1 text-xs font-normal text-neutral-500 hover:text-neutral-900 transition-colors"
+            class="inline-flex items-center gap-1 text-xs font-normal text-(--muted) hover:text-(--text-strong) transition-colors"
           >
             View full report <.icon name="hero-arrow-right" class="w-3 h-3" />
           </.link>
         </div>
       <% else %>
-        <p class="text-xs font-normal text-neutral-400">No scan results yet.</p>
+        <p class="text-xs font-normal text-(--muted)">No scan results yet.</p>
       <% end %>
     </div>
 
@@ -94,9 +94,9 @@ defmodule RavnerWeb.DomainLive.ScanQualityPanels do
           class={[
             "text-xs font-normal px-2.5 py-1 border transition-colors",
             (@lighthouse_running? || @scanning || !@can_scan?) &&
-              "opacity-50 cursor-not-allowed border-neutral-200 text-neutral-400",
+              "opacity-50 cursor-not-allowed border-(--border) text-(--muted)",
             !(@lighthouse_running? || @scanning || !@can_scan?) &&
-              "border-neutral-300 text-neutral-600 hover:border-neutral-900 hover:text-neutral-900"
+              "border-(--border) text-(--muted) hover:border-(--border-strong) hover:text-(--text-strong)"
           ]}
         >
           <%= if @lighthouse_running? do %>
@@ -118,50 +118,50 @@ defmodule RavnerWeb.DomainLive.ScanQualityPanels do
               <div class={[
                 "text-lg font-normal",
                 @lighthouse_scan.performance_score && @lighthouse_scan.performance_score >= 90 &&
-                  "text-green-600",
+                  "text-(--success)",
                 @lighthouse_scan.performance_score && @lighthouse_scan.performance_score >= 50 &&
-                  @lighthouse_scan.performance_score < 90 && "text-amber-600",
+                  @lighthouse_scan.performance_score < 90 && "text-(--warning)",
                 @lighthouse_scan.performance_score && @lighthouse_scan.performance_score < 50 &&
-                  "text-red-600",
-                is_nil(@lighthouse_scan.performance_score) && "text-neutral-400 dark:text-neutral-300"
+                  "text-(--danger)",
+                is_nil(@lighthouse_scan.performance_score) && "text-(--muted)"
               ]}>
                 {@lighthouse_scan.performance_score || "—"}
               </div>
-              <div class="text-4xs uppercase tracking-wide text-neutral-400">Perf</div>
+              <div class="text-xs text-(--muted)">Perf</div>
             </div>
             <div>
-              <div class="text-lg font-normal text-neutral-600">
+              <div class="text-lg font-normal text-(--muted)">
                 {@lighthouse_scan.seo_score || "—"}
               </div>
-              <div class="text-4xs uppercase tracking-wide text-neutral-400">SEO</div>
+              <div class="text-xs text-(--muted)">SEO</div>
             </div>
             <div>
-              <div class="text-lg font-normal text-neutral-600">
+              <div class="text-lg font-normal text-(--muted)">
                 {@lighthouse_scan.best_practices_score || "—"}
               </div>
-              <div class="text-4xs uppercase tracking-wide text-neutral-400">BP</div>
+              <div class="text-xs text-(--muted)">BP</div>
             </div>
             <div>
-              <div class="text-lg font-normal text-neutral-600">
+              <div class="text-lg font-normal text-(--muted)">
                 {@lighthouse_scan.accessibility_score || "—"}
               </div>
-              <div class="text-4xs uppercase tracking-wide text-neutral-400">A11y</div>
+              <div class="text-xs text-(--muted)">A11y</div>
             </div>
           </div>
 
-          <div :if={@lighthouse_scan.completed_at} class="text-3xs text-neutral-400">
+          <div :if={@lighthouse_scan.completed_at} class="text-xs text-(--muted)">
             Scanned {Calendar.strftime(@lighthouse_scan.completed_at, "%Y-%m-%d %H:%M")}
           </div>
 
           <.link
             navigate={~p"/domains/#{@domain.id}/lighthouse"}
-            class="inline-flex items-center gap-1 text-xs font-normal text-neutral-500 hover:text-neutral-900 transition-colors"
+            class="inline-flex items-center gap-1 text-xs font-normal text-(--muted) hover:text-(--text-strong) transition-colors"
           >
             View full report <.icon name="hero-arrow-right" class="w-3 h-3" />
           </.link>
         </div>
       <% else %>
-        <p class="text-xs font-normal text-neutral-400">No scan results yet.</p>
+        <p class="text-xs font-normal text-(--muted)">No scan results yet.</p>
       <% end %>
     </div>
     """

@@ -63,7 +63,7 @@ defmodule RavnerWeb.DomainLive.IndexRow do
     <div
       id={@dom_id}
       class={[
-        selected && "bg-neutral-50",
+        selected && "bg-(--surface-muted)",
         scanning && "opacity-50"
       ]}
     >
@@ -385,11 +385,11 @@ defmodule RavnerWeb.DomainLive.IndexRow do
 
       <%!-- Subdomains --%>
       <%= if MapSet.member?(@expanded_domains, "#{@domain.id}") && @domain.subdomains != [] do %>
-        <div class="bg-neutral-50 border-t border-neutral-100 divide-y divide-neutral-100 dark:bg-neutral-800/50 dark:border-neutral-700 dark:divide-neutral-700">
+        <div class="bg-(--surface-muted) border-t border-(--border) divide-y divide-(--border)">
           <%= for sub <- @domain.subdomains do %>
             <% sub_scanning = MapSet.member?(@scanning_ids, "#{sub.id}") %>
             <div class={[
-              "flex items-center justify-between py-3 px-6 pl-12 hover:bg-neutral-100 transition-colors dark:hover:bg-neutral-700",
+              "flex items-center justify-between py-3 px-6 pl-12 hover:bg-(--surface-muted) transition-colors",
               sub_scanning && "opacity-50"
             ]}>
               <div class="flex items-center gap-3">
@@ -407,7 +407,7 @@ defmodule RavnerWeb.DomainLive.IndexRow do
                   </button>
                   <%= if @lifecycle_menu_open == "#{sub.id}" do %>
                     <div
-                      class="absolute left-0 top-5 z-50 bg-(--surface) border border-neutral-200 rounded-lg shadow-lg py-1 min-w-[160px]"
+                      class="absolute left-0 top-5 z-50 bg-(--surface) border border-(--border) rounded-lg shadow-lg py-1 min-w-[160px]"
                       phx-click-away="close_lifecycle_menu"
                     >
                       <%= for {state, label, _color} <- lifecycle_options() do %>
@@ -416,7 +416,7 @@ defmodule RavnerWeb.DomainLive.IndexRow do
                           phx-value-id={sub.id}
                           phx-value-state={state}
                           class={[
-                            "w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700",
+                            "w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left hover:bg-(--surface-muted) transition-colors",
                             sub.lifecycle_state == state && "font-medium"
                           ]}
                         >
@@ -439,7 +439,7 @@ defmodule RavnerWeb.DomainLive.IndexRow do
                   {sub.name}
                 </.link>
               </div>
-              <div class="flex items-center gap-4 text-xs font-normal text-neutral-500 shrink-0">
+              <div class="flex items-center gap-4 text-xs font-normal text-(--muted) shrink-0">
                 <%= if sub_meta = sub.domain_metadata do %>
                   <%!-- HTTP status / redirect --%>
                   <%= cond do %>
@@ -487,13 +487,13 @@ defmodule RavnerWeb.DomainLive.IndexRow do
                         ERR
                       </span>
                     <% true -> %>
-                      <span class="text-neutral-400 dark:text-neutral-300">–</span>
+                      <span class="text-(--muted)">–</span>
                   <% end %>
 
                   <%!-- IP --%>
                   <%= if sub_meta.ip_v4 && sub_meta.ip_v4 != [] do %>
                     <span
-                      class="hidden xl:inline text-neutral-400 font-mono text-3xs tracking-tighter"
+                      class="hidden xl:inline text-(--muted) font-mono text-xs"
                       title={Enum.join(sub_meta.ip_v4, ", ")}
                     >
                       {List.first(sub_meta.ip_v4)}
@@ -513,7 +513,7 @@ defmodule RavnerWeb.DomainLive.IndexRow do
                         "flex items-center gap-1.5 shrink-0",
                         expired && "text-(--danger) font-medium",
                         expiring_soon && !expired && "text-(--warning) font-medium",
-                        !expiring_soon && "text-neutral-400"
+                        !expiring_soon && "text-(--muted)"
                       ]}
                       title={"SSL expires on #{Calendar.strftime(sub_meta.ssl_valid_until, "%d-%m-%Y")}"}
                     >
@@ -525,7 +525,7 @@ defmodule RavnerWeb.DomainLive.IndexRow do
                         }
                         class="w-3 h-3"
                       />
-                      <span class="text-3xs whitespace-nowrap">
+                      <span class="text-xs whitespace-nowrap">
                         {Calendar.strftime(sub_meta.ssl_valid_until, "%d-%m-%Y")}
                       </span>
                     </span>
@@ -533,12 +533,12 @@ defmodule RavnerWeb.DomainLive.IndexRow do
 
                   <%!-- Last scanned --%>
                   <%= if sub_meta.scanned_at do %>
-                    <span class="hidden 2xl:inline text-neutral-400 dark:text-neutral-300 text-3xs">
+                    <span class="hidden 2xl:inline text-(--muted) text-xs">
                       {Ravner.Formatting.time_ago(sub_meta.scanned_at)}
                     </span>
                   <% end %>
                 <% else %>
-                  <span class="text-neutral-400 dark:text-neutral-300 italic text-3xs">
+                  <span class="text-(--muted) italic text-xs">
                     never scanned
                   </span>
                 <% end %>
@@ -548,7 +548,7 @@ defmodule RavnerWeb.DomainLive.IndexRow do
                   target="_blank"
                   rel="noopener noreferrer"
                   phx-stop
-                  class="text-neutral-400 hover:text-neutral-700 transition-colors"
+                  class="text-(--muted) hover:text-(--muted) transition-colors"
                   title="Open in new window"
                 >
                   <.icon name="hero-arrow-top-right-on-square" class="w-3 h-3" />
@@ -559,7 +559,7 @@ defmodule RavnerWeb.DomainLive.IndexRow do
                   phx-value-id={sub.id}
                   phx-stop
                   disabled={sub_scanning || !@can_scan? || !sub_scannable?}
-                  class="text-neutral-400 hover:text-neutral-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  class="text-(--muted) hover:text-(--muted) transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   title={
                     cond do
                       sub_scanning -> "Scanning..."
