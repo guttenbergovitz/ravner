@@ -264,6 +264,8 @@
   --danger: #c47f8a;
   --danger-soft: color-mix(in srgb, var(--danger) 22%, var(--surface));
   --shadow: 0 14px 38px rgba(10, 0, 20, 0.32);
+  /* Top navbar: a darker step of the royal background, not the plain dark bar. */
+  --header-bg: #281c34;
 }
 
 
@@ -877,4 +879,9 @@ html[data-sidebar="collapsed"] .section-sidebar .side-nav-link:focus-visible::af
 input[type="checkbox"],
 input[type="radio"] {
   accent-color: var(--accent-action);
+}
+
+/* App header: dark bar by default, darker royal tint in royal mode. */
+#app-header {
+  background-color: var(--header-bg, var(--bg));
 }

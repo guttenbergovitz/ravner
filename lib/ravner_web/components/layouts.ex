@@ -54,7 +54,7 @@ defmodule RavnerWeb.Layouts do
     ~H"""
     <header
       id="app-header"
-      class="dark sticky top-0 z-40 bg-(--bg) text-(--text) border-b border-(--border)"
+      class="dark sticky top-0 z-40 text-(--text) border-b border-(--border)"
     >
       <div class="page-container flex items-center justify-between gap-8 h-16">
         <div class="flex items-center gap-10 min-w-0">
