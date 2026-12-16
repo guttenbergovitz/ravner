@@ -332,4 +332,8 @@ defmodule RavnerWeb.AdminLive.Certificates do
       str
     end
   end
+
+  defp cert_tone(true, _expiring_soon), do: :danger
+  defp cert_tone(false, true), do: :warning
+  defp cert_tone(false, false), do: :success
 end
