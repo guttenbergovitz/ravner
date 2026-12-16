@@ -839,3 +839,9 @@ html[data-sidebar="collapsed"] .section-sidebar .side-nav-link:focus-visible::af
   pointer-events: none;
 }
 
+
+/* Native form controls follow the palette accent instead of the OS blue. */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--accent-action);
+}

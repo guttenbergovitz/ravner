@@ -36,12 +36,12 @@ defmodule RavnerWeb.Components.Synergy.Organisms do
         </div>
         <p :if={@eyebrow} class="section-label mb-1">{@eyebrow}</p>
         <div class="flex items-center gap-3 flex-wrap">
-          <h1 class="text-2xl font-normal tracking-tight text-neutral-900 dark:text-neutral-100">
+          <h1 class="text-2xl font-normal text-(--text-strong)">
             {@title}
           </h1>
           {render_slot(@badge)}
         </div>
-        <p :if={@subtitle} class="text-sm font-normal text-neutral-500 dark:text-neutral-400 mt-1">
+        <p :if={@subtitle} class="text-sm font-normal text-(--muted) mt-1">
           {@subtitle}
         </p>
       </div>
@@ -75,12 +75,12 @@ defmodule RavnerWeb.Components.Synergy.Organisms do
       ]}
       {@rest}
     >
-      <div class="flex items-start justify-between gap-4 mb-4 pb-3 border-b border-neutral-100 dark:border-neutral-800">
+      <div class="flex items-start justify-between gap-4 mb-4 pb-3 border-b border-(--border)">
         <div>
-          <h2 class="text-xs font-medium uppercase tracking-wider text-neutral-900 dark:text-neutral-100">
+          <h2 class="text-xs font-medium text-(--text-strong)">
             {@title}
           </h2>
-          <p :if={@subtitle} class="text-2xs text-neutral-400 dark:text-neutral-500 mt-0.5">
+          <p :if={@subtitle} class="text-2xs text-(--muted) mt-0.5">
             {@subtitle}
           </p>
         </div>
@@ -137,15 +137,15 @@ defmodule RavnerWeb.Components.Synergy.Organisms do
           modal_size_classes(@size)
         ]}
       >
-        <div class="px-6 py-4 border-b border-neutral-100 dark:border-neutral-800 flex items-start justify-between gap-4">
+        <div class="px-6 py-4 border-b border-(--border) flex items-start justify-between gap-4">
           <div>
             <h3
               id={"#{@id}-title"}
-              class="text-sm font-medium uppercase tracking-wider text-neutral-900 dark:text-neutral-100"
+              class="text-sm font-medium text-(--text-strong)"
             >
               {@title}
             </h3>
-            <p :if={@subtitle} class="text-2xs text-neutral-400 dark:text-neutral-500 mt-0.5">
+            <p :if={@subtitle} class="mt-0.5 text-sm text-(--muted)">
               {@subtitle}
             </p>
           </div>
@@ -153,7 +153,7 @@ defmodule RavnerWeb.Components.Synergy.Organisms do
             type="button"
             phx-click={@close_cmd}
             aria-label="Close modal"
-            class="text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 transition-colors cursor-pointer"
+            class="text-(--muted) hover:text-(--text-strong) transition-colors cursor-pointer"
           >
             <.icon name="hero-x-mark" class="w-4 h-4" />
           </button>
@@ -166,7 +166,7 @@ defmodule RavnerWeb.Components.Synergy.Organisms do
         <div
           :if={@footer != []}
           id={"#{@id}-footer"}
-          class="px-6 py-3.5 border-t border-neutral-100 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-800/40 flex items-center justify-end gap-2"
+          class="px-6 py-3.5 border-t border-(--border) bg-neutral-50/70 flex items-center justify-end gap-2"
         >
           {render_slot(@footer)}
         </div>
