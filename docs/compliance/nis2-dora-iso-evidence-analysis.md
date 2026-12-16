@@ -129,3 +129,10 @@ Also outside 21(2) but in NIS2: Art. 20 (management body accountability and trai
 - [x] Each existing mapping confirmed or corrected with a reason (§2).
 - [ ] Applicability basis checked against the legal text and reviewed by a compliance person. **Open.**
 - [ ] Legal text verification of all *verify* items. **Open.**
+
+## 11. Applied in qla.2 (draft, pending compliance review)
+
+- Mechanism: `nil` clause per framework already hides a control on that framework's tab.
+- Only change: `supply_chain_docs` has no DORA mapping (`nil`). No DORA third-party evidence exists.
+- All other controls keep all three frameworks. Their clauses are NIS2 or DORA articles that the evidence does speak to, so tabs differ little.
+- Real differentiation needs manual gap rows (§8, bead `qla.3`), e.g. DORA Art. 28–30 register, Art. 24–27 testing, NIS2 Art. 23 reporting. Gap rows change the overall score, so the scoring rule for manual rows needs a decision first.

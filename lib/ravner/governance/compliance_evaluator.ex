@@ -388,7 +388,8 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       frameworks: %{
         iso27001: "A.5.19, A.5.22",
         nis2: "Art. 21(2)(a), (c)",
-        dora: "Art. 8, Art. 11"
+        # DORA: no evidence of third-party (Art. 28-30) controls; shown as manual gap in qla.3
+        dora: nil
       },
       status: status,
       evidence: "#{total - undoc}/#{total} critical or external-custody app(s) documented.",
