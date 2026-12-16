@@ -35,6 +35,19 @@ defmodule RavnerWeb.AdminLive.RiskAndExecutiveTest do
     assert render(view) =~ "CVE-2026-4242"
   end
 
+  test "hides portfolio-wide risk trend from scoped users on /", %{conn: _conn} do
+    {:ok, _} = RiskSnapshots.capture_snapshot(Date.add(Date.utc_today(), -1))
+    {:ok, _} = RiskSnapshots.capture_snapshot(Date.utc_today())
+
+    pm = AccountsFixtures.user_fixture(%{role: :project_manager})
+    conn = log_in_user(build_conn(), pm)
+
+    {:ok, _view, html} = live(conn, ~p"/")
+    assert html =~ "30-day composite risk trend"
+    assert html =~ "Shown for users with full portfolio access"
+    refute html =~ "<polyline"
+  end
+
   test "renders printable /admin/reports/executive and 30-day trend on /dashboard", %{conn: conn} do
     {:ok, _} = RiskSnapshots.capture_snapshot(Date.add(Date.utc_today(), -1))
     {:ok, _} = RiskSnapshots.capture_snapshot(Date.utc_today())
@@ -43,9 +56,12 @@ defmodule RavnerWeb.AdminLive.RiskAndExecutiveTest do
     assert has_element?(exec_view, "#exec-kpi-grid")
     assert exec_html =~ "Executive Readiness Report"
 
-    {:ok, dash_view, _html} = live(conn, ~p"/dashboard")
-    rendered = render_async(dash_view, 2_000)
-    assert rendered =~ "dashboard-risk-trend"
-    assert rendered =~ "30-Day Composite Risk Trend"
+    # /dashboard no longer renders the 30-day trend panel since the v0.37.0 rework;
+    # snapshots still feed the executive report above.
+    assert {:ok, _dash_view, _html} = live(conn, ~p"/dashboard")
+
+    {:ok, _home_view, home_html} = live(conn, ~p"/")
+    assert home_html =~ "30-day composite risk trend"
+    assert home_html =~ ~s(<polyline)
   end
 end

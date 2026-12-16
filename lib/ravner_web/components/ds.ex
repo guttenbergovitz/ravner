@@ -322,6 +322,61 @@ defmodule RavnerWeb.DS do
   defp fill_tone(:border), do: "fill-(--border)"
   defp fill_tone(_), do: "fill-(--surface-muted)"
 
+  @doc """
+  Line chart for 0–100 values, oldest first. Pure SVG, points as an attribute (no inline style).
+  Gridlines at 0, 50 and 100.
+  """
+  attr :values, :list, required: true
+  attr :label, :string, required: true
+  attr :class, :any, default: nil
+
+  def trend_chart(assigns) do
+    assigns = assign(assigns, :points, trend_points(assigns.values))
+
+    ~H"""
+    <svg
+      viewBox="0 0 100 40"
+      preserveAspectRatio="none"
+      role="img"
+      aria-label={@label}
+      class={["block h-40 w-full", @class]}
+    >
+      <line
+        :for={y <- [0, 20, 40]}
+        x1="0"
+        x2="100"
+        y1={y}
+        y2={y}
+        stroke-width="1"
+        vector-effect="non-scaling-stroke"
+        class="stroke-(--border)"
+      />
+      <polyline
+        :if={@points != ""}
+        points={@points}
+        fill="none"
+        stroke-width="2"
+        stroke-linejoin="round"
+        vector-effect="non-scaling-stroke"
+        class="stroke-(--accent-action)"
+      />
+    </svg>
+    """
+  end
+
+  defp trend_points([]), do: ""
+
+  defp trend_points(values) do
+    n = length(values)
+    step = if n > 1, do: 100 / (n - 1), else: 0
+
+    values
+    |> Enum.with_index()
+    |> Enum.map_join(" ", fn {v, i} ->
+      "#{round2(i * step)},#{round2(40 - v * 0.4)}"
+    end)
+  end
+
   @doc "Section heading. Mono accent eyebrow + DM Serif title. level :h2 = section (2xl), :h3 = panel (xl)."
   attr :eyebrow, :string, default: nil
   attr :title, :string, required: true

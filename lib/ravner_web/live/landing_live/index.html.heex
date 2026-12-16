@@ -25,6 +25,32 @@
           else: "Operational assets"} · Placeholder and retired records excluded
       </p>
 
+      <RavnerWeb.DS.panel title="30-day composite risk trend" eyebrow="Portfolio risk">
+        <div :if={@risk_trend.available? and @risk_trend.count >= 2} class="space-y-4">
+          <div class="flex flex-wrap items-center gap-4">
+            <span class="font-display text-3xl text-(--text-strong)">
+              {@risk_trend.current}<span class="text-base text-(--muted)">/100</span>
+            </span>
+            <RavnerWeb.DS.status_badge tone={@risk_trend.delta_tone}>
+              {@risk_trend.delta_label}
+            </RavnerWeb.DS.status_badge>
+          </div>
+          <RavnerWeb.DS.trend_chart
+            values={@risk_trend.values}
+            label="Composite risk score over the last 30 days"
+          />
+          <p class="text-xs text-(--muted)">
+            Daily portfolio risk, 0 = clean, 100 = severe exposure. Lower is better.
+          </p>
+        </div>
+        <p :if={not @risk_trend.available?} class="text-sm text-(--muted)">
+          Shown for users with full portfolio access. Your scope has no portfolio-wide trend.
+        </p>
+        <p :if={@risk_trend.available? and @risk_trend.count < 2} class="text-sm text-(--muted)">
+          Not enough history yet. A snapshot is captured daily; the trend appears after two days.
+        </p>
+      </RavnerWeb.DS.panel>
+
       <section
         aria-label="Portfolio performance"
         class="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-6"
