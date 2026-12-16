@@ -400,7 +400,7 @@ defmodule RavnerWeb.DomainLive.IndexRow do
                   </button>
                   <%= if @lifecycle_menu_open == "#{sub.id}" do %>
                     <div
-                      class="absolute left-0 top-5 z-50 bg-(--surface) border border-(--border) rounded-lg shadow-lg py-1 min-w-[160px]"
+                      class="absolute left-0 top-5 z-50 card-line min-w-[160px] py-1"
                       phx-click-away="close_lifecycle_menu"
                     >
                       <%= for {state, label, _color} <- lifecycle_options() do %>
