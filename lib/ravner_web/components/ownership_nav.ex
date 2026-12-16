@@ -37,18 +37,18 @@ defmodule RavnerWeb.Components.OwnershipNav do
       <% end %>
       <.link
         navigate={~p"/ownership/landscape"}
-        class={["tab-line no-underline", "flex items-center gap-1.5"]}
+        class={["tab-line no-underline"]}
         aria-selected={to_string(@active == :landscape)}
       >
-        <.icon name="hero-squares-plus" class="w-3.5 h-3.5" /> Digital Landscape
+        Digital Landscape
       </.link>
       <%= if is_nil(@current_scope) or @current_scope.role in [:admin, :editor] do %>
         <.link
           navigate={~p"/admin/triage"}
-          class="tab-line no-underline flex items-center gap-1.5"
+          class="tab-line no-underline"
           aria-selected="false"
         >
-          <.icon name="hero-funnel" class="w-3.5 h-3.5" /> Asset Triage
+          Asset Triage
         </.link>
       <% end %>
     </div>

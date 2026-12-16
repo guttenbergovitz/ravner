@@ -133,7 +133,7 @@ defmodule RavnerWeb.DS do
     ~H"""
     <nav
       aria-label="Breadcrumb"
-      class={["flex flex-wrap items-center gap-2 text-sm text-(--muted)", @class]}
+      class={["flex min-h-5 flex-wrap items-center gap-2 text-sm text-(--muted)", @class]}
     >
       <%= for {{label, path}, i} <- Enum.with_index(@items) do %>
         <span :if={i > 0} aria-hidden="true">/</span>
@@ -611,7 +611,7 @@ defmodule RavnerWeb.DS do
   def page_header(assigns) do
     ~H"""
     <header class={["mb-10 flex flex-col gap-6", @class]}>
-      <div class="flex flex-wrap items-end justify-between gap-4">
+      <div class="flex min-h-24 flex-wrap items-end justify-between gap-4">
         <div class="min-w-0">
           <p :if={@eyebrow} class="eyebrow">{@eyebrow}</p>
           <h1 class={["font-display text-3xl text-(--text-strong)", @eyebrow && "mt-2"]}>{@title}</h1>
@@ -621,7 +621,7 @@ defmodule RavnerWeb.DS do
           {render_slot(@actions)}
         </div>
       </div>
-      <div :if={@stats != []} class="flex flex-wrap gap-x-10 gap-y-4">
+      <div :if={@stats != []} class="flex min-h-14 flex-wrap items-start gap-x-10 gap-y-4">
         {render_slot(@stats)}
       </div>
     </header>

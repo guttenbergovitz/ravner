@@ -4,15 +4,6 @@
   current_path={assigns[:current_path]}
 >
   <div class="page-container py-8">
-    <% crumbs =
-      [{"Ownership", ~p"/ownership"}, {"Digital landscape", ~p"/ownership/landscape"}] ++
-        if(@application,
-          do: [{@application.name, ~p"/ownership/applications/#{@application.id}"}],
-          else: []
-        ) ++
-        [{if(@live_action == :edit, do: "Edit application", else: "Register application"), nil}] %>
-    <RavnerWeb.DS.breadcrumb items={crumbs} class="mb-6" />
-
     <RavnerWeb.DS.page_header
       eyebrow="Application governance"
       title={

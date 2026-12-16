@@ -9,11 +9,6 @@
     <Layouts.page_sidebar current_path={assigns[:current_path]} current_scope={@current_scope} />
   </:sidebar>
   <div class="page-container py-10">
-    <RavnerWeb.DS.breadcrumb
-      items={[{"Ownership", ~p"/ownership"}, {"Delivery and PM hierarchy", nil}]}
-      class="mb-6"
-    />
-
     <RavnerWeb.DS.page_header
       eyebrow="Internal tree"
       title="Delivery management"
@@ -59,7 +54,7 @@
           class="h-3.5 w-3.5 text-(--muted) transition-transform group-open:rotate-180"
         />
       </summary>
-      <p class="mt-3 max-w-3xl border-t border-(--border) pt-3 text-xs leading-relaxed text-(--muted)">
+      <p class="mt-3 border-t border-(--border) pt-3 text-xs leading-relaxed text-(--muted)">
         Clients and organisations own the digital inventory, while project managers work under our delivery leadership.
         Supervisors manage pools of cross-company PMs and give administrative and technical support across client borders.
       </p>

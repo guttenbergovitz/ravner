@@ -9,26 +9,6 @@
     <Layouts.page_sidebar current_path={assigns[:current_path]} current_scope={@current_scope} />
   </:sidebar>
   <div class="page-container py-10">
-    <% crumbs =
-      [{"Ownership", ~p"/ownership"}] ++
-        if(@project.organization,
-          do:
-            if(@project.organization.brand,
-              do: [
-                {@project.organization.brand.display_name || @project.organization.brand.name,
-                 ~p"/ownership/brands/#{@project.organization.brand.id}"}
-              ],
-              else: []
-            ) ++
-              [
-                {@project.organization.display_name || @project.organization.name,
-                 ~p"/ownership/organizations/#{@project.organization.id}"}
-              ],
-          else: []
-        ) ++
-        [{@project.display_name || @project.name, nil}] %>
-    <RavnerWeb.DS.breadcrumb items={crumbs} class="mb-6" />
-
     <RavnerWeb.DS.page_header
       title={@project.display_name || @project.name}
       eyebrow="Project"
