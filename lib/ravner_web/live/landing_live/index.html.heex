@@ -213,12 +213,12 @@
     <%!-- ═══ UNAUTHENTICATED: Marketing landing ═══ --%>
     <div class="max-w-6xl mx-auto px-6 py-24">
       <div class="max-w-2xl">
-        <h1 class="text-5xl font-normal tracking-tight leading-tight text-neutral-900">
+        <h1 class="text-5xl font-normal leading-tight text-(--text-strong)">
           Ecosystem <br />
           <span class="font-normal">visibility</span>
         </h1>
 
-        <p class="mt-8 text-lg font-normal text-neutral-500 leading-relaxed max-w-lg">
+        <p class="mt-8 text-lg font-normal text-(--muted) leading-relaxed max-w-lg">
           Map your domain landscape. Track infrastructure, ownership, and lifecycle
           from a single, minimal dashboard.
         </p>
@@ -231,17 +231,17 @@
       </div>
     </div>
 
-    <div class="border-t border-neutral-200">
+    <div class="border-t border-(--border)">
       <div class="max-w-6xl mx-auto px-6 py-20">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-12">
           <div
             phx-click="show_detail"
             phx-value-section="domains"
-            class="card-line cursor-pointer hover:border-neutral-400 transition-colors"
+            class="card-line cursor-pointer hover:border-(--border-strong) transition-colors"
           >
-            <.icon name="hero-globe-alt" class="w-6 h-6 text-neutral-400 mb-6" />
-            <h3 class="text-sm font-normal tracking-wide uppercase mb-3">Domains</h3>
-            <p class="text-sm font-normal text-neutral-500 leading-relaxed">
+            <.icon name="hero-globe-alt" class="w-6 h-6 text-(--muted) mb-6" />
+            <h3 class="text-sm font-normal mb-3">Domains</h3>
+            <p class="text-sm font-normal text-(--muted) leading-relaxed">
               You have domains scattered across registrars and teams. No single view of what exists, what's active, and what should be decommissioned.
             </p>
           </div>
@@ -249,11 +249,11 @@
           <div
             phx-click="show_detail"
             phx-value-section="metadata"
-            class="card-line cursor-pointer hover:border-neutral-400 transition-colors"
+            class="card-line cursor-pointer hover:border-(--border-strong) transition-colors"
           >
-            <.icon name="hero-signal" class="w-6 h-6 text-neutral-400 mb-6" />
-            <h3 class="text-sm font-normal tracking-wide uppercase mb-3">Metadata</h3>
-            <p class="text-sm font-normal text-neutral-500 leading-relaxed">
+            <.icon name="hero-signal" class="w-6 h-6 text-(--muted) mb-6" />
+            <h3 class="text-sm font-normal mb-3">Metadata</h3>
+            <p class="text-sm font-normal text-(--muted) leading-relaxed">
               You need HTTP status, DNS records, SSL expiry, and WHOIS data — but collecting it across hundreds of domains is manual and never up to date.
             </p>
           </div>
@@ -261,11 +261,11 @@
           <div
             phx-click="show_detail"
             phx-value-section="ownership"
-            class="card-line cursor-pointer hover:border-neutral-400 transition-colors"
+            class="card-line cursor-pointer hover:border-(--border-strong) transition-colors"
           >
-            <.icon name="hero-user-group" class="w-6 h-6 text-neutral-400 mb-6" />
-            <h3 class="text-sm font-normal tracking-wide uppercase mb-3">Ownership</h3>
-            <p class="text-sm font-normal text-neutral-500 leading-relaxed">
+            <.icon name="hero-user-group" class="w-6 h-6 text-(--muted) mb-6" />
+            <h3 class="text-sm font-normal mb-3">Ownership</h3>
+            <p class="text-sm font-normal text-(--muted) leading-relaxed">
               When something breaks, you don't know who's responsible. Domains, projects, and people are disconnected — and orphaned assets pile up.
             </p>
           </div>
@@ -281,25 +281,25 @@
         >
           <%= if @detail_popup == "domains" do %>
             <div class="mb-6">
-              <.icon name="hero-globe-alt" class="w-8 h-8 text-neutral-400 mb-4" />
-              <p class="text-sm font-normal text-neutral-500 leading-relaxed mb-6">
+              <.icon name="hero-globe-alt" class="w-8 h-8 text-(--muted) mb-4" />
+              <p class="text-sm font-normal text-(--muted) leading-relaxed mb-6">
                 You manage domains across multiple registrars, teams, and environments.
               </p>
               <ul class="space-y-3">
-                <li class="flex items-start gap-3 text-sm font-normal text-neutral-600">
-                  <span class="text-neutral-400 dark:text-neutral-300 shrink-0">—</span>
+                <li class="flex items-start gap-3 text-sm font-normal text-(--muted)">
+                  <span class="text-(--muted) shrink-0">—</span>
                   Auto-discover apex domains and their subdomains through scanning
                 </li>
-                <li class="flex items-start gap-3 text-sm font-normal text-neutral-600">
-                  <span class="text-neutral-400 dark:text-neutral-300 shrink-0">—</span>
+                <li class="flex items-start gap-3 text-sm font-normal text-(--muted)">
+                  <span class="text-(--muted) shrink-0">—</span>
                   Tag and classify by lifecycle: priority, active, placeholder, deprecated, decommissioned
                 </li>
-                <li class="flex items-start gap-3 text-sm font-normal text-neutral-600">
-                  <span class="text-neutral-400 dark:text-neutral-300 shrink-0">—</span>
+                <li class="flex items-start gap-3 text-sm font-normal text-(--muted)">
+                  <span class="text-(--muted) shrink-0">—</span>
                   Bulk import from CSV, export anytime — no vendor lock-in
                 </li>
-                <li class="flex items-start gap-3 text-sm font-normal text-neutral-600">
-                  <span class="text-neutral-400 dark:text-neutral-300 shrink-0">—</span>
+                <li class="flex items-start gap-3 text-sm font-normal text-(--muted)">
+                  <span class="text-(--muted) shrink-0">—</span>
                   Track redirect chains and detect orphaned or parked domains
                 </li>
               </ul>
@@ -308,25 +308,25 @@
 
           <%= if @detail_popup == "metadata" do %>
             <div class="mb-6">
-              <.icon name="hero-signal" class="w-8 h-8 text-neutral-400 mb-4" />
-              <p class="text-sm font-normal text-neutral-500 leading-relaxed mb-6">
+              <.icon name="hero-signal" class="w-8 h-8 text-(--muted) mb-4" />
+              <p class="text-sm font-normal text-(--muted) leading-relaxed mb-6">
                 You need to know the technical state of your domains — HTTP status, DNS configuration, SSL health, WHOIS data.
               </p>
               <ul class="space-y-3">
-                <li class="flex items-start gap-3 text-sm font-normal text-neutral-600">
-                  <span class="text-neutral-400 dark:text-neutral-300 shrink-0">—</span>
+                <li class="flex items-start gap-3 text-sm font-normal text-(--muted)">
+                  <span class="text-(--muted) shrink-0">—</span>
                   Automated HTTP scans with status, redirects, and response tracking
                 </li>
-                <li class="flex items-start gap-3 text-sm font-normal text-neutral-600">
-                  <span class="text-neutral-400 dark:text-neutral-300 shrink-0">—</span>
+                <li class="flex items-start gap-3 text-sm font-normal text-(--muted)">
+                  <span class="text-(--muted) shrink-0">—</span>
                   SSL certificate expiry monitoring — know before certificates expire
                 </li>
-                <li class="flex items-start gap-3 text-sm font-normal text-neutral-600">
-                  <span class="text-neutral-400 dark:text-neutral-300 shrink-0">—</span>
+                <li class="flex items-start gap-3 text-sm font-normal text-(--muted)">
+                  <span class="text-(--muted) shrink-0">—</span>
                   Registrar and hosting provider identification via WHOIS and DNS heuristics
                 </li>
-                <li class="flex items-start gap-3 text-sm font-normal text-neutral-600">
-                  <span class="text-neutral-400 dark:text-neutral-300 shrink-0">—</span>
+                <li class="flex items-start gap-3 text-sm font-normal text-(--muted)">
+                  <span class="text-(--muted) shrink-0">—</span>
                   Detect technology stacks: web servers, frameworks, and platforms
                 </li>
               </ul>
@@ -335,25 +335,25 @@
 
           <%= if @detail_popup == "ownership" do %>
             <div class="mb-6">
-              <.icon name="hero-user-group" class="w-8 h-8 text-neutral-400 mb-4" />
-              <p class="text-sm font-normal text-neutral-500 leading-relaxed mb-6">
+              <.icon name="hero-user-group" class="w-8 h-8 text-(--muted) mb-4" />
+              <p class="text-sm font-normal text-(--muted) leading-relaxed mb-6">
                 When a domain breaks or a project ends, you need to know who's responsible.
               </p>
               <ul class="space-y-3">
-                <li class="flex items-start gap-3 text-sm font-normal text-neutral-600">
-                  <span class="text-neutral-400 dark:text-neutral-300 shrink-0">—</span>
+                <li class="flex items-start gap-3 text-sm font-normal text-(--muted)">
+                  <span class="text-(--muted) shrink-0">—</span>
                   Brand → Organization → Project → Person with clear role assignments
                 </li>
-                <li class="flex items-start gap-3 text-sm font-normal text-neutral-600">
-                  <span class="text-neutral-400 dark:text-neutral-300 shrink-0">—</span>
+                <li class="flex items-start gap-3 text-sm font-normal text-(--muted)">
+                  <span class="text-(--muted) shrink-0">—</span>
                   Assign PM (product manager) and PO (project owner) per project
                 </li>
-                <li class="flex items-start gap-3 text-sm font-normal text-neutral-600">
-                  <span class="text-neutral-400 dark:text-neutral-300 shrink-0">—</span>
+                <li class="flex items-start gap-3 text-sm font-normal text-(--muted)">
+                  <span class="text-(--muted) shrink-0">—</span>
                   Link repositories to projects — know what code maps to what domain
                 </li>
-                <li class="flex items-start gap-3 text-sm font-normal text-neutral-600">
-                  <span class="text-neutral-400 dark:text-neutral-300 shrink-0">—</span>
+                <li class="flex items-start gap-3 text-sm font-normal text-(--muted)">
+                  <span class="text-(--muted) shrink-0">—</span>
                   Filter domains by brand, org, or project — no more orphaned assets
                 </li>
               </ul>
@@ -363,46 +363,46 @@
       </div>
     </div>
 
-    <div class="bg-neutral-900 text-white dark:bg-neutral-950">
+    <div class="bg-(--surface-muted) text-(--on-accent)">
       <div class="max-w-6xl mx-auto px-6 py-20">
         <div class="max-w-2xl mb-16">
-          <p class="text-2xs font-normal tracking-[0.25em] uppercase text-neutral-500 mb-6">
+          <p class="text-2xs font-normal tracking-[0.25em] text-(--muted) mb-6">
             About the name
           </p>
           <h2 class="text-6xl font-normal tracking-tight leading-none mb-4">ravner</h2>
-          <p class="text-2xl font-normal text-neutral-400 tracking-wide mb-8">
-            [ˈɾɑ̂vnər] <span class="text-neutral-600 mx-2">/</span> [ˈɾɑvnɛɾ]
+          <p class="text-2xl font-normal text-(--muted) mb-8">
+            [ˈɾɑ̂vnər] <span class="text-(--muted) mx-2">/</span> [ˈɾɑvnɛɾ]
           </p>
-          <p class="text-base font-normal text-neutral-400 dark:text-neutral-300 leading-relaxed max-w-lg">
-            From Old Norse <span class="text-white/70 italic">hrafn</span>
+          <p class="text-base font-normal text-(--muted) leading-relaxed max-w-lg">
+            From Old Norse <span class="text-(--on-accent) italic">hrafn</span>
             — raven. A bird known for memory, observation, and carrying information across vast territories. That's the job: see everything, forget nothing.
           </p>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-16 border-t border-neutral-800 pt-16">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-16 border-t border-(--border) pt-16">
           <div>
-            <p class="text-2xs font-normal tracking-[0.25em] uppercase text-neutral-500 mb-3">
+            <p class="text-2xs font-normal tracking-[0.25em] text-(--muted) mb-3">
               ˈhuːɣɪn
             </p>
-            <h3 class="text-3xl font-normal tracking-tight text-white mb-4">Huginn</h3>
-            <p class="text-sm font-normal text-neutral-400 leading-relaxed mb-5">
-              <span class="text-neutral-400 dark:text-neutral-300">Thought</span>
+            <h3 class="text-3xl font-normal text-(--on-accent) mb-4">Huginn</h3>
+            <p class="text-sm font-normal text-(--muted) leading-relaxed mb-5">
+              <span class="text-(--muted)">Thought</span>
               — the raven that flies across Midgard every morning and returns to whisper what it saw. In Ravner, Huginn is your scan engine.
             </p>
-            <p class="text-sm font-normal text-neutral-500">
+            <p class="text-sm font-normal text-(--muted)">
               You don't chase metadata. Huginn does the rounds. You just check the perches.
             </p>
           </div>
           <div>
-            <p class="text-2xs font-normal tracking-[0.25em] uppercase text-neutral-500 mb-3">
+            <p class="text-2xs font-normal tracking-[0.25em] text-(--muted) mb-3">
               ˈmʊnɪn
             </p>
-            <h3 class="text-3xl font-normal tracking-tight text-white mb-4">Muninn</h3>
-            <p class="text-sm font-normal text-neutral-400 leading-relaxed mb-5">
-              <span class="text-neutral-400 dark:text-neutral-300">Memory</span>
+            <h3 class="text-3xl font-normal text-(--on-accent) mb-4">Muninn</h3>
+            <p class="text-sm font-normal text-(--muted) leading-relaxed mb-5">
+              <span class="text-(--muted)">Memory</span>
               — the raven that remembers. Everything Huginn collects, Muninn holds onto: scan history, lifecycle changes, ownership.
             </p>
-            <p class="text-sm font-normal text-neutral-500">
+            <p class="text-sm font-normal text-(--muted)">
               When you need to know what changed, who was responsible — that's Muninn's territory.
             </p>
           </div>
@@ -410,22 +410,24 @@
       </div>
     </div>
 
-    <div class="border-t border-neutral-200">
+    <div class="border-t border-(--border)">
       <div class="max-w-6xl mx-auto px-6 py-28">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-24">
           <div>
-            <h2 class="text-2xl font-normal tracking-tight text-neutral-900 mb-12">
+            <h2 class="text-2xl font-normal text-(--text-strong) mb-12">
               Who is it for
             </h2>
             <ul class="space-y-8">
               <li class="flex items-start gap-5">
                 <.icon
                   name="hero-code-bracket"
-                  class="w-5 h-5 text-neutral-400 dark:text-neutral-300 mt-0.5 shrink-0"
+                  class="w-5 h-5 text-(--muted) mt-0.5 shrink-0"
                 />
                 <div>
-                  <span class="text-base font-normal text-neutral-900">Engineering leads</span>
-                  <p class="text-sm font-normal text-neutral-500 mt-1.5 leading-relaxed">
+                  <span class="text-base font-normal text-(--text-strong)">
+                    Engineering leads
+                  </span>
+                  <p class="text-sm font-normal text-(--muted) mt-1.5 leading-relaxed">
                     Know what runs where. No more spreadsheets or tribal knowledge.
                   </p>
                 </div>
@@ -433,11 +435,11 @@
               <li class="flex items-start gap-5">
                 <.icon
                   name="hero-shield-exclamation"
-                  class="w-5 h-5 text-neutral-400 dark:text-neutral-300 mt-0.5 shrink-0"
+                  class="w-5 h-5 text-(--muted) mt-0.5 shrink-0"
                 />
                 <div>
-                  <span class="text-base font-normal text-neutral-900">Security teams</span>
-                  <p class="text-sm font-normal text-neutral-500 mt-1.5 leading-relaxed">
+                  <span class="text-base font-normal text-(--text-strong)">Security teams</span>
+                  <p class="text-sm font-normal text-(--muted) mt-1.5 leading-relaxed">
                     Detect orphaned subdomains, expired certs, and misconfigured DNS.
                   </p>
                 </div>
@@ -445,11 +447,11 @@
               <li class="flex items-start gap-5">
                 <.icon
                   name="hero-clipboard-document-list"
-                  class="w-5 h-5 text-neutral-400 dark:text-neutral-300 mt-0.5 shrink-0"
+                  class="w-5 h-5 text-(--muted) mt-0.5 shrink-0"
                 />
                 <div>
-                  <span class="text-base font-normal text-neutral-900">Product managers</span>
-                  <p class="text-sm font-normal text-neutral-500 mt-1.5 leading-relaxed">
+                  <span class="text-base font-normal text-(--text-strong)">Product managers</span>
+                  <p class="text-sm font-normal text-(--muted) mt-1.5 leading-relaxed">
                     See who owns what. Clear PM/PO assignments per project and domain.
                   </p>
                 </div>
@@ -457,20 +459,20 @@
             </ul>
           </div>
           <div>
-            <h2 class="text-2xl font-normal tracking-tight text-neutral-900 mb-12">
+            <h2 class="text-2xl font-normal text-(--text-strong) mb-12">
               Typical workflow
             </h2>
             <ul class="space-y-8">
               <li class="flex items-start gap-5">
                 <.icon
                   name="hero-arrow-down-tray"
-                  class="w-5 h-5 text-neutral-400 dark:text-neutral-300 mt-0.5 shrink-0"
+                  class="w-5 h-5 text-(--muted) mt-0.5 shrink-0"
                 />
                 <div>
-                  <span class="text-base font-normal text-neutral-900">
+                  <span class="text-base font-normal text-(--text-strong)">
                     Import or add domains
                   </span>
-                  <p class="text-sm font-normal text-neutral-500 mt-1.5 leading-relaxed">
+                  <p class="text-sm font-normal text-(--muted) mt-1.5 leading-relaxed">
                     Bulk import from CSV or add one by one. Auto-scan on arrival.
                   </p>
                 </div>
@@ -478,11 +480,13 @@
               <li class="flex items-start gap-5">
                 <.icon
                   name="hero-magnifying-glass"
-                  class="w-5 h-5 text-neutral-400 dark:text-neutral-300 mt-0.5 shrink-0"
+                  class="w-5 h-5 text-(--muted) mt-0.5 shrink-0"
                 />
                 <div>
-                  <span class="text-base font-normal text-neutral-900">Enrich with metadata</span>
-                  <p class="text-sm font-normal text-neutral-500 mt-1.5 leading-relaxed">
+                  <span class="text-base font-normal text-(--text-strong)">
+                    Enrich with metadata
+                  </span>
+                  <p class="text-sm font-normal text-(--muted) mt-1.5 leading-relaxed">
                     HTTP status, DNS records, SSL expiry, WHOIS data — all auto-collected.
                   </p>
                 </div>
@@ -490,11 +494,11 @@
               <li class="flex items-start gap-5">
                 <.icon
                   name="hero-user-group"
-                  class="w-5 h-5 text-neutral-400 dark:text-neutral-300 mt-0.5 shrink-0"
+                  class="w-5 h-5 text-(--muted) mt-0.5 shrink-0"
                 />
                 <div>
-                  <span class="text-base font-normal text-neutral-900">Assign ownership</span>
-                  <p class="text-sm font-normal text-neutral-500 mt-1.5 leading-relaxed">
+                  <span class="text-base font-normal text-(--text-strong)">Assign ownership</span>
+                  <p class="text-sm font-normal text-(--muted) mt-1.5 leading-relaxed">
                     Map domains to brands, organisations, projects, and people.
                   </p>
                 </div>
