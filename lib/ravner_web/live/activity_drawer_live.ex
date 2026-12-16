@@ -1,57 +1,51 @@
 defmodule RavnerWeb.ActivityDrawerLive do
   @moduledoc """
-  Global activity drawer showing real-time system status.
+  Footer status bar and activity log for the signed-in user.
 
-  Subscribes to PubSub activity messages for the current user and displays
-  step-by-step scanner progress. When idle (30s without activity), rotates
-  curated quotes and system mutterings every 60s.
+  Collapsed, it is a one-line bar: current status, the latest event and a
+  log toggle. Expanded, a log panel opens below it and the page gets matching
+  bottom padding (see `html.activity-open` in app.css), so it never covers
+  content. Toggle with the log button or the backtick key; Escape closes it.
   """
   use RavnerWeb, :live_view
 
   alias Ravner.ActivityLog
-  alias Ravner.ActivityLog.Quotes
+  alias Ravner.Domains
+  alias RavnerWeb.DomainLive.Index, as: DomainIndex
 
   @max_entries 30
   @idle_timeout 30_000
-  @quote_interval 60_000
 
   @impl true
-  def mount(_params, %{"user_id" => user_id}, socket) do
-    if connected?(socket) do
-      ActivityLog.subscribe(user_id)
-      quote_ref = Process.send_after(self(), :quote_tick, @quote_interval)
-      idle_ref = Process.send_after(self(), :idle_tick, @idle_timeout)
+  def mount(_params, %{"user_id" => user_id} = session, socket) do
+    scope = Map.get(session, "scope")
 
-      {:ok,
-       socket
-       |> assign(:entries, [])
-       |> assign(:mode, :idle)
-       |> assign(:quote, format_quote(Quotes.random()))
-       |> assign(:expanded, false)
-       |> assign(:idle_ref, idle_ref)
-       |> assign(:quote_ref, quote_ref)}
-    else
-      {:ok,
-       socket
-       |> assign(:entries, [])
-       |> assign(:mode, :idle)
-       |> assign(:quote, format_quote(Quotes.random()))
-       |> assign(:expanded, false)
-       |> assign(:idle_ref, nil)
-       |> assign(:quote_ref, nil)}
-    end
+    idle_ref =
+      if connected?(socket) do
+        ActivityLog.subscribe(user_id)
+        Process.send_after(self(), :idle_tick, @idle_timeout)
+      end
+
+    {:ok,
+     socket
+     |> assign(:scope, scope)
+     |> assign(:quick_counts, if(connected?(socket), do: load_counts(scope), else: %{}))
+     |> assign(:entries, [])
+     |> assign(:mode, :idle)
+     |> assign(:expanded, false)
+     |> assign(:idle_ref, idle_ref)}
   end
 
   @impl true
   def mount(_params, _session, socket) do
     {:ok,
      socket
+     |> assign(:scope, nil)
+     |> assign(:quick_counts, %{})
      |> assign(:entries, [])
      |> assign(:mode, :idle)
-     |> assign(:quote, "")
      |> assign(:expanded, false)
-     |> assign(:idle_ref, nil)
-     |> assign(:quote_ref, nil)}
+     |> assign(:idle_ref, nil)}
   end
 
   @impl true
@@ -60,82 +54,110 @@ defmodule RavnerWeb.ActivityDrawerLive do
     <div
       id="activity-drawer"
       phx-hook=".ActivityDrawer"
-      class="dark fixed bottom-0 inset-x-0 z-50 border-t border-(--border) bg-(--bg) text-(--muted) font-mono text-xs transition-[max-height] duration-300"
       data-expanded={to_string(@expanded)}
+      class="dark fixed bottom-0 inset-x-0 z-40 border-t border-(--border) bg-(--surface-muted) text-(--muted) font-mono text-xs"
     >
-      <button
-        phx-click="toggle_drawer"
-        class="w-full flex items-center justify-between px-4 py-2 hover:bg-(--surface-raised) transition-colors cursor-pointer"
-      >
-        <div class="flex items-center gap-2 min-w-0 flex-1">
-          <span class={[
-            "size-1.5 rounded-full shrink-0",
-            @mode == :active && "bg-(--success)",
-            @mode == :idle && "bg-(--border-strong)"
-          ]}>
-          </span>
-          <span class="truncate text-(--muted)">
-            <%= if @mode == :idle do %>
-              {@quote}
-            <% else %>
-              <%= case List.first(@entries) do %>
-                <% {_ts, _level, msg} -> %>
-                  {msg}
-                <% _ -> %>
-                  System active…
-              <% end %>
-            <% end %>
-          </span>
-        </div>
-        <.icon
-          name="hero-chevron-up"
-          class={[
-            "size-3.5 shrink-0 text-(--muted) transition-transform duration-200",
-            @expanded && "rotate-180"
-          ]}
-        />
-      </button>
+      <div class="flex items-center gap-3 h-9 px-4">
+        <span class={[
+          "size-1.5 rounded-full shrink-0",
+          @mode == :active && "bg-(--success)",
+          @mode == :idle && "bg-(--border-strong)"
+        ]} />
+        <span class="truncate min-w-0 text-(--text)">{status_text(@mode, @entries)}</span>
+        <nav
+          aria-label="Attention"
+          class="hidden lg:flex items-center gap-3 min-w-0 flex-1 overflow-hidden"
+        >
+          <%= for view <- Domains.quick_views() do %>
+            <.link
+              navigate={~p"/domains?quick=#{view}"}
+              class="truncate hover:text-(--text-strong) transition-colors"
+            >
+              {DomainIndex.quick_view_label(view)}
+              <span class={[
+                "tabular-nums",
+                Map.get(@quick_counts, view, 0) > 0 && "text-(--warning)"
+              ]}>
+                {Map.get(@quick_counts, view, 0)}
+              </span>
+            </.link>
+          <% end %>
+        </nav>
+        <span class="hidden md:inline shrink-0 text-(--muted)">
+          Press <kbd class="px-1 border border-(--border) rounded">`</kbd> for log
+        </span>
+        <button
+          id="activity-toggle"
+          type="button"
+          phx-click="toggle_drawer"
+          aria-expanded={to_string(@expanded)}
+          aria-controls="activity-panel"
+          class="btn-line btn-xs shrink-0"
+        >
+          Log ({length(@entries)})
+        </button>
+      </div>
 
-      <div class={[
-        "overflow-hidden transition-all duration-300",
-        if(@expanded, do: "max-h-28", else: "max-h-0")
-      ]}>
-        <div id="activity-log" class="px-4 pb-2 space-y-0.5 overflow-y-auto max-h-24 scroll-smooth">
-          <%= if @entries == [] do %>
-            <p class="py-2 text-(--muted)">No recent activity</p>
-          <% else %>
+      <div
+        id="activity-panel"
+        class={["border-t border-(--border) overflow-y-auto h-56", !@expanded && "hidden"]}
+      >
+        <%= if @entries == [] do %>
+          <p class="px-4 py-3">No activity this session.</p>
+        <% else %>
+          <ol id="activity-log" class="px-4 py-2 space-y-0.5">
             <%= for {ts, level, msg} <- Enum.reverse(@entries) do %>
-              <div class="flex items-start gap-2">
+              <li class="flex items-start gap-3">
                 <span class="shrink-0 text-(--muted)">{ts}</span>
                 <span class={[
+                  level == :step && "text-(--text)",
                   level == :done && "text-(--success)",
-                  level == :error && "text-(--danger)",
-                  level == :step && "text-(--text)"
+                  level == :error && "text-(--danger)"
                 ]}>
                   {msg}
                 </span>
-              </div>
+              </li>
             <% end %>
-          <% end %>
-        </div>
+          </ol>
+        <% end %>
       </div>
     </div>
 
     <script :type={Phoenix.LiveView.ColocatedHook} name=".ActivityDrawer">
       export default {
         mounted() {
-          const saved = localStorage.getItem("activity_drawer_expanded")
-          if (saved === "true") {
+          const html = document.documentElement
+          this.sync = () => {
+            const open = this.el.dataset.expanded === "true"
+            html.classList.toggle("activity-open", open)
+            localStorage.setItem("activity_drawer_expanded", open)
+            if (open) {
+              const panel = document.getElementById("activity-panel")
+              if (panel) panel.scrollTop = panel.scrollHeight
+            }
+          }
+          this.onKey = (e) => {
+            if (e.key === "Escape" && this.el.dataset.expanded === "true") {
+              this.pushEvent("set_expanded", {expanded: false})
+              return
+            }
+            if (e.key !== "`" || e.metaKey || e.ctrlKey || e.altKey) return
+            if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return
+            e.preventDefault()
+            this.pushEvent("toggle_drawer", {})
+          }
+          window.addEventListener("keydown", this.onKey)
+          if (localStorage.getItem("activity_drawer_expanded") === "true") {
             this.pushEvent("set_expanded", {expanded: true})
           }
+          this.sync()
         },
         updated() {
-          const expanded = this.el.dataset.expanded === "true"
-          localStorage.setItem("activity_drawer_expanded", expanded)
-          if (expanded) {
-            const log = document.getElementById("activity-log")
-            if (log) log.scrollTop = log.scrollHeight
-          }
+          this.sync()
+        },
+        destroyed() {
+          window.removeEventListener("keydown", this.onKey)
+          document.documentElement.classList.remove("activity-open")
         }
       }
     </script>
@@ -154,10 +176,8 @@ defmodule RavnerWeb.ActivityDrawerLive do
 
   @impl true
   def handle_info({:activity, level, message, timestamp}, socket) do
-    entry = {timestamp, level, message}
-    entries = Enum.take([entry | socket.assigns.entries], @max_entries)
+    entries = Enum.take([{timestamp, level, message} | socket.assigns.entries], @max_entries)
 
-    # Reset idle timer
     if socket.assigns.idle_ref, do: Process.cancel_timer(socket.assigns.idle_ref)
     idle_ref = Process.send_after(self(), :idle_tick, @idle_timeout)
 
@@ -165,31 +185,25 @@ defmodule RavnerWeb.ActivityDrawerLive do
      socket
      |> assign(:entries, entries)
      |> assign(:mode, :active)
-     |> assign(:idle_ref, idle_ref)}
+     |> assign(:idle_ref, idle_ref)
+     |> maybe_refresh_counts(level)}
   end
 
   @impl true
   def handle_info(:idle_tick, socket) do
-    {:noreply,
-     socket
-     |> assign(:mode, :idle)
-     |> assign(:quote, format_quote(Quotes.random()))}
+    {:noreply, assign(socket, :mode, :idle)}
   end
 
-  @impl true
-  def handle_info(:quote_tick, socket) do
-    quote_ref = Process.send_after(self(), :quote_tick, @quote_interval)
+  defp maybe_refresh_counts(socket, level) when level in [:done, :error],
+    do: assign(socket, :quick_counts, load_counts(socket.assigns.scope))
 
-    socket =
-      if socket.assigns.mode == :idle do
-        assign(socket, :quote, format_quote(Quotes.random()))
-      else
-        socket
-      end
+  defp maybe_refresh_counts(socket, _level), do: socket
 
-    {:noreply, assign(socket, :quote_ref, quote_ref)}
-  end
+  defp load_counts(nil), do: %{}
+  defp load_counts(scope), do: Domains.quick_view_counts(scope: scope)
 
-  defp format_quote({text, author}), do: "\"#{text}\" — #{author}"
-  defp format_quote(muttering) when is_binary(muttering), do: muttering
+  defp status_text(:active, [{_ts, _level, msg} | _]), do: msg
+  defp status_text(:active, []), do: "Working…"
+  defp status_text(:idle, [{_ts, _level, msg} | _]), do: "Last: " <> msg
+  defp status_text(:idle, []), do: "Ready"
 end

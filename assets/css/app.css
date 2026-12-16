@@ -885,3 +885,17 @@ input[type="radio"] {
 #app-header {
   background-color: var(--header-bg, var(--bg));
 }
+
+/* Light: top navbar one step darker than the page, palette light `bg_dark` #eae8e5. */
+html:not(.dark) #app-header {
+  background-color: #eae8e5;
+}
+
+/* Footer status bar: the page footer keeps bottom padding so the bar never covers content.
+   Expanded log panel (h-56 + 2.25rem bar) adds its height via html.activity-open. */
+html {
+  --activity-bar: 2.25rem;
+}
+html.activity-open {
+  --activity-bar: 16.25rem;
+}

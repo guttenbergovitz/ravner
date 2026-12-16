@@ -13,13 +13,13 @@ defmodule RavnerWeb.AdminLive.AdminShellTest do
     assert has_element?(view, "#admin-sidebar")
     assert html =~ "People &amp; access"
     assert html =~ "Users &amp; logins"
-    refute html =~ "Delivery channels"
+    refute has_element?(view, "#admin-sidebar", "Delivery channels")
 
     {:ok, view, html} = live(admin_conn, ~p"/admin/settings/delivery")
     assert has_element?(view, "#admin-sidebar")
     assert html =~ "Notifications &amp; delivery"
     assert html =~ "Routing rules &amp; logs"
-    refute html =~ "People &amp; access"
+    refute has_element?(view, "#admin-sidebar", "People &amp; access")
   end
 
   test "editor sees only links allowed for the editor role", %{conn: conn} do

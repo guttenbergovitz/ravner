@@ -54,7 +54,7 @@ defmodule RavnerWeb.Layouts do
     ~H"""
     <header
       id="app-header"
-      class="dark sticky top-0 z-40 text-(--text) border-b border-(--border)"
+      class="sticky top-0 z-40 text-(--text) border-b border-(--border)"
     >
       <div class="page-container flex items-center justify-between gap-8 h-16">
         <div class="flex items-center gap-10 min-w-0">
@@ -299,8 +299,47 @@ defmodule RavnerWeb.Layouts do
     """
   end
 
+  @doc "Page footer: wordmark, version and the same nav groups as the top bar, role-gated."
+  attr(:current_scope, :map, default: nil)
+
+  def page_footer(assigns) do
+    groups =
+      case assigns.current_scope do
+        %{user: %{}} = scope -> scope |> nav_groups() |> Enum.reject(&(&1.items == []))
+        _ -> []
+      end
+
+    assigns = assign(assigns, :groups, groups)
+
+    ~H"""
+    <footer class="border-t border-(--border) bg-(--surface-muted) pb-(--activity-bar)">
+      <div class="page-container py-8 space-y-8">
+        <div class="flex items-baseline justify-between gap-4">
+          <span class="font-display text-base text-(--text-strong)">Ravner</span>
+          <span class="text-xs text-(--muted)">v{Application.spec(:ravner, :vsn)}</span>
+        </div>
+        <nav :if={@groups != []} aria-label="Footer" class="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          <div :for={group <- @groups}>
+            <h2 class="text-sm font-medium text-(--text-strong) mb-2">{group.title}</h2>
+            <ul class="space-y-1.5">
+              <li :for={item <- group.items}>
+                <.link
+                  navigate={item.path}
+                  class="text-sm text-(--muted) hover:text-(--text-strong) transition-colors"
+                >
+                  {item.label}
+                </.link>
+              </li>
+            </ul>
+          </div>
+        </nav>
+      </div>
+    </footer>
+    """
+  end
+
   # Navigation model. Role gates mirror the old dropdowns.
-  defp nav_groups(scope) do
+  def nav_groups(scope) do
     role = scope.user.role
     editor? = role in [:admin, :editor]
     admin? = role == :admin
@@ -406,19 +445,29 @@ defmodule RavnerWeb.Layouts do
             )
       },
       %{
-        title: "Admin",
-        icon: "hero-cog-8-tooth",
+        title: "People & access",
+        icon: "hero-users",
         items:
           if(admin?,
             do: [
               item("nav-users", "Users & logins", "/admin/users", "hero-users"),
               item("nav-people", "People", "/admin/people", "hero-identification"),
               item("nav-invites", "Invites", "/admin/invites", "hero-envelope-open"),
-              item("nav-api-tokens", "API tokens", "/admin/api-tokens", "hero-key"),
+              item("nav-api-tokens", "API tokens", "/admin/api-tokens", "hero-key")
+            ],
+            else: []
+          )
+      },
+      %{
+        title: "System",
+        icon: "hero-cpu-chip",
+        items:
+          if(admin?,
+            do: [
               item("nav-settings", "Settings", "/admin/settings", "hero-adjustments-horizontal"),
               item(
                 "nav-delivery-settings",
-                "Delivery",
+                "Delivery channels",
                 "/admin/settings/delivery",
                 "hero-paper-airplane"
               ),
@@ -427,7 +476,17 @@ defmodule RavnerWeb.Layouts do
                 "Notifications",
                 "/admin/settings/notifications",
                 "hero-bell"
-              ),
+              )
+            ],
+            else: []
+          )
+      },
+      %{
+        title: "Docs",
+        icon: "hero-book-open",
+        items:
+          if(admin?,
+            do: [
               item("nav-design-system", "Design system", "/admin/design-system", "hero-swatch"),
               Map.put(
                 item("nav-api-docs", "API docs", "/api/swagger-ui", "hero-document-text"),

@@ -78,16 +78,11 @@
     <%= if assigns[:current_scope] && @current_scope.user do %>
       {live_render(@conn, RavnerWeb.ActivityDrawerLive,
         id: "activity-drawer",
-        session: %{"user_id" => @current_scope.user.id},
+        session: %{"user_id" => @current_scope.user.id, "scope" => @current_scope},
         sticky: true
       )}
     <% end %>
 
-    <footer class="border-t border-(--border) bg-(--surface-muted)">
-      <div class="max-w-6xl mx-auto px-6 py-6 flex items-center justify-between text-xs text-(--muted)">
-        <span class="font-display text-base text-(--text-strong)">Ravner</span>
-        <span>v{Application.spec(:ravner, :vsn)}</span>
-      </div>
-    </footer>
+    <.page_footer current_scope={assigns[:current_scope]} />
   </body>
 </html>
