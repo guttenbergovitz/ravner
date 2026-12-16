@@ -6,8 +6,8 @@
   <div class="page-container py-8">
     <div class="flex items-center justify-between mb-6">
       <div>
-        <h1 class="text-2xl font-normal tracking-tight">Breach Findings</h1>
-        <p class="text-sm font-normal text-neutral-500 mt-1">
+        <h1 class="font-display text-3xl text-(--text-strong)">Breach Findings</h1>
+        <p class="text-sm font-normal text-(--muted) mt-1">
           Dark-web infostealer breach detections — defaults to unresolved (New) findings.
         </p>
       </div>
@@ -23,9 +23,9 @@
           value={@search_query}
           phx-debounce="150"
           placeholder="Search domain, title, or source..."
-          class="w-full pl-9 pr-3 py-2 text-xs border border-neutral-200 dark:border-neutral-700 rounded bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100"
+          class="input-line w-full pl-9 pr-3 text-xs text-(--text-strong)"
         />
-        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-400">
+        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-(--muted)">
           <.icon name="hero-magnifying-glass" class="w-4 h-4" />
         </div>
       </form>
@@ -45,11 +45,11 @@
               phx-click="set_status_filter"
               phx-value-status={id}
               class={[
-                "text-3xs uppercase font-mono px-2.5 py-1.5 rounded border transition-colors cursor-pointer",
+                "text-xs font-mono px-2.5 py-1.5 rounded border transition-colors cursor-pointer",
                 @status_filter == id &&
-                  "bg-neutral-900 text-white border-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100",
+                  "bg-(--surface-muted) text-(--on-accent) border-(--border-strong)",
                 @status_filter != id &&
-                  "bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700 hover:border-neutral-400"
+                  "bg-(--surface) text-(--muted) border-(--border) hover:border-(--border-strong)"
               ]}
             >
               {label}
@@ -71,11 +71,11 @@
               phx-click="set_severity_filter"
               phx-value-severity={id}
               class={[
-                "text-3xs uppercase font-mono px-2 py-1.5 rounded border transition-colors cursor-pointer",
+                "text-xs font-mono px-2 py-1.5 rounded border transition-colors cursor-pointer",
                 @severity_filter == id &&
-                  "bg-neutral-900 text-white border-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100",
+                  "bg-(--surface-muted) text-(--on-accent) border-(--border-strong)",
                 @severity_filter != id &&
-                  "bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700 hover:border-neutral-400"
+                  "bg-(--surface) text-(--muted) border-(--border) hover:border-(--border-strong)"
               ]}
             >
               {label}
@@ -85,9 +85,9 @@
       </div>
     </div>
 
-    <div class="border border-neutral-200 dark:border-neutral-700 overflow-x-auto">
+    <div class="card-line overflow-x-auto">
       <%= if @findings == [] do %>
-        <div class="p-12 text-center text-sm font-normal text-neutral-400">
+        <div class="p-12 text-center text-sm font-normal text-(--muted)">
           <%= if @all_findings == [] do %>
             No breach findings detected yet.
           <% else %>
@@ -95,9 +95,9 @@
           <% end %>
         </div>
       <% else %>
-        <table class="w-full text-sm">
+        <table class="table-line w-full">
           <thead>
-            <tr class="border-b border-neutral-200 dark:border-neutral-700 text-left text-3xs font-normal text-neutral-400 uppercase tracking-wider">
+            <tr class="border-b border-(--border) text-left text-xs font-normal text-(--muted)">
               <th class="px-5 py-3.5">Domain</th>
               <th class="px-5 py-3.5">Title</th>
               <th class="px-5 py-3.5">Severity</th>
@@ -107,41 +107,45 @@
               <th class="px-5 py-3.5 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800">
+          <tbody class="divide-y divide-(--border)">
             <%= for finding <- @findings do %>
               <tr
                 id={"breach-row-#{finding.id}"}
-                class="hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-800/50"
+                class="hover:bg-(--surface-muted) transition-colors"
               >
-                <td class="px-5 py-3.5 font-normal text-neutral-800 dark:text-neutral-100">
+                <td class="px-5 py-3.5 font-normal text-(--text-strong)">
                   {finding.domain}
                 </td>
                 <td
-                  class="px-5 py-3.5 text-neutral-600 dark:text-neutral-300 font-normal max-w-[220px] truncate"
+                  class="px-5 py-3.5 text-(--muted) font-normal max-w-[220px] truncate"
                   title={finding.title}
                 >
                   {finding.title}
                 </td>
                 <td class="px-5 py-3.5">
                   <span class={[
-                    "text-3xs font-normal px-2 py-0.5 border uppercase tracking-wider",
-                    finding.severity == "critical" && "text-red-700 bg-red-50 border-red-200",
-                    finding.severity == "high" && "text-orange-700 bg-orange-50 border-orange-200",
-                    finding.severity == "medium" && "text-amber-700 bg-amber-50 border-amber-200",
-                    finding.severity == "low" && "text-green-700 bg-green-50 border-green-200"
+                    "text-xs font-normal px-2 py-0.5 border",
+                    finding.severity == "critical" &&
+                      "text-(--danger) bg-(--danger-soft) border-(--danger)",
+                    finding.severity == "high" &&
+                      "text-(--warning) bg-(--warning-soft) border-(--warning)",
+                    finding.severity == "medium" &&
+                      "text-(--warning) bg-(--warning-soft) border-(--warning)",
+                    finding.severity == "low" &&
+                      "text-(--success) bg-(--success-soft) border-(--success)"
                   ]}>
                     {finding.severity}
                   </span>
                 </td>
                 <td class="px-5 py-3.5">
-                  <span class="text-3xs font-mono px-2 py-0.5 border border-neutral-200 dark:border-neutral-700 uppercase">
+                  <span class="text-xs font-mono px-2 py-0.5 card-line">
                     {finding.status}
                   </span>
                 </td>
-                <td class="px-5 py-3.5 text-neutral-500 font-normal text-xs">
+                <td class="px-5 py-3.5 text-(--muted) font-normal text-xs">
                   {finding.source || "—"}
                 </td>
-                <td class="px-5 py-3.5 text-neutral-400 font-normal text-xs whitespace-nowrap">
+                <td class="px-5 py-3.5 text-(--muted) font-normal text-xs whitespace-nowrap">
                   {Calendar.strftime(finding.inserted_at, "%Y-%m-%d %H:%M")}
                 </td>
                 <td class="px-5 py-3.5 text-right whitespace-nowrap">
@@ -151,7 +155,7 @@
                         phx-click="set_status"
                         phx-value-id={finding.id}
                         phx-value-status="resolved"
-                        class="text-3xs px-2 py-1 border border-green-200 text-green-700 hover:bg-green-50 transition-colors cursor-pointer"
+                        class="text-xs px-2 py-1 border border-(--success) text-(--success) hover:bg-(--success-soft) transition-colors cursor-pointer"
                       >
                         Resolve
                       </button>
@@ -161,7 +165,7 @@
                         phx-click="set_status"
                         phx-value-id={finding.id}
                         phx-value-status="false_positive"
-                        class="text-3xs px-2 py-1 border border-neutral-200 text-neutral-500 hover:bg-neutral-50 transition-colors cursor-pointer"
+                        class="btn-line btn-xs text-(--muted) text-xs"
                       >
                         FP
                       </button>
@@ -171,7 +175,7 @@
                         phx-click="set_status"
                         phx-value-id={finding.id}
                         phx-value-status="ignored"
-                        class="text-3xs px-2 py-1 border border-neutral-200 text-neutral-400 hover:bg-neutral-50 transition-colors cursor-pointer"
+                        class="btn-line btn-xs text-(--muted) text-xs"
                       >
                         Ignore
                       </button>
@@ -181,7 +185,7 @@
                         phx-click="set_status"
                         phx-value-id={finding.id}
                         phx-value-status="new"
-                        class="text-3xs px-2 py-1 border border-blue-200 text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
+                        class="text-xs px-2 py-1 border border-(--info) text-(--info) hover:bg-(--info-soft) transition-colors cursor-pointer"
                       >
                         Reopen
                       </button>

@@ -53,12 +53,12 @@
 
       <%!-- People listing table --%>
       <%= if @people == [] do %>
-        <div class="text-center py-20 border border-neutral-200 dark:border-neutral-700">
+        <div class="text-center py-20 card-line">
           <.icon
             name="hero-user-group"
-            class="w-8 h-8 text-neutral-400 dark:text-neutral-600 mx-auto mb-4"
+            class="w-8 h-8 text-(--muted) mx-auto mb-4"
           />
-          <p class="text-sm font-normal text-neutral-400">
+          <p class="text-sm font-normal text-(--muted)">
             <%= if @search_query != "" or (@selected_org_id && @selected_org_id != "") do %>
               No people match your search or filter.
             <% else %>
@@ -67,8 +67,8 @@
           </p>
         </div>
       <% else %>
-        <div class="border border-neutral-200 divide-y divide-neutral-100 dark:border-neutral-700 dark:divide-neutral-700">
-          <div class="grid grid-cols-[1.2fr_1fr_1fr_1fr_auto] gap-4 px-6 py-3 text-xs font-normal tracking-wide uppercase text-neutral-400">
+        <div class="card-line divide-y divide-(--border)">
+          <div class="grid grid-cols-[1.2fr_1fr_1fr_1fr_auto] gap-4 px-6 py-3 text-xs font-normal text-(--muted)">
             <span>Person</span>
             <span>Contact &amp; ChatOps</span>
             <span>Organization</span>
@@ -79,49 +79,49 @@
           <%= for person <- @people do %>
             <div
               id={"person-#{person.id}"}
-              class="grid grid-cols-[1.2fr_1fr_1fr_1fr_auto] gap-4 items-center px-6 py-4 hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-800"
+              class="grid grid-cols-[1.2fr_1fr_1fr_1fr_auto] gap-4 items-center px-6 py-4 hover:bg-(--surface-muted) transition-colors"
             >
               <div>
-                <div class="text-sm font-normal text-neutral-900 dark:text-neutral-100">
+                <div class="text-sm font-normal text-(--text-strong)">
                   {person.first_name} {person.last_name}
                 </div>
                 <%= if person.title do %>
-                  <div class="text-xs font-normal text-neutral-500">{person.title}</div>
+                  <div class="text-xs font-normal text-(--muted)">{person.title}</div>
                 <% end %>
               </div>
 
               <div class="space-y-1">
                 <%= if person.email do %>
-                  <div class="text-xs font-normal text-neutral-600 dark:text-neutral-300">
+                  <div class="text-xs font-normal text-(--muted)">
                     {person.email}
                   </div>
                 <% end %>
                 <%= if person.phone || person.mobile do %>
-                  <div class="text-2xs font-normal text-neutral-400">
+                  <div class="text-2xs font-normal text-(--muted)">
                     {person.phone || person.mobile}
                   </div>
                 <% end %>
                 <%= if person.teams_handle || person.slack_handle || person.telegram_handle do %>
                   <div class="flex flex-wrap gap-1 pt-0.5">
                     <%= if person.teams_handle do %>
-                      <span class="inline-flex items-center gap-1 text-3xs font-mono px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">
+                      <span class="inline-flex items-center gap-1 text-xs font-mono px-1.5 py-0.5 rounded bg-(--surface-muted) text-(--muted)">
                         Teams: {person.teams_handle}
                       </span>
                     <% end %>
                     <%= if person.slack_handle do %>
-                      <span class="inline-flex items-center gap-1 text-3xs font-mono px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">
+                      <span class="inline-flex items-center gap-1 text-xs font-mono px-1.5 py-0.5 rounded bg-(--surface-muted) text-(--muted)">
                         Slack: {person.slack_handle}
                       </span>
                     <% end %>
                     <%= if person.telegram_handle do %>
-                      <span class="inline-flex items-center gap-1 text-3xs font-mono px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">
+                      <span class="inline-flex items-center gap-1 text-xs font-mono px-1.5 py-0.5 rounded bg-(--surface-muted) text-(--muted)">
                         TG: {person.telegram_handle}
                       </span>
                     <% end %>
                   </div>
                 <% end %>
                 <%= if is_nil(person.email) and is_nil(person.phone) and is_nil(person.mobile) and is_nil(person.teams_handle) and is_nil(person.slack_handle) and is_nil(person.telegram_handle) do %>
-                  <span class="text-xs font-normal text-neutral-400">—</span>
+                  <span class="text-xs font-normal text-(--muted)">—</span>
                 <% end %>
               </div>
 
@@ -129,34 +129,34 @@
                 <%= if person.organization do %>
                   <.link
                     navigate={~p"/ownership/organizations/#{person.organization.id}"}
-                    class="text-xs font-normal text-neutral-700 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-neutral-100 underline decoration-neutral-300"
+                    class="text-xs font-normal text-(--muted) hover:text-(--text-strong) underline decoration-neutral-300"
                   >
                     {person.organization.name}
                   </.link>
                 <% else %>
-                  <span class="text-xs font-normal text-neutral-400">—</span>
+                  <span class="text-xs font-normal text-(--muted)">—</span>
                 <% end %>
               </div>
 
               <div>
                 <%= if person.user do %>
                   <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="inline-flex items-center gap-1 text-2xs font-normal text-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 dark:text-emerald-300 px-1.5 py-0.5 border border-emerald-200 dark:border-emerald-800 rounded">
-                      <.icon name="hero-check-circle" class="w-3 h-3 text-emerald-600" />
+                    <span class="inline-flex items-center gap-1 text-2xs font-normal text-(--success) bg-(--success-soft) px-1.5 py-0.5 border border-(--success) rounded">
+                      <.icon name="hero-check-circle" class="w-3 h-3 text-(--success)" />
                       <span>Active</span>
-                      <span class="text-emerald-600/80 dark:text-emerald-400/80">
+                      <span class="text-(--success)">
                         ({person.user.role})
                       </span>
                     </span>
                     <%= if !person.user.active do %>
-                      <span class="text-3xs text-red-500 font-normal">(inactive)</span>
+                      <span class="text-xs text-(--danger) font-normal">(inactive)</span>
                     <% end %>
                   </div>
-                  <div class="text-2xs text-neutral-400 mt-0.5">{person.user.email}</div>
+                  <div class="text-2xs text-(--muted) mt-0.5">{person.user.email}</div>
                 <% else %>
                   <div class="flex flex-col items-start gap-1">
-                    <span class="inline-flex items-center gap-1 text-2xs font-normal text-neutral-500 bg-neutral-100 dark:bg-neutral-800 dark:text-neutral-400 px-1.5 py-0.5 rounded">
-                      <.icon name="hero-identification" class="w-3 h-3 text-neutral-400" />
+                    <span class="inline-flex items-center gap-1 text-2xs font-normal text-(--muted) bg-(--surface-muted) px-1.5 py-0.5 rounded">
+                      <.icon name="hero-identification" class="w-3 h-3 text-(--muted)" />
                       <span>Contact only</span>
                     </span>
                     <%= if @current_scope.user && @current_scope.user.role == :admin do %>
@@ -165,7 +165,7 @@
                           ~p"/admin/invites/new?#{%{email: person.email || "", name: String.trim("#{person.first_name} #{person.last_name}")}}"
                         }
                         id={"btn-invite-person-#{person.id}"}
-                        class="inline-flex items-center gap-1 text-2xs font-medium text-neutral-700 dark:text-neutral-200 hover:text-neutral-950 dark:hover:text-white underline decoration-neutral-300 hover:decoration-neutral-700 transition-colors"
+                        class="inline-flex items-center gap-1 text-2xs font-medium text-(--muted) hover:text-(--text-strong) underline decoration-neutral-300 hover:decoration-neutral-700 transition-colors"
                       >
                         <.icon name="hero-envelope" class="w-3 h-3" />
                         <span>Invite to Ravner</span>
@@ -182,21 +182,21 @@
                     method="post"
                     title={"Masquerade as #{person.user.email}"}
                     id={"masquerade-person-user-#{person.id}"}
-                    class="text-neutral-400 hover:text-amber-600 transition-colors p-1"
+                    class="text-(--muted) hover:text-(--warning) transition-colors p-1"
                   >
                     <.icon name="hero-identification" class="w-4 h-4" />
                   </.link>
                 <% end %>
                 <.link
                   navigate={~p"/ownership/people/#{person.id}"}
-                  class="text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 transition-colors p-1"
+                  class="text-(--muted) hover:text-(--muted) transition-colors p-1"
                   title="View in Ownership"
                 >
                   <.icon name="hero-eye" class="w-4 h-4" />
                 </.link>
                 <.link
                   navigate={~p"/admin/people/#{person.id}/edit"}
-                  class="text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 transition-colors p-1"
+                  class="text-(--muted) hover:text-(--muted) transition-colors p-1"
                   title="Edit person"
                 >
                   <.icon name="hero-pencil-square" class="w-4 h-4" />
@@ -231,7 +231,7 @@
           ) %>
       <RavnerWeb.DS.breadcrumb items={crumbs} class="mb-6" />
 
-      <div class="border border-neutral-200 dark:border-neutral-700 p-6">
+      <div class="card-line p-6">
         <div class="flex items-center justify-between mb-4">
           <h1 class="text-xl font-normal tracking-tight">
             {if @live_action == :edit, do: "Edit Person", else: "New Person"}
@@ -239,7 +239,7 @@
           <%= if @live_action == :edit do %>
             <.link
               navigate={~p"/ownership/people/#{@person.id}"}
-              class="text-xs font-normal text-neutral-500 hover:text-neutral-900 transition-colors flex items-center gap-1"
+              class="text-xs font-normal text-(--muted) hover:text-(--text-strong) transition-colors flex items-center gap-1"
             >
               View in Ownership <.icon name="hero-arrow-right" class="w-3 h-3" />
             </.link>
@@ -265,8 +265,8 @@
             <.input field={@form[:email]} type="email" label="Email" />
             <.input field={@form[:phone]} type="text" label="Phone" />
             <.input field={@form[:mobile]} type="text" label="Mobile" />
-            <div class="pt-2 border-t border-neutral-100 dark:border-neutral-800 space-y-4">
-              <div class="text-xs font-medium uppercase tracking-widest text-neutral-400">
+            <div class="pt-2 border-t border-(--border) space-y-4">
+              <div class="text-xs font-medium text-(--muted)">
                 ChatOps &amp; Escalation Handles
               </div>
               <.input
@@ -321,7 +321,7 @@
               }
               prompt="None (External stakeholder / No login account)"
             />
-            <p class="text-2xs text-neutral-400 -mt-2">
+            <p class="text-2xs text-(--muted) -mt-2">
               Linking a system account connects this person's organizational governance roles with login access and scoped permissions.
             </p>
             <.input field={@form[:notes]} type="textarea" label="Notes" />
@@ -344,29 +344,29 @@
 
         <%!-- Contextual panel for edit --%>
         <%= if @live_action == :edit && @stats do %>
-          <div class="mt-8 pt-6 border-t border-neutral-100 dark:border-neutral-800">
-            <h3 class="text-xs font-normal uppercase tracking-widest text-neutral-500 mb-4">
+          <div class="mt-8 pt-6 border-t border-(--border)">
+            <h3 class="text-xs font-normal text-(--muted) mb-4">
               Related
             </h3>
             <div class="grid grid-cols-2 gap-4 text-center">
               <.link
                 navigate={~p"/ownership/people/#{@person.id}"}
-                class="border border-neutral-200 dark:border-neutral-700 p-4 hover:border-neutral-400 transition-colors"
+                class="card-line p-4 transition-colors"
               >
-                <div class="text-xl font-normal text-neutral-900 dark:text-neutral-100">
+                <div class="text-xl font-normal text-(--text-strong)">
                   {@stats.roles_count}
                 </div>
-                <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-1">
+                <div class="text-xs tracking-tighter text-(--muted) mt-1">
                   Project Roles
                 </div>
               </.link>
               <%= if @person.organization do %>
                 <.link
                   navigate={~p"/ownership/organizations/#{@person.organization.id}"}
-                  class="border border-neutral-200 dark:border-neutral-700 p-4 hover:border-neutral-400 transition-colors"
+                  class="card-line p-4 transition-colors"
                 >
-                  <div class="text-xl font-normal text-neutral-900 dark:text-neutral-100">—</div>
-                  <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-1">
+                  <div class="text-xl font-normal text-(--text-strong)">—</div>
+                  <div class="text-xs tracking-tighter text-(--muted) mt-1">
                     {@person.organization.name}
                   </div>
                 </.link>
@@ -376,7 +376,7 @@
               <%= if @person.organization do %>
                 <.link
                   href={~p"/admin/people/new"}
-                  class="text-xs font-normal text-neutral-500 hover:text-neutral-900 transition-colors"
+                  class="text-xs font-normal text-(--muted) hover:text-(--text-strong) transition-colors"
                 >
                   + Add Another Person
                 </.link>
@@ -384,7 +384,7 @@
               <button
                 phx-click="delete"
                 data-confirm="Delete this person and all their project role assignments?"
-                class="text-xs font-normal text-red-500 hover:text-red-700 transition-colors"
+                class="text-xs font-normal text-(--danger) hover:text-(--danger) transition-colors"
               >
                 Delete Person
               </button>

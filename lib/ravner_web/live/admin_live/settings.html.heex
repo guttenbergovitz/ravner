@@ -4,7 +4,7 @@
   current_path={assigns[:current_path]}
 >
   <div class="page-container py-8">
-    <h1 class="text-2xl font-normal tracking-tight mb-8">Settings</h1>
+    <h1 class="font-display text-3xl text-(--text-strong) mb-8">Settings</h1>
 
     <RavnerWeb.DS.panel title="Component library" class="mb-8">
       <p class="mb-4 text-sm text-(--muted)">
@@ -15,55 +15,54 @@
       </RavnerWeb.DS.link_row>
     </RavnerWeb.DS.panel>
 
-    <div class="border border-neutral-200 p-6 mb-8">
-      <h2 class="text-lg font-normal tracking-tight mb-2">API Keys</h2>
-      <p class="text-sm font-normal text-neutral-500 mb-6">
-        Configure API keys for external services. Keys are encrypted before storage.
-        Settings have precedence over environment variables.
-      </p>
-
+    <RavnerWeb.DS.setting_section
+      class="mb-8"
+      title="API Keys"
+      description="Configure API keys for external services. Keys are encrypted before storage.
+        Settings have precedence over environment variables."
+    >
       <div class="space-y-4">
         <%= for key_info <- @known_keys do %>
           <% stored_key = Enum.find(@api_keys, &(&1.name == key_info.name)) %>
           <% source = Ravner.ApiKeys.get_key_source(key_info.name) %>
 
-          <div class="border border-neutral-200 p-4">
+          <div class="card-line p-4">
             <div class="flex items-start justify-between">
               <div class="flex-1">
                 <div class="flex items-center gap-2 mb-1">
                   <h3 class="font-normal">{key_info.label}</h3>
                   <%= if key_info.required do %>
-                    <span class="text-xs text-red-500">*</span>
+                    <span class="text-xs text-(--danger)">*</span>
                   <% else %>
-                    <span class="text-xs text-neutral-400">(optional)</span>
+                    <span class="text-xs text-(--muted)">(optional)</span>
                   <% end %>
                 </div>
-                <p class="text-xs text-neutral-500 mb-2">{key_info.description}</p>
+                <p class="text-xs text-(--muted) mb-2">{key_info.description}</p>
 
                 <div class="flex items-center gap-3 text-xs">
                   <%= case source do %>
                     <% :settings -> %>
-                      <span class="flex items-center gap-1 text-green-600">
+                      <span class="flex items-center gap-1 text-(--success)">
                         <.icon name="hero-cog-6-tooth" class="w-3.5 h-3.5" /> From settings
                       </span>
                     <% :env -> %>
-                      <span class="flex items-center gap-1 text-blue-600">
+                      <span class="flex items-center gap-1 text-(--info)">
                         <.icon name="hero-server" class="w-3.5 h-3.5" /> From environment
                       </span>
                     <% :none -> %>
-                      <span class="flex items-center gap-1 text-neutral-400">
+                      <span class="flex items-center gap-1 text-(--muted)">
                         <.icon name="hero-x-circle" class="w-3.5 h-3.5" /> Not configured
                       </span>
                   <% end %>
 
                   <%= if stored_key && stored_key.is_valid != nil do %>
                     <%= if stored_key.is_valid do %>
-                      <span class="flex items-center gap-1 text-green-600">
+                      <span class="flex items-center gap-1 text-(--success)">
                         <.icon name="hero-check-circle" class="w-3.5 h-3.5" /> Valid
                       </span>
                     <% else %>
                       <span
-                        class="flex items-center gap-1 text-red-500"
+                        class="flex items-center gap-1 text-(--danger)"
                         title={stored_key.error_message}
                       >
                         <.icon name="hero-exclamation-circle" class="w-3.5 h-3.5" /> Invalid
@@ -72,7 +71,7 @@
                   <% end %>
 
                   <%= if stored_key && stored_key.last_validated_at do %>
-                    <span class="text-neutral-400">
+                    <span class="text-(--muted)">
                       Validated {Ravner.Formatting.time_ago(stored_key.last_validated_at)}
                     </span>
                   <% end %>
@@ -107,7 +106,7 @@
                     phx-click="delete_key"
                     phx-value-id={stored_key.id}
                     data-confirm="Remove this API key from settings?"
-                    class="text-neutral-400 hover:text-red-600 transition-colors"
+                    class="text-(--muted) hover:text-(--danger) transition-colors"
                   >
                     <.icon name="hero-trash" class="w-4 h-4" />
                   </button>
@@ -116,7 +115,7 @@
             </div>
 
             <%= if @editing_key == key_info.name && @form do %>
-              <div class="mt-4 pt-4 border-t border-neutral-100">
+              <div class="mt-4 pt-4 border-t border-(--border)">
                 <.form
                   for={@form}
                   phx-submit="save_key"
@@ -124,7 +123,7 @@
                   class="space-y-4"
                 >
                   <div>
-                    <label class="block text-xs font-normal text-neutral-500 uppercase tracking-wide mb-1">
+                    <label class="block text-xs font-normal text-(--muted) mb-1">
                       API Key
                     </label>
                     <input
@@ -132,10 +131,12 @@
                       name="api_key[key]"
                       value={@form[:key].value}
                       placeholder="Enter API key..."
-                      class="w-full px-3 py-2 border border-neutral-200 bg-transparent text-sm font-normal text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-500 transition-colors"
+                      class="input-line w-full text-(--text-strong) placeholder:text-(--muted)"
                     />
                     <%= if @form[:key].errors != [] do %>
-                      <p class="text-xs text-red-500 mt-1">{elem(hd(@form[:key].errors), 0)}</p>
+                      <p class="text-xs text-(--danger) mt-1">
+                        {elem(hd(@form[:key].errors), 0)}
+                      </p>
                     <% end %>
                   </div>
 
@@ -157,90 +158,90 @@
           </div>
         <% end %>
       </div>
-    </div>
+    </RavnerWeb.DS.setting_section>
 
     <div
-      class="border border-neutral-200 p-6 mb-8 dark:border-neutral-700"
+      class="card-line p-6 mb-8"
       id="vcs-integration-card"
     >
       <div class="flex items-start justify-between mb-4">
         <div>
-          <h2 class="text-lg font-normal tracking-tight mb-1">
+          <h2 class="font-display text-xl text-(--text-strong) mb-1">
             Version Control Systems (Bitbucket)
           </h2>
-          <p class="text-sm font-normal text-neutral-500">
+          <p class="text-sm font-normal text-(--muted)">
             Connect Bitbucket Cloud to browse repositories, track commit history, and scan software dependencies (`mix.lock`, `package.json`, `composer.json`) for known CVEs.
           </p>
         </div>
       </div>
 
-      <div class="border border-neutral-200 dark:border-neutral-800 p-4">
+      <div class="card-line p-4">
         <div class="flex items-start justify-between">
           <div class="flex-1">
             <div class="flex items-center gap-2 mb-1">
               <h3 class="font-normal">Bitbucket Cloud</h3>
               <%= if @vcs_status.configured? do %>
-                <span class="text-xs text-green-600 flex items-center gap-1">
+                <span class="text-xs text-(--success) flex items-center gap-1">
                   <.icon name="hero-check-circle" class="w-3.5 h-3.5" /> Configured
                 </span>
               <% else %>
-                <span class="text-xs text-neutral-400 flex items-center gap-1">
+                <span class="text-xs text-(--muted) flex items-center gap-1">
                   <.icon name="hero-x-circle" class="w-3.5 h-3.5" /> Not configured
                 </span>
               <% end %>
             </div>
 
-            <div class="flex items-center gap-3 text-xs text-neutral-500 mb-2">
+            <div class="flex items-center gap-3 text-xs text-(--muted) mb-2">
               <%= case @vcs_status.source do %>
                 <% :database -> %>
-                  <span class="flex items-center gap-1 text-green-600">
+                  <span class="flex items-center gap-1 text-(--success)">
                     <.icon name="hero-cog-6-tooth" class="w-3.5 h-3.5" /> From database
                   </span>
                 <% :env -> %>
-                  <span class="flex items-center gap-1 text-blue-600">
+                  <span class="flex items-center gap-1 text-(--info)">
                     <.icon name="hero-server" class="w-3.5 h-3.5" /> From environment
                   </span>
                 <% :none -> %>
-                  <span class="text-neutral-400">
+                  <span class="text-(--muted)">
                     Add credentials below or set BITBUCKET_WORKSPACE and BITBUCKET_TOKEN
                   </span>
               <% end %>
 
               <%= if @vcs_status.workspace do %>
-                <span class="text-neutral-400 dark:text-neutral-300">·</span>
+                <span class="text-(--muted)">·</span>
                 <span>
                   Workspace:
-                  <strong class="font-mono text-neutral-800 dark:text-neutral-200">
+                  <strong class="font-mono text-(--text-strong)">
                     {@vcs_status.workspace}
                   </strong>
                 </span>
               <% end %>
 
               <%= if @vcs_status[:token_type] do %>
-                <span class="text-neutral-400 dark:text-neutral-300">·</span>
+                <span class="text-(--muted)">·</span>
                 <span>
                   Scope:
-                  <strong class="font-mono text-neutral-800 dark:text-neutral-200">
+                  <strong class="font-mono text-(--text-strong)">
                     {@vcs_status.token_type}
                   </strong>
                 </span>
               <% end %>
 
               <%= if @vcs_status[:repo_slug] do %>
-                <span class="text-neutral-400 dark:text-neutral-300">·</span>
+                <span class="text-(--muted)">·</span>
                 <span>
                   Repo:
-                  <strong class="font-mono text-neutral-800 dark:text-neutral-200">
+                  <strong class="font-mono text-(--text-strong)">
                     {@vcs_status.repo_slug}
                   </strong>
                 </span>
               <% end %>
 
               <%= if @vcs_status[:token_preview] do %>
-                <span class="text-neutral-400 dark:text-neutral-300">·</span>
+                <span class="text-(--muted)">·</span>
                 <span>
                   Token:
-                  <strong class="font-mono text-neutral-800 dark:text-neutral-200">
+                  <strong class="font-mono text-(--text-strong)">
                     {@vcs_status.token_preview}
                   </strong>
                 </span>
@@ -278,7 +279,7 @@
                 type="button"
                 phx-click="delete_vcs"
                 data-confirm="Remove database VCS credentials? (Environment variables will become active if set)"
-                class="text-neutral-400 hover:text-red-600 transition-colors"
+                class="text-(--muted) hover:text-(--danger) transition-colors"
                 title="Remove database integration"
               >
                 <.icon name="hero-trash" class="w-4 h-4" />
@@ -288,7 +289,7 @@
         </div>
 
         <%= if @vcs_editing? && @vcs_form do %>
-          <div class="mt-4 pt-4 border-t border-neutral-100 dark:border-neutral-800">
+          <div class="mt-4 pt-4 border-t border-(--border)">
             <.form
               for={@vcs_form}
               phx-submit="save_vcs"
@@ -298,7 +299,7 @@
             >
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label class="block text-xs font-normal text-neutral-500 uppercase tracking-wide mb-1">
+                  <label class="block text-xs font-normal text-(--muted) mb-1">
                     Workspace Slug *
                   </label>
                   <input
@@ -307,22 +308,22 @@
                     value={@vcs_form[:workspace].value}
                     placeholder="e.g. my-workspace"
                     required
-                    class="w-full px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-transparent text-sm font-normal text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 focus:outline-none focus:border-neutral-500 transition-colors"
+                    class="input-line w-full text-(--text-strong) placeholder:text-(--muted)"
                   />
                   <%= if @vcs_form[:workspace].errors != [] do %>
-                    <p class="text-xs text-red-500 mt-1">
+                    <p class="text-xs text-(--danger) mt-1">
                       {elem(hd(@vcs_form[:workspace].errors), 0)}
                     </p>
                   <% end %>
                 </div>
 
                 <div>
-                  <label class="block text-xs font-normal text-neutral-500 uppercase tracking-wide mb-1">
+                  <label class="block text-xs font-normal text-(--muted) mb-1">
                     Token Scope *
                   </label>
                   <select
                     name="vcs_integration[token_type]"
-                    class="w-full px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-transparent text-sm font-normal text-neutral-900 dark:text-neutral-100 focus:outline-none focus:border-neutral-500 transition-colors"
+                    class="input-line w-full text-(--text-strong)"
                   >
                     <option
                       value="workspace"
@@ -337,7 +338,7 @@
                       Repository Access Token (single repo)
                     </option>
                   </select>
-                  <p class="text-2xs text-neutral-400 mt-1">
+                  <p class="text-2xs text-(--muted) mt-1">
                     Workspace tokens access all repos. Repository tokens are limited to one repo.
                   </p>
                 </div>
@@ -345,7 +346,7 @@
 
               <%= if @vcs_form[:token_type].value == "repository" do %>
                 <div>
-                  <label class="block text-xs font-normal text-neutral-500 uppercase tracking-wide mb-1">
+                  <label class="block text-xs font-normal text-(--muted) mb-1">
                     Repository Slug *
                   </label>
                   <input
@@ -354,13 +355,13 @@
                     value={@vcs_form[:repo_slug].value}
                     placeholder="e.g. my-repo-name"
                     required
-                    class="w-full px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-transparent text-sm font-normal text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 focus:outline-none focus:border-neutral-500 transition-colors font-mono"
+                    class="input-line w-full text-(--text-strong) placeholder:text-(--muted) font-mono"
                   />
-                  <p class="text-2xs text-neutral-400 mt-1">
+                  <p class="text-2xs text-(--muted) mt-1">
                     The repository slug from the URL: bitbucket.org/workspace/<strong>repo-slug</strong>
                   </p>
                   <%= if @vcs_form[:repo_slug].errors != [] do %>
-                    <p class="text-xs text-red-500 mt-1">
+                    <p class="text-xs text-(--danger) mt-1">
                       {elem(hd(@vcs_form[:repo_slug].errors), 0)}
                     </p>
                   <% end %>
@@ -368,7 +369,7 @@
               <% end %>
 
               <div>
-                <label class="block text-xs font-normal text-neutral-500 uppercase tracking-wide mb-1">
+                <label class="block text-xs font-normal text-(--muted) mb-1">
                   Bitbucket Access Token *
                 </label>
                 <input
@@ -382,13 +383,15 @@
                   }
                   required={!@vcs_status[:token_configured?]}
                   autocomplete="new-password"
-                  class="w-full px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-transparent text-sm font-normal text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 focus:outline-none focus:border-neutral-500 transition-colors font-mono"
+                  class="input-line w-full text-(--text-strong) placeholder:text-(--muted) font-mono"
                 />
-                <p class="text-2xs text-neutral-400 mt-1 leading-relaxed">
+                <p class="text-2xs text-(--muted) mt-1 leading-relaxed">
                   Generate token at Bitbucket → Repository settings → Access tokens (or Workspace settings for workspace tokens). Bearer auth is used automatically.
                 </p>
                 <%= if @vcs_form[:token].errors != [] do %>
-                  <p class="text-xs text-red-500 mt-1">{elem(hd(@vcs_form[:token].errors), 0)}</p>
+                  <p class="text-xs text-(--danger) mt-1">
+                    {elem(hd(@vcs_form[:token].errors), 0)}
+                  </p>
                 <% end %>
               </div>
 
@@ -410,37 +413,36 @@
       </div>
     </div>
 
-    <div class="border border-neutral-200 p-6 mb-8">
-      <h2 class="text-lg font-normal tracking-tight mb-2">System Status</h2>
-      <p class="text-sm font-normal text-neutral-500 mb-4">
-        Check mailer, database, background jobs, and external tool availability. Send test emails.
-      </p>
+    <RavnerWeb.DS.setting_section
+      class="mb-8"
+      title="System Status"
+      description="Check mailer, database, background jobs, and external tool availability. Send test emails."
+    >
       <a href={~p"/admin/settings/system"} class="btn-line text-xs flex items-center gap-1.5">
         <.icon name="hero-server" class="w-4 h-4" /> Open system status
       </a>
-    </div>
+    </RavnerWeb.DS.setting_section>
 
-    <div class="border border-neutral-200 p-6 mb-8">
-      <h2 class="text-lg font-normal tracking-tight mb-2">Database</h2>
-      <p class="text-sm font-normal text-neutral-500 mb-4">
-        Export or restore business data. Authentication tables are never included.
-      </p>
+    <RavnerWeb.DS.setting_section
+      class="mb-8"
+      title="Database"
+      description="Export or restore business data. Authentication tables are never included."
+    >
       <a href={~p"/admin/settings/backup"} class="btn-line text-xs flex items-center gap-1.5">
         <.icon name="hero-circle-stack" class="w-4 h-4" /> Open backup & restore
       </a>
-    </div>
+    </RavnerWeb.DS.setting_section>
 
-    <div class="border border-neutral-200 p-6 mb-8">
-      <h2 class="text-lg font-normal tracking-tight mb-2">Security Scanner</h2>
-      <p class="text-sm font-normal text-neutral-500 mb-4">
-        Configure the active vulnerability scanner and adjust settings for security scanning.
-      </p>
-
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs mb-6 pb-6 border-b border-neutral-100">
-        <span class="text-neutral-400 uppercase tracking-wider text-3xs">Status:</span>
+    <RavnerWeb.DS.setting_section
+      class="mb-8"
+      title="Security Scanner"
+      description="Configure the active vulnerability scanner and adjust settings for security scanning."
+    >
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs mb-6 pb-6 border-b border-(--border)">
+        <span class="text-(--muted) text-xs">Status:</span>
         <span class={[
           "flex items-center gap-1.5",
-          if(@nuclei_status.available?, do: "text-green-600", else: "text-red-500")
+          if(@nuclei_status.available?, do: "text-(--success)", else: "text-(--danger)")
         ]}>
           <%= if @nuclei_status.available? do %>
             <.icon name="hero-check-circle" class="w-3.5 h-3.5" /> nuclei installed
@@ -448,10 +450,10 @@
             <.icon name="hero-x-circle" class="w-3.5 h-3.5" /> nuclei not found
           <% end %>
         </span>
-        <span class="text-neutral-400 dark:text-neutral-300">·</span>
+        <span class="text-(--muted)">·</span>
         <span class={[
           "flex items-center gap-1.5",
-          if(@lonkero_status.available?, do: "text-green-600", else: "text-red-500")
+          if(@lonkero_status.available?, do: "text-(--success)", else: "text-(--danger)")
         ]}>
           <%= if @lonkero_status.available? do %>
             <.icon name="hero-check-circle" class="w-3.5 h-3.5" />
@@ -464,7 +466,7 @@
 
       <%!-- Default Scan Mode Selection --%>
       <div class="mb-6">
-        <span class="block text-xs font-normal uppercase tracking-wide text-neutral-500 mb-3">
+        <span class="block text-xs font-normal text-(--muted) mb-3">
           Scheduled Security Scan Mode
         </span>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -475,20 +477,22 @@
             class={[
               "flex flex-col items-start p-4 border text-left transition-all",
               (@scan_config.security_scan_mode || "light") == "light" &&
-                "border-neutral-900 bg-neutral-50/50",
+                "border-(--border-strong) bg-(--surface-muted)",
               (@scan_config.security_scan_mode || "light") != "light" &&
-                "border-neutral-200 hover:border-neutral-400 text-neutral-500"
+                "border-(--border) hover:border-(--border-strong) text-(--muted)"
             ]}
           >
             <div class="flex items-center gap-2 mb-1.5">
               <span class={[
                 "w-2 h-2 rounded-full",
-                (@scan_config.security_scan_mode || "light") == "light" && "bg-neutral-900",
+                (@scan_config.security_scan_mode || "light") == "light" && "bg-(--surface-muted)",
                 (@scan_config.security_scan_mode || "light") != "light" &&
-                  "bg-transparent border border-neutral-300"
+                  "bg-transparent border border-(--border)"
               ]}>
               </span>
-              <span class="font-normal text-sm text-neutral-900">Light Mode (Recommended)</span>
+              <span class="font-normal text-sm text-(--text-strong)">
+                Light Mode (Recommended)
+              </span>
             </div>
             <span class="text-xs font-normal">
               Fast, zero external binaries. Native HTTP probe + Wappalyzer fingerprinting + OSV.dev CVE analysis. Runs in seconds without CPU spikes.
@@ -501,20 +505,23 @@
             id="set-scan-mode-heavy"
             class={[
               "flex flex-col items-start p-4 border text-left transition-all",
-              @scan_config.security_scan_mode == "heavy" && "border-neutral-900 bg-neutral-50/50",
+              @scan_config.security_scan_mode == "heavy" &&
+                "border-(--border-strong) bg-(--surface-muted)",
               @scan_config.security_scan_mode != "heavy" &&
-                "border-neutral-200 hover:border-neutral-400 text-neutral-500"
+                "border-(--border) hover:border-(--border-strong) text-(--muted)"
             ]}
           >
             <div class="flex items-center gap-2 mb-1.5">
               <span class={[
                 "w-2 h-2 rounded-full",
-                @scan_config.security_scan_mode == "heavy" && "bg-neutral-900",
+                @scan_config.security_scan_mode == "heavy" && "bg-(--surface-muted)",
                 @scan_config.security_scan_mode != "heavy" &&
-                  "bg-transparent border border-neutral-300"
+                  "bg-transparent border border-(--border)"
               ]}>
               </span>
-              <span class="font-normal text-sm text-neutral-900">Heavy Mode (Full Pipeline)</span>
+              <span class="font-normal text-sm text-(--text-strong)">
+                Heavy Mode (Full Pipeline)
+              </span>
             </div>
             <span class="text-xs font-normal">
               Full external scan: Naabu port discovery + Nuclei or Lonkero vulnerability scanning. Spawns OS processes and consumes significant server resources.
@@ -525,7 +532,7 @@
 
       <%!-- Active Scanner Selection --%>
       <div class="mb-6">
-        <span class="block text-xs font-normal uppercase tracking-wide text-neutral-500 mb-3">
+        <span class="block text-xs font-normal text-(--muted) mb-3">
           Active Heavy Security Scanner
         </span>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -534,20 +541,21 @@
             phx-value-scanner="nuclei"
             class={[
               "flex flex-col items-start p-4 border text-left transition-all",
-              @scan_config.security_scanner == "nuclei" && "border-neutral-900 bg-neutral-50/50",
+              @scan_config.security_scanner == "nuclei" &&
+                "border-(--border-strong) bg-(--surface-muted)",
               @scan_config.security_scanner != "nuclei" &&
-                "border-neutral-200 hover:border-neutral-400 text-neutral-500"
+                "border-(--border) hover:border-(--border-strong) text-(--muted)"
             ]}
           >
             <div class="flex items-center gap-2 mb-1.5">
               <span class={[
                 "w-2 h-2 rounded-full",
-                @scan_config.security_scanner == "nuclei" && "bg-neutral-900",
+                @scan_config.security_scanner == "nuclei" && "bg-(--surface-muted)",
                 @scan_config.security_scanner != "nuclei" &&
-                  "bg-transparent border border-neutral-300"
+                  "bg-transparent border border-(--border)"
               ]}>
               </span>
-              <span class="font-normal text-sm text-neutral-900">Nuclei Scanner</span>
+              <span class="font-normal text-sm text-(--text-strong)">Nuclei Scanner</span>
             </div>
             <span class="text-xs font-normal">
               Highly customizable, template-driven vulnerability scanner. Good for custom signature checks, but consumes more server resources.
@@ -559,20 +567,21 @@
             phx-value-scanner="lonkero"
             class={[
               "flex flex-col items-start p-4 border text-left transition-all",
-              @scan_config.security_scanner == "lonkero" && "border-neutral-900 bg-neutral-50/50",
+              @scan_config.security_scanner == "lonkero" &&
+                "border-(--border-strong) bg-(--surface-muted)",
               @scan_config.security_scanner != "lonkero" &&
-                "border-neutral-200 hover:border-neutral-400 text-neutral-500"
+                "border-(--border) hover:border-(--border-strong) text-(--muted)"
             ]}
           >
             <div class="flex items-center gap-2 mb-1.5">
               <span class={[
                 "w-2 h-2 rounded-full",
-                @scan_config.security_scanner == "lonkero" && "bg-neutral-900",
+                @scan_config.security_scanner == "lonkero" && "bg-(--surface-muted)",
                 @scan_config.security_scanner != "lonkero" &&
-                  "bg-transparent border border-neutral-300"
+                  "bg-transparent border border-(--border)"
               ]}>
               </span>
-              <span class="font-normal text-sm text-neutral-900">Lonkero Scanner</span>
+              <span class="font-normal text-sm text-(--text-strong)">Lonkero Scanner</span>
             </div>
             <span class="text-xs font-normal">
               Rust-based, context-aware smart scanner. 5x faster, resource-efficient, and optimized to run safely on production systems.
@@ -585,13 +594,13 @@
         <%!-- Nuclei templates config --%>
         <div class="flex items-center gap-3 text-xs mb-4">
           <%= if @nuclei_status.templates_path do %>
-            <span class="text-neutral-500">{@nuclei_status.templates_count} templates</span>
+            <span class="text-(--muted)">{@nuclei_status.templates_count} templates</span>
             <%= if @nuclei_status.templates_date do %>
-              <span class="text-neutral-400">·</span>
-              <span class="text-neutral-500">from {@nuclei_status.templates_date}</span>
+              <span class="text-(--muted)">·</span>
+              <span class="text-(--muted)">from {@nuclei_status.templates_date}</span>
             <% end %>
           <% else %>
-            <span class="text-red-500 flex items-center gap-1">
+            <span class="text-(--danger) flex items-center gap-1">
               <.icon name="hero-exclamation-triangle" class="w-3.5 h-3.5" />
               No templates directory found
             </span>
@@ -601,20 +610,20 @@
         <%!-- Severity checkboxes --%>
         <div class="mb-4">
           <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-normal uppercase tracking-wide text-neutral-500">
+            <span class="text-xs font-normal text-(--muted)">
               Severity Levels
             </span>
             <div class="flex gap-2">
               <button
                 phx-click="select_all_severities"
-                class="text-3xs text-neutral-400 hover:text-neutral-900 transition-colors"
+                class="text-xs text-(--muted) hover:text-(--text-strong) transition-colors"
               >
                 Select all
               </button>
-              <span class="text-neutral-400 dark:text-neutral-300">·</span>
+              <span class="text-(--muted)">·</span>
               <button
                 phx-click="deselect_all_severities"
-                class="text-3xs text-neutral-400 hover:text-neutral-900 transition-colors"
+                class="text-xs text-(--muted) hover:text-(--text-strong) transition-colors"
               >
                 Min only
               </button>
@@ -628,14 +637,16 @@
                 phx-value-severity={severity}
                 class={[
                   "px-3 py-1.5 text-xs border transition-colors",
-                  active && severity == "critical" && "bg-red-50 border-red-300 text-red-700",
-                  active && severity == "high" && "bg-orange-50 border-orange-300 text-orange-700",
+                  active && severity == "critical" &&
+                    "bg-(--danger-soft) border-(--danger) text-(--danger)",
+                  active && severity == "high" &&
+                    "bg-(--warning-soft) border-(--warning) text-(--warning)",
                   active && severity == "medium" &&
-                    "bg-yellow-50 border-yellow-300 text-yellow-700",
-                  active && severity == "low" && "bg-blue-50 border-blue-300 text-blue-700",
+                    "bg-(--warning-soft) border-(--warning) text-(--warning)",
+                  active && severity == "low" && "bg-(--info-soft) border-(--info) text-(--info)",
                   active && severity == "info" &&
-                    "bg-neutral-100 border-neutral-300 text-neutral-700",
-                  !active && "border-neutral-200 text-neutral-400 opacity-50"
+                    "bg-(--surface-muted) border-(--border) text-(--muted)",
+                  !active && "border-(--border) text-(--muted) opacity-50"
                 ]}
               >
                 {severity}
@@ -647,10 +658,10 @@
         <%!-- Tag categories (exclude list) --%>
         <div class="mb-4">
           <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-normal uppercase tracking-wide text-neutral-500">
+            <span class="text-xs font-normal text-(--muted)">
               Exclude Categories
             </span>
-            <span class="text-3xs text-neutral-400">click to exclude from scans</span>
+            <span class="text-xs text-(--muted)">click to exclude from scans</span>
           </div>
           <div class="flex flex-wrap gap-2">
             <%= for tag <- Ravner.ScanConfig.valid_tags() do %>
@@ -662,9 +673,9 @@
                 class={[
                   "px-3 py-1.5 text-xs border transition-colors",
                   excluded &&
-                    "bg-red-50 border-red-200 text-red-500 line-through dark:bg-red-950/30 dark:border-red-800 dark:text-red-400",
+                    "bg-(--danger-soft) border-(--danger) text-(--danger) line-through",
                   !excluded &&
-                    "border-neutral-200 text-neutral-600 hover:border-neutral-400 dark:border-neutral-700 dark:text-neutral-400"
+                    "border-(--border) text-(--muted) hover:border-(--border-strong)"
                 ]}
               >
                 {tag}
@@ -676,10 +687,10 @@
         <%!-- Fallback Scan Categories (used when no specific technologies are detected) --%>
         <div class="mb-4">
           <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-normal uppercase tracking-wide text-neutral-500">
+            <span class="text-xs font-normal text-(--muted)">
               Fallback Scan Categories
             </span>
-            <span class="text-3xs text-neutral-400">
+            <span class="text-xs text-(--muted)">
               used when site technologies are unknown (default: cves, misconfig, exposure)
             </span>
           </div>
@@ -693,9 +704,9 @@
                 class={[
                   "px-3 py-1.5 text-xs border transition-colors",
                   active &&
-                    "bg-neutral-900 border-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900",
+                    "bg-(--surface-muted) border-(--border-strong) text-(--on-accent)",
                   !active &&
-                    "border-neutral-200 text-neutral-600 hover:border-neutral-400 dark:border-neutral-700 dark:text-neutral-400"
+                    "border-(--border) text-(--muted) hover:border-(--border-strong)"
                 ]}
               >
                 {tag}
@@ -716,40 +727,40 @@
       <% end %>
 
       <%= if @last_security_scan do %>
-        <p class="text-3xs text-neutral-400 mt-3">
+        <p class="text-xs text-(--muted) mt-3">
           Last completed scan: {Calendar.strftime(@last_security_scan, "%Y-%m-%d %H:%M UTC")}
         </p>
       <% end %>
-    </div>
+    </RavnerWeb.DS.setting_section>
 
     <%!-- Technology Fingerprinting & Threat Intelligence --%>
     <div
-      class="border border-neutral-200 p-6 mb-8 dark:border-neutral-700"
+      class="card-line p-6 mb-8"
       id="tech-fingerprint-card"
     >
-      <h2 class="text-lg font-normal tracking-tight mb-2">
+      <h2 class="font-display text-xl text-(--text-strong) mb-2">
         Technology Fingerprinting & Threat Intel
       </h2>
-      <p class="text-sm font-normal text-neutral-500 mb-4">
+      <p class="text-sm font-normal text-(--muted) mb-4">
         Native technology detection (Wappalyzer rules) and zero-credential threat intelligence feeds (OSV.dev & Hudson Rock).
       </p>
 
       <div class="space-y-4">
-        <div class="flex items-center justify-between p-4 border border-neutral-100 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-800/30">
+        <div class="card-line p-4 flex items-center justify-between">
           <div>
             <div class="flex items-center gap-2 mb-1">
               <span class="font-normal text-sm">Wappalyzer Signature Database</span>
               <%= if @wappalyzer_status.available? do %>
-                <span class="text-xs text-green-600 flex items-center gap-1">
+                <span class="text-xs text-(--success) flex items-center gap-1">
                   <.icon name="hero-check-circle" class="w-3.5 h-3.5" /> Ready
                 </span>
               <% else %>
-                <span class="text-xs text-red-500 flex items-center gap-1">
+                <span class="text-xs text-(--danger) flex items-center gap-1">
                   <.icon name="hero-exclamation-circle" class="w-3.5 h-3.5" /> Missing definitions
                 </span>
               <% end %>
             </div>
-            <p class="text-xs text-neutral-500">
+            <p class="text-xs text-(--muted)">
               <%= if @wappalyzer_status.updated_at do %>
                 Updated {Calendar.strftime(@wappalyzer_status.updated_at, "%Y-%m-%d %H:%M UTC")}
               <% else %>
@@ -768,22 +779,22 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-          <div class="p-3 border border-neutral-100 dark:border-neutral-800">
-            <div class="flex items-center gap-1.5 font-normal text-neutral-900 dark:text-neutral-100 mb-1">
-              <.icon name="hero-shield-check" class="w-4 h-4 text-green-600" />
+          <div class="card-line p-3">
+            <div class="flex items-center gap-1.5 font-normal text-(--text-strong) mb-1">
+              <.icon name="hero-shield-check" class="w-4 h-4 text-(--success)" />
               OSV.dev Open Source Vulnerability DB
             </div>
-            <p class="text-neutral-500 text-2xs">
+            <p class="text-(--muted) text-2xs">
               Direct API query for CVEs affecting detected technologies and packages. Zero local storage required.
             </p>
           </div>
 
-          <div class="p-3 border border-neutral-100 dark:border-neutral-800">
-            <div class="flex items-center gap-1.5 font-normal text-neutral-900 dark:text-neutral-100 mb-1">
-              <.icon name="hero-globe-alt" class="w-4 h-4 text-green-600" />
+          <div class="card-line p-3">
+            <div class="flex items-center gap-1.5 font-normal text-(--text-strong) mb-1">
+              <.icon name="hero-globe-alt" class="w-4 h-4 text-(--success)" />
               Hudson Rock Cavalier Infostealer OSINT
             </div>
-            <p class="text-neutral-500 text-2xs">
+            <p class="text-(--muted) text-2xs">
               Real-time dark web credential exposure intelligence for employee and customer identities.
             </p>
           </div>
@@ -791,60 +802,60 @@
       </div>
     </div>
 
-    <div class="border border-neutral-200 p-6 mb-8">
-      <h2 class="text-lg font-normal tracking-tight mb-2">Accessibility Scanner</h2>
-      <p class="text-sm font-normal text-neutral-500 mb-4">
-        WCAG 2.1 AA scanning via pa11y + Chromium. Checks homepage accessibility against
-        European Accessibility Act (EAA / EN 301 549) requirements.
-      </p>
+    <RavnerWeb.DS.setting_section
+      class="mb-8"
+      title="Accessibility Scanner"
+      description="WCAG 2.1 AA scanning via pa11y + Chromium. Checks homepage accessibility against
+        European Accessibility Act (EAA / EN 301 549) requirements."
+    >
       <div class="flex items-center gap-3 text-xs">
-        <span class={"flex items-center gap-1.5 " <> if(@pa11y_available?, do: "text-green-600", else: "text-red-500")}>
+        <span class={"flex items-center gap-1.5 " <> if(@pa11y_available?, do: "text-(--success)", else: "text-(--danger)")}>
           <%= if @pa11y_available? do %>
             <.icon name="hero-check-circle" class="w-3.5 h-3.5" /> pa11y {@pa11y_version}
           <% else %>
             <.icon name="hero-x-circle" class="w-3.5 h-3.5" /> pa11y not found
           <% end %>
         </span>
-        <span class="text-neutral-400">·</span>
-        <span class="text-neutral-500">Standard: WCAG2AA</span>
-        <span class="text-neutral-400">·</span>
-        <span class="text-neutral-500">Queue: :scans</span>
-        <span class="text-neutral-400">·</span>
-        <span class="text-neutral-500">Dispatch: daily 05:00 UTC</span>
+        <span class="text-(--muted)">·</span>
+        <span class="text-(--muted)">Standard: WCAG2AA</span>
+        <span class="text-(--muted)">·</span>
+        <span class="text-(--muted)">Queue: :scans</span>
+        <span class="text-(--muted)">·</span>
+        <span class="text-(--muted)">Dispatch: daily 05:00 UTC</span>
       </div>
       <%= if @last_a11y_scan do %>
-        <p class="text-3xs text-neutral-400 mt-3">
+        <p class="text-xs text-(--muted) mt-3">
           Last completed scan: {Calendar.strftime(@last_a11y_scan, "%Y-%m-%d %H:%M UTC")}
         </p>
       <% end %>
-    </div>
+    </RavnerWeb.DS.setting_section>
 
-    <div class="border border-neutral-200 p-6 mb-8">
-      <h2 class="text-lg font-normal tracking-tight mb-2">Lighthouse / PageSpeed</h2>
-      <p class="text-sm font-normal text-neutral-500 mb-4">
-        Google Lighthouse performance, SEO, and best practices auditing via headless Chrome.
-      </p>
+    <RavnerWeb.DS.setting_section
+      class="mb-8"
+      title="Lighthouse / PageSpeed"
+      description="Google Lighthouse performance, SEO, and best practices auditing via headless Chrome."
+    >
       <div class="flex items-center gap-3 text-xs">
-        <span class={"flex items-center gap-1.5 " <> if(@lighthouse_ok, do: "text-green-600", else: "text-red-500")}>
+        <span class={"flex items-center gap-1.5 " <> if(@lighthouse_ok, do: "text-(--success)", else: "text-(--danger)")}>
           <%= if @lighthouse_ok do %>
             <.icon name="hero-check-circle" class="w-3.5 h-3.5" /> lighthouse installed
           <% else %>
             <.icon name="hero-x-circle" class="w-3.5 h-3.5" /> lighthouse not found
           <% end %>
         </span>
-        <span class="text-neutral-400">·</span>
-        <span class="text-neutral-500">Categories: performance, a11y, best-practices, seo</span>
-        <span class="text-neutral-400">·</span>
-        <span class="text-neutral-500">Dispatch: daily 06:00 UTC</span>
+        <span class="text-(--muted)">·</span>
+        <span class="text-(--muted)">Categories: performance, a11y, best-practices, seo</span>
+        <span class="text-(--muted)">·</span>
+        <span class="text-(--muted)">Dispatch: daily 06:00 UTC</span>
       </div>
       <%= if @last_lighthouse_scan do %>
-        <p class="text-3xs text-neutral-400 mt-3">
+        <p class="text-xs text-(--muted) mt-3">
           Last completed scan: {Calendar.strftime(@last_lighthouse_scan, "%Y-%m-%d %H:%M UTC")}
         </p>
       <% end %>
-    </div>
+    </RavnerWeb.DS.setting_section>
 
-    <div class="text-xs text-neutral-400 mt-6">
+    <div class="text-xs text-(--muted) mt-6">
       <p>* Required keys must be configured for full functionality.</p>
       <p>
         Environment variables: CHAOS_API_KEY, LONKERO_LICENSE_KEY, BITBUCKET_WORKSPACE, BITBUCKET_TOKEN
@@ -853,34 +864,34 @@
 
     <%!-- Delivery & Notification Routing links --%>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-8">
-      <div class="border border-neutral-200 p-6 dark:border-neutral-700">
+      <div class="card-line p-6">
         <div class="flex items-center justify-between gap-4">
           <div>
-            <h2 class="text-lg font-normal tracking-tight mb-1">Delivery Channels</h2>
-            <p class="text-sm font-normal text-neutral-500">
+            <h2 class="font-display text-xl text-(--text-strong) mb-1">Delivery Channels</h2>
+            <p class="text-sm font-normal text-(--muted)">
               Configure encrypted Email, SMS, Slack, Teams, Discord, and Telegram credentials.
             </p>
           </div>
           <.link
             navigate={~p"/admin/settings/delivery"}
-            class="px-4 py-2 text-xs font-medium border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors dark:border-neutral-700 dark:hover:bg-neutral-800 whitespace-nowrap"
+            class="btn-line btn-sm whitespace-nowrap text-xs"
           >
             Configure &rarr;
           </.link>
         </div>
       </div>
 
-      <div class="border border-neutral-200 p-6 dark:border-neutral-700">
+      <div class="card-line p-6">
         <div class="flex items-center justify-between gap-4">
           <div>
-            <h2 class="text-lg font-normal tracking-tight mb-1">Notification Routing</h2>
-            <p class="text-sm font-normal text-neutral-500">
+            <h2 class="font-display text-xl text-(--text-strong) mb-1">Notification Routing</h2>
+            <p class="text-sm font-normal text-(--muted)">
               Manage functional &amp; business owner routing rules, cooldowns, and delivery logs.
             </p>
           </div>
           <.link
             navigate={~p"/admin/settings/notifications"}
-            class="px-4 py-2 text-xs font-medium border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors dark:border-neutral-700 dark:hover:bg-neutral-800 whitespace-nowrap"
+            class="btn-line btn-sm whitespace-nowrap text-xs"
           >
             Rules &rarr;
           </.link>

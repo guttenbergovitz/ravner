@@ -83,7 +83,7 @@
         <div
           :if={@masquerade_matches != []}
           id="masquerade-matches"
-          class="max-h-72 divide-y divide-(--border) overflow-y-auto rounded-md border border-(--border) bg-(--surface-raised)"
+          class="max-h-72 divide-y divide-(--border) overflow-y-auto card-line bg-(--surface-raised)"
         >
           <div
             :for={match <- @masquerade_matches}
@@ -125,7 +125,7 @@
 
     <%!-- Users --%>
     <RavnerWeb.DS.card class="overflow-x-auto p-0">
-      <table class="table-line">
+      <table class="table-line w-full">
         <thead>
           <tr>
             <th scope="col">User</th>

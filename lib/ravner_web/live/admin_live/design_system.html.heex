@@ -42,10 +42,10 @@
                   {:accent, "Accent", "purple"}
                 ]
               }
-              class="border border-neutral-200 dark:border-neutral-700 p-3 space-y-2"
+              class="card-line p-3 space-y-2"
             >
               <.synergy_pill tone={tone} dot={true}>{label}</.synergy_pill>
-              <p class="text-3xs font-mono text-neutral-400">:{tone} ({family})</p>
+              <p class="text-xs font-mono text-(--muted)">:{tone} ({family})</p>
             </div>
           </div>
         </.synergy_section_card>
@@ -115,7 +115,7 @@
               <.synergy_button variant={:danger} icon="hero-trash">Danger Action</.synergy_button>
               <.synergy_button variant={:line} disabled={true}>Disabled</.synergy_button>
             </div>
-            <div class="flex flex-wrap items-center gap-4 pt-2 border-t border-neutral-100 dark:border-neutral-800">
+            <div class="flex flex-wrap items-center gap-4 pt-2 border-t border-(--border)">
               <.synergy_section_label>Section Eyebrow Label</.synergy_section_label>
               <div class="flex items-center gap-1.5">
                 <.synergy_kbd>⌘</.synergy_kbd>
@@ -133,7 +133,7 @@
         <RavnerWeb.DS.page_header
           eyebrow="Component library"
           title="RavnerWeb.DS"
-          lead="Shared UI for Ravner. Pages compose these; they do not define their own buttons, cards, tabs or chips. New reusable UI goes here first."
+          lead="Shared UI for Ravner. Pages compose these; they do not define their own buttons, cards, tabs or chips. New reusable goes here first."
         />
 
         <section class="space-y-4">
@@ -209,6 +209,23 @@
               <p class="text-sm text-(--text)">card. One related block, 14px radius.</p>
             </RavnerWeb.DS.card>
             <RavnerWeb.DS.metric label="Metric" value="42" note="tile with note" />
+            <RavnerWeb.DS.card class="p-6">
+              <div class="grid grid-cols-2 gap-6 text-sm">
+                <RavnerWeb.DS.fact label="fact">Value under a form-label</RavnerWeb.DS.fact>
+                <RavnerWeb.DS.fact label="fact (empty)">
+                  <span class="text-(--muted)">—</span>
+                </RavnerWeb.DS.fact>
+              </div>
+            </RavnerWeb.DS.card>
+            <RavnerWeb.DS.card class="p-6">
+              <RavnerWeb.DS.field label="Field" for="library-field-demo" hint="Optional hint">
+                <input id="library-field-demo" class="input-line w-full" placeholder="input-line" />
+              </RavnerWeb.DS.field>
+              <RavnerWeb.DS.form_actions class="mt-4">
+                <RavnerWeb.DS.button size={:sm}>Cancel</RavnerWeb.DS.button>
+                <RavnerWeb.DS.button size={:sm} variant={:primary}>Save</RavnerWeb.DS.button>
+              </RavnerWeb.DS.form_actions>
+            </RavnerWeb.DS.card>
             <RavnerWeb.DS.link_card navigate="#">
               <p class="text-sm font-semibold text-(--text-strong)">link_card</p>
               <p class="mt-1 text-xs text-(--muted)">Whole card is a link.</p>
@@ -315,7 +332,7 @@
               active={@demo_subtab}
               event="set_demo_subtab"
             />
-            <div class="border border-neutral-100 dark:border-neutral-800 px-4 py-2">
+            <div class="card-line px-4 py-2">
               <.synergy_key_value label="Selected Subtab" value={@demo_subtab} mono={true} />
               <.synergy_key_value label="TLS Fingerprint" value="SHA256:9F:3B:A1:0C" mono={true} />
               <.synergy_key_value label="Governance Owner" value="Platform Security Team" />
@@ -374,7 +391,7 @@
 
             <p
               id="synergy-demo-filter-count"
-              class="text-xs text-neutral-500 dark:text-neutral-400"
+              class="text-xs text-(--muted)"
             >
               {length(@demo_filtered_rows)} of {length(@sample_rows)} rows match
             </p>
@@ -384,14 +401,14 @@
               </.synergy_pill>
               <span
                 :if={@demo_filtered_rows == []}
-                class="text-xs text-neutral-400 dark:text-neutral-500"
+                class="text-xs text-(--muted)"
               >
                 No demo rows match the current filter.
               </span>
             </div>
 
-            <div class="border-t border-neutral-200 pt-4 dark:border-neutral-700">
-              <p class="mb-3 text-xs text-neutral-500 dark:text-neutral-400">
+            <div class="border-t border-(--border) pt-4">
+              <p class="mb-3 text-xs text-(--muted)">
                 Compact density for detail pages: a borderless inline row with per-keystroke search.
                 Its Clear button sends an empty query to the reset event. It shares the filter state
                 with the boxed bar above.
@@ -409,7 +426,7 @@
                 <:actions>
                   <span
                     id="synergy-demo-compact-count"
-                    class="text-xs font-normal text-neutral-400 dark:text-neutral-500"
+                    class="text-xs font-normal text-(--muted)"
                   >
                     {length(@demo_filtered_rows)} of {length(@sample_rows)} rows match
                   </span>
@@ -450,7 +467,7 @@
               Open Demo Modal
             </.synergy_button>
           </:actions>
-          <p class="text-xs text-neutral-500 dark:text-neutral-400">
+          <p class="text-xs text-(--muted)">
             Supports Escape key dismissal, backdrop click-away, ARIA dialog attributes, and optional footer slot.
           </p>
         </.synergy_section_card>
@@ -461,7 +478,7 @@
         >
           <.synergy_data_table id="synergy-demo-table" rows={@sample_rows}>
             <:col :let={row} label="Domain">
-              <span class="font-mono text-xs text-neutral-900 dark:text-neutral-100">
+              <span class="font-mono text-xs text-(--text-strong)">
                 {row.name}
               </span>
             </:col>
@@ -487,7 +504,7 @@
       on_close="close_demo_modal"
       size={:md}
     >
-      <p class="text-sm text-neutral-600 dark:text-neutral-300">
+      <p class="text-sm text-(--muted)">
         This modal is rendered by <code>&lt;.synergy_modal&gt;</code>
         without inline overlay boilerplate.
       </p>

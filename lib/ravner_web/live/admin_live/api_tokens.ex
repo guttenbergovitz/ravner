@@ -178,16 +178,13 @@ defmodule RavnerWeb.AdminLive.ApiTokens do
 
     cond do
       not is_nil(token.revoked_at) ->
-        {:revoked, "Revoked",
-         "bg-red-50 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400"}
+        {:revoked, "Revoked", "bg-(--danger-soft) text-(--danger) border-(--danger)"}
 
       not is_nil(token.expires_at) and DateTime.compare(token.expires_at, now) == :lt ->
-        {:expired, "Expired",
-         "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400"}
+        {:expired, "Expired", "bg-(--warning-soft) text-(--warning) border-(--warning)"}
 
       true ->
-        {:active, "Active",
-         "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400"}
+        {:active, "Active", "bg-(--success-soft) text-(--success) border-(--success)"}
     end
   end
 end
