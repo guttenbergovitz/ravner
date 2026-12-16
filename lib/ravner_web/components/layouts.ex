@@ -196,41 +196,57 @@ defmodule RavnerWeb.Layouts do
 
   defp account_controls(assigns) do
     ~H"""
-    <button
-      id={if @ids?, do: "theme-toggle", else: "theme-toggle-mobile"}
-      phx-hook=".ThemeToggle"
-      type="button"
-      class="inline-flex items-center justify-center size-9 rounded-md text-(--muted) hover:bg-(--surface-muted) hover:text-(--text-strong) transition-colors"
-      title="Toggle theme"
-      aria-label="Toggle dark mode"
+    <div
+      id={if @ids?, do: "theme-switch", else: "theme-switch-mobile"}
+      phx-hook=".ThemeSwitch"
+      role="group"
+      aria-label="Theme"
+      class="inline-flex items-center rounded-md border border-(--border) p-0.5"
     >
-      <.icon name="hero-moon" class="size-4 block dark:hidden" />
-      <.icon name="hero-sun" class="size-4 hidden dark:block" />
-    </button>
-    <button
-      id={if @ids?, do: "royal-toggle", else: "royal-toggle-mobile"}
-      phx-hook=".RoyalToggle"
-      type="button"
-      class="inline-flex items-center justify-center size-9 rounded-md text-(--muted) aria-pressed:text-(--accent-action) hover:bg-(--surface-muted) hover:text-(--text-strong) transition-colors"
-      title="Royal palette (dark only)"
-      aria-label="Royal palette"
-      aria-pressed="false"
-    >
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        class="size-4"
-        aria-hidden="true"
+      <button
+        type="button"
+        data-theme-value="royal"
+        aria-pressed="false"
+        title="Royal (dark)"
+        aria-label="Royal theme"
+        class="theme-option inline-flex items-center justify-center size-8 rounded text-(--muted) hover:text-(--text-strong) aria-pressed:bg-(--surface-muted) aria-pressed:text-(--accent-action) transition-colors"
       >
-        <path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z" />
-        <path d="M5 21h14" />
-      </svg>
-    </button>
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="size-4"
+          aria-hidden="true"
+        >
+          <path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z" />
+          <path d="M5 21h14" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        data-theme-value="dark"
+        aria-pressed="false"
+        title="Dark"
+        aria-label="Dark theme"
+        class="theme-option inline-flex items-center justify-center size-8 rounded text-(--muted) hover:text-(--text-strong) aria-pressed:bg-(--surface-muted) aria-pressed:text-(--accent-action) transition-colors"
+      >
+        <.icon name="hero-moon" class="size-4" />
+      </button>
+      <button
+        type="button"
+        data-theme-value="light"
+        aria-pressed="false"
+        title="Light"
+        aria-label="Light theme"
+        class="theme-option inline-flex items-center justify-center size-8 rounded text-(--muted) hover:text-(--text-strong) aria-pressed:bg-(--surface-muted) aria-pressed:text-(--accent-action) transition-colors"
+      >
+        <.icon name="hero-sun" class="size-4" />
+      </button>
+    </div>
     <details class="relative group">
       <summary class="inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-(--muted) hover:bg-(--surface-muted) hover:text-(--text-strong) cursor-pointer list-none select-none transition-colors [&::-webkit-details-marker]:hidden">
         <.icon name="hero-user-circle" class="size-5" />
@@ -253,29 +269,23 @@ defmodule RavnerWeb.Layouts do
         </.link>
       </div>
     </details>
-    <script :type={Phoenix.LiveView.ColocatedHook} name=".ThemeToggle">
-      export default {
-        mounted() {
-          this.onClick = () => {
-            const html = document.documentElement;
-            const isDark = html.classList.toggle("dark");
-            localStorage.setItem("theme", isDark ? "dark" : "light");
-          };
-          this.el.addEventListener("click", this.onClick);
-        },
-        destroyed() {
-          if (this.onClick) this.el.removeEventListener("click", this.onClick);
-        }
-      }
-    </script>
-    <script :type={Phoenix.LiveView.ColocatedHook} name=".RoyalToggle">
+    <script :type={Phoenix.LiveView.ColocatedHook} name=".ThemeSwitch">
       export default {
         mounted() {
           const html = document.documentElement;
-          this.sync = () => this.el.setAttribute("aria-pressed", String(html.classList.contains("royal")));
-          this.onClick = () => {
-            const on = html.classList.toggle("royal");
-            localStorage.setItem("palette", on ? "royal" : "standard");
+          const current = () => html.classList.contains("royal") ? "royal" : html.classList.contains("dark") ? "dark" : "light";
+          this.sync = () => {
+            const active = current();
+            this.el.querySelectorAll("[data-theme-value]").forEach((b) =>
+              b.setAttribute("aria-pressed", String(b.dataset.themeValue === active)));
+          };
+          this.onClick = (e) => {
+            const btn = e.target.closest("[data-theme-value]");
+            if (!btn || !this.el.contains(btn)) return;
+            const value = btn.dataset.themeValue;
+            html.classList.toggle("dark", value !== "light");
+            html.classList.toggle("royal", value === "royal");
+            localStorage.setItem("theme", value);
             this.sync();
           };
           this.sync();

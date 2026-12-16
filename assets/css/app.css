@@ -266,10 +266,6 @@
   --shadow: 0 14px 38px rgba(10, 0, 20, 0.32);
 }
 
-/* Crown toggle is inactive in light mode because royal is dark only. */
-html:not(.dark) #royal-toggle {
-  opacity: 0.45;
-}
 
 /* Synergy names kept as aliases of the semantic tokens above */
 :root {

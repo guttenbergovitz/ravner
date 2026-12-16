@@ -13,10 +13,11 @@ defmodule RavnerWeb.DomainLive.IndexTest do
   end
 
   describe "facet popovers" do
-    test "theme controls include the royal palette toggle", %{conn: conn} do
+    test "theme switch offers royal, dark and light", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/domains")
-      assert has_element?(view, "#theme-toggle")
-      assert has_element?(view, "#royal-toggle")
+      assert has_element?(view, "#theme-switch [data-theme-value='royal']")
+      assert has_element?(view, "#theme-switch [data-theme-value='dark']")
+      assert has_element?(view, "#theme-switch [data-theme-value='light']")
     end
 
     test "brand, organization and project popovers have a search input", %{conn: conn} do
