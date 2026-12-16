@@ -38,115 +38,80 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
     ~H"""
     <div id="application-topology-panel" class="space-y-4">
       <%!-- Toolbar --%>
-      <div class="flex flex-wrap items-center justify-between gap-3 border border-neutral-200 bg-white px-4 py-3 dark:border-neutral-700 dark:bg-neutral-800">
-        <%!-- Layer toggles --%>
-        <div class="flex flex-wrap items-center gap-1.5">
-          <span class="text-3xs uppercase font-mono text-neutral-400 mr-1">Layers:</span>
-          <button
-            :for={{layer_id, label} <- @layer_defs}
-            id={"topology-layer-#{layer_id}"}
-            type="button"
-            phx-click="topology_toggle_layer"
-            phx-value-layer={layer_id}
-            class={[
-              "px-2.5 py-1 text-2xs font-medium border transition-colors cursor-pointer",
-              layer_id in @topology_layers &&
-                "bg-neutral-900 text-white border-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100",
-              layer_id not in @topology_layers &&
-                "bg-white text-neutral-500 border-neutral-200 hover:border-neutral-400 dark:bg-neutral-900 dark:text-neutral-400 dark:border-neutral-700"
-            ]}
-          >
-            {label}
-          </button>
-        </div>
-
-        <%!-- Controls & Exports --%>
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button
-            id="topology-dir-lr"
-            type="button"
-            phx-click="topology_set_direction"
-            phx-value-direction="LR"
-            class={[
-              "px-2 py-1 text-2xs font-mono border cursor-pointer",
-              @topology_direction == "LR" &&
-                "bg-neutral-100 text-neutral-900 border-neutral-400 dark:bg-neutral-700 dark:text-white",
-              @topology_direction != "LR" &&
-                "text-neutral-500 border-neutral-200 dark:border-neutral-700"
-            ]}
-          >
-            LR
-          </button>
-          <button
-            id="topology-dir-tb"
-            type="button"
-            phx-click="topology_set_direction"
-            phx-value-direction="TB"
-            class={[
-              "px-2 py-1 text-2xs font-mono border cursor-pointer",
-              @topology_direction == "TB" &&
-                "bg-neutral-100 text-neutral-900 border-neutral-400 dark:bg-neutral-700 dark:text-white",
-              @topology_direction != "TB" &&
-                "text-neutral-500 border-neutral-200 dark:border-neutral-700"
-            ]}
-          >
-            TB
-          </button>
-          <button
-            id="topology-zoom-out"
-            type="button"
-            phx-click="topology_zoom_out"
-            class="px-2 py-1 text-2xs font-mono border border-neutral-200 hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-700 cursor-pointer"
-            title="Zoom out"
-          >
-            &minus;
-          </button>
-          <button
-            id="topology-zoom-in"
-            type="button"
-            phx-click="topology_zoom_in"
-            class="px-2 py-1 text-2xs font-mono border border-neutral-200 hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-700 cursor-pointer"
-            title="Zoom in"
-          >
-            +
-          </button>
-          <button
-            id="topology-fit-btn"
-            type="button"
-            phx-click="topology_fit"
-            class="px-2.5 py-1 text-2xs font-mono border border-neutral-200 hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-700 cursor-pointer"
-          >
-            Fit
-          </button>
-
-          <span class="mx-1 text-neutral-400 dark:text-neutral-700">|</span>
-
-          <button
-            id="topology-export-d2"
-            type="button"
-            phx-click="topology_export_d2"
-            class="px-2.5 py-1 text-2xs font-mono border border-neutral-200 hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-700 cursor-pointer"
-          >
-            Export D2
-          </button>
-          <button
-            id="topology-export-mermaid"
-            type="button"
-            phx-click="topology_export_mermaid"
-            class="px-2.5 py-1 text-2xs font-mono border border-neutral-200 hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-700 cursor-pointer"
-          >
-            Mermaid
-          </button>
-          <button
-            id="topology-export-png"
-            type="button"
-            phx-click="topology_export_png"
-            class="px-2.5 py-1 text-2xs font-mono border border-neutral-200 hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-700 cursor-pointer"
-          >
-            PNG
-          </button>
-        </div>
-      </div>
+      <RavnerWeb.DS.toolbar id="topology-toolbar">
+        <:left>
+          <RavnerWeb.DS.toolbar_group label="Layers">
+            <RavnerWeb.DS.toggle
+              :for={{layer_id, label} <- @layer_defs}
+              id={"topology-layer-#{layer_id}"}
+              size={:sm}
+              active={layer_id in @topology_layers}
+              phx-click="topology_toggle_layer"
+              phx-value-layer={layer_id}
+            >
+              {label}
+            </RavnerWeb.DS.toggle>
+          </RavnerWeb.DS.toolbar_group>
+        </:left>
+        <:right>
+          <RavnerWeb.DS.toolbar_group>
+            <RavnerWeb.DS.toggle
+              id="topology-dir-lr"
+              size={:sm}
+              active={@topology_direction == "LR"}
+              phx-click="topology_set_direction"
+              phx-value-direction="LR"
+            >
+              LR
+            </RavnerWeb.DS.toggle>
+            <RavnerWeb.DS.toggle
+              id="topology-dir-tb"
+              size={:sm}
+              active={@topology_direction == "TB"}
+              phx-click="topology_set_direction"
+              phx-value-direction="TB"
+            >
+              TB
+            </RavnerWeb.DS.toggle>
+          </RavnerWeb.DS.toolbar_group>
+          <RavnerWeb.DS.toolbar_group>
+            <RavnerWeb.DS.button
+              id="topology-zoom-out"
+              size={:xs}
+              phx-click="topology_zoom_out"
+              title="Zoom out"
+            >
+              &minus;
+            </RavnerWeb.DS.button>
+            <RavnerWeb.DS.button
+              id="topology-zoom-in"
+              size={:xs}
+              phx-click="topology_zoom_in"
+              title="Zoom in"
+            >
+              +
+            </RavnerWeb.DS.button>
+            <RavnerWeb.DS.button id="topology-fit-btn" size={:xs} phx-click="topology_fit">
+              Fit
+            </RavnerWeb.DS.button>
+          </RavnerWeb.DS.toolbar_group>
+          <RavnerWeb.DS.toolbar_group label="Export">
+            <RavnerWeb.DS.button id="topology-export-d2" size={:xs} phx-click="topology_export_d2">
+              D2
+            </RavnerWeb.DS.button>
+            <RavnerWeb.DS.button
+              id="topology-export-mermaid"
+              size={:xs}
+              phx-click="topology_export_mermaid"
+            >
+              Mermaid
+            </RavnerWeb.DS.button>
+            <RavnerWeb.DS.button id="topology-export-png" size={:xs} phx-click="topology_export_png">
+              PNG
+            </RavnerWeb.DS.button>
+          </RavnerWeb.DS.toolbar_group>
+        </:right>
+      </RavnerWeb.DS.toolbar>
 
       <%!-- Canvas + Inspector Grid --%>
       <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">

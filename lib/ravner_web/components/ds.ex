@@ -879,4 +879,39 @@ defmodule RavnerWeb.DS do
     </.link>
     """
   end
+
+  @doc "Toolbar organism: one bordered row with a start and end cluster. Wraps on narrow screens."
+  attr :id, :string, default: nil
+  attr :class, :any, default: nil
+  slot :left
+  slot :right
+
+  def toolbar(assigns) do
+    ~H"""
+    <div
+      id={@id}
+      class={[
+        "card-line flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3",
+        @class
+      ]}
+    >
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2">{render_slot(@left)}</div>
+      <div class="flex flex-wrap items-center gap-x-5 gap-y-2">{render_slot(@right)}</div>
+    </div>
+    """
+  end
+
+  @doc "Labelled group of toolbar controls (for toolbar start or end clusters)."
+  attr :label, :string, default: nil
+  attr :class, :any, default: nil
+  slot :inner_block, required: true
+
+  def toolbar_group(assigns) do
+    ~H"""
+    <div class={["flex flex-wrap items-center gap-2", @class]}>
+      <span :if={@label} class="text-xs text-(--muted)">{@label}</span>
+      {render_slot(@inner_block)}
+    </div>
+    """
+  end
 end
