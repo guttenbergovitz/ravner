@@ -113,116 +113,77 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
         </:right>
       </RavnerWeb.DS.toolbar>
 
-      <%!-- Canvas + Inspector Grid --%>
-      <div class="grid grid-cols-1 lg:grid-cols-4 gap-4">
-        <div class="lg:col-span-3 space-y-2">
-          <div
-            id="topology-graph-canvas"
-            phx-hook="TopologyGraph"
-            phx-update="ignore"
-            data-graph={Jason.encode!(@topology_graph)}
-            data-layers={Jason.encode!(@topology_layers)}
-            data-direction={@topology_direction}
-            class="w-full h-[560px] border border-neutral-200 bg-white dark:border-neutral-700 dark:bg-neutral-900"
-          >
-          </div>
-          <div class="flex flex-wrap items-center justify-between gap-2 text-2xs text-neutral-400 font-mono">
+      <div class="grid grid-cols-1 gap-4 lg:grid-cols-4">
+        <div class="min-w-0 space-y-3 lg:col-span-3">
+          <RavnerWeb.DS.card class="overflow-hidden">
+            <div
+              id="topology-graph-canvas"
+              phx-hook="TopologyGraph"
+              phx-update="ignore"
+              data-graph={Jason.encode!(@topology_graph)}
+              data-layers={Jason.encode!(@topology_layers)}
+              data-direction={@topology_direction}
+              class="h-[560px] w-full"
+            >
+            </div>
+          </RavnerWeb.DS.card>
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs text-(--muted)">
             <span>
-              Nodes: {@topology_graph.stats.nodes_count} &middot; Edges: {@topology_graph.stats.edges_count} &middot; Click any node to highlight Blast Radius
+              {@topology_graph.stats.nodes_count} nodes · {@topology_graph.stats.edges_count} edges · click a node to highlight its blast radius
             </span>
             <div class="flex items-center gap-3">
-              <span class="inline-flex items-center gap-1">
-                <span class="w-2 h-2 rounded-full bg-red-600"></span> Critical / Down
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-2 w-2 rounded-full bg-(--danger)"></span> Critical / down
               </span>
-              <span class="inline-flex items-center gap-1">
-                <span class="w-2 h-2 rounded-full bg-amber-500"></span> Warning / Gap
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-2 w-2 rounded-full bg-(--warning)"></span> Warning / gap
               </span>
-              <span class="inline-flex items-center gap-1">
-                <span class="w-2 h-2 rounded-full bg-emerald-600"></span> Healthy
+              <span class="inline-flex items-center gap-1.5">
+                <span class="h-2 w-2 rounded-full bg-(--success)"></span> Healthy
               </span>
             </div>
           </div>
         </div>
 
-        <%!-- Right Inspector & Readiness Sidebar --%>
-        <div class="space-y-4">
-          <div
-            id="topology-node-inspector"
-            class="border border-neutral-200 bg-white p-4 dark:border-neutral-700 dark:bg-neutral-800"
-          >
-            <div class="text-3xs uppercase font-mono tracking-widest text-neutral-400 mb-2">
-              Node Inspector
-            </div>
+        <div class="min-w-0 space-y-4">
+          <RavnerWeb.DS.panel id="topology-node-inspector" title="Node inspector">
             <%= if @selected_node do %>
-              <div class="space-y-2">
+              <div class="space-y-3">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-4xs uppercase font-mono px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300">
-                    {@selected_node.kind}
-                  </span>
-                  <span class={[
-                    "text-4xs uppercase font-mono px-1.5 py-0.5 rounded",
-                    @selected_node.status == "critical" &&
-                      "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300",
-                    @selected_node.status == "warning" &&
-                      "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
-                    @selected_node.status == "healthy" &&
-                      "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
-                    @selected_node.status == "neutral" &&
-                      "bg-neutral-100 text-neutral-500 dark:bg-neutral-700 dark:text-neutral-400"
-                  ]}>
+                  <RavnerWeb.DS.tag>{@selected_node.kind}</RavnerWeb.DS.tag>
+                  <RavnerWeb.DS.status_badge tone={node_tone(@selected_node.status)}>
                     {@selected_node.status}
-                  </span>
+                  </RavnerWeb.DS.status_badge>
                 </div>
-                <h3 class="text-sm font-medium text-neutral-900 dark:text-neutral-100 break-words">
+                <h3 class="break-words text-base font-semibold text-(--text-strong)">
                   {@selected_node.label}
                 </h3>
-                <p class="text-xs text-neutral-500">{@selected_node.subtitle}</p>
+                <p class="text-xs text-(--muted)">{@selected_node.subtitle}</p>
 
-                <dl class="pt-2 border-t border-neutral-100 dark:border-neutral-700 space-y-1 text-2xs">
-                  <%= for {k, v} <- (@selected_node.meta || %{}), not is_nil(v) and v != "" do %>
-                    <div class="flex justify-between gap-2">
-                      <dt class="text-neutral-400 font-mono">{k}</dt>
-                      <dd class="text-neutral-700 dark:text-neutral-300 text-right truncate max-w-[160px]">
-                        {to_string(v)}
-                      </dd>
-                    </div>
-                  <% end %>
-                </dl>
+                <RavnerWeb.DS.definition_list>
+                  <:item :for={{k, v} <- node_meta_rows(@selected_node)} term={to_string(k)}>
+                    {to_string(v)}
+                  </:item>
+                </RavnerWeb.DS.definition_list>
 
-                <%= if @selected_node.href do %>
-                  <div class="pt-2">
-                    <.link
-                      navigate={@selected_node.href}
-                      class="inline-flex items-center gap-1 text-xs font-medium text-neutral-900 hover:underline dark:text-neutral-100"
-                    >
-                      Open resource &rarr;
-                    </.link>
-                  </div>
-                <% end %>
+                <div :if={@selected_node.href} class="pt-1">
+                  <RavnerWeb.DS.text_link navigate={@selected_node.href}>
+                    Open resource →
+                  </RavnerWeb.DS.text_link>
+                </div>
               </div>
             <% else %>
-              <p class="text-xs font-normal text-neutral-400">
-                Click any node on the canvas to inspect metadata, open its page, and highlight its connected Blast Radius.
+              <p class="text-xs text-(--muted)">
+                Click any node on the canvas to see its metadata, open its page and highlight its blast radius.
               </p>
             <% end %>
-          </div>
+          </RavnerWeb.DS.panel>
 
-          <%!-- Readiness Gaps --%>
-          <div
-            id="topology-readiness-panel"
-            class="border border-neutral-200 bg-white p-4 dark:border-neutral-700 dark:bg-neutral-800"
-          >
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-3xs uppercase font-mono tracking-widest text-neutral-400">
-                Readiness Gaps
-              </span>
-              <span class="text-2xs font-mono text-neutral-500">
-                {length(@topology_graph.readiness_gaps)}
-              </span>
-            </div>
+          <RavnerWeb.DS.panel id="topology-readiness-panel" title="Readiness gaps">
+            <p class="mb-3 text-xs text-(--muted)">{length(@topology_graph.readiness_gaps)} open</p>
 
             <%= if @topology_graph.readiness_gaps == [] do %>
-              <p class="text-xs text-emerald-700 dark:text-emerald-300">
+              <p class="text-sm text-(--success)">
                 No governance or operational readiness gaps detected.
               </p>
             <% else %>
@@ -231,58 +192,59 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
                   :for={gap <- @topology_graph.readiness_gaps}
                   id={"readiness-gap-#{gap.code}"}
                   class={[
-                    "p-2.5 text-2xs border-l-2 space-y-1.5",
-                    gap.severity == "critical" &&
-                      "border-red-500 bg-red-50/70 text-red-800 dark:bg-red-950/30 dark:text-red-300",
-                    gap.severity != "critical" &&
-                      "border-amber-500 bg-amber-50/70 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300"
+                    "space-y-2 rounded-md border-l-2 p-3 text-xs text-(--text)",
+                    gap.severity == "critical" && "border-(--danger) bg-(--danger-soft)",
+                    gap.severity != "critical" && "border-(--warning) bg-(--warning-soft)"
                   ]}
                 >
-                  <div>{gap.message}</div>
-                  <%= if @can_manage? do %>
-                    <div class="flex flex-wrap items-center gap-2 pt-1">
-                      <.link
-                        navigate={
-                          ~p"/admin/risk-exceptions?#{%{target_type: "application", target_id: @app.id, finding_ref: gap.code, title: gap.message}}"
-                        }
-                        class="text-3xs font-mono uppercase tracking-wider px-1.5 py-0.5 border border-current/30 hover:bg-white/60 dark:hover:bg-neutral-900/40 transition-colors"
+                  <p>{gap.message}</p>
+                  <div :if={@can_manage?} class="flex flex-wrap items-center gap-2">
+                    <RavnerWeb.DS.link_button
+                      size={:xs}
+                      navigate={
+                        ~p"/admin/risk-exceptions?#{%{target_type: "application", target_id: @app.id, finding_ref: gap.code, title: gap.message}}"
+                      }
+                    >
+                      Accept risk
+                    </RavnerWeb.DS.link_button>
+                    <%= if ticket = Map.get(@gap_tickets, gap.code) do %>
+                      <RavnerWeb.DS.text_link
+                        href={ticket.external_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
                       >
-                        Accept Risk
-                      </.link>
-                      <%= if ticket = Map.get(@gap_tickets, gap.code) do %>
-                        <a
-                          href={ticket.external_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          class="text-3xs font-mono uppercase tracking-wider px-1.5 py-0.5 border border-emerald-400/60 bg-emerald-50/80 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 inline-flex items-center gap-1"
-                        >
-                          {ticket.external_key}
-                          <.icon name="hero-arrow-top-right-on-square" class="w-2.5 h-2.5" />
-                        </a>
-                      <% else %>
-                        <%= if @active_ticket_provider do %>
-                          <button
-                            type="button"
-                            phx-click="create_gap_ticket"
-                            phx-value-code={gap.code}
-                            phx-value-message={gap.message}
-                            class="text-3xs font-mono uppercase tracking-wider px-1.5 py-0.5 border border-current/30 hover:bg-white/60 dark:hover:bg-neutral-900/40 transition-colors cursor-pointer"
-                          >
-                            Create {String.upcase(@active_ticket_provider)} Ticket
-                          </button>
-                        <% end %>
-                      <% end %>
-                    </div>
-                  <% end %>
+                        {ticket.external_key} ↗
+                      </RavnerWeb.DS.text_link>
+                    <% else %>
+                      <RavnerWeb.DS.button
+                        :if={@active_ticket_provider}
+                        size={:xs}
+                        phx-click="create_gap_ticket"
+                        phx-value-code={gap.code}
+                        phx-value-message={gap.message}
+                      >
+                        Create {String.upcase(@active_ticket_provider)} ticket
+                      </RavnerWeb.DS.button>
+                    <% end %>
+                  </div>
                 </li>
               </ul>
             <% end %>
-          </div>
+          </RavnerWeb.DS.panel>
         </div>
       </div>
     </div>
     """
   end
+
+  defp node_meta_rows(node) do
+    (node.meta || %{}) |> Enum.reject(fn {_k, v} -> is_nil(v) or v == "" end)
+  end
+
+  defp node_tone("critical"), do: :danger
+  defp node_tone("warning"), do: :warning
+  defp node_tone("healthy"), do: :success
+  defp node_tone(_), do: :neutral
 
   @doc "Renders the application Overview tab (hosting, network, compliance notes, documentation links)."
   attr :app, :map, required: true
@@ -290,175 +252,115 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
 
   def overview_tab(assigns) do
     ~H"""
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-      <%!-- Technical & Deployment Info --%>
-      <div class="border border-neutral-200 bg-white p-6 dark:border-neutral-700 dark:bg-neutral-800">
-        <h3 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200 mb-4 border-b border-neutral-100 pb-2 dark:border-neutral-700 flex items-center justify-between">
-          <span>Infrastructure & Hosting Environment</span>
-          <span class="text-3xs font-mono text-neutral-400">Node</span>
-        </h3>
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <RavnerWeb.DS.panel title="Infrastructure and hosting" eyebrow="Node">
         <%= if @app.hosting_environment do %>
-          <div class="space-y-3">
-            <div class="flex items-center justify-between text-sm">
-              <span class="text-neutral-500">Provider</span>
-              <span class="font-medium text-neutral-900 dark:text-neutral-100 uppercase font-mono text-xs">
-                {@app.hosting_environment.provider}
-              </span>
-            </div>
-            <div class="flex items-center justify-between text-sm">
-              <span class="text-neutral-500">Environment Node</span>
-              <span class="font-normal text-neutral-900 dark:text-neutral-100">
-                {@app.hosting_environment.name}
-              </span>
-            </div>
-            <div class="flex items-center justify-between text-sm">
-              <span class="text-neutral-500">Region</span>
-              <span class="font-mono text-xs text-neutral-700 dark:text-neutral-300">
-                {@app.hosting_environment.region || "Global / Multi-region"}
-              </span>
-            </div>
-            <div class="flex items-center justify-between text-sm">
-              <span class="text-neutral-500">Classification</span>
-              <span class="text-xs font-mono px-2 py-0.5 rounded bg-neutral-100 text-neutral-700 dark:bg-neutral-700 dark:text-neutral-300">
-                {@app.hosting_environment.environment_type}
-              </span>
-            </div>
-          </div>
+          <RavnerWeb.DS.definition_list>
+            <:item term="Provider">{@app.hosting_environment.provider}</:item>
+            <:item term="Environment node">{@app.hosting_environment.name}</:item>
+            <:item term="Region">{@app.hosting_environment.region || "Global / multi-region"}</:item>
+            <:item term="Classification">
+              <RavnerWeb.DS.tag>{@app.hosting_environment.environment_type}</RavnerWeb.DS.tag>
+            </:item>
+          </RavnerWeb.DS.definition_list>
         <% else %>
-          <div class="py-6 text-center text-xs text-neutral-400 italic">
+          <RavnerWeb.DS.empty_block compact>
             No hosting environment configured.
-          </div>
+          </RavnerWeb.DS.empty_block>
         <% end %>
-      </div>
+      </RavnerWeb.DS.panel>
 
-      <%!-- Network & Ingress Access --%>
-      <div class="border border-neutral-200 bg-white p-6 dark:border-neutral-700 dark:bg-neutral-800">
-        <h3 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200 mb-4 border-b border-neutral-100 pb-2 dark:border-neutral-700 flex items-center justify-between">
-          <span>Network Boundary & Ingress</span>
-          <span class="text-3xs font-mono text-neutral-400">Perimeter</span>
-        </h3>
+      <RavnerWeb.DS.panel title="Network boundary and ingress" eyebrow="Perimeter">
         <%= if @app.network_access do %>
-          <div class="space-y-3">
-            <div class="flex items-center justify-between text-sm">
-              <span class="text-neutral-500">Zone Name</span>
-              <span class="font-normal text-neutral-900 dark:text-neutral-100">
-                {@app.network_access.name}
-              </span>
-            </div>
-            <div class="flex items-center justify-between text-sm">
-              <span class="text-neutral-500">Access Level</span>
-              <span class="text-xs font-mono uppercase px-2 py-0.5 rounded bg-neutral-100 text-neutral-700 dark:bg-neutral-700 dark:text-neutral-300">
-                {@app.network_access.access_level}
-              </span>
-            </div>
-            <div class="flex items-center justify-between text-sm">
-              <span class="text-neutral-500">Exposure</span>
-              <span class="font-mono text-xs text-neutral-700 dark:text-neutral-300">
-                {@app.network_access.exposure || "Public Ingress"}
-              </span>
-            </div>
-          </div>
+          <RavnerWeb.DS.definition_list>
+            <:item term="Zone name">{@app.network_access.name}</:item>
+            <:item term="Access level">
+              <RavnerWeb.DS.tag>{@app.network_access.access_level}</RavnerWeb.DS.tag>
+            </:item>
+            <:item term="Exposure">{@app.network_access.exposure || "Public ingress"}</:item>
+          </RavnerWeb.DS.definition_list>
         <% else %>
-          <div class="py-6 text-center text-xs text-neutral-400 italic">
+          <RavnerWeb.DS.empty_block compact>
             No dedicated network access boundary specified.
-          </div>
+          </RavnerWeb.DS.empty_block>
         <% end %>
-      </div>
+      </RavnerWeb.DS.panel>
 
-      <%!-- Notes & Architecture Context --%>
-      <div class="col-span-1 md:col-span-2 border border-neutral-200 bg-white p-6 dark:border-neutral-700 dark:bg-neutral-800">
-        <h3 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200 mb-3 border-b border-neutral-100 pb-2 dark:border-neutral-700">
-          Architecture & Compliance Notes
-        </h3>
+      <RavnerWeb.DS.panel title="Architecture and compliance notes" class="md:col-span-2">
         <%= if @app.notes && @app.notes != "" do %>
-          <p class="text-xs font-normal text-neutral-600 dark:text-neutral-300 whitespace-pre-line leading-relaxed">
-            {@app.notes}
-          </p>
+          <p class="whitespace-pre-line text-sm leading-relaxed text-(--text)">{@app.notes}</p>
         <% else %>
-          <p class="text-xs text-neutral-400 italic font-normal">
+          <RavnerWeb.DS.empty_block compact>
             No technical notes or regulatory constraints entered for this workload yet.
-          </p>
+          </RavnerWeb.DS.empty_block>
         <% end %>
-      </div>
+      </RavnerWeb.DS.panel>
 
-      <%!-- Documentation & Reference Links (Confluence, Runbooks, Architecture — ADR 0013) --%>
-      <div
+      <RavnerWeb.DS.panel
         id="app-documentation-card"
-        class="col-span-1 md:col-span-2 border border-neutral-200 bg-white p-6 dark:border-neutral-700 dark:bg-neutral-800 space-y-4"
+        title="Documentation and reference links"
+        class="md:col-span-2"
       >
-        <div class="flex items-center justify-between gap-3 border-b border-neutral-100 pb-3 dark:border-neutral-700">
-          <div>
-            <h3 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
-              Documentation & Reference Links
-            </h3>
-            <p class="text-2xs text-neutral-400 mt-0.5">
-              Confluence spaces, deployment runbooks, architecture diagrams, and API specs.
-            </p>
-          </div>
-          <.synergy_button
+        <div class="-mt-4 mb-4 flex flex-wrap items-center justify-between gap-3">
+          <p class="text-xs text-(--muted)">
+            Confluence spaces, deployment runbooks, architecture diagrams and API specs.
+          </p>
+          <RavnerWeb.DS.button
             :if={@can_manage?}
-            id="btn-open-add-doc-link"
-            variant={:filled}
             size={:xs}
+            id="btn-open-add-doc-link"
             phx-click="open_add_doc_link"
           >
-            <.icon name="hero-plus" class="w-3.5 h-3.5" /> Add Link
-          </.synergy_button>
+            <.icon name="hero-plus" class="h-3.5 w-3.5" /> Add link
+          </RavnerWeb.DS.button>
         </div>
 
-        <%= if @app.custody_notes && @app.custody_notes != "" do %>
-          <div class="text-2xs text-neutral-500 dark:text-neutral-400">
-            <span class="uppercase font-mono text-3xs text-neutral-400">Code custody:</span>
-            <span class="font-medium text-neutral-700 dark:text-neutral-200 ml-1">
-              {@app.code_custody} — {@app.custody_notes}
-            </span>
-          </div>
-        <% end %>
+        <p :if={@app.custody_notes && @app.custody_notes != ""} class="mb-4 text-xs text-(--muted)">
+          Code custody: <span class="text-(--text)">{@app.code_custody} — {@app.custody_notes}</span>
+        </p>
 
         <%= if (@app.documentation_links || []) == [] do %>
-          <p class="text-xs text-neutral-400 italic font-normal">
+          <RavnerWeb.DS.empty_block compact>
             No documentation links attached yet.
-          </p>
+          </RavnerWeb.DS.empty_block>
         <% else %>
-          <div
+          <RavnerWeb.DS.card
             id="app-documentation-links-list"
-            class="divide-y divide-neutral-100 dark:divide-neutral-700 border border-neutral-100 dark:border-neutral-700"
+            class="divide-y divide-(--border) overflow-hidden"
           >
             <div
               :for={link <- @app.documentation_links}
               id={"doc-link-#{link.id}"}
-              class="p-3 flex items-center justify-between gap-3"
+              class="flex items-center justify-between gap-3 px-5 py-3"
             >
               <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <.synergy_badge tone={:neutral}>{link.kind}</.synergy_badge>
+                <div class="flex flex-wrap items-center gap-2">
+                  <RavnerWeb.DS.tag>{link.kind}</RavnerWeb.DS.tag>
                   <a
                     href={link.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="text-xs font-medium text-neutral-900 dark:text-neutral-100 hover:underline inline-flex items-center gap-1"
+                    class="inline-flex items-center gap-1 text-sm font-semibold text-(--text-strong) hover:text-(--accent-hover)"
                   >
                     {link.title}
-                    <.icon name="hero-arrow-top-right-on-square" class="w-3 h-3 text-neutral-400" />
+                    <.icon name="hero-arrow-top-right-on-square" class="h-3 w-3 text-(--muted)" />
                   </a>
                 </div>
-                <div class="text-3xs font-mono text-neutral-400 truncate max-w-xl mt-0.5">
-                  {link.url}
-                </div>
+                <p class="mt-0.5 max-w-xl truncate font-mono text-xs text-(--muted)">{link.url}</p>
               </div>
-              <.synergy_button
+              <RavnerWeb.DS.button
                 :if={@can_manage?}
-                id={"btn-delete-doc-link-#{link.id}"}
                 size={:xs}
+                id={"btn-delete-doc-link-#{link.id}"}
                 phx-click="delete_doc_link"
                 phx-value-link_id={link.id}
               >
                 Remove
-              </.synergy_button>
+              </RavnerWeb.DS.button>
             </div>
-          </div>
+          </RavnerWeb.DS.card>
         <% end %>
-      </div>
+      </RavnerWeb.DS.panel>
     </div>
     """
   end
@@ -470,95 +372,62 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
   def domains_tab(assigns) do
     ~H"""
     <div class="space-y-6">
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
-            Attached Domain Endpoints
-          </h2>
-          <p class="text-xs font-normal text-neutral-400 mt-0.5">
-            Public web hostnames routing traffic directly to this application workload.
-          </p>
-        </div>
-        <%= if @can_manage? do %>
-          <button
-            type="button"
+      <RavnerWeb.DS.section_header title="Attached domain endpoints">
+        <:actions>
+          <RavnerWeb.DS.button
+            :if={@can_manage?}
+            size={:sm}
             phx-click="open_add_domain"
             id="btn-open-attach-domain"
-            class="btn-line text-2xs py-1 px-3 inline-flex items-center gap-1.5"
           >
-            <.icon name="hero-plus" class="w-3.5 h-3.5" /> Attach Domain
-          </button>
-        <% end %>
-      </div>
+            <.icon name="hero-plus" class="h-3.5 w-3.5" /> Attach domain
+          </RavnerWeb.DS.button>
+        </:actions>
+      </RavnerWeb.DS.section_header>
+      <p class="-mt-4 text-xs text-(--muted)">
+        Public web hostnames that route traffic directly to this application.
+      </p>
 
       <%= if (@app.domains || []) == [] do %>
         <RavnerWeb.DS.empty_block>
-          <.icon
-            name="hero-globe-alt"
-            class="w-10 h-10 text-neutral-400 dark:text-neutral-300 mx-auto mb-3"
-          />
-          <h4 class="text-sm font-normal text-neutral-500 mb-1">No domains attached</h4>
-          <p class="text-xs font-normal text-neutral-400 max-w-sm mx-auto mb-4">
-            Attach scanned domains to map them to this application workload.
+          <.icon name="hero-globe-alt" class="mx-auto mb-3 h-10 w-10 text-(--muted)" />
+          <p class="text-sm font-semibold text-(--text-strong)">No domains attached</p>
+          <p class="mx-auto mt-1 max-w-sm text-xs text-(--muted)">
+            Attach scanned domains to map them to this application.
           </p>
-          <%= if @can_manage? do %>
-            <button
-              type="button"
-              phx-click="open_add_domain"
-              class="btn-line text-xs py-1.5 px-3"
-            >
-              Attach First Domain
-            </button>
-          <% end %>
+          <div :if={@can_manage?} class="mt-4">
+            <RavnerWeb.DS.button size={:sm} phx-click="open_add_domain">
+              Attach first domain
+            </RavnerWeb.DS.button>
+          </div>
         </RavnerWeb.DS.empty_block>
       <% else %>
-        <RavnerWeb.DS.card class="divide-y divide-(--border)">
-          <%= for d <- @app.domains do %>
-            <div class="p-4 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-700/50 transition-colors">
-              <div class="flex items-center gap-3">
-                <.icon name="hero-globe-alt" class="w-4 h-4 text-neutral-400" />
-                <div>
-                  <.link
-                    navigate={~p"/domains/#{d.id}"}
-                    class="text-sm font-medium text-neutral-900 dark:text-neutral-100 hover:underline"
-                  >
-                    {d.name}
-                  </.link>
-                  <div class="flex items-center gap-2 mt-0.5">
-                    <span class="text-4xs uppercase font-mono px-1.5 py-0.2 rounded border bg-neutral-50 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">
-                      {d.lifecycle_state || "active"}
-                    </span>
-                    <%= if d.technical_status do %>
-                      <span class="text-4xs uppercase font-mono px-1.5 py-0.2 rounded border bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800">
-                        {d.technical_status}
-                      </span>
-                    <% end %>
-                  </div>
-                </div>
-              </div>
-
-              <div class="flex items-center gap-3">
-                <.link
-                  navigate={~p"/domains/#{d.id}"}
-                  class="text-xs text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 font-normal"
-                >
-                  View Details
-                </.link>
-                <%= if @can_manage? do %>
-                  <button
-                    type="button"
-                    phx-click="detach_domain"
-                    phx-value-domain_id={d.id}
-                    data-confirm={"Detach #{d.name} from this application?"}
-                    class="p-1 text-neutral-400 hover:text-red-600 transition-colors"
-                    title="Detach Domain"
-                  >
-                    <.icon name="hero-x-mark" class="w-4 h-4" />
-                  </button>
-                <% end %>
-              </div>
-            </div>
-          <% end %>
+        <RavnerWeb.DS.card class="divide-y divide-(--border) overflow-hidden">
+          <RavnerWeb.DS.list_row
+            :for={d <- @app.domains}
+            navigate={~p"/domains/#{d.id}"}
+            title={d.name}
+          >
+            <:meta>
+              <RavnerWeb.DS.tag>{d.lifecycle_state || "active"}</RavnerWeb.DS.tag>
+              <RavnerWeb.DS.status_badge :if={d.technical_status} tone={:success}>
+                {d.technical_status}
+              </RavnerWeb.DS.status_badge>
+            </:meta>
+            <:trailing>
+              <RavnerWeb.DS.button
+                :if={@can_manage?}
+                size={:xs}
+                phx-click="detach_domain"
+                phx-value-domain_id={d.id}
+                data-confirm={"Detach #{d.name} from this application?"}
+                title="Detach domain"
+                aria-label={"Detach #{d.name}"}
+              >
+                <.icon name="hero-x-mark" class="h-4 w-4" />
+              </RavnerWeb.DS.button>
+            </:trailing>
+          </RavnerWeb.DS.list_row>
         </RavnerWeb.DS.card>
       <% end %>
     </div>
@@ -571,181 +440,130 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
 
   def datastores_tab(assigns) do
     ~H"""
-    <div class="space-y-6">
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
-            Bound Datastores & Persistence Nodes
-          </h2>
-          <p class="text-xs font-normal text-neutral-400 mt-0.5">
-            Databases, caches, object storage, and search indexes leveraged by this workload.
-          </p>
-        </div>
-        <%= if @can_manage? do %>
-          <button
-            type="button"
-            phx-click="open_add_datastore"
-            id="btn-open-add-datastore"
-            class="btn-line text-2xs py-1 px-3 inline-flex items-center gap-1.5 text-emerald-600 border-emerald-200 hover:bg-emerald-50 dark:border-emerald-800 dark:hover:bg-emerald-950/40"
-          >
-            <.icon name="hero-plus" class="w-3.5 h-3.5" /> Add Datastore
-          </button>
+    <div class="space-y-10">
+      <div class="space-y-6">
+        <RavnerWeb.DS.section_header title="Bound datastores and persistence">
+          <:actions>
+            <RavnerWeb.DS.button
+              :if={@can_manage?}
+              size={:sm}
+              phx-click="open_add_datastore"
+              id="btn-open-add-datastore"
+            >
+              <.icon name="hero-plus" class="h-3.5 w-3.5" /> Add datastore
+            </RavnerWeb.DS.button>
+          </:actions>
+        </RavnerWeb.DS.section_header>
+        <p class="-mt-4 text-xs text-(--muted)">
+          Databases, caches, object storage and search indexes this workload uses.
+        </p>
+
+        <%= if (@app.datastores || []) == [] do %>
+          <RavnerWeb.DS.empty_block>
+            <.icon name="hero-circle-stack" class="mx-auto mb-3 h-10 w-10 text-(--muted)" />
+            <p class="text-sm font-semibold text-(--text-strong)">No datastores provisioned</p>
+            <p class="mx-auto mt-1 max-w-sm text-xs text-(--muted)">
+              Bind PostgreSQL, Redis, S3 or MySQL nodes to document compliance and data lineage.
+            </p>
+            <div :if={@can_manage?} class="mt-4">
+              <RavnerWeb.DS.button size={:sm} phx-click="open_add_datastore">
+                Provision datastore
+              </RavnerWeb.DS.button>
+            </div>
+          </RavnerWeb.DS.empty_block>
+        <% else %>
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <RavnerWeb.DS.resource_card
+              :for={ds <- @app.datastores}
+              title={ds.name}
+              meta={"Role: #{ds.role}"}
+            >
+              <:badges>
+                <RavnerWeb.DS.tag>{ds.store_type}</RavnerWeb.DS.tag>
+              </:badges>
+              <:actions>
+                <RavnerWeb.DS.button
+                  :if={@can_manage?}
+                  size={:xs}
+                  phx-click="delete_datastore"
+                  phx-value-id={ds.id}
+                  data-confirm={"Delete datastore #{ds.name}?"}
+                  title="Remove datastore"
+                  aria-label={"Remove #{ds.name}"}
+                >
+                  <.icon name="hero-trash" class="h-3.5 w-3.5" />
+                </RavnerWeb.DS.button>
+              </:actions>
+              <p :if={ds.notes}>{ds.notes}</p>
+              <:footer>
+                <span>ID #{ds.id}</span>
+                <span>{ds.slug}</span>
+              </:footer>
+            </RavnerWeb.DS.resource_card>
+          </div>
         <% end %>
       </div>
 
-      <%= if (@app.datastores || []) == [] do %>
-        <RavnerWeb.DS.empty_block>
-          <.icon
-            name="hero-circle-stack"
-            class="w-10 h-10 text-neutral-400 dark:text-neutral-300 mx-auto mb-3"
-          />
-          <h4 class="text-sm font-normal text-neutral-500 mb-1">No datastores provisioned</h4>
-          <p class="text-xs font-normal text-neutral-400 max-w-sm mx-auto mb-4">
-            Bind PostgreSQL, Redis, S3, or MySQL persistence nodes to document compliance and data lineage.
-          </p>
-          <%= if @can_manage? do %>
-            <button
-              type="button"
-              phx-click="open_add_datastore"
-              class="btn-line text-xs py-1.5 px-3"
-            >
-              Provision Datastore
-            </button>
-          <% end %>
-        </RavnerWeb.DS.empty_block>
-      <% else %>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <%= for ds <- @app.datastores do %>
-            <div class="border border-neutral-200 bg-white p-5 dark:border-neutral-700 dark:bg-neutral-800 flex flex-col justify-between">
-              <div>
-                <div class="flex items-start justify-between gap-2 mb-2">
-                  <span class="text-4xs uppercase font-mono px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800">
-                    {ds.store_type}
-                  </span>
-                  <%= if @can_manage? do %>
-                    <button
-                      type="button"
-                      phx-click="delete_datastore"
-                      phx-value-id={ds.id}
-                      data-confirm={"Delete datastore #{ds.name}?"}
-                      class="text-neutral-400 hover:text-red-600 transition-colors p-1"
-                      title="Remove datastore"
-                    >
-                      <.icon name="hero-trash" class="w-3.5 h-3.5" />
-                    </button>
-                  <% end %>
-                </div>
-                <h4 class="text-base font-normal text-neutral-900 dark:text-neutral-100">
-                  {ds.name}
-                </h4>
-                <p class="text-xs font-mono text-neutral-400 mt-0.5">
-                  Role: {ds.role}
-                </p>
-                <%= if ds.notes do %>
-                  <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-2 font-normal">
-                    {ds.notes}
-                  </p>
-                <% end %>
-              </div>
-              <div class="mt-4 pt-3 border-t border-neutral-100 dark:border-neutral-700 text-3xs text-neutral-400 flex items-center justify-between font-mono">
-                <span>ID: #{ds.id}</span>
-                <span>{ds.slug}</span>
-              </div>
-            </div>
-          <% end %>
-        </div>
-      <% end %>
-
-      <%!-- Network & Infrastructure Nodes --%>
-      <div class="pt-6 border-t border-neutral-200 dark:border-neutral-800 space-y-4">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
-              Network &amp; Infrastructure Nodes
-            </h2>
-            <p class="text-xs font-normal text-neutral-400 mt-0.5">
-              Load balancers, WAF/CDN edge layers, reverse proxies, VPN gateways, and message brokers in the request path.
-            </p>
-          </div>
-          <%= if @can_manage? do %>
-            <button
-              type="button"
+      <div class="space-y-6 border-t border-(--border) pt-10">
+        <RavnerWeb.DS.section_header title="Network and infrastructure nodes">
+          <:actions>
+            <RavnerWeb.DS.button
+              :if={@can_manage?}
+              size={:sm}
               phx-click="open_add_infrastructure_node"
               id="btn-open-add-infrastructure-node"
-              class="btn-line text-2xs py-1 px-3 inline-flex items-center gap-1.5 text-purple-700 border-purple-200 hover:bg-purple-50 dark:text-purple-300 dark:border-purple-800 dark:hover:bg-purple-950/40"
             >
-              <.icon name="hero-plus" class="w-3.5 h-3.5" /> Add Infrastructure Node
-            </button>
-          <% end %>
-        </div>
+              <.icon name="hero-plus" class="h-3.5 w-3.5" /> Add infrastructure node
+            </RavnerWeb.DS.button>
+          </:actions>
+        </RavnerWeb.DS.section_header>
+        <p class="-mt-4 text-xs text-(--muted)">
+          Load balancers, WAF and CDN edges, reverse proxies, VPN gateways and brokers in the request path.
+        </p>
 
         <%= if (@app.infrastructure_nodes || []) == [] do %>
-          <div class="py-10 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
-            <.icon
-              name="hero-server-stack"
-              class="w-8 h-8 text-neutral-400 dark:text-neutral-300 mx-auto mb-2"
-            />
-            <h4 class="text-sm font-normal text-neutral-500 mb-1">No infrastructure nodes mapped</h4>
-            <p class="text-xs font-normal text-neutral-400 max-w-md mx-auto">
-              Register Load Balancers, WAF/CDN, VPN Gateways, or Message Brokers so they appear in the interactive Topology Map.
+          <RavnerWeb.DS.empty_block>
+            <.icon name="hero-server-stack" class="mx-auto mb-2 h-8 w-8 text-(--muted)" />
+            <p class="text-sm font-semibold text-(--text-strong)">No infrastructure nodes mapped</p>
+            <p class="mx-auto mt-1 max-w-md text-xs text-(--muted)">
+              Register load balancers, WAF/CDN, VPN gateways or message brokers so they appear in the topology map.
             </p>
-          </div>
+          </RavnerWeb.DS.empty_block>
         <% else %>
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <%= for node <- @app.infrastructure_nodes do %>
-              <div
-                id={"infra-node-#{node.id}"}
-                class="border border-neutral-200 bg-white p-5 dark:border-neutral-700 dark:bg-neutral-800 flex flex-col justify-between"
-              >
-                <div>
-                  <div class="flex items-start justify-between gap-2 mb-2">
-                    <div class="flex items-center gap-1.5">
-                      <span class="text-4xs uppercase font-mono px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800">
-                        {Ravner.Inventory.InfrastructureNode.node_type_label(node.node_type)}
-                      </span>
-                      <span class="text-4xs uppercase font-mono px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300">
-                        {node.role}
-                      </span>
-                    </div>
-                    <%= if @can_manage? do %>
-                      <button
-                        type="button"
-                        id={"btn-delete-infra-node-#{node.id}"}
-                        phx-click="delete_infrastructure_node"
-                        phx-value-id={node.id}
-                        data-confirm={"Remove infrastructure node #{node.name}?"}
-                        class="text-neutral-400 hover:text-red-600 transition-colors p-1"
-                        title="Remove infrastructure node"
-                      >
-                        <.icon name="hero-trash" class="w-3.5 h-3.5" />
-                      </button>
-                    <% end %>
-                  </div>
-                  <h4 class="text-base font-normal text-neutral-900 dark:text-neutral-100">
-                    {node.name}
-                  </h4>
-                  <%= if node.provider do %>
-                    <p class="text-xs font-mono text-neutral-400 mt-0.5">
-                      Provider: {node.provider}
-                    </p>
-                  <% end %>
-                  <%= if node.endpoint do %>
-                    <p class="text-2xs font-mono text-neutral-500 mt-1 truncate" title={node.endpoint}>
-                      {node.endpoint}
-                    </p>
-                  <% end %>
-                  <%= if node.notes do %>
-                    <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-2 font-normal">
-                      {node.notes}
-                    </p>
-                  <% end %>
-                </div>
-                <div class="mt-4 pt-3 border-t border-neutral-100 dark:border-neutral-700 text-3xs text-neutral-400 flex items-center justify-between font-mono">
-                  <span>ID: #{node.id}</span>
-                  <span>{node.slug}</span>
-                </div>
-              </div>
-            <% end %>
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <RavnerWeb.DS.resource_card
+              :for={node <- @app.infrastructure_nodes}
+              id={"infra-node-#{node.id}"}
+              title={node.name}
+              meta={node.endpoint}
+            >
+              <:badges>
+                <RavnerWeb.DS.tag tone="active">
+                  {Ravner.Inventory.InfrastructureNode.node_type_label(node.node_type)}
+                </RavnerWeb.DS.tag>
+                <RavnerWeb.DS.tag>{node.role}</RavnerWeb.DS.tag>
+              </:badges>
+              <:actions>
+                <RavnerWeb.DS.button
+                  :if={@can_manage?}
+                  size={:xs}
+                  id={"btn-delete-infra-node-#{node.id}"}
+                  phx-click="delete_infrastructure_node"
+                  phx-value-id={node.id}
+                  data-confirm={"Remove infrastructure node #{node.name}?"}
+                  title="Remove infrastructure node"
+                  aria-label={"Remove #{node.name}"}
+                >
+                  <.icon name="hero-trash" class="h-3.5 w-3.5" />
+                </RavnerWeb.DS.button>
+              </:actions>
+              <p :if={node.provider}>Provider: {node.provider}</p>
+              <p :if={node.notes} class="mt-2">{node.notes}</p>
+              <:footer>
+                <span>ID #{node.id}</span>
+                <span>{node.slug}</span>
+              </:footer>
+            </RavnerWeb.DS.resource_card>
           </div>
         <% end %>
       </div>
@@ -762,189 +580,149 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
   def services_tab(assigns) do
     ~H"""
     <div class="space-y-10">
-      <%!-- 1. Internal Application Dependencies (Upstream & Downstream) --%>
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-5 space-y-4">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <h2 class="text-xs font-medium uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
-                Depends On (Upstream Apps)
-              </h2>
-              <p class="text-2xs text-neutral-400 mt-0.5">
-                Internal backends, headless CMS, ETL pipelines (e.g. Headless Magento, pim-plug).
-              </p>
-            </div>
-            <.synergy_button
+      <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <RavnerWeb.DS.panel title="Depends on (upstream)" eyebrow="Internal">
+          <div class="-mt-3 mb-4 flex flex-wrap items-center justify-between gap-3">
+            <p class="text-xs text-(--muted)">
+              Internal backends, headless CMS and ETL pipelines this app calls.
+            </p>
+            <RavnerWeb.DS.button
               :if={@can_manage?}
-              id="btn-open-link-dependency"
-              variant={:filled}
               size={:xs}
+              id="btn-open-link-dependency"
               phx-click="open_link_dependency"
             >
-              <.icon name="hero-plus" class="w-3.5 h-3.5" /> Link App
-            </.synergy_button>
+              <.icon name="hero-plus" class="h-3.5 w-3.5" /> Link app
+            </RavnerWeb.DS.button>
           </div>
 
           <%= if @upstream_deps == [] do %>
-            <p class="text-xs text-neutral-400 py-6 text-center border border-dashed border-neutral-200 dark:border-neutral-700">
-              No internal upstream application dependencies linked.
-            </p>
+            <RavnerWeb.DS.empty_block compact>
+              No internal upstream dependencies linked.
+            </RavnerWeb.DS.empty_block>
           <% else %>
-            <div
-              id="app-upstream-deps"
-              class="divide-y divide-neutral-100 dark:divide-neutral-800 border border-neutral-100 dark:border-neutral-800"
-            >
+            <div id="app-upstream-deps" class="divide-y divide-(--border) border-t border-(--border)">
               <div
                 :for={dep <- @upstream_deps}
                 id={"upstream-dep-#{dep.id}"}
-                class="p-3 flex items-center justify-between gap-3"
+                class="flex items-center justify-between gap-3 py-3"
               >
                 <div class="min-w-0">
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <.link
-                      navigate={~p"/ownership/applications/#{dep.target_application.id}"}
-                      class="text-sm font-medium text-neutral-900 dark:text-neutral-100 hover:underline"
-                    >
+                  <div class="flex flex-wrap items-center gap-2">
+                    <RavnerWeb.DS.text_link navigate={
+                      ~p"/ownership/applications/#{dep.target_application.id}"
+                    }>
                       {dep.target_application.name}
-                    </.link>
-                    <.synergy_badge tone={:accent}>{dep.dependency_type}</.synergy_badge>
+                    </RavnerWeb.DS.text_link>
+                    <RavnerWeb.DS.tag tone="active">{dep.dependency_type}</RavnerWeb.DS.tag>
                   </div>
-                  <p :if={dep.notes} class="text-2xs text-neutral-500 mt-0.5">{dep.notes}</p>
+                  <p :if={dep.notes} class="mt-0.5 text-xs text-(--muted)">{dep.notes}</p>
                 </div>
-                <.synergy_button
+                <RavnerWeb.DS.button
                   :if={@can_manage?}
-                  id={"btn-unlink-dep-#{dep.id}"}
                   size={:xs}
+                  id={"btn-unlink-dep-#{dep.id}"}
                   phx-click="unlink_dependency"
                   phx-value-dependency_id={dep.id}
                 >
                   Remove
-                </.synergy_button>
+                </RavnerWeb.DS.button>
               </div>
             </div>
           <% end %>
-        </div>
+        </RavnerWeb.DS.panel>
 
-        <div class="border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 p-5 space-y-4">
-          <div>
-            <h2 class="text-xs font-medium uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
-              Used By (Downstream / Blast Radius)
-            </h2>
-            <p class="text-2xs text-neutral-400 mt-0.5">
-              Applications that rely on {@app.name} as a datasource, backend, or embedded widget.
-            </p>
-          </div>
+        <RavnerWeb.DS.panel title="Used by (downstream)" eyebrow="Blast radius">
+          <p class="-mt-3 mb-4 text-xs text-(--muted)">
+            Applications that rely on {@app.name} as a datasource, backend or embedded widget.
+          </p>
 
           <%= if @downstream_deps == [] do %>
-            <p class="text-xs text-neutral-400 py-6 text-center border border-dashed border-neutral-200 dark:border-neutral-700">
+            <RavnerWeb.DS.empty_block compact>
               No downstream applications depend on {@app.name}.
-            </p>
+            </RavnerWeb.DS.empty_block>
           <% else %>
             <div
               id="app-downstream-deps"
-              class="divide-y divide-neutral-100 dark:divide-neutral-800 border border-neutral-100 dark:border-neutral-800"
+              class="divide-y divide-(--border) border-t border-(--border)"
             >
               <div
                 :for={dep <- @downstream_deps}
                 id={"downstream-dep-#{dep.id}"}
-                class="p-3 flex items-center justify-between gap-3"
+                class="flex items-center justify-between gap-3 py-3"
               >
                 <div class="min-w-0">
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <.link
-                      navigate={~p"/ownership/applications/#{dep.source_application.id}"}
-                      class="text-sm font-medium text-neutral-900 dark:text-neutral-100 hover:underline"
-                    >
+                  <div class="flex flex-wrap items-center gap-2">
+                    <RavnerWeb.DS.text_link navigate={
+                      ~p"/ownership/applications/#{dep.source_application.id}"
+                    }>
                       {dep.source_application.name}
-                    </.link>
-                    <.synergy_badge tone={:neutral}>{dep.dependency_type}</.synergy_badge>
+                    </RavnerWeb.DS.text_link>
+                    <RavnerWeb.DS.tag>{dep.dependency_type}</RavnerWeb.DS.tag>
                   </div>
-                  <p :if={dep.notes} class="text-2xs text-neutral-500 mt-0.5">{dep.notes}</p>
+                  <p :if={dep.notes} class="mt-0.5 text-xs text-(--muted)">{dep.notes}</p>
                 </div>
               </div>
             </div>
           <% end %>
-        </div>
+        </RavnerWeb.DS.panel>
       </div>
 
-      <%!-- 2. Third-Party & External SaaS Services --%>
       <div class="space-y-6">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
-              Third-Party & External Services
-            </h2>
-            <p class="text-xs font-normal text-neutral-400 mt-0.5">
-              SaaS/PaaS integrations (e.g. Stripe, Gadget.dev, Algolia, Sendgrid, Shopify).
-            </p>
-          </div>
-          <%= if @can_manage? do %>
-            <button
-              type="button"
-              phx-click="open_link_service"
+        <RavnerWeb.DS.section_header title="Third-party and external services">
+          <:actions>
+            <RavnerWeb.DS.button
+              :if={@can_manage?}
+              size={:sm}
               id="btn-open-link-service"
-              class="btn-line text-2xs py-1 px-3 inline-flex items-center gap-1.5"
+              phx-click="open_link_service"
             >
-              <.icon name="hero-link" class="w-3.5 h-3.5" /> Link External Service
-            </button>
-          <% end %>
-        </div>
+              <.icon name="hero-link" class="h-3.5 w-3.5" /> Link external service
+            </RavnerWeb.DS.button>
+          </:actions>
+        </RavnerWeb.DS.section_header>
+        <p class="-mt-4 text-xs text-(--muted)">
+          SaaS and PaaS integrations (payments, search, email, commerce). Record them for supply-chain compliance.
+        </p>
 
         <%= if (@app.external_services || []) == [] do %>
           <RavnerWeb.DS.empty_block>
-            <.icon
-              name="hero-cloud"
-              class="w-10 h-10 text-neutral-400 dark:text-neutral-300 mx-auto mb-3"
-            />
-            <h4 class="text-sm font-normal text-neutral-500 mb-1">
-              No external services linked
-            </h4>
-            <p class="text-xs font-normal text-neutral-400 max-w-sm mx-auto mb-4">
-              Record third-party SaaS platforms to track data processors and DORA/NIS2 supply chain compliance.
+            <.icon name="hero-cloud" class="mx-auto mb-3 h-10 w-10 text-(--muted)" />
+            <p class="text-sm font-semibold text-(--text-strong)">No external services linked</p>
+            <p class="mx-auto mt-1 max-w-sm text-xs text-(--muted)">
+              Record third-party platforms to track data processors and supply-chain obligations.
             </p>
-            <%= if @can_manage? do %>
-              <button
-                type="button"
-                phx-click="open_link_service"
-                class="btn-line text-xs py-1.5 px-3"
-              >
-                Link First Service
-              </button>
-            <% end %>
+            <div :if={@can_manage?} class="mt-4">
+              <RavnerWeb.DS.button size={:sm} phx-click="open_link_service">
+                Link first service
+              </RavnerWeb.DS.button>
+            </div>
           </RavnerWeb.DS.empty_block>
         <% else %>
-          <RavnerWeb.DS.card class="divide-y divide-(--border)">
-            <%= for svc <- @app.external_services do %>
-              <div class="p-4 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-700/50 transition-colors">
-                <div>
-                  <div class="flex items-center gap-2">
-                    <h4 class="text-sm font-normal text-neutral-900 dark:text-neutral-100">
-                      {svc.name}
-                    </h4>
-                    <span class="text-4xs uppercase font-mono px-1.5 py-0.2 rounded border bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
-                      {svc.service_type || "saas"}
-                    </span>
-                  </div>
-                  <%= if svc.vendor do %>
-                    <p class="text-xs text-neutral-500 font-normal mt-0.5">
-                      Vendor: {svc.vendor}
-                    </p>
-                  <% end %>
+          <RavnerWeb.DS.card class="divide-y divide-(--border) overflow-hidden">
+            <div
+              :for={svc <- @app.external_services}
+              class="flex items-center justify-between gap-4 px-5 py-4"
+            >
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h4 class="text-sm font-semibold text-(--text-strong)">{svc.name}</h4>
+                  <RavnerWeb.DS.tag>{svc.service_type || "saas"}</RavnerWeb.DS.tag>
                 </div>
-                <%= if @can_manage? do %>
-                  <button
-                    type="button"
-                    phx-click="unlink_external_service"
-                    phx-value-service_id={svc.id}
-                    data-confirm={"Unlink service #{svc.name} from this application?"}
-                    class="text-neutral-400 hover:text-red-600 p-1 transition-colors"
-                    title="Unlink service"
-                  >
-                    <.icon name="hero-x-mark" class="w-4 h-4" />
-                  </button>
-                <% end %>
+                <p :if={svc.vendor} class="mt-0.5 text-xs text-(--muted)">Vendor: {svc.vendor}</p>
               </div>
-            <% end %>
+              <RavnerWeb.DS.button
+                :if={@can_manage?}
+                size={:xs}
+                phx-click="unlink_external_service"
+                phx-value-service_id={svc.id}
+                data-confirm={"Unlink service #{svc.name} from this application?"}
+                title="Unlink service"
+                aria-label={"Unlink #{svc.name}"}
+              >
+                <.icon name="hero-x-mark" class="h-4 w-4" />
+              </RavnerWeb.DS.button>
+            </div>
           </RavnerWeb.DS.card>
         <% end %>
       </div>
@@ -959,100 +737,73 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
   def constraints_tab(assigns) do
     ~H"""
     <div class="space-y-6">
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
-            Policy-as-Code & Regulatory Constraints
-          </h2>
-          <p class="text-xs font-normal text-neutral-400 mt-0.5">
-            European Accessibility Act (EAA), NIS2, DORA, and GDPR compliance assertions.
-          </p>
-        </div>
-        <%= if @can_manage? do %>
-          <button
-            type="button"
-            phx-click="open_add_constraint"
+      <RavnerWeb.DS.section_header title="Policy-as-code and regulatory constraints">
+        <:actions>
+          <RavnerWeb.DS.button
+            :if={@can_manage?}
+            size={:sm}
             id="btn-open-add-constraint"
-            class="btn-line text-2xs py-1 px-3 inline-flex items-center gap-1.5 text-emerald-600 border-emerald-200 hover:bg-emerald-50 dark:border-emerald-800 dark:hover:bg-emerald-950/40"
+            phx-click="open_add_constraint"
           >
-            <.icon name="hero-plus" class="w-3.5 h-3.5" /> Register Constraint
-          </button>
-        <% end %>
-      </div>
+            <.icon name="hero-plus" class="h-3.5 w-3.5" /> Register constraint
+          </RavnerWeb.DS.button>
+        </:actions>
+      </RavnerWeb.DS.section_header>
+      <p class="-mt-4 text-xs text-(--muted)">
+        Accessibility (EAA), NIS2, DORA and GDPR compliance assertions for this application.
+      </p>
 
       <%= if (@app.constraints || []) == [] do %>
         <RavnerWeb.DS.empty_block>
-          <.icon
-            name="hero-shield-check"
-            class="w-10 h-10 text-neutral-400 dark:text-neutral-300 mx-auto mb-3"
-          />
-          <h4 class="text-sm font-normal text-neutral-500 mb-1">
+          <.icon name="hero-shield-check" class="mx-auto mb-3 h-10 w-10 text-(--muted)" />
+          <p class="text-sm font-semibold text-(--text-strong)">
             No architecture constraints defined
-          </h4>
-          <p class="text-xs font-normal text-neutral-400 max-w-sm mx-auto mb-4">
-            Define regulatory constraints (EAA Accessibility, NIS2 Incident Resilience, DORA ICT Risk) to monitor audit compliance.
           </p>
-          <%= if @can_manage? do %>
-            <button
-              type="button"
-              phx-click="open_add_constraint"
-              class="btn-line text-xs py-1.5 px-3"
-            >
-              Register Policy
-            </button>
-          <% end %>
+          <p class="mx-auto mt-1 max-w-sm text-xs text-(--muted)">
+            Define constraints (EAA accessibility, NIS2 resilience, DORA ICT risk) to monitor audit compliance.
+          </p>
+          <div :if={@can_manage?} class="mt-4">
+            <RavnerWeb.DS.button size={:sm} phx-click="open_add_constraint">
+              Register policy
+            </RavnerWeb.DS.button>
+          </div>
         </RavnerWeb.DS.empty_block>
       <% else %>
-        <RavnerWeb.DS.card class="divide-y divide-(--border)">
-          <%= for c <- @app.constraints do %>
-            <div class="p-4 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-700/50 transition-colors">
-              <div>
-                <div class="flex items-center gap-2">
-                  <h4 class="text-sm font-normal text-neutral-900 dark:text-neutral-100">
-                    {c.name}
-                  </h4>
-                  <span class="text-4xs uppercase font-mono px-1.5 py-0.2 rounded border bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
-                    {c.category}
-                  </span>
-                  <span class={[
-                    "text-4xs uppercase font-mono px-1.5 py-0.2 rounded border",
-                    case c.compliance_status do
-                      "compliant" ->
-                        "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800"
-
-                      "non_compliant" ->
-                        "bg-red-50 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800"
-
-                      _ ->
-                        "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800"
-                    end
-                  ]}>
-                    {c.compliance_status || "pending"}
-                  </span>
-                </div>
-                <p class="text-xs text-neutral-400 mt-1 font-mono">
-                  Rule: {c.rule_type} • Level: {c.enforcement_level}
-                </p>
+        <RavnerWeb.DS.card class="divide-y divide-(--border) overflow-hidden">
+          <div :for={c <- @app.constraints} class="flex items-center justify-between gap-4 px-5 py-4">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h4 class="text-sm font-semibold text-(--text-strong)">{c.name}</h4>
+                <RavnerWeb.DS.tag>{c.category}</RavnerWeb.DS.tag>
+                <RavnerWeb.DS.status_badge tone={constraint_tone(c.compliance_status)}>
+                  {c.compliance_status || "pending"}
+                </RavnerWeb.DS.status_badge>
               </div>
-              <%= if @can_manage? do %>
-                <button
-                  type="button"
-                  phx-click="delete_constraint"
-                  phx-value-id={c.id}
-                  data-confirm={"Delete constraint #{c.name}?"}
-                  class="text-neutral-400 hover:text-red-600 p-1 transition-colors"
-                  title="Delete constraint"
-                >
-                  <.icon name="hero-trash" class="w-4 h-4" />
-                </button>
-              <% end %>
+              <p class="mt-1 font-mono text-xs text-(--muted)">
+                Rule: {c.rule_type} · Level: {c.enforcement_level}
+              </p>
             </div>
-          <% end %>
+            <RavnerWeb.DS.button
+              :if={@can_manage?}
+              size={:xs}
+              phx-click="delete_constraint"
+              phx-value-id={c.id}
+              data-confirm={"Delete constraint #{c.name}?"}
+              title="Delete constraint"
+              aria-label={"Delete #{c.name}"}
+            >
+              <.icon name="hero-trash" class="h-4 w-4" />
+            </RavnerWeb.DS.button>
+          </div>
         </RavnerWeb.DS.card>
       <% end %>
     </div>
     """
   end
+
+  defp constraint_tone("compliant"), do: :success
+  defp constraint_tone("non_compliant"), do: :danger
+  defp constraint_tone(_), do: :warning
 
   @doc "Renders the Architecture tab."
   attr :app, :map, required: true
@@ -1060,135 +811,97 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
 
   def architecture_tab(assigns) do
     ~H"""
-    <div class="space-y-8">
-      <%!-- Value Streams Section --%>
+    <div class="space-y-10">
       <div class="space-y-4">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
-              Linked Value Streams
-            </h2>
-            <p class="text-xs font-normal text-neutral-400 mt-0.5">
-              Business value streams this application participates in.
-            </p>
-          </div>
-          <%= if @can_manage? do %>
-            <button
-              type="button"
+        <RavnerWeb.DS.section_header title="Value streams">
+          <:actions>
+            <RavnerWeb.DS.button
+              :if={@can_manage?}
+              size={:sm}
               id="btn-open-link-value-stream"
               phx-click="open_link_value_stream"
-              class="btn-line text-2xs py-1 px-3 inline-flex items-center gap-1.5"
             >
-              <.icon name="hero-link" class="w-3.5 h-3.5" /> Link Value Stream
-            </button>
-          <% end %>
-        </div>
+              <.icon name="hero-link" class="h-3.5 w-3.5" /> Link value stream
+            </RavnerWeb.DS.button>
+          </:actions>
+        </RavnerWeb.DS.section_header>
+        <p class="-mt-4 text-xs text-(--muted)">
+          Business value streams this application takes part in.
+        </p>
 
         <%= if (@app.value_streams || []) == [] do %>
-          <div class="py-8 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
-            <.icon
-              name="hero-arrow-path"
-              class="w-8 h-8 text-neutral-400 dark:text-neutral-300 mx-auto mb-2"
-            />
-            <p class="text-xs font-normal text-neutral-400">
-              No value streams linked to this application.
-            </p>
-          </div>
+          <RavnerWeb.DS.empty_block compact>
+            No value streams linked to this application.
+          </RavnerWeb.DS.empty_block>
         <% else %>
-          <RavnerWeb.DS.card class="divide-y divide-(--border)">
-            <%= for vs <- @app.value_streams do %>
-              <div class="p-3 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-700/50 transition-colors">
-                <div class="flex items-center gap-3">
-                  <.icon name="hero-arrow-path" class="w-4 h-4 text-blue-500" />
-                  <div>
-                    <div class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
-                      {vs.name}
-                    </div>
-                    <div class="text-3xs text-neutral-400 font-mono">
-                      {vs.stage} · {vs.criticality}
-                    </div>
-                  </div>
-                </div>
-                <%= if @can_manage? do %>
-                  <button
-                    type="button"
-                    phx-click="unlink_value_stream"
-                    phx-value-value_stream_id={vs.id}
-                    data-confirm={"Unlink #{vs.name} from this application?"}
-                    class="text-neutral-400 hover:text-red-600 p-1"
-                    title="Unlink"
-                  >
-                    <.icon name="hero-x-mark" class="w-4 h-4" />
-                  </button>
-                <% end %>
+          <RavnerWeb.DS.card class="divide-y divide-(--border) overflow-hidden">
+            <div
+              :for={vs <- @app.value_streams}
+              class="flex items-center justify-between gap-4 px-5 py-3"
+            >
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-(--text-strong)">{vs.name}</p>
+                <p class="font-mono text-xs text-(--muted)">{vs.stage} · {vs.criticality}</p>
               </div>
-            <% end %>
+              <RavnerWeb.DS.button
+                :if={@can_manage?}
+                size={:xs}
+                phx-click="unlink_value_stream"
+                phx-value-value_stream_id={vs.id}
+                data-confirm={"Unlink #{vs.name} from this application?"}
+                title="Unlink"
+                aria-label={"Unlink #{vs.name}"}
+              >
+                <.icon name="hero-x-mark" class="h-4 w-4" />
+              </RavnerWeb.DS.button>
+            </div>
           </RavnerWeb.DS.card>
         <% end %>
       </div>
 
-      <%!-- Business Capabilities Section --%>
       <div class="space-y-4">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
-              Linked Business Capabilities
-            </h2>
-            <p class="text-xs font-normal text-neutral-400 mt-0.5">
-              Business capabilities this application provides or supports.
-            </p>
-          </div>
-          <%= if @can_manage? do %>
-            <button
-              type="button"
+        <RavnerWeb.DS.section_header title="Business capabilities">
+          <:actions>
+            <RavnerWeb.DS.button
+              :if={@can_manage?}
+              size={:sm}
               id="btn-open-link-capability"
               phx-click="open_link_capability"
-              class="btn-line text-2xs py-1 px-3 inline-flex items-center gap-1.5"
             >
-              <.icon name="hero-link" class="w-3.5 h-3.5" /> Link Capability
-            </button>
-          <% end %>
-        </div>
+              <.icon name="hero-link" class="h-3.5 w-3.5" /> Link capability
+            </RavnerWeb.DS.button>
+          </:actions>
+        </RavnerWeb.DS.section_header>
+        <p class="-mt-4 text-xs text-(--muted)">
+          Business capabilities this application provides or supports.
+        </p>
 
         <%= if (@app.capabilities || []) == [] do %>
-          <div class="py-8 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
-            <.icon
-              name="hero-puzzle-piece"
-              class="w-8 h-8 text-neutral-400 dark:text-neutral-300 mx-auto mb-2"
-            />
-            <p class="text-xs font-normal text-neutral-400">
-              No business capabilities linked to this application.
-            </p>
-          </div>
+          <RavnerWeb.DS.empty_block compact>
+            No business capabilities linked to this application.
+          </RavnerWeb.DS.empty_block>
         <% else %>
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            <%= for cap <- @app.capabilities do %>
-              <div class="border border-neutral-200 bg-white p-3 dark:border-neutral-700 dark:bg-neutral-800 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                  <.icon name="hero-puzzle-piece" class="w-4 h-4 text-emerald-500" />
-                  <div>
-                    <div class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
-                      {cap.name}
-                    </div>
-                    <div class="text-3xs text-neutral-400 font-mono">
-                      {cap.category || "core"}
-                    </div>
-                  </div>
-                </div>
-                <%= if @can_manage? do %>
-                  <button
-                    type="button"
-                    phx-click="unlink_capability"
-                    phx-value-capability_id={cap.id}
-                    data-confirm={"Unlink #{cap.name} from this application?"}
-                    class="text-neutral-400 hover:text-red-600 p-1"
-                    title="Unlink"
-                  >
-                    <.icon name="hero-x-mark" class="w-4 h-4" />
-                  </button>
-                <% end %>
+          <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <RavnerWeb.DS.card
+              :for={cap <- @app.capabilities}
+              class="flex items-center justify-between gap-3 p-4"
+            >
+              <div class="min-w-0">
+                <p class="truncate text-sm font-semibold text-(--text-strong)">{cap.name}</p>
+                <p class="font-mono text-xs text-(--muted)">{cap.category || "core"}</p>
               </div>
-            <% end %>
+              <RavnerWeb.DS.button
+                :if={@can_manage?}
+                size={:xs}
+                phx-click="unlink_capability"
+                phx-value-capability_id={cap.id}
+                data-confirm={"Unlink #{cap.name} from this application?"}
+                title="Unlink"
+                aria-label={"Unlink #{cap.name}"}
+              >
+                <.icon name="hero-x-mark" class="h-4 w-4" />
+              </RavnerWeb.DS.button>
+            </RavnerWeb.DS.card>
           </div>
         <% end %>
       </div>
@@ -1209,54 +922,43 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
   def audit_tab(assigns) do
     ~H"""
     <div class="space-y-6">
-      <div class="flex items-center justify-between border-b border-neutral-100 pb-3 dark:border-neutral-800">
-        <div>
-          <h2 class="text-xs font-normal uppercase tracking-widest text-neutral-800 dark:text-neutral-200">
-            AshPaperTrail Compliance History
-          </h2>
-          <p class="text-xs font-normal text-neutral-400 mt-0.5">
-            Immutable audit ledger recording every lifecycle transition and attribute change.
-          </p>
-        </div>
-        <span class="text-xs font-mono text-neutral-400">
-          {@versions_count} revisions
-        </span>
-      </div>
+      <RavnerWeb.DS.section_header title="Compliance history">
+        <:actions>
+          <RavnerWeb.DS.tag>{@versions_count} revisions</RavnerWeb.DS.tag>
+        </:actions>
+      </RavnerWeb.DS.section_header>
+      <p class="-mt-4 text-xs text-(--muted)">
+        Immutable audit ledger of every lifecycle transition and attribute change.
+      </p>
 
       <%= if @versions_count == 0 do %>
-        <div class="py-12 text-center text-xs text-neutral-400 italic">
-          No audit trail records yet.
-        </div>
+        <RavnerWeb.DS.empty_block compact>No audit trail records yet.</RavnerWeb.DS.empty_block>
       <% else %>
-        <div
+        <RavnerWeb.DS.card
           id="application-audit-versions"
           phx-update="stream"
-          class="border border-neutral-200 bg-white divide-y divide-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:divide-neutral-700"
+          class="divide-y divide-(--border) overflow-hidden"
         >
           <div
             :for={{dom_id, v} <- @versions}
             id={dom_id}
-            class="p-4 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-700/50 transition-colors"
+            class="flex items-center justify-between gap-4 px-5 py-4"
           >
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="text-4xs uppercase font-mono px-1.5 py-0.2 rounded bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 font-semibold">
-                  {v.version_action_name || "action"}
-                </span>
-                <span class="text-xs font-medium text-neutral-900 dark:text-neutral-100">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <RavnerWeb.DS.tag tone="active">{v.version_action_name || "action"}</RavnerWeb.DS.tag>
+                <span class="text-sm font-semibold text-(--text-strong)">
                   Revision #{v.version_source_id}
                 </span>
               </div>
-              <div class="text-2xs text-neutral-500 font-normal mt-1">
-                Recorded at: {v.version_inserted_at}
-              </div>
+              <p class="mt-1 text-xs text-(--muted)">Recorded at {v.version_inserted_at}</p>
             </div>
-            <div class="text-right text-2xs font-mono text-neutral-400">
-              <div :if={changed_fields(v) != ""}>changed: {changed_fields(v)}</div>
-              <div class="mt-1">actor: {VersionActor.label(v)}</div>
+            <div class="shrink-0 text-right font-mono text-xs text-(--muted)">
+              <p :if={changed_fields(v) != ""}>changed: {changed_fields(v)}</p>
+              <p class="mt-1">actor: {VersionActor.label(v)}</p>
             </div>
           </div>
-        </div>
+        </RavnerWeb.DS.card>
       <% end %>
     </div>
     """
@@ -1268,106 +970,91 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
 
   def repositories_tab(assigns) do
     ~H"""
-    <div class="space-y-4">
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="text-xs font-medium uppercase tracking-widest text-neutral-500">
-            Linked Source Repositories
-          </h2>
-          <p class="text-2xs text-neutral-400 mt-1">
-            All domains attached to this application inherit these repositories for SCA and secret scanning.
-          </p>
-        </div>
-        <.synergy_button
-          :if={@can_manage?}
-          id="btn-link-app-repository"
-          variant={:filled}
-          size={:xs}
-          phx-click="open_link_repository"
-        >
-          <.icon name="hero-plus" class="w-3.5 h-3.5" /> Link Repository
-        </.synergy_button>
-      </div>
+    <div class="space-y-6">
+      <RavnerWeb.DS.section_header title="Linked source repositories">
+        <:actions>
+          <RavnerWeb.DS.button
+            :if={@can_manage?}
+            size={:sm}
+            id="btn-link-app-repository"
+            phx-click="open_link_repository"
+          >
+            <.icon name="hero-plus" class="h-3.5 w-3.5" /> Link repository
+          </RavnerWeb.DS.button>
+        </:actions>
+      </RavnerWeb.DS.section_header>
+      <p class="-mt-4 text-xs text-(--muted)">
+        All domains attached to this application inherit these repositories for SCA and secret scanning.
+      </p>
 
       <%= if (@app.repositories || []) == [] do %>
-        <div class="border border-dashed border-neutral-200 dark:border-neutral-700 p-10 text-center space-y-1">
+        <RavnerWeb.DS.empty_block>
           <%= if @app.code_custody in ["agency", "vendor"] do %>
-            <p class="text-xs font-medium text-neutral-600 dark:text-neutral-300">
+            <p class="text-sm font-semibold text-(--text-strong)">
               Source code is maintained externally ({@app.code_custody})
             </p>
-            <p class="text-2xs text-neutral-400">
+            <p class="mt-1 text-xs text-(--muted)">
               {if @app.custody_notes && @app.custody_notes != "",
                 do: @app.custody_notes,
                 else: "No internal Git repository is required for this workload."}
             </p>
           <% else %>
-            <p class="text-xs text-neutral-400">
-              No repositories linked to this application yet.
-            </p>
+            <p class="text-xs text-(--muted)">No repositories linked to this application yet.</p>
           <% end %>
-        </div>
+        </RavnerWeb.DS.empty_block>
       <% else %>
-        <div
+        <RavnerWeb.DS.card
           id="app-repositories-list"
-          class="border border-neutral-200 dark:border-neutral-700 divide-y divide-neutral-100 dark:divide-neutral-800 bg-white dark:bg-neutral-900"
+          class="divide-y divide-(--border) overflow-hidden"
         >
           <div
             :for={repo <- @app.repositories}
             id={"app-repo-#{repo.id}"}
-            class="p-4 flex items-center justify-between gap-4"
+            class="flex items-center justify-between gap-4 px-5 py-4"
           >
             <div class="min-w-0">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="font-mono text-sm font-medium text-neutral-900 dark:text-neutral-100 truncate">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="truncate font-mono text-sm font-semibold text-(--text-strong)">
                   {repo.external_id || repo.url}
                 </span>
-                <.synergy_badge tone={:neutral}>{repo.provider || "other"}</.synergy_badge>
-                <.synergy_badge tone={:neutral}>{repo.kind}</.synergy_badge>
-                <.synergy_badge
-                  :if={(repo.vulnerability_count || 0) > 0}
-                  tone={:danger}
-                >
+                <RavnerWeb.DS.tag>{repo.provider || "other"}</RavnerWeb.DS.tag>
+                <RavnerWeb.DS.tag>{repo.kind}</RavnerWeb.DS.tag>
+                <RavnerWeb.DS.status_badge :if={(repo.vulnerability_count || 0) > 0} tone={:danger}>
                   {repo.vulnerability_count} CVEs
-                </.synergy_badge>
-                <.synergy_badge
-                  :if={(repo.secrets_count || 0) > 0}
-                  tone={:warning}
-                >
+                </RavnerWeb.DS.status_badge>
+                <RavnerWeb.DS.status_badge :if={(repo.secrets_count || 0) > 0} tone={:warning}>
                   {repo.secrets_count} secrets
-                </.synergy_badge>
+                </RavnerWeb.DS.status_badge>
               </div>
               <a
                 href={repo.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="text-2xs font-mono text-neutral-400 hover:underline mt-1 inline-block truncate max-w-lg"
+                class="mt-1 inline-block max-w-lg truncate font-mono text-xs text-(--muted) hover:text-(--text)"
               >
                 {repo.url}
               </a>
-              <%= if match?(%Ravner.Inventory.Person{}, repo.technical_owner) do %>
-                <div class="mt-1 text-2xs text-neutral-500 flex items-center gap-1.5">
-                  <.icon name="hero-wrench-screwdriver" class="w-3 h-3 text-neutral-400" />
-                  <span>Maintainer:</span>
-                  <.link
-                    navigate={~p"/ownership/people/#{repo.technical_owner.id}"}
-                    class="font-medium text-neutral-700 dark:text-neutral-200 hover:underline"
-                  >
-                    {repo.technical_owner.first_name} {repo.technical_owner.last_name}
-                  </.link>
-                </div>
-              <% end %>
+              <p
+                :if={match?(%Ravner.Inventory.Person{}, repo.technical_owner)}
+                class="mt-1 text-xs text-(--muted)"
+              >
+                Maintainer:
+                <RavnerWeb.DS.text_link navigate={~p"/ownership/people/#{repo.technical_owner.id}"}>
+                  {repo.technical_owner.first_name} {repo.technical_owner.last_name}
+                </RavnerWeb.DS.text_link>
+              </p>
             </div>
-            <.synergy_button
+            <RavnerWeb.DS.button
               :if={@can_manage?}
-              id={"btn-unlink-app-repo-#{repo.id}"}
               size={:xs}
+              id={"btn-unlink-app-repo-#{repo.id}"}
               phx-click="unlink_repository"
               phx-value-repository_id={repo.id}
             >
               Unlink
-            </.synergy_button>
+            </RavnerWeb.DS.button>
           </div>
-        </div>
+        </RavnerWeb.DS.card>
       <% end %>
     </div>
     """

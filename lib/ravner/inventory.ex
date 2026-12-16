@@ -408,6 +408,11 @@ defmodule Ravner.Inventory do
     end
   end
 
+  @doc "True when a record of `resource` with `id` exists. Never raises."
+  def record_exists?(resource, id) do
+    match?({:ok, _}, Ash.get(resource, id, AshRunner.auth_opts()))
+  end
+
   @spec get_project!(integer() | String.t(), keyword()) :: Project.t()
   def get_project!(id, opts \\ []) do
     case get_project(id, opts) do
