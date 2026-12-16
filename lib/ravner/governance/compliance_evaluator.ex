@@ -160,7 +160,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       title: "Asset Classification & Ownership Coverage",
       frameworks: %{
         iso27001: "A.5.9, A.5.10",
-        nis2: "Art. 21(2)(a)",
+        nis2: "Art. 21(2)(a), (i)",
         dora: "Art. 8"
       },
       status: status,
@@ -204,7 +204,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       title: "Critical Application Technical Ownership",
       frameworks: %{
         iso27001: "A.5.9, A.5.2",
-        nis2: "Art. 21(2)(a)",
+        nis2: "Art. 21(2)(a), (i)",
         dora: "Art. 8(4)"
       },
       status: status,
@@ -262,7 +262,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       frameworks: %{
         iso27001: "A.8.8",
         nis2: "Art. 21(2)(e)",
-        dora: "Art. 10"
+        dora: "Art. 9"
       },
       status: status,
       evidence:
@@ -281,7 +281,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       title: "Zero Active Hardcoded Secrets in Repositories",
       frameworks: %{
         iso27001: "A.8.24, A.8.28",
-        nis2: "Art. 21(2)(e)",
+        nis2: "Art. 21(2)(e), (i)",
         dora: "Art. 9(4)"
       },
       status: if(secrets == 0, do: :pass, else: :fail),
@@ -387,8 +387,8 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       title: "Critical & Agency Application Runbook Documentation",
       frameworks: %{
         iso27001: "A.5.19, A.5.22",
-        nis2: "Art. 21(2)(d)",
-        dora: "Art. 28"
+        nis2: "Art. 21(2)(a), (c)",
+        dora: "Art. 8, Art. 11"
       },
       status: status,
       evidence: "#{total - undoc}/#{total} critical or external-custody app(s) documented.",
@@ -405,7 +405,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       title: "Enterprise Single Sign-On (OIDC) Enabled",
       frameworks: %{
         iso27001: "A.5.15, A.8.5",
-        nis2: "Art. 21(2)(j)",
+        nis2: "Art. 21(2)(i)",
         dora: "Art. 9(4)(c)"
       },
       status: if(oidc.ready?, do: :pass, else: :partial),
@@ -529,8 +529,8 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       title: "Infrastructure Drift Review & Historical Audit Trail",
       frameworks: %{
         iso27001: "A.8.9, A.8.16",
-        nis2: "Art. 21(2)(b)",
-        dora: "Art. 10(2)"
+        nis2: "Art. 21(2)(e), (f)",
+        dora: "Art. 9"
       },
       status: status,
       evidence:

@@ -13,6 +13,20 @@ defmodule RavnerWeb.AdminLive.ComplianceTest do
   end
 
   describe "ComplianceEvaluator" do
+    test "clause mappings match the reviewed analysis (docs/compliance)" do
+      by_id =
+        ComplianceEvaluator.evaluate()
+        |> Map.fetch!(:controls)
+        |> Map.new(&{&1.id, &1.frameworks})
+
+      assert by_id["supply_chain_docs"].nis2 == "Art. 21(2)(a), (c)"
+      assert by_id["supply_chain_docs"].dora == "Art. 8, Art. 11"
+      assert by_id["oidc_sso"].nis2 == "Art. 21(2)(i)"
+      assert by_id["drift_and_trends"].nis2 == "Art. 21(2)(e), (f)"
+      assert by_id["vulnerability_management"].dora == "Art. 9"
+      assert by_id["asset_inventory"].nis2 == "Art. 21(2)(a), (i)"
+    end
+
     test "evaluates all 12 controls and filters by framework" do
       all_eval = ComplianceEvaluator.evaluate()
       assert length(all_eval.controls) == 12
