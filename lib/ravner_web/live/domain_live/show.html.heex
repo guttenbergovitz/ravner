@@ -28,24 +28,22 @@
         />
       <% end %>
 
-      <div class="flex items-center gap-3 mt-4">
+      <div class="mt-4 flex flex-wrap items-center gap-3">
         <div
           class={lifecycle_dot_class(@domain.lifecycle_state)}
           title={@domain.lifecycle_state |> Atom.to_string() |> String.replace("_", " ")}
         >
         </div>
         <.technical_status_indicator status={@domain.technical_status} variant={:icon} />
-        <h1 class="text-2xl font-normal tracking-tight">{@domain.name}</h1>
-        <span class="text-xs font-normal text-neutral-400 uppercase tracking-wide">
-          {@domain.type}
-        </span>
+        <h1 class="font-display text-3xl text-(--text-strong)">{@domain.name}</h1>
+        <RavnerWeb.DS.tag>{@domain.type}</RavnerWeb.DS.tag>
       </div>
 
       <.severity_badges counts={@severity_counts} />
     </div>
 
     <%!-- Tab Navigation --%>
-    <div class="border-b border-neutral-200 dark:border-neutral-800 mb-6 flex items-center justify-between">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-(--border)">
       <div class="flex items-center overflow-x-auto" id="domain-tab-nav">
         <RavnerWeb.DS.tab_list label="Domain views">
           <RavnerWeb.DS.tab
@@ -53,21 +51,21 @@
             active={@active_tab == :technical}
             patch={~p"/domains/#{@domain.id}?tab=technical"}
           >
-            <.icon name="hero-cpu-chip" class="w-4 h-4" /> Technical Overview
+            <.icon name="hero-cpu-chip" class="w-4 h-4" /> Technical overview
           </RavnerWeb.DS.tab>
           <RavnerWeb.DS.tab
             id="tab-governance"
             active={@active_tab == :governance}
             patch={~p"/domains/#{@domain.id}?tab=governance"}
           >
-            <.icon name="hero-user-group" class="w-4 h-4" /> Ownership & Governance
+            <.icon name="hero-user-group" class="w-4 h-4" /> Ownership & governance
           </RavnerWeb.DS.tab>
           <RavnerWeb.DS.tab
             id="tab-audit"
             active={@active_tab == :audit}
             patch={~p"/domains/#{@domain.id}?tab=audit"}
           >
-            <.icon name="hero-clock" class="w-4 h-4" /> Audit Trail
+            <.icon name="hero-clock" class="w-4 h-4" /> Audit trail
             <%= if @versions != [] do %>
               <RavnerWeb.DS.tag>{length(@versions)}</RavnerWeb.DS.tag>
             <% end %>
@@ -75,27 +73,16 @@
         </RavnerWeb.DS.tab_list>
       </div>
 
-      <div class="hidden sm:flex items-center gap-3 text-xs font-normal text-neutral-400">
-        <.link
-          navigate={~p"/domains/#{@domain.id}/security"}
-          class="hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors inline-flex items-center gap-1"
-        >
-          <.icon name="hero-shield-check" class="w-3.5 h-3.5" /> Security Report
-        </.link>
-        <span>·</span>
-        <.link
-          navigate={~p"/domains/#{@domain.id}/a11y"}
-          class="hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors inline-flex items-center gap-1"
-        >
-          <.icon name="hero-eye" class="w-3.5 h-3.5" /> A11y Report
-        </.link>
-        <span>·</span>
-        <.link
-          navigate={~p"/domains/#{@domain.id}/lighthouse"}
-          class="hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors inline-flex items-center gap-1"
-        >
-          <.icon name="hero-bolt" class="w-3.5 h-3.5" /> PageSpeed
-        </.link>
+      <div class="hidden items-center gap-4 text-sm sm:flex">
+        <RavnerWeb.DS.text_link navigate={~p"/domains/#{@domain.id}/security"}>
+          <.icon name="hero-shield-check" class="size-3.5" /> Security report
+        </RavnerWeb.DS.text_link>
+        <RavnerWeb.DS.text_link navigate={~p"/domains/#{@domain.id}/a11y"}>
+          <.icon name="hero-eye" class="size-3.5" /> A11y report
+        </RavnerWeb.DS.text_link>
+        <RavnerWeb.DS.text_link navigate={~p"/domains/#{@domain.id}/lighthouse"}>
+          <.icon name="hero-bolt" class="size-3.5" /> PageSpeed
+        </RavnerWeb.DS.text_link>
       </div>
     </div>
 
@@ -169,57 +156,42 @@
           />
         </.live_component>
 
-        <div class="card-line">
+        <RavnerWeb.DS.card class="p-6">
           <RavnerWeb.DS.panel_title>Tags</RavnerWeb.DS.panel_title>
           <%= if @domain.domain_tags == [] do %>
-            <p class="text-sm font-normal text-neutral-400">No tags</p>
+            <p class="mt-3 text-sm text-(--muted)">No tags yet.</p>
           <% else %>
-            <div class="flex flex-wrap gap-2">
-              <%= for tag <- @domain.domain_tags do %>
-                <span class="px-2 py-0.5 border border-neutral-200 text-neutral-500 text-3xs uppercase tracking-wide">
-                  {tag.tag}
-                </span>
-              <% end %>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <RavnerWeb.DS.tag :for={tag <- @domain.domain_tags}>{tag.tag}</RavnerWeb.DS.tag>
             </div>
           <% end %>
-        </div>
+        </RavnerWeb.DS.card>
 
-        <%= if @domain.subdomains != [] do %>
-          <div class="card-line">
-            <RavnerWeb.DS.panel_title>Subdomains</RavnerWeb.DS.panel_title>
-            <div class="space-y-2">
-              <%= for sub <- @domain.subdomains do %>
-                <.link
-                  navigate={~p"/domains/#{sub.id}"}
-                  class="text-sm font-normal hover:underline block"
-                >
-                  {sub.name}
-                </.link>
-              <% end %>
-            </div>
+        <RavnerWeb.DS.card :if={@domain.subdomains != []} class="p-6">
+          <RavnerWeb.DS.panel_title>Subdomains</RavnerWeb.DS.panel_title>
+          <ul class="mt-3 flex flex-col gap-2 text-sm">
+            <li :for={sub <- @domain.subdomains}>
+              <RavnerWeb.DS.text_link navigate={~p"/domains/#{sub.id}"}>
+                {sub.name}
+              </RavnerWeb.DS.text_link>
+            </li>
+          </ul>
+          <p
+            :if={@domain.domain_metadata && @domain.domain_metadata.subdomains_scanned_at}
+            class="mt-4 text-xs text-(--muted)"
+          >
+            Scanned {DateTime.to_iso8601(@domain.domain_metadata.subdomains_scanned_at)}
+          </p>
+        </RavnerWeb.DS.card>
 
-            <div
-              :if={@domain.domain_metadata && @domain.domain_metadata.subdomains_scanned_at}
-              class="mt-4 pt-4 border-t border-neutral-100"
-            >
-              <span class="text-3xs font-normal text-neutral-400">
-                Scanned {DateTime.to_iso8601(@domain.domain_metadata.subdomains_scanned_at)}
-              </span>
-            </div>
-          </div>
-        <% end %>
-
-        <%= if @domain.parent_domain do %>
-          <div class="card-line">
-            <RavnerWeb.DS.panel_title>Parent Domain</RavnerWeb.DS.panel_title>
-            <.link
-              navigate={~p"/domains/#{@domain.parent_domain.id}"}
-              class="text-sm font-normal hover:underline"
-            >
+        <RavnerWeb.DS.card :if={@domain.parent_domain} class="p-6">
+          <RavnerWeb.DS.panel_title>Parent domain</RavnerWeb.DS.panel_title>
+          <p class="mt-3 text-sm">
+            <RavnerWeb.DS.text_link navigate={~p"/domains/#{@domain.parent_domain.id}"}>
               {@domain.parent_domain.name}
-            </.link>
-          </div>
-        <% end %>
+            </RavnerWeb.DS.text_link>
+          </p>
+        </RavnerWeb.DS.card>
       </div>
     </div>
   </div>

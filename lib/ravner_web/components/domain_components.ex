@@ -327,15 +327,10 @@ defmodule RavnerWeb.DomainComponents do
 
   def severity_badges(assigns) do
     ~H"""
-    <div id="severity-badges" class="flex gap-1.5 items-center mt-3">
-      <%= for {label, count, color} <- badge_data(@counts) do %>
-        <span class={[
-          "text-3xs uppercase tracking-wide px-1.5 py-0.5 rounded-sm font-medium",
-          if(count > 0, do: color, else: "bg-neutral-50 text-neutral-400 dark:text-neutral-300")
-        ]}>
-          {count} {label}
-        </span>
-      <% end %>
+    <div id="severity-badges" class="mt-3 flex flex-wrap items-center gap-2">
+      <RavnerWeb.DS.status_badge :for={{label, count, tone} <- severity_tones(@counts)} tone={tone}>
+        {count} {label}
+      </RavnerWeb.DS.status_badge>
     </div>
     """
   end
@@ -665,13 +660,16 @@ defmodule RavnerWeb.DomainComponents do
   defp normalize_technical_status(status) when is_binary(status),
     do: String.to_existing_atom(status)
 
-  defp badge_data(counts) do
+  defp severity_tones(counts) do
     [
-      {"critical", counts.critical, "bg-red-50 text-red-600"},
-      {"high", counts.high, "bg-orange-50 text-orange-600"},
-      {"medium", counts.medium, "bg-yellow-50 text-yellow-700"},
-      {"low", counts.low, "bg-blue-50 text-blue-600"}
+      {"critical", counts.critical, :danger},
+      {"high", counts.high, :warning},
+      {"medium", counts.medium, :info},
+      {"low", counts.low, :neutral}
     ]
+    |> Enum.map(fn {label, count, tone} ->
+      {label, count, if(count > 0, do: tone, else: :neutral)}
+    end)
   end
 
   @doc """

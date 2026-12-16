@@ -18,317 +18,260 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
     ~H"""
     <div id="security-posture-component">
       <%= if Domain.hide_scoring?(@domain) do %>
-        <div class="card-line">
-          <RavnerWeb.DS.panel_title>Security Posture</RavnerWeb.DS.panel_title>
-          <div class="py-6 text-center border border-dashed border-neutral-200 rounded">
-            <.icon
-              name="hero-shield-check"
-              class="w-6 h-6 text-neutral-400 dark:text-neutral-300 mx-auto mb-2"
-            />
-            <p class="text-xs font-normal text-neutral-400">
+        <RavnerWeb.DS.card class="p-6">
+          <RavnerWeb.DS.panel_title>Security posture</RavnerWeb.DS.panel_title>
+          <RavnerWeb.DS.empty_block class="mt-4">
+            <p class="text-sm text-(--muted)">
               <%= case @domain.lifecycle_state do %>
                 <% :placeholder -> %>
-                  Security scanning not applicable for placeholder domains
+                  Security scanning does not apply to placeholder domains.
                 <% :redirect_internal -> %>
-                  Security inherited from redirect target
+                  Security is inherited from the redirect target.
                 <% :redirect_external -> %>
-                  Security scanning not applicable — redirects to external domain
+                  Security scanning does not apply. The domain redirects to an external site.
                 <% _ -> %>
-                  Security scanning not available
+                  Security scanning is not available.
               <% end %>
             </p>
-            <%= if @domain.redirect_target_url do %>
-              <p class="text-3xs text-neutral-400 mt-2 font-mono">
-                →
-                <%= if @domain.lifecycle_state == :redirect_internal && @domain.redirect_target_domain_id do %>
-                  <.link
-                    navigate={~p"/domains/#{@domain.redirect_target_domain_id}"}
-                    class="text-blue-500 hover:underline"
-                  >
-                    {@domain.redirect_target_url}
-                  </.link>
-                <% else %>
+            <p :if={@domain.redirect_target_url} class="mt-2 break-all text-xs text-(--muted)">
+              →
+              <%= if @domain.lifecycle_state == :redirect_internal && @domain.redirect_target_domain_id do %>
+                <RavnerWeb.DS.text_link navigate={~p"/domains/#{@domain.redirect_target_domain_id}"}>
                   {@domain.redirect_target_url}
-                <% end %>
-              </p>
-            <% end %>
-          </div>
-        </div>
+                </RavnerWeb.DS.text_link>
+              <% else %>
+                {@domain.redirect_target_url}
+              <% end %>
+            </p>
+          </RavnerWeb.DS.empty_block>
+        </RavnerWeb.DS.card>
       <% else %>
-        <div class="card-line">
-          <div class="flex items-center justify-between mb-4">
-            <RavnerWeb.DS.panel_title>Security Posture</RavnerWeb.DS.panel_title>
-            <%= if @running_security_scan && @current_scope && @current_scope.admin? do %>
-              <button
-                phx-click="clear_scans"
-                phx-target={@myself}
-                class="text-neutral-400 hover:text-red-600 transition-colors"
-                data-confirm="Force clear the running security scan for this domain?"
-                title="Clear scan"
-              >
-                <.icon name="hero-x-circle" class="w-4 h-4" />
-              </button>
-            <% end %>
+        <RavnerWeb.DS.card class="p-6">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <RavnerWeb.DS.panel_title>Security posture</RavnerWeb.DS.panel_title>
+            <RavnerWeb.DS.button
+              :if={@running_security_scan && @current_scope && @current_scope.admin?}
+              size={:xs}
+              phx-click="clear_scans"
+              phx-target={@myself}
+              data-confirm="Force clear the running security scan for this domain?"
+              title="Clear scan"
+              aria-label="Clear scan"
+            >
+              <.icon name="hero-x-circle" class="size-3.5" /> Clear
+            </RavnerWeb.DS.button>
           </div>
 
-          <div class="flex flex-col gap-3 mb-6">
+          <div class="mt-5 flex flex-col gap-3">
             <%= cond do %>
               <% @domain.technical_status == :redirect -> %>
-                <p class="text-3xs text-neutral-400 italic text-center py-1">
-                  Security scan unavailable — domain redirects externally
+                <p class="text-sm text-(--muted)">
+                  Security scan unavailable. The domain redirects externally.
                 </p>
               <% not Ravner.Domains.Domain.scannable?(@domain) -> %>
-                <p class="text-3xs text-neutral-400 italic text-center py-1">
-                  Security scan unavailable — domain is {@domain.lifecycle_state
+                <p class="text-sm text-(--muted)">
+                  Security scan unavailable. Domain is {@domain.lifecycle_state
                   |> Atom.to_string()
-                  |> String.replace("_", " ")}
+                  |> String.replace("_", " ")}.
                 </p>
               <% true -> %>
                 <%= if Ravner.Accounts.ScopeResolver.can_scan_domain?(@current_scope, @domain) do %>
-                  <button
-                    phx-click="run_security_scan"
-                    phx-target={@myself}
-                    id="run-security-scan"
-                    class={[
-                      "btn-line w-full justify-center text-xs",
-                      (!is_nil(@running_security_scan) || @scanning) &&
-                        "opacity-50 cursor-not-allowed"
-                    ]}
-                    disabled={!is_nil(@running_security_scan) || @scanning}
-                  >
-                    <.icon name="hero-bolt" class="w-3.5 h-3.5" /> Run Security Scan
-                  </button>
-                  <button
-                    phx-click="run_breach_scan"
-                    phx-target={@myself}
-                    id="run-breach-scan"
-                    title="Check dark web infostealer logs and active compromised credentials via Hudson Rock OSINT"
-                    class={[
-                      "btn-line w-full justify-center text-xs text-neutral-600 hover:text-red-600",
-                      (!is_nil(@running_security_scan) || @scanning) &&
-                        "opacity-50 cursor-not-allowed"
-                    ]}
-                    disabled={!is_nil(@running_security_scan) || @scanning}
-                  >
-                    <.icon name="hero-finger-print" class="w-3.5 h-3.5" /> Check Dark Web Leaks
-                  </button>
+                  <div class="flex flex-col gap-2">
+                    <RavnerWeb.DS.button
+                      id="run-security-scan"
+                      variant={:primary}
+                      phx-click="run_security_scan"
+                      phx-target={@myself}
+                      disabled={!is_nil(@running_security_scan) || @scanning}
+                    >
+                      <.icon name="hero-bolt" class="size-3.5" /> Run security scan
+                    </RavnerWeb.DS.button>
+                    <RavnerWeb.DS.button
+                      id="run-breach-scan"
+                      title="Check dark web infostealer logs and compromised credentials via Hudson Rock OSINT"
+                      phx-click="run_breach_scan"
+                      phx-target={@myself}
+                      disabled={!is_nil(@running_security_scan) || @scanning}
+                    >
+                      <.icon name="hero-finger-print" class="size-3.5" /> Check dark web leaks
+                    </RavnerWeb.DS.button>
+                  </div>
                 <% end %>
             <% end %>
           </div>
 
-          <div id="security-scan-card" class="space-y-4">
-            <%!-- Running scan progress --%>
-            <%= if @running_security_scan do %>
-              <div class="border border-neutral-100 rounded-lg p-4 bg-neutral-50/30">
-                <div class="flex items-center justify-between mb-4">
-                  <span class="text-xs font-medium text-neutral-900">
-                    {scan_title(@running_security_scan)}
-                  </span>
-                  <span class="text-3xs uppercase tracking-wide px-1.5 py-0.5 rounded-sm bg-yellow-50 text-yellow-600 font-medium">
-                    running
-                  </span>
-                </div>
-                <div class="space-y-3 py-2">
-                  <div class="flex justify-between text-3xs text-neutral-500 font-normal">
-                    <span>
-                      Phase: {scan_phase_label(
-                        @running_security_scan.progress,
-                        @running_security_scan.tool
-                      )}
-                    </span>
-                    <span>{@running_security_scan.progress}%</span>
-                  </div>
-                  <div class="w-full h-1.5 bg-neutral-200 rounded-full overflow-hidden">
-                    <div
-                      class="h-full bg-blue-500 transition-all duration-1000 ease-in-out"
-                      style={"width: #{@running_security_scan.progress}%"}
-                    >
-                    </div>
-                  </div>
-                </div>
+          <div id="security-scan-card" class="mt-6 flex flex-col gap-4">
+            <RavnerWeb.DS.card :if={@running_security_scan} class="p-4">
+              <div class="flex items-center justify-between gap-3">
+                <span class="text-sm font-semibold text-(--text-strong)">
+                  {scan_title(@running_security_scan)}
+                </span>
+                <RavnerWeb.DS.status_badge tone={:info}>Running</RavnerWeb.DS.status_badge>
               </div>
-            <% end %>
+              <div class="mt-3 flex justify-between text-xs text-(--muted)">
+                <span>
+                  Phase: {scan_phase_label(
+                    @running_security_scan.progress,
+                    @running_security_scan.tool
+                  )}
+                </span>
+                <span>{@running_security_scan.progress}%</span>
+              </div>
+              <RavnerWeb.DS.meter value={@running_security_scan.progress} class="mt-2" />
+            </RavnerWeb.DS.card>
 
-            <%!-- Vulnerability & Exposure Posture --%>
             <%= if @latest_security_scan do %>
               <% findings =
                 if Ecto.assoc_loaded?(@latest_security_scan.findings),
                   do: @latest_security_scan.findings,
                   else: [] %>
-              <div class="border border-neutral-100 rounded-lg p-4 bg-neutral-50/30">
-                <div class="flex items-center justify-between mb-3">
+              <RavnerWeb.DS.card class="p-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
                   <div class="flex items-center gap-2">
-                    <span class="text-xs font-medium text-neutral-900">
+                    <span class="text-sm font-semibold text-(--text-strong)">
                       {scan_title(@latest_security_scan)}
                     </span>
-                    <span class="text-3xs uppercase tracking-wide px-1.5 py-0.5 rounded-sm bg-green-50 text-green-600 font-medium">
-                      completed
-                    </span>
+                    <RavnerWeb.DS.status_badge tone={:success}>Completed</RavnerWeb.DS.status_badge>
                   </div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-3xs text-neutral-400 font-normal">
+                  <div class="flex items-center gap-3">
+                    <span class="text-xs text-(--muted)">
                       {Calendar.strftime(
                         @latest_security_scan.completed_at || @latest_security_scan.inserted_at,
                         "%Y-%m-%d %H:%M"
                       )}
                     </span>
-                    <%= if @current_scope && @current_scope.admin? do %>
-                      <button
-                        type="button"
-                        phx-click="delete_scan"
-                        phx-value-id={@latest_security_scan.id}
-                        phx-target={@myself}
-                        data-confirm="Delete this scan and its findings?"
-                        class="text-neutral-400 dark:text-neutral-300 hover:text-red-500 transition-colors"
-                        title="Delete scan"
-                      >
-                        <.icon name="hero-trash" class="w-3.5 h-3.5" />
-                      </button>
-                    <% end %>
+                    <RavnerWeb.DS.button
+                      :if={@current_scope && @current_scope.admin?}
+                      size={:xs}
+                      aria-label="Delete scan"
+                      title="Delete scan"
+                      phx-click="delete_scan"
+                      phx-value-id={@latest_security_scan.id}
+                      phx-target={@myself}
+                      data-confirm="Delete this scan and its findings?"
+                    >
+                      <.icon name="hero-trash" class="size-3.5" />
+                    </RavnerWeb.DS.button>
                   </div>
                 </div>
 
-                <%= if @latest_security_scan.summary do %>
-                  <div class="mb-3 text-xs text-neutral-600 font-normal bg-neutral-100/60 px-2.5 py-1.5 rounded truncate">
-                    {@latest_security_scan.summary}
-                  </div>
-                <% end %>
+                <p :if={@latest_security_scan.summary} class="mt-3 truncate text-sm text-(--muted)">
+                  {@latest_security_scan.summary}
+                </p>
 
                 <%= if findings != [] do %>
-                  <div class="space-y-2">
-                    <div class="grid grid-cols-2 gap-2 text-sm">
-                      <% critical_count = findings |> Enum.count(&(&1.severity == "critical")) %>
-                      <% high_count = findings |> Enum.count(&(&1.severity == "high")) %>
-                      <% medium_count = findings |> Enum.count(&(&1.severity == "medium")) %>
-                      <% low_count = findings |> Enum.count(&(&1.severity == "low")) %>
-                      <div class="flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-red-500"></span>
-                        <span class="text-xs font-normal text-neutral-600">
-                          Critical: <span class="font-medium text-neutral-900">{critical_count}</span>
-                        </span>
-                      </div>
-                      <div class="flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-orange-500"></span>
-                        <span class="text-xs font-normal text-neutral-600">
-                          High: <span class="font-medium text-neutral-900">{high_count}</span>
-                        </span>
-                      </div>
-                      <div class="flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-yellow-500"></span>
-                        <span class="text-xs font-normal text-neutral-600">
-                          Medium: <span class="font-medium text-neutral-900">{medium_count}</span>
-                        </span>
-                      </div>
-                      <div class="flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-blue-500"></span>
-                        <span class="text-xs font-normal text-neutral-600">
-                          Low: <span class="font-medium text-neutral-900">{low_count}</span>
-                        </span>
-                      </div>
-                    </div>
+                  <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <RavnerWeb.DS.metric
+                      label="Critical"
+                      value={severity_count(findings, "critical")}
+                    />
+                    <RavnerWeb.DS.metric label="High" value={severity_count(findings, "high")} />
+                    <RavnerWeb.DS.metric label="Medium" value={severity_count(findings, "medium")} />
+                    <RavnerWeb.DS.metric label="Low" value={severity_count(findings, "low")} />
                   </div>
                 <% else %>
-                  <div class="flex items-center gap-2 py-2 text-green-600 text-xs font-normal">
-                    <.icon name="hero-check-circle" class="w-4 h-4" />
-                    <span>No vulnerabilities or exposures detected</span>
+                  <div class="mt-3">
+                    <RavnerWeb.DS.status_badge tone={:success}>
+                      No vulnerabilities or exposures detected
+                    </RavnerWeb.DS.status_badge>
                   </div>
                 <% end %>
-              </div>
+              </RavnerWeb.DS.card>
             <% else %>
-              <%= if is_nil(@running_security_scan) do %>
-                <div class="border border-dashed border-neutral-200 rounded-lg p-4 text-center">
-                  <p class="text-xs font-normal text-neutral-400">No vulnerability scan yet</p>
-                </div>
-              <% end %>
-            <% end %>
-
-            <%!-- Dark Web Breach Intelligence Posture --%>
-            <%= if assigns[:latest_breach_scan] && @latest_breach_scan do %>
-              <div class="border border-neutral-100 rounded-lg p-4 bg-neutral-50/30">
-                <div class="flex items-center justify-between mb-2">
-                  <div class="flex items-center gap-2">
-                    <span class="text-xs font-medium text-neutral-900">
-                      Dark Web Intelligence
-                    </span>
-                    <span class="text-3xs uppercase tracking-wide px-1.5 py-0.5 rounded-sm bg-green-50 text-green-600 font-medium">
-                      completed
-                    </span>
-                  </div>
-                  <div class="flex items-center gap-2">
-                    <span class="text-3xs text-neutral-400 font-normal">
-                      {Calendar.strftime(
-                        @latest_breach_scan.completed_at || @latest_breach_scan.inserted_at,
-                        "%Y-%m-%d %H:%M"
-                      )}
-                    </span>
-                    <%= if @current_scope && @current_scope.admin? do %>
-                      <button
-                        type="button"
-                        phx-click="delete_scan"
-                        phx-value-id={@latest_breach_scan.id}
-                        phx-target={@myself}
-                        data-confirm="Delete this dark web breach scan?"
-                        class="text-neutral-400 dark:text-neutral-300 hover:text-red-500 transition-colors"
-                        title="Delete scan"
-                      >
-                        <.icon name="hero-trash" class="w-3.5 h-3.5" />
-                      </button>
-                    <% end %>
-                  </div>
-                </div>
-
-                <%= if @latest_breach_scan.summary do %>
-                  <div class="text-xs text-neutral-600 font-normal flex items-center gap-1.5 bg-neutral-100/60 px-2.5 py-1.5 rounded">
-                    <%= if String.contains?(@latest_breach_scan.summary, "Hot") or String.contains?(@latest_breach_scan.summary, "🔥") do %>
-                      <.icon name="hero-fire" class="w-3.5 h-3.5 text-red-500 shrink-0" />
-                    <% end %>
-                    <span class="truncate">{@latest_breach_scan.summary}</span>
-                  </div>
-                <% end %>
-              </div>
-            <% end %>
-
-            <%!-- Failed Scan Notice --%>
-            <%= if @latest_failed_security_scan && is_nil(@latest_security_scan) && is_nil(assigns[:latest_breach_scan]) do %>
-              <div class="p-3 bg-red-50 border border-red-100 rounded-md text-red-700 text-2xs font-normal">
-                <div class="flex items-start justify-between gap-3">
-                  <div class="min-w-0">
-                    <p class="font-semibold mb-1">Last scan failed</p>
-                    <p class="leading-relaxed text-red-600">
-                      {@latest_failed_security_scan.error_message}
-                    </p>
-                  </div>
-                  <%= if @current_scope && @current_scope.admin? do %>
-                    <button
-                      type="button"
-                      phx-click="delete_scan"
-                      phx-value-id={@latest_failed_security_scan.id}
-                      phx-target={@myself}
-                      data-confirm="Delete this failed scan?"
-                      class="shrink-0 inline-flex items-center gap-1 text-3xs uppercase tracking-wide text-red-500 hover:text-red-700 transition-colors"
-                      aria-label="Delete failed scan"
-                    >
-                      <.icon name="hero-trash" class="w-3 h-3" /> Delete
-                    </button>
-                  <% end %>
-                </div>
-              </div>
-            <% end %>
-
-            <%!-- Primary CTA: Dedicated Report Page --%>
-            <div class="pt-1">
-              <.link
-                navigate={~p"/domains/#{@domain.id}/security"}
-                id="view-full-security-report-btn"
-                class="btn-line w-full justify-center text-xs font-normal inline-flex items-center gap-1.5 py-2 hover:border-neutral-900 whitespace-nowrap"
+              <RavnerWeb.DS.empty_block
+                :if={is_nil(@running_security_scan)}
+                title="No vulnerability scan yet"
               >
-                <.icon name="hero-shield-check" class="w-4 h-4 text-blue-600 shrink-0" />
-                <span>View Security Report</span>
-                <.icon name="hero-arrow-right" class="w-3 h-3 text-neutral-400 shrink-0" />
-              </.link>
+                Run a security scan to check dependencies and exposures.
+              </RavnerWeb.DS.empty_block>
+            <% end %>
+
+            <RavnerWeb.DS.card :if={assigns[:latest_breach_scan] && @latest_breach_scan} class="p-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-semibold text-(--text-strong)">
+                    Dark web intelligence
+                  </span>
+                  <RavnerWeb.DS.status_badge tone={:success}>Completed</RavnerWeb.DS.status_badge>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="text-xs text-(--muted)">
+                    {Calendar.strftime(
+                      @latest_breach_scan.completed_at || @latest_breach_scan.inserted_at,
+                      "%Y-%m-%d %H:%M"
+                    )}
+                  </span>
+                  <RavnerWeb.DS.button
+                    :if={@current_scope && @current_scope.admin?}
+                    size={:xs}
+                    aria-label="Delete scan"
+                    title="Delete scan"
+                    phx-click="delete_scan"
+                    phx-value-id={@latest_breach_scan.id}
+                    phx-target={@myself}
+                    data-confirm="Delete this dark web breach scan?"
+                  >
+                    <.icon name="hero-trash" class="size-3.5" />
+                  </RavnerWeb.DS.button>
+                </div>
+              </div>
+              <p
+                :if={@latest_breach_scan.summary}
+                class="mt-3 flex items-center gap-2 text-sm text-(--muted)"
+              >
+                <.icon
+                  :if={
+                    String.contains?(@latest_breach_scan.summary, "Hot") or
+                      String.contains?(@latest_breach_scan.summary, "🔥")
+                  }
+                  name="hero-fire"
+                  class="size-3.5 shrink-0 text-(--danger)"
+                />
+                <span class="truncate">{@latest_breach_scan.summary}</span>
+              </p>
+            </RavnerWeb.DS.card>
+
+            <RavnerWeb.DS.card
+              :if={
+                @latest_failed_security_scan && is_nil(@latest_security_scan) &&
+                  is_nil(assigns[:latest_breach_scan])
+              }
+              class="p-4"
+            >
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <RavnerWeb.DS.status_badge tone={:danger}>
+                    Last scan failed
+                  </RavnerWeb.DS.status_badge>
+                  <p class="mt-2 text-sm text-(--muted)">
+                    {@latest_failed_security_scan.error_message}
+                  </p>
+                </div>
+                <RavnerWeb.DS.button
+                  :if={@current_scope && @current_scope.admin?}
+                  size={:xs}
+                  aria-label="Delete failed scan"
+                  phx-click="delete_scan"
+                  phx-value-id={@latest_failed_security_scan.id}
+                  phx-target={@myself}
+                  data-confirm="Delete this failed scan?"
+                >
+                  <.icon name="hero-trash" class="size-3" /> Delete
+                </RavnerWeb.DS.button>
+              </div>
+            </RavnerWeb.DS.card>
+
+            <div class="pt-1">
+              <RavnerWeb.DS.link_button
+                id="view-full-security-report-btn"
+                navigate={~p"/domains/#{@domain.id}/security"}
+                class="w-full justify-center"
+              >
+                <.icon name="hero-shield-check" class="size-4" /> View security report
+              </RavnerWeb.DS.link_button>
             </div>
           </div>
-        </div>
+        </RavnerWeb.DS.card>
 
         <DomainModals.security_findings_modal
           :if={@show_findings_modal && @latest_security_scan}
@@ -344,6 +287,8 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
     </div>
     """
   end
+
+  defp severity_count(findings, severity), do: Enum.count(findings, &(&1.severity == severity))
 
   defp notify_flash(socket, kind, msg) do
     send(self(), {:put_flash, kind, msg})

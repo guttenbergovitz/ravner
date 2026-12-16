@@ -24,7 +24,7 @@ defmodule RavnerWeb.DomainLive.ShowTest do
 
       {:ok, view, html} = live(conn, ~p"/domains/#{domain.id}")
 
-      assert html =~ "Security Posture"
+      assert html =~ "Security posture"
       assert has_element?(view, "#severity-badges")
       assert has_element?(view, "#run-security-scan")
       assert has_element?(view, "#run-breach-scan")
@@ -402,7 +402,7 @@ defmodule RavnerWeb.DomainLive.ShowTest do
       assert has_element?(
                view,
                "#domain-repository-card",
-               "No code repository linked to this domain"
+               "No code repository linked"
              )
     end
 
@@ -473,7 +473,7 @@ defmodule RavnerWeb.DomainLive.ShowTest do
       assert has_element?(
                view,
                "#domain-repository-card",
-               "No code repository linked to this domain"
+               "No code repository linked"
              )
     end
 
@@ -635,7 +635,7 @@ defmodule RavnerWeb.DomainLive.ShowTest do
       {:ok, view, _html} = live(conn, ~p"/domains/#{domain.id}")
 
       assert has_element?(view, "#domain-repo-row-#{repo.id}", "3 CVEs")
-      assert has_element?(view, "#domain-repo-row-#{repo.id}", "(1 crit)")
+      assert has_element?(view, "#domain-repo-row-#{repo.id}", "(1 critical)")
       assert has_element?(view, "#scan-domain-repo-#{repo.id}")
 
       # Trigger repository scan
@@ -760,7 +760,7 @@ defmodule RavnerWeb.DomainLive.ShowTest do
 
       assert has_element?(view, "#cyber-risk-posture-card")
       assert has_element?(view, "#cyber-risk-posture-card", "N/A")
-      assert has_element?(view, "#cyber-risk-posture-card", "Pending Scans")
+      assert has_element?(view, "#cyber-risk-posture-card", "Pending scans")
 
       rendered = view |> element("#recalculate-risk-btn") |> render_click()
       assert rendered =~ "Pending initial scans"
@@ -807,7 +807,7 @@ defmodule RavnerWeb.DomainLive.ShowTest do
       {:ok, view, _html} = live(conn, ~p"/domains/#{domain.id}")
 
       assert has_element?(view, "#discovery-scan-panel button[phx-click='scan_all'][disabled]")
-      assert render(view) =~ "Security scanning not applicable for placeholder domains"
+      assert render(view) =~ "Security scanning does not apply to placeholder domains."
     end
   end
 end

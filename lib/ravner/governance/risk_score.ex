@@ -418,9 +418,15 @@ defmodule Ravner.Governance.RiskScore do
     end
   end
 
-  @doc """
-  Returns Tailwind CSS styling classes for rendering grade badges in UI.
-  """
+  @doc "Status tone for a risk grade, for `RavnerWeb.DS.status_badge`."
+  @spec tone(String.t()) :: :success | :info | :warning | :danger | :neutral
+  def tone(grade) when grade in ["A+", "A"], do: :success
+  def tone("B"), do: :info
+  def tone(grade) when grade in ["C", "D"], do: :warning
+  def tone("F"), do: :danger
+  def tone(_), do: :neutral
+
+  @doc "Token-based badge classes for a risk grade (legacy; prefer `tone/1` with `DS.status_badge`)."
   @spec badge_classes(String.t()) :: String.t()
   def badge_classes(grade) do
     case grade do
