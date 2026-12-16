@@ -54,7 +54,7 @@ defmodule RavnerWeb.Components.InviteModals do
             label="Assigned Project"
             options={@project_options}
           />
-          <p class="text-2xs text-neutral-500 -mt-4">
+          <p class="text-2xs text-(--muted) -mt-4">
             Upon activation, the user will be automatically assigned as the {if to_string(
                                                                                   @form[:role].value
                                                                                 ) ==
@@ -71,7 +71,7 @@ defmodule RavnerWeb.Components.InviteModals do
             label="Assigned Brand"
             options={@brand_options}
           />
-          <p class="text-2xs text-neutral-500 -mt-4">
+          <p class="text-2xs text-(--muted) -mt-4">
             Upon activation, the user will be assigned as the Brand Manager.
           </p>
         <% end %>
@@ -83,7 +83,7 @@ defmodule RavnerWeb.Components.InviteModals do
             label="Assigned Company / Organization"
             options={@org_options}
           />
-          <p class="text-2xs text-neutral-500 -mt-4">
+          <p class="text-2xs text-(--muted) -mt-4">
             Upon activation, the user will be assigned as the Company Manager.
           </p>
         <% end %>
@@ -125,12 +125,12 @@ defmodule RavnerWeb.Components.InviteModals do
       on_close="close_invite_link"
       size={:md}
     >
-      <p class="text-xs text-neutral-500 dark:text-neutral-400 mb-4">
+      <p class="text-xs text-(--muted) mb-4">
         Share this invitation link with the user. It is valid for 48 hours and allows them to activate their account and set a password.
       </p>
 
       <div class="mb-4">
-        <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1.5 font-mono">
+        <label class="block text-xs text-(--muted) mb-1.5 font-mono">
           Invitation URL
         </label>
         <input
@@ -138,7 +138,7 @@ defmodule RavnerWeb.Components.InviteModals do
           id="invite-url-input"
           value={@selected_invite_link}
           readonly
-          class="w-full text-xs font-mono px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 rounded select-all"
+          class="w-full text-xs font-mono px-3 py-2 border border-(--border) bg-(--surface-muted) rounded-md select-all"
         />
       </div>
       <:footer>

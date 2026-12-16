@@ -168,11 +168,11 @@ defmodule RavnerWeb.DomainLive.ContactsModal do
             <div class="flex items-center justify-between mb-1.5">
               <label
                 for="pm-email-input"
-                class="block text-xs font-normal tracking-wide uppercase text-neutral-600 dark:text-neutral-400"
+                class="block text-xs font-normal text-(--text)"
               >
                 Project Manager (PM)
               </label>
-              <span class="text-2xs text-neutral-400 font-normal">
+              <span class="text-2xs text-(--muted) font-normal">
                 Autocomplete by name, email or role
               </span>
             </div>
@@ -188,7 +188,7 @@ defmodule RavnerWeb.DomainLive.ContactsModal do
                 phx-keyup="search_pm_contact"
                 phx-target={@myself}
                 autocomplete="off"
-                class="w-full px-3 py-2 border border-neutral-200 dark:border-neutral-700 rounded bg-transparent text-sm text-neutral-900 dark:text-neutral-100 focus:outline-none focus:border-neutral-500 transition-colors"
+                class="w-full px-3 py-2 border border-(--border) rounded-md bg-transparent text-sm text-(--text-strong) focus:outline-none focus:border-(--border-strong) transition-colors"
               />
               <datalist id="pm-candidates-datalist">
                 <%= for candidate <- @pm_candidates do %>
@@ -202,10 +202,10 @@ defmodule RavnerWeb.DomainLive.ContactsModal do
             <%!-- Candidate suggestions with avatars and role badges --%>
             <%= if @filtered_pm_candidates != [] do %>
               <div class="mt-2.5">
-                <span class="text-2xs text-neutral-400 block mb-1.5">
+                <span class="text-2xs text-(--muted) block mb-1.5">
                   Suggested PM candidates:
                 </span>
-                <div class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-1 border border-neutral-100 dark:border-neutral-800 rounded bg-neutral-50/50 dark:bg-neutral-800/30">
+                <div class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-1 border border-(--border) rounded-md bg-(--surface-muted)">
                   <%= for candidate <- @filtered_pm_candidates do %>
                     <button
                       type="button"
@@ -215,17 +215,17 @@ defmodule RavnerWeb.DomainLive.ContactsModal do
                       class={[
                         "flex items-center gap-1.5 px-2 py-1 rounded text-xs border text-left transition-colors",
                         @contacts_pm_email == candidate.email &&
-                          "bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-900 dark:border-white font-medium",
+                          "bg-(--surface) text-(--on-accent) border-(--border-strong) font-medium",
                         @contacts_pm_email != candidate.email &&
-                          "bg-white dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 hover:border-neutral-400"
+                          "bg-(--surface) border-(--border) text-(--text) hover:border-(--border-strong)"
                       ]}
                       title={candidate.email}
                     >
-                      <span class="w-4 h-4 rounded-full bg-neutral-200 dark:bg-neutral-700 text-4xs flex items-center justify-center font-semibold">
+                      <span class="w-4 h-4 rounded-full bg-(--surface-muted) text-4xs flex items-center justify-center font-semibold">
                         {String.first(candidate.name || candidate.email || "?")}
                       </span>
                       <span class="font-normal truncate max-w-[130px]">{candidate.name}</span>
-                      <span class="text-3xs opacity-60">({candidate.badge})</span>
+                      <span class="text-xs opacity-60">({candidate.badge})</span>
                     </button>
                   <% end %>
                 </div>
@@ -237,11 +237,11 @@ defmodule RavnerWeb.DomainLive.ContactsModal do
             <div class="flex items-center justify-between mb-1.5">
               <label
                 for="po-email-input"
-                class="block text-xs font-normal tracking-wide uppercase text-neutral-600 dark:text-neutral-400"
+                class="block text-xs font-normal text-(--text)"
               >
                 Product Owner (PO)
               </label>
-              <span class="text-2xs text-neutral-400 font-normal">
+              <span class="text-2xs text-(--muted) font-normal">
                 Autocomplete by name, email or role
               </span>
             </div>
@@ -257,7 +257,7 @@ defmodule RavnerWeb.DomainLive.ContactsModal do
                 phx-keyup="search_po_contact"
                 phx-target={@myself}
                 autocomplete="off"
-                class="w-full px-3 py-2 border border-neutral-200 dark:border-neutral-700 rounded bg-transparent text-sm text-neutral-900 dark:text-neutral-100 focus:outline-none focus:border-neutral-500 transition-colors"
+                class="w-full px-3 py-2 border border-(--border) rounded-md bg-transparent text-sm text-(--text-strong) focus:outline-none focus:border-(--border-strong) transition-colors"
               />
               <datalist id="po-candidates-datalist">
                 <%= for candidate <- @po_candidates do %>
@@ -271,10 +271,10 @@ defmodule RavnerWeb.DomainLive.ContactsModal do
             <%!-- Candidate suggestions with avatars and role badges --%>
             <%= if @filtered_po_candidates != [] do %>
               <div class="mt-2.5">
-                <span class="text-2xs text-neutral-400 block mb-1.5">
+                <span class="text-2xs text-(--muted) block mb-1.5">
                   Suggested PO candidates:
                 </span>
-                <div class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-1 border border-neutral-100 dark:border-neutral-800 rounded bg-neutral-50/50 dark:bg-neutral-800/30">
+                <div class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-1 border border-(--border) rounded-md bg-(--surface-muted)">
                   <%= for candidate <- @filtered_po_candidates do %>
                     <button
                       type="button"
@@ -284,17 +284,17 @@ defmodule RavnerWeb.DomainLive.ContactsModal do
                       class={[
                         "flex items-center gap-1.5 px-2 py-1 rounded text-xs border text-left transition-colors",
                         @contacts_po_email == candidate.email &&
-                          "bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-900 dark:border-white font-medium",
+                          "bg-(--surface) text-(--on-accent) border-(--border-strong) font-medium",
                         @contacts_po_email != candidate.email &&
-                          "bg-white dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 hover:border-neutral-400"
+                          "bg-(--surface) border-(--border) text-(--text) hover:border-(--border-strong)"
                       ]}
                       title={candidate.email}
                     >
-                      <span class="w-4 h-4 rounded-full bg-neutral-200 dark:bg-neutral-700 text-4xs flex items-center justify-center font-semibold">
+                      <span class="w-4 h-4 rounded-full bg-(--surface-muted) text-4xs flex items-center justify-center font-semibold">
                         {String.first(candidate.name || candidate.email || "?")}
                       </span>
                       <span class="font-normal truncate max-w-[130px]">{candidate.name}</span>
-                      <span class="text-3xs opacity-60">({candidate.badge})</span>
+                      <span class="text-xs opacity-60">({candidate.badge})</span>
                     </button>
                   <% end %>
                 </div>
@@ -303,12 +303,12 @@ defmodule RavnerWeb.DomainLive.ContactsModal do
           </div>
 
           <%= if !@domain.project_id do %>
-            <p class="text-xs text-neutral-400 italic">
+            <p class="text-xs text-(--muted) italic">
               Tip: Assign a Project to this domain above to enable candidate suggestions from project team roles.
             </p>
           <% end %>
 
-          <div class="flex items-center justify-end gap-3 pt-4 border-t border-neutral-100 dark:border-neutral-800">
+          <div class="flex items-center justify-end gap-3 pt-4 border-t border-(--border)">
             <button
               type="button"
               phx-click="close_contacts_modal"

@@ -34,20 +34,20 @@ defmodule RavnerWeb.Components.ApplicationModals do
         class="space-y-4"
       >
         <div>
-          <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+          <label class="block text-xs font-mono text-(--muted) mb-1">
             Application Name *
           </label>
           <.input
             field={@app_edit_form[:name]}
             type="text"
             required
-            class="w-full text-sm font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            class="w-full text-sm font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
           />
         </div>
 
         <div class="grid grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+            <label class="block text-xs font-mono text-(--muted) mb-1">
               Type
             </label>
             <.input
@@ -64,11 +64,11 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"Integration Hub", "integration_hub"},
                 {"Portal", "portal"}
               ]}
-              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
             />
           </div>
           <div>
-            <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+            <label class="block text-xs font-mono text-(--muted) mb-1">
               Criticality
             </label>
             <.input
@@ -80,14 +80,14 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"Operational", "operational"},
                 {"Internal", "internal"}
               ]}
-              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
             />
           </div>
         </div>
 
         <div class="grid grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+            <label class="block text-xs font-mono text-(--muted) mb-1">
               Lifecycle State
             </label>
             <.input
@@ -99,11 +99,11 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"Under Migration", "under_migration"},
                 {"Decommissioned", "decommissioned"}
               ]}
-              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
             />
           </div>
           <div>
-            <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+            <label class="block text-xs font-mono text-(--muted) mb-1">
               Hosting Environment
             </label>
             <.input
@@ -115,14 +115,14 @@ defmodule RavnerWeb.Components.ApplicationModals do
                   {"#{env.name} (#{env.provider})", env.id}
                 end)
               }
-              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
             />
           </div>
         </div>
 
         <div class="grid grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+            <label class="block text-xs font-mono text-(--muted) mb-1">
               Code Custody
             </label>
             <.input
@@ -134,11 +134,11 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"Vendor / SaaS", "vendor"},
                 {"Unknown", "unknown"}
               ]}
-              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
             />
           </div>
           <div>
-            <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+            <label class="block text-xs font-mono text-(--muted) mb-1">
               Documentation Status
             </label>
             <.input
@@ -149,48 +149,48 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"Partial", "partial"},
                 {"Undocumented", "undocumented"}
               ]}
-              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
             />
           </div>
         </div>
 
         <div>
-          <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+          <label class="block text-xs font-mono text-(--muted) mb-1">
             Custody / Agency Notes
           </label>
           <.input
             field={@app_edit_form[:custody_notes]}
             type="text"
             placeholder="e.g. Maintained by Agency XYZ (no GitHub access)"
-            class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            class="w-full text-xs font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
           />
         </div>
 
         <div>
-          <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+          <label class="block text-xs font-mono text-(--muted) mb-1">
             Description
           </label>
           <.input
             field={@app_edit_form[:description]}
             type="textarea"
             rows={2}
-            class="w-full text-sm font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            class="w-full text-sm font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
           />
         </div>
 
         <div>
-          <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+          <label class="block text-xs font-mono text-(--muted) mb-1">
             Architecture / Compliance Notes
           </label>
           <.input
             field={@app_edit_form[:notes]}
             type="textarea"
             rows={2}
-            class="w-full text-sm font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            class="w-full text-sm font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
           />
         </div>
 
-        <div class="flex items-center justify-end gap-3 pt-3 border-t border-neutral-100 dark:border-neutral-800">
+        <div class="flex items-center justify-end gap-3 pt-3 border-t border-(--border)">
           <.synergy_button
             variant={:ghost}
             phx-click="close_edit_metadata"
@@ -229,33 +229,33 @@ defmodule RavnerWeb.Components.ApplicationModals do
       <form phx-change="search_domain_candidates" class="relative">
         <.icon
           name="hero-magnifying-glass"
-          class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
+          class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-(--muted)"
         />
         <input
           type="text"
           name="query"
           value={@domain_search_query}
           placeholder="Search domain name..."
-          class="w-full pl-9 pr-3 py-2 text-xs border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800"
+          class="w-full pl-9 pr-3 py-2 text-xs border border-(--border) bg-(--surface)"
         />
       </form>
 
       <% candidate_list =
         filter_candidate_domains(@candidate_domains, @domain_search_query, @app.id) %>
 
-      <div class="border border-neutral-100 dark:border-neutral-800 divide-y divide-neutral-100 dark:divide-neutral-800 max-h-60 overflow-y-auto">
+      <div class="border border-(--border) divide-y divide-(--border) max-h-60 overflow-y-auto">
         <%= if candidate_list == [] do %>
-          <div class="p-6 text-center text-xs text-neutral-400">
+          <div class="p-6 text-center text-xs text-(--muted)">
             No matching candidate domains found.
           </div>
         <% else %>
           <%= for d <- candidate_list do %>
-            <div class="p-3 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-800">
+            <div class="p-3 flex items-center justify-between hover:bg-(--surface-muted)">
               <div>
-                <div class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+                <div class="text-sm font-medium text-(--text-strong)">
                   {d.name}
                 </div>
-                <div class="text-3xs text-neutral-400">
+                <div class="text-xs text-(--muted)">
                   Currently assigned: {if d.application_id,
                     do: "App ##{d.application_id}",
                     else: "None"}
@@ -307,7 +307,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
         class="space-y-4"
       >
         <div>
-          <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+          <label class="block text-xs font-mono text-(--muted) mb-1">
             Node Name *
           </label>
           <.input
@@ -315,13 +315,13 @@ defmodule RavnerWeb.Components.ApplicationModals do
             type="text"
             placeholder="e.g. Cloudflare WAF / AWS ALB Primary"
             required
-            class="w-full text-sm font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            class="w-full text-sm font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
           />
         </div>
 
         <div class="grid grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+            <label class="block text-xs font-mono text-(--muted) mb-1">
               Component Type
             </label>
             <.input
@@ -337,11 +337,11 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"Bastion Host", "bastion"},
                 {"Other", "other"}
               ]}
-              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
             />
           </div>
           <div>
-            <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+            <label class="block text-xs font-mono text-(--muted) mb-1">
               Traffic Role
             </label>
             <.input
@@ -354,38 +354,38 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"Messaging / Queue", "messaging"},
                 {"Egress", "egress"}
               ]}
-              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
             />
           </div>
         </div>
 
         <div class="grid grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+            <label class="block text-xs font-mono text-(--muted) mb-1">
               Provider / Vendor
             </label>
             <.input
               field={@infrastructure_node_form[:provider]}
               type="text"
               placeholder="e.g. AWS, Cloudflare, WireGuard, Nginx"
-              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
             />
           </div>
           <div>
-            <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+            <label class="block text-xs font-mono text-(--muted) mb-1">
               Endpoint / Hostname
             </label>
             <.input
               field={@infrastructure_node_form[:endpoint]}
               type="text"
               placeholder="e.g. alb-prod-eu.internal"
-              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
             />
           </div>
         </div>
 
         <div>
-          <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+          <label class="block text-xs font-mono text-(--muted) mb-1">
             Hosting Environment
           </label>
           <.input
@@ -397,12 +397,12 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"#{env.name} (#{env.provider})", env.id}
               end)
             }
-            class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            class="w-full text-xs font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
           />
         </div>
 
         <div>
-          <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+          <label class="block text-xs font-mono text-(--muted) mb-1">
             Notes
           </label>
           <.input
@@ -410,11 +410,11 @@ defmodule RavnerWeb.Components.ApplicationModals do
             type="textarea"
             rows="2"
             placeholder="Routing rules, VIPs, failover notes..."
-            class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            class="w-full text-xs font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
           />
         </div>
 
-        <div class="flex justify-end gap-3 pt-4 border-t border-neutral-100 dark:border-neutral-800">
+        <div class="flex justify-end gap-3 pt-4 border-t border-(--border)">
           <button
             type="button"
             phx-click="close_add_infrastructure_node"
@@ -425,7 +425,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
           <button
             type="submit"
             id="btn-submit-infrastructure-node"
-            class="btn-line text-xs py-1.5 px-4 bg-neutral-900 text-white border-neutral-900 hover:bg-neutral-800 dark:bg-white dark:text-neutral-900 dark:border-white"
+            class="btn-line text-xs py-1.5 px-4 bg-(--surface) text-(--on-accent) border-(--border-strong) hover:bg-(--surface-muted)"
           >
             Add Node
           </button>
@@ -458,7 +458,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
         class="space-y-4"
       >
         <div>
-          <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+          <label class="block text-xs font-mono text-(--muted) mb-1">
             Datastore Name *
           </label>
           <.input
@@ -466,13 +466,13 @@ defmodule RavnerWeb.Components.ApplicationModals do
             type="text"
             placeholder="e.g. Core Commerce Database"
             required
-            class="w-full text-sm font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            class="w-full text-sm font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
           />
         </div>
 
         <div class="grid grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+            <label class="block text-xs font-mono text-(--muted) mb-1">
               Store Engine
             </label>
             <.input
@@ -486,11 +486,11 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"MongoDB", "mongodb"},
                 {"Elasticsearch", "elasticsearch"}
               ]}
-              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
             />
           </div>
           <div>
-            <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+            <label class="block text-xs font-mono text-(--muted) mb-1">
               Role
             </label>
             <.input
@@ -503,13 +503,13 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"Search Index", "search_index"},
                 {"Analytics Warehouse", "analytics_warehouse"}
               ]}
-              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
             />
           </div>
         </div>
 
         <div>
-          <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+          <label class="block text-xs font-mono text-(--muted) mb-1">
             Hosting Node
           </label>
           <.input
@@ -521,23 +521,23 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"#{env.name} (#{env.provider})", env.id}
               end)
             }
-            class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            class="w-full text-xs font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
           />
         </div>
 
         <div>
-          <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+          <label class="block text-xs font-mono text-(--muted) mb-1">
             Notes
           </label>
           <.input
             field={@datastore_form[:notes]}
             type="text"
             placeholder="Version, connection details or notes"
-            class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            class="w-full text-xs font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
           />
         </div>
 
-        <div class="flex items-center justify-end gap-3 pt-3 border-t border-neutral-100 dark:border-neutral-800">
+        <div class="flex items-center justify-end gap-3 pt-3 border-t border-(--border)">
           <.synergy_button
             variant={:ghost}
             phx-click="close_add_datastore"
@@ -572,16 +572,16 @@ defmodule RavnerWeb.Components.ApplicationModals do
       title="Link SaaS / External Service"
       on_close="close_link_service"
     >
-      <div class="border border-neutral-100 dark:border-neutral-800 divide-y divide-neutral-100 dark:divide-neutral-800 max-h-64 overflow-y-auto">
+      <div class="border border-(--border) divide-y divide-(--border) max-h-64 overflow-y-auto">
         <%= for svc <- @all_services do %>
           <% already_linked? =
             Enum.any?(@app.external_services || [], fn s -> s.id == svc.id end) %>
-          <div class="p-3 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-800">
+          <div class="p-3 flex items-center justify-between hover:bg-(--surface-muted)">
             <div>
-              <div class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+              <div class="text-sm font-medium text-(--text-strong)">
                 {svc.name}
               </div>
-              <div class="text-3xs text-neutral-400">
+              <div class="text-xs text-(--muted)">
                 {svc.vendor} • {svc.service_type}
               </div>
             </div>
@@ -631,13 +631,13 @@ defmodule RavnerWeb.Components.ApplicationModals do
       on_close="close_link_dependency"
     >
       <%= if @candidates == [] do %>
-        <p class="text-xs text-neutral-400 py-6 text-center">
+        <p class="text-xs text-(--muted) py-6 text-center">
           No other applications registered yet.
         </p>
       <% else %>
         <form id="form-link-dependency" phx-submit="link_dependency" class="space-y-4">
           <div>
-            <label class="block text-3xs uppercase tracking-widest text-neutral-500 mb-1.5">
+            <label class="block text-xs text-(--muted) mb-1.5">
               Target Application
             </label>
             <select
@@ -652,7 +652,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
           </div>
 
           <div>
-            <label class="block text-3xs uppercase tracking-widest text-neutral-500 mb-1.5">
+            <label class="block text-xs text-(--muted) mb-1.5">
               Dependency Type
             </label>
             <select name="dependency_type" required class="input-line w-full text-xs">
@@ -667,7 +667,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
           </div>
 
           <div>
-            <label class="block text-3xs uppercase tracking-widest text-neutral-500 mb-1.5">
+            <label class="block text-xs text-(--muted) mb-1.5">
               Notes (optional)
             </label>
             <input
@@ -756,24 +756,24 @@ defmodule RavnerWeb.Components.ApplicationModals do
       </div>
 
       <%= if @filtered_repos == [] do %>
-        <p class="text-xs text-neutral-400 py-6 text-center">
+        <p class="text-xs text-(--muted) py-6 text-center">
           No matching repositories found.
         </p>
       <% else %>
-        <div class="border border-neutral-100 dark:border-neutral-800 divide-y divide-neutral-100 dark:divide-neutral-800 max-h-72 overflow-y-auto">
+        <div class="border border-(--border) divide-y divide-(--border) max-h-72 overflow-y-auto">
           <%= for repo <- @filtered_repos do %>
             <% already_linked? =
               Enum.any?(@app.repositories || [], fn r -> r.id == repo.id end) %>
             <% same_project? = @app.project_id && repo.project_id == @app.project_id %>
-            <div class="p-3 flex items-center justify-between gap-3 hover:bg-neutral-50 dark:hover:bg-neutral-800">
+            <div class="p-3 flex items-center justify-between gap-3 hover:bg-(--surface-muted)">
               <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="text-sm font-mono font-medium text-neutral-900 dark:text-neutral-100 truncate">
+                  <span class="text-sm font-mono font-medium text-(--text-strong) truncate">
                     {repo.external_id || repo.url}
                   </span>
                   <.synergy_badge :if={same_project?} tone={:accent}>This project</.synergy_badge>
                 </div>
-                <div class="text-3xs text-neutral-400 mt-0.5">
+                <div class="text-xs text-(--muted) mt-0.5">
                   {repo.provider || "other"} • {repo.kind}
                   <%= if repo.project do %>
                     • {repo.project.name}
@@ -842,7 +842,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
     >
       <form id="form-add-doc-link" phx-submit="save_doc_link" class="space-y-4">
         <div>
-          <label class="block text-3xs uppercase tracking-widest text-neutral-500 mb-1.5">
+          <label class="block text-xs text-(--muted) mb-1.5">
             Title
           </label>
           <input
@@ -855,7 +855,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
         </div>
 
         <div>
-          <label class="block text-3xs uppercase tracking-widest text-neutral-500 mb-1.5">
+          <label class="block text-xs text-(--muted) mb-1.5">
             URL
           </label>
           <input
@@ -868,7 +868,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
         </div>
 
         <div>
-          <label class="block text-3xs uppercase tracking-widest text-neutral-500 mb-1.5">
+          <label class="block text-xs text-(--muted) mb-1.5">
             Kind
           </label>
           <select name="kind" required class="input-line w-full text-xs">
@@ -916,7 +916,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
         class="space-y-4"
       >
         <div>
-          <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+          <label class="block text-xs font-mono text-(--muted) mb-1">
             Constraint / Requirement Name *
           </label>
           <.input
@@ -924,13 +924,13 @@ defmodule RavnerWeb.Components.ApplicationModals do
             type="text"
             placeholder="e.g. EAA WCAG 2.1 AA Compliance Mandate"
             required
-            class="w-full text-sm font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+            class="w-full text-sm font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
           />
         </div>
 
         <div class="grid grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+            <label class="block text-xs font-mono text-(--muted) mb-1">
               Category
             </label>
             <.input
@@ -943,11 +943,11 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"Privacy (GDPR)", "privacy"},
                 {"Architecture Standard", "architecture"}
               ]}
-              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
             />
           </div>
           <div>
-            <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+            <label class="block text-xs font-mono text-(--muted) mb-1">
               Rule Type
             </label>
             <.input
@@ -958,14 +958,14 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"Security Policy", "security_baseline"},
                 {"Standard Pattern", "design_pattern"}
               ]}
-              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
             />
           </div>
         </div>
 
         <div class="grid grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+            <label class="block text-xs font-mono text-(--muted) mb-1">
               Enforcement Level
             </label>
             <.input
@@ -976,11 +976,11 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"Audit Warning", "warning"},
                 {"Advisory", "advisory"}
               ]}
-              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
             />
           </div>
           <div>
-            <label class="block text-xs uppercase font-mono text-neutral-500 mb-1">
+            <label class="block text-xs font-mono text-(--muted) mb-1">
               Compliance Status
             </label>
             <.input
@@ -992,12 +992,12 @@ defmodule RavnerWeb.Components.ApplicationModals do
                 {"Under Audit", "under_audit"},
                 {"Exempted", "exempted"}
               ]}
-              class="w-full text-xs font-normal px-3 py-2 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 rounded-none"
+              class="w-full text-xs font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
             />
           </div>
         </div>
 
-        <div class="flex items-center justify-end gap-3 pt-3 border-t border-neutral-100 dark:border-neutral-800">
+        <div class="flex items-center justify-end gap-3 pt-3 border-t border-(--border)">
           <.synergy_button
             variant={:ghost}
             phx-click="close_add_constraint"
@@ -1032,16 +1032,16 @@ defmodule RavnerWeb.Components.ApplicationModals do
       title="Link Value Stream"
       on_close="close_link_value_stream"
     >
-      <div class="border border-neutral-100 dark:border-neutral-800 divide-y divide-neutral-100 dark:divide-neutral-800 max-h-64 overflow-y-auto">
+      <div class="border border-(--border) divide-y divide-(--border) max-h-64 overflow-y-auto">
         <%= for vs <- @all_value_streams do %>
           <% already_linked? =
             Enum.any?(@app.value_streams || [], fn v -> v.id == vs.id end) %>
-          <div class="p-3 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-800">
+          <div class="p-3 flex items-center justify-between hover:bg-(--surface-muted)">
             <div>
-              <div class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+              <div class="text-sm font-medium text-(--text-strong)">
                 {vs.name}
               </div>
-              <div class="text-3xs text-neutral-400">
+              <div class="text-xs text-(--muted)">
                 {vs.stage} · {vs.criticality}
               </div>
             </div>
@@ -1086,16 +1086,16 @@ defmodule RavnerWeb.Components.ApplicationModals do
       title="Link Business Capability"
       on_close="close_link_capability"
     >
-      <div class="border border-neutral-100 dark:border-neutral-800 divide-y divide-neutral-100 dark:divide-neutral-800 max-h-64 overflow-y-auto">
+      <div class="border border-(--border) divide-y divide-(--border) max-h-64 overflow-y-auto">
         <%= for cap <- @all_capabilities do %>
           <% already_linked? =
             Enum.any?(@app.capabilities || [], fn c -> c.id == cap.id end) %>
-          <div class="p-3 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-800">
+          <div class="p-3 flex items-center justify-between hover:bg-(--surface-muted)">
             <div>
-              <div class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+              <div class="text-sm font-medium text-(--text-strong)">
                 {cap.name}
               </div>
-              <div class="text-3xs text-neutral-400">
+              <div class="text-xs text-(--muted)">
                 {cap.category || "core"}
               </div>
             </div>

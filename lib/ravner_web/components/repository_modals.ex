@@ -34,14 +34,14 @@ defmodule RavnerWeb.Components.RepositoryModals do
       on_close="close_vulns"
       size={:xl}
     >
-      <div class="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-neutral-100 dark:border-neutral-800">
+      <div class="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-(--border)">
         <.synergy_badge tone={:danger} size={:sm}>
           {length(@viewing_vulns.vulnerabilities)} Vulnerabilities
         </.synergy_badge>
         <.link
           href={~p"/admin/repositories/#{@viewing_vulns.repository.id}/sbom.cdx.json"}
           id={"btn-modal-sbom-#{@viewing_vulns.repository.id}"}
-          class="text-xs uppercase tracking-widest text-neutral-700 dark:text-neutral-300 border border-neutral-300 dark:border-neutral-700 px-2.5 py-1 hover:border-neutral-900 dark:hover:border-neutral-100 flex items-center gap-1.5 transition-colors"
+          class="text-xs text-(--text) border border-(--border-strong) px-2.5 py-1 hover:border-(--border-strong) flex items-center gap-1.5 transition-colors"
           title="Download CycloneDX 1.5 SBOM (JSON)"
         >
           <.icon name="hero-arrow-down-tray" class="w-3.5 h-3.5" /> Export SBOM
@@ -56,40 +56,40 @@ defmodule RavnerWeb.Components.RepositoryModals do
           />
         <% else %>
           <%= for v <- @viewing_vulns.vulnerabilities do %>
-            <div class="p-4 border border-neutral-200 dark:border-neutral-700 rounded-sm bg-neutral-50/50 dark:bg-neutral-800/40 space-y-2">
+            <div class="p-4 border border-(--border) rounded-md bg-(--surface-muted) space-y-2">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                   <.synergy_badge tone={severity_tone(v.severity)}>
                     {v.severity || "UNKNOWN"}
                   </.synergy_badge>
-                  <span class="font-mono text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+                  <span class="font-mono text-xs font-semibold text-(--text-strong)">
                     {v.package_name} {if v.installed_version, do: "@ #{v.installed_version}"}
                   </span>
                 </div>
                 <.synergy_kbd :if={v.advisory_id}>{v.advisory_id}</.synergy_kbd>
               </div>
 
-              <p :if={v.title} class="text-xs font-medium text-neutral-800 dark:text-neutral-200">
+              <p :if={v.title} class="text-xs font-medium text-(--text)">
                 {v.title}
               </p>
 
               <p
                 :if={v.description}
-                class="text-2xs text-neutral-500 dark:text-neutral-400 leading-relaxed"
+                class="text-2xs text-(--muted) leading-relaxed"
               >
                 {v.description}
               </p>
 
-              <div class="pt-2 border-t border-neutral-200/60 dark:border-neutral-700/60 flex items-center justify-between text-3xs text-neutral-500">
+              <div class="pt-2 border-t border-(--border) flex items-center justify-between text-xs text-(--muted)">
                 <span>
                   Ecosystem: <strong class="font-mono">{v.ecosystem || "Generic"}</strong>
                 </span>
                 <%= if v.fixed_version do %>
-                  <span class="text-emerald-600 dark:text-emerald-400 font-mono">
+                  <span class="text-(--success) font-mono">
                     Fix available: upgrade to &gt;= {v.fixed_version}
                   </span>
                 <% else %>
-                  <span class="text-neutral-400">No fix version published</span>
+                  <span class="text-(--muted)">No fix version published</span>
                 <% end %>
               </div>
             </div>
@@ -115,7 +115,7 @@ defmodule RavnerWeb.Components.RepositoryModals do
       on_close="close_secrets"
       size={:xl}
     >
-      <div class="mb-4 pb-3 border-b border-neutral-100 dark:border-neutral-800">
+      <div class="mb-4 pb-3 border-b border-(--border)">
         <.synergy_badge
           tone={if(length(@viewing_secrets.secrets) > 0, do: :danger, else: :success)}
           size={:sm}
@@ -133,19 +133,19 @@ defmodule RavnerWeb.Components.RepositoryModals do
         <% else %>
           <%= for s <- @viewing_secrets.secrets do %>
             <div
-              class="p-4 rounded-sm border border-neutral-200 bg-neutral-50/50 dark:border-neutral-800 dark:bg-neutral-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              class="p-4 rounded-md border border-(--border) bg-(--surface-muted) flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               id={"secret-finding-#{s.id}"}
             >
               <div class="space-y-1.5 flex-1 min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <span class="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+                  <span class="text-xs font-semibold text-(--text-strong)">
                     {s.rule_name}
                   </span>
                   <.synergy_badge tone={severity_tone(s.severity)}>{s.severity}</.synergy_badge>
                   <.synergy_badge tone={secret_status_tone(s.status)}>{s.status}</.synergy_badge>
                 </div>
 
-                <div class="text-xs font-mono text-neutral-600 dark:text-neutral-400 truncate">
+                <div class="text-xs font-mono text-(--text) truncate">
                   <span>{s.file_path}:{s.line_number}</span>
                 </div>
 
@@ -232,7 +232,7 @@ defmodule RavnerWeb.Components.RepositoryModals do
     >
       <div>
         <%!-- Modal Mode Tabs --%>
-        <div class="flex border-b border-neutral-200 dark:border-neutral-800 mb-4">
+        <div class="flex border-b border-(--border) mb-4">
           <button
             :if={@active_vcs_list != []}
             type="button"
@@ -287,7 +287,7 @@ defmodule RavnerWeb.Components.RepositoryModals do
     ~H"""
     <div class="space-y-4">
       <div :if={length(@active_vcs_list) > 1} class="flex items-center gap-2 mb-2">
-        <span class="text-2xs text-neutral-400 font-mono">Provider:</span>
+        <span class="text-2xs text-(--muted) font-mono">Provider:</span>
         <button
           :for={vcs <- @active_vcs_list}
           type="button"
@@ -296,10 +296,8 @@ defmodule RavnerWeb.Components.RepositoryModals do
           class={[
             "px-2.5 py-1 text-xs rounded-sm border transition-colors cursor-pointer",
             if(@browse_provider == vcs.provider,
-              do:
-                "bg-neutral-900 text-white border-neutral-900 dark:bg-neutral-100 dark:text-neutral-900",
-              else:
-                "bg-neutral-50 text-neutral-600 border-neutral-200 hover:bg-neutral-100 dark:bg-neutral-800 dark:text-neutral-300 dark:border-neutral-700"
+              do: "bg-(--surface) text-(--on-accent) border-(--border-strong)",
+              else: "bg-(--surface-muted) text-(--text) border-(--border) hover:bg-(--surface-muted)"
             )
           ]}
         >
@@ -315,17 +313,17 @@ defmodule RavnerWeb.Components.RepositoryModals do
         phx-change="search_vcs"
         phx-keyup="search_vcs"
         phx-debounce="200"
-        class="w-full px-3 py-2 border border-neutral-200 bg-white text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 dark:placeholder-neutral-500"
+        class="w-full px-3 py-2 border border-(--border) bg-(--surface) text-xs text-(--text-strong) placeholder:text-(--muted) focus:outline-none focus:border-(--border-strong)"
       />
 
       <%= cond do %>
         <% @vcs_loading? -> %>
-          <div class="py-12 text-center text-xs text-neutral-400 flex flex-col items-center gap-2">
-            <.icon name="hero-arrow-path" class="w-5 h-5 animate-spin text-neutral-400" />
+          <div class="py-12 text-center text-xs text-(--muted) flex flex-col items-center gap-2">
+            <.icon name="hero-arrow-path" class="w-5 h-5 animate-spin text-(--muted)" />
             <span>Fetching repositories from {String.capitalize(@browse_provider)}...</span>
           </div>
         <% @vcs_error != nil -> %>
-          <div class="p-3 text-xs text-red-700 bg-red-50 border border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900 flex items-start gap-2">
+          <div class="p-3 text-xs text-(--danger) bg-(--danger-soft) border border-(--danger) flex items-start gap-2">
             <.icon name="hero-exclamation-triangle" class="w-4 h-4 shrink-0 mt-0.5" />
             <div class="flex-1">
               <p class="font-medium">Error loading repositories</p>
@@ -352,26 +350,26 @@ defmodule RavnerWeb.Components.RepositoryModals do
             }
           />
         <% true -> %>
-          <div class="border border-neutral-200 bg-white divide-y divide-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:divide-neutral-700 rounded-sm">
+          <div class="border border-(--border) bg-(--surface) divide-y divide-(--border) rounded-md">
             <%= for repo <- @vcs_filtered_repos do %>
               <% is_linked =
                 Enum.any?(@all_repositories, &(&1.url == repo.url || &1.external_id == repo.name)) %>
-              <div class="p-3 hover:bg-neutral-50/50 transition-colors flex items-center justify-between gap-3 dark:hover:bg-neutral-700/50">
+              <div class="p-3 hover:bg-(--surface-muted) transition-colors flex items-center justify-between gap-3">
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-2">
-                    <span class="text-xs font-medium text-neutral-900 dark:text-neutral-100 truncate">
+                    <span class="text-xs font-medium text-(--text-strong) truncate">
                       {repo.name}
                     </span>
                     <.synergy_badge tone={if(repo.is_private, do: :neutral, else: :success)}>
                       {if repo.is_private, do: "private", else: "public"}
                     </.synergy_badge>
-                    <span :if={repo.main_language} class="text-3xs text-neutral-400 font-mono">
+                    <span :if={repo.main_language} class="text-xs text-(--muted) font-mono">
                       {repo.main_language}
                     </span>
                   </div>
                   <p
                     :if={repo.description && repo.description != ""}
-                    class="text-2xs text-neutral-400 truncate mt-0.5"
+                    class="text-2xs text-(--muted) truncate mt-0.5"
                   >
                     {repo.description}
                   </p>
@@ -396,7 +394,7 @@ defmodule RavnerWeb.Components.RepositoryModals do
                       <select
                         :if={@projects != []}
                         name="project_id"
-                        class="text-2xs py-1 px-1.5 border border-neutral-200 bg-white text-neutral-700 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 focus:outline-none"
+                        class="text-2xs py-1 px-1.5 border border-(--border) bg-(--surface) text-(--text) focus:outline-none"
                       >
                         <option value="">No Project</option>
                         <option :for={p <- @projects} value={p.id}>{p.name}</option>
@@ -404,7 +402,7 @@ defmodule RavnerWeb.Components.RepositoryModals do
 
                       <select
                         name="kind"
-                        class="text-2xs py-1 px-1.5 border border-neutral-200 bg-white text-neutral-700 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 focus:outline-none"
+                        class="text-2xs py-1 px-1.5 border border-(--border) bg-(--surface) text-(--text) focus:outline-none"
                       >
                         <option value="website">Website</option>
                         <option value="api">API</option>
@@ -508,7 +506,7 @@ defmodule RavnerWeb.Components.RepositoryModals do
                     or <em>Workspace Access Token</em>
                     with <code>repository:read</code>
                     scope.
-                    <span class="text-amber-700 dark:text-amber-400 font-medium">
+                    <span class="text-(--warning) font-medium">
                       Username is NOT needed (leave blank).
                     </span>
                   </li>
@@ -541,7 +539,7 @@ defmodule RavnerWeb.Components.RepositoryModals do
                 <p class="text-2xs">
                   Create a Personal Access Token (classic with <code>repo</code>
                   scope, or fine-grained token with Repository permissions &rarr; Contents: Read).
-                  <span class="text-amber-700 dark:text-amber-400 font-medium">
+                  <span class="text-(--warning) font-medium">
                     Username is NOT needed.
                   </span>
                 </p>
@@ -565,7 +563,7 @@ defmodule RavnerWeb.Components.RepositoryModals do
                   Create an Access Token with <code>read_api</code>
                   and <code>read_repository</code>
                   scopes. Supports both gitlab.com and self-hosted instances.
-                  <span class="text-amber-700 dark:text-amber-400 font-medium">
+                  <span class="text-(--warning) font-medium">
                     Username is NOT needed.
                   </span>
                 </p>
@@ -593,7 +591,7 @@ defmodule RavnerWeb.Components.RepositoryModals do
 
         <div
           :if={@vcs_error}
-          class="p-3 text-xs text-red-700 bg-red-50 border border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900"
+          class="p-3 text-xs text-(--danger) bg-(--danger-soft) border border-(--danger)"
         >
           {@vcs_error}
         </div>
@@ -613,8 +611,8 @@ defmodule RavnerWeb.Components.RepositoryModals do
 
   defp provider_hint(assigns) do
     ~H"""
-    <div class="text-xs text-neutral-600 dark:text-neutral-400 bg-neutral-50 dark:bg-neutral-800/50 p-3 border border-neutral-200 dark:border-neutral-700 leading-relaxed rounded-sm">
-      <p class="font-medium text-neutral-800 dark:text-neutral-200 mb-1">{@title}</p>
+    <div class="text-xs text-(--text) bg-(--surface-muted) p-3 border border-(--border) leading-relaxed rounded-md">
+      <p class="font-medium text-(--text) mb-1">{@title}</p>
       {render_slot(@inner_block)}
     </div>
     """
@@ -622,11 +620,11 @@ defmodule RavnerWeb.Components.RepositoryModals do
 
   defp mode_tab_classes(true),
     do:
-      "px-4 py-2 text-xs font-medium border-b-2 border-neutral-900 text-neutral-900 dark:border-neutral-100 dark:text-neutral-100 transition-colors flex items-center gap-1.5 cursor-pointer"
+      "px-4 py-2 text-xs font-medium border-b-2 border-(--border-strong) text-(--text-strong) transition-colors flex items-center gap-1.5 cursor-pointer"
 
   defp mode_tab_classes(false),
     do:
-      "px-4 py-2 text-xs font-normal border-b-2 border-transparent text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 transition-colors flex items-center gap-1.5 cursor-pointer"
+      "px-4 py-2 text-xs font-normal border-b-2 border-transparent text-(--muted) hover:text-(--text) transition-colors flex items-center gap-1.5 cursor-pointer"
 
   defp severity_tone(sev) do
     case String.downcase(to_string(sev || "")) do
