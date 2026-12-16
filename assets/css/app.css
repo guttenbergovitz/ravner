@@ -376,6 +376,8 @@
   .meter-success { --meter-color: var(--success); }
   .meter-warning { --meter-color: var(--warning); }
   .meter-danger { --meter-color: var(--danger); }
+  .meter-info { --meter-color: var(--info); }
+  .meter-neutral { --meter-color: var(--muted); }
 
   .btn-xs {
     min-height: 1.5rem;

@@ -201,6 +201,127 @@ defmodule RavnerWeb.DS do
   defp meter_tone(v) when v >= 50, do: "warning"
   defp meter_tone(_), do: "danger"
 
+  @doc "Single-value bar, 0–100, fixed tone. Native progress element, no inline width."
+  attr :value, :any, required: true
+  attr :tone, :atom, default: :info, values: [:neutral, :info, :success, :warning, :danger]
+  attr :label, :string, default: nil
+  attr :class, :any, default: nil
+
+  def bar(assigns) do
+    ~H"""
+    <progress
+      class={["meter", "meter-#{@tone}", @class]}
+      value={@value}
+      max="100"
+      aria-label={@label}
+    >
+    </progress>
+    """
+  end
+
+  @doc """
+  Donut chart from segments `%{value, tone, label}`. Pure SVG, values as attributes (no inline style).
+  Tones: :success, :info, :warning, :danger, :muted, :border. Track ring shows when empty.
+  """
+  attr :segments, :list, required: true
+  attr :label, :string, required: true
+  attr :class, :any, default: nil
+
+  def donut(assigns) do
+    assigns = assign(assigns, :rows, segment_rows(assigns.segments))
+
+    ~H"""
+    <svg viewBox="0 0 36 36" class={["block size-full", @class]} role="img" aria-label={@label}>
+      <circle
+        cx="18"
+        cy="18"
+        r="15.9155"
+        fill="none"
+        stroke-width="3.5"
+        class="stroke-(--surface-muted)"
+      />
+      <circle
+        :for={r <- @rows}
+        cx="18"
+        cy="18"
+        r="15.9155"
+        fill="none"
+        stroke-width="3.5"
+        pathLength="100"
+        stroke-dasharray={"#{round2(r.pct)} #{round2(100 - r.pct)}"}
+        stroke-dashoffset={-round2(r.start)}
+        transform="rotate(-90 18 18)"
+        class={stroke_tone(r.tone)}
+      >
+        <title>{r.label}: {r.value}</title>
+      </circle>
+    </svg>
+    """
+  end
+
+  @doc """
+  Single bar split into segments `%{value, tone, label}`. SVG rects, values as attributes.
+  """
+  attr :segments, :list, required: true
+  attr :label, :string, required: true
+  attr :class, :any, default: nil
+
+  def stacked_bar(assigns) do
+    assigns = assign(assigns, :rows, segment_rows(assigns.segments))
+
+    ~H"""
+    <svg
+      viewBox="0 0 100 1"
+      preserveAspectRatio="none"
+      role="img"
+      aria-label={@label}
+      class={["block w-full h-3 rounded-full overflow-hidden bg-(--surface-muted)", @class]}
+    >
+      <rect
+        :for={r <- @rows}
+        x={round2(r.start)}
+        y="0"
+        width={round2(r.pct)}
+        height="1"
+        class={fill_tone(r.tone)}
+      >
+        <title>{r.label}: {r.value}</title>
+      </rect>
+    </svg>
+    """
+  end
+
+  defp segment_rows(segments) do
+    segments = Enum.filter(segments, &(&1.value > 0))
+    total = segments |> Enum.map(& &1.value) |> Enum.sum()
+
+    {rows, _} =
+      Enum.map_reduce(segments, 0.0, fn s, acc ->
+        pct = if total > 0, do: s.value * 100.0 / total, else: 0.0
+        {Map.merge(s, %{pct: pct, start: acc}), acc + pct}
+      end)
+
+    rows
+  end
+
+  defp round2(n), do: Float.round(n * 1.0, 2)
+
+  defp stroke_tone(:success), do: "stroke-(--success)"
+  defp stroke_tone(:info), do: "stroke-(--info)"
+  defp stroke_tone(:warning), do: "stroke-(--warning)"
+  defp stroke_tone(:danger), do: "stroke-(--danger)"
+  defp stroke_tone(:muted), do: "stroke-(--muted)"
+  defp stroke_tone(:border), do: "stroke-(--border)"
+  defp stroke_tone(_), do: "stroke-(--surface-muted)"
+
+  defp fill_tone(:success), do: "fill-(--success)"
+  defp fill_tone(:info), do: "fill-(--info)"
+  defp fill_tone(:warning), do: "fill-(--warning)"
+  defp fill_tone(:danger), do: "fill-(--danger)"
+  defp fill_tone(:muted), do: "fill-(--muted)"
+  defp fill_tone(:border), do: "fill-(--border)"
+  defp fill_tone(_), do: "fill-(--surface-muted)"
+
   @doc "Section heading. Mono accent eyebrow + DM Serif title. level :h2 = section (2xl), :h3 = panel (xl)."
   attr :eyebrow, :string, default: nil
   attr :title, :string, required: true
