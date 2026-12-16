@@ -157,6 +157,22 @@
               />
             </div>
 
+            <%!-- Quick views: preset listings with live counts --%>
+            <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Quick views">
+              <.toggle_badge
+                :for={view <- Domains.quick_views()}
+                size={:sm}
+                active={@quick_filter == view}
+                phx-click="set_quick"
+                phx-value-view={view}
+                aria-pressed={to_string(@quick_filter == view)}
+                id={"quick-view-#{view}"}
+              >
+                {quick_view_label(view)}
+                <span class="tabular-nums text-(--muted)">{Map.get(@quick_counts, view, 0)}</span>
+              </.toggle_badge>
+            </div>
+
             <%!-- Scope filters: what the list includes --%>
             <div class="flex flex-wrap items-center gap-2">
               <div class="flex flex-wrap items-center gap-2">
@@ -295,7 +311,7 @@
         </.selection_bar>
 
         <%!-- Active filters: one chip per applied filter, one reset action --%>
-        <%= if @include_subdomains || @monitored_only || @show_archived || @hide_placeholders || @search != "" || @ip_filter != "" || @lifecycle_filter != [] || @technical_status_filter != [] || @project_filter do %>
+        <%= if @quick_filter || @include_subdomains || @monitored_only || @show_archived || @hide_placeholders || @search != "" || @ip_filter != "" || @lifecycle_filter != [] || @technical_status_filter != [] || @project_filter do %>
           <div
             id="active-filters-bar"
             class="mb-6 flex flex-wrap items-center gap-2 animate-in fade-in duration-500"
@@ -311,6 +327,13 @@
               :if={@ip_filter != ""}
               label={"IP: #{@ip_filter}"}
               phx-click="clear_ip"
+            />
+            <RavnerWeb.DS.filter_chip
+              :if={@quick_filter}
+              tone="active"
+              label={quick_view_label(@quick_filter)}
+              phx-click="set_quick"
+              phx-value-view={@quick_filter}
             />
             <RavnerWeb.DS.filter_chip
               :if={@include_subdomains}

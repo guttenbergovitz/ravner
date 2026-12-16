@@ -451,7 +451,26 @@ defmodule Ravner.Domains.Query do
     |> filter_by_brand(Keyword.get(opts, :brand_id, nil))
     |> filter_by_monitored(Keyword.get(opts, :monitored_only, false))
     |> filter_by_technology(Keyword.get(opts, :technology))
+    |> filter_by_quick(Keyword.get(opts, :quick))
     |> filter_by_scope(Keyword.get(opts, :scope))
+  end
+
+  @quick_views [:needs_attention, :ssl_expiring, :unreachable, :no_brand]
+
+  @doc "Preset listing filters shown as quick views (`quick` option)."
+  def quick_views, do: @quick_views
+
+  @doc """
+  Count per quick view under the other active filters. The `:quick` option is ignored here,
+  so counts stay comparable while one view is selected.
+  """
+  def quick_view_counts(opts \\ []) do
+    base_opts = Keyword.delete(opts, :quick)
+
+    Map.new(@quick_views, fn view ->
+      {view,
+       base_opts |> Keyword.put(:quick, view) |> filtered_query() |> Repo.aggregate(:count, :id)}
+    end)
   end
 
   defp filter_by_type(query, true), do: query
@@ -501,6 +520,40 @@ defmodule Ravner.Domains.Query do
 
   defp filter_by_technical_status(query, technical_status),
     do: where(query, [d], d.technical_status == ^technical_status)
+
+  defp filter_by_quick(query, nil), do: query
+
+  # ponytail: SSL signal is ssl_valid_until < now+14d on primary domains only
+  # (apex, www.*, priority), same rule as the dashboard expiry KPI.
+  defp filter_by_quick(query, :no_brand), do: where(query, [d], is_nil(d.brand_id))
+
+  defp filter_by_quick(query, :unreachable) do
+    error = :error
+    where(query, [d], d.technical_status == ^error)
+  end
+
+  defp filter_by_quick(query, :ssl_expiring) do
+    where(query, [d], d.id in subquery(ssl_expiring_ids()))
+  end
+
+  defp filter_by_quick(query, :needs_attention) do
+    statuses = [:error, :insecure]
+    where(query, [d], d.technical_status in ^statuses or d.id in subquery(ssl_expiring_ids()))
+  end
+
+  defp ssl_expiring_ids do
+    soon = DateTime.add(DateTime.utc_now(), 14 * 24 * 60 * 60, :second)
+    priority = :priority
+
+    from(m in DomainMetadata,
+      join: d in Domain,
+      on: m.domain_id == d.id,
+      where: m.ssl_valid_until < ^soon,
+      where:
+        is_nil(d.parent_domain_id) or ilike(d.name, "www.%") or d.lifecycle_state == ^priority,
+      select: m.domain_id
+    )
+  end
 
   defp filter_by_ip(query, ip) when ip in [nil, ""], do: query
 

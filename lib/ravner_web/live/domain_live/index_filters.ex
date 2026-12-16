@@ -48,7 +48,7 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
   def domain_facets_sidebar(assigns) do
     ~H"""
     <div id="domain-filter-bar" phx-hook=".FilterPopovers" class="flex flex-wrap items-center gap-2">
-      <details id="filter-brand" class="group relative">
+      <details id="filter-brand" data-popover class="group relative">
         <summary class="btn-line btn-sm list-none cursor-pointer gap-2 [&::-webkit-details-marker]:hidden">
           Brand
           <span
@@ -89,7 +89,7 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
           </div>
         </div>
       </details>
-      <details id="filter-org" class="group relative">
+      <details id="filter-org" data-popover class="group relative">
         <summary class="btn-line btn-sm list-none cursor-pointer gap-2 [&::-webkit-details-marker]:hidden">
           Organization
           <span
@@ -130,7 +130,7 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
           </div>
         </div>
       </details>
-      <details id="filter-project" class="group relative">
+      <details id="filter-project" data-popover class="group relative">
         <summary class="btn-line btn-sm list-none cursor-pointer gap-2 [&::-webkit-details-marker]:hidden">
           Project
           <span
@@ -171,7 +171,7 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
           </div>
         </div>
       </details>
-      <details id="filter-status" class="group relative">
+      <details id="filter-status" data-popover class="group relative">
         <summary class="btn-line btn-sm list-none cursor-pointer gap-2 [&::-webkit-details-marker]:hidden">
           Status
           <span
@@ -212,7 +212,7 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
           </div>
         </div>
       </details>
-      <details id="filter-technical" class="group relative">
+      <details id="filter-technical" data-popover class="group relative">
         <summary class="btn-line btn-sm list-none cursor-pointer gap-2 [&::-webkit-details-marker]:hidden">
           Technical
           <span
@@ -255,7 +255,7 @@ defmodule RavnerWeb.DomainLive.IndexFilters do
           </div>
         </div>
       </details>
-      <details id="filter-technology" class="group relative">
+      <details id="filter-technology" data-popover class="group relative">
         <summary class="btn-line btn-sm list-none cursor-pointer gap-2 [&::-webkit-details-marker]:hidden">
           Technology
           <span

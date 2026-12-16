@@ -102,3 +102,14 @@ if (process.env.NODE_ENV === "development") {
   })
 }
 
+
+// Filter popovers (<details data-popover>) close on outside click or Escape.
+document.addEventListener("click", (e) => {
+  document.querySelectorAll("details[data-popover][open]").forEach((d) => {
+    if (!d.contains(e.target)) d.open = false
+  })
+})
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return
+  document.querySelectorAll("details[data-popover][open]").forEach((d) => (d.open = false))
+})
