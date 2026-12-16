@@ -89,10 +89,33 @@ defmodule RavnerWeb.AdminLive.Compliance do
     |> filter_controls()
   end
 
+  defp scope_status("iso27001", scope), do: scope_status(scope["iso27001"])
+  defp scope_status("nis2", scope), do: scope_status(scope["nis2"])
+  defp scope_status("dora", scope), do: scope_status(scope["dora"])
+
+  defp scope_status(%{applicable: true}), do: "in scope"
+  defp scope_status(%{applicable: false}), do: "not in scope"
+  defp scope_status(_), do: "not yet assessed"
+
+  defp scope_meta(scope) do
+    Enum.map_join(["iso27001", "nis2", "dora"], " · ", fn fw ->
+      "#{framework_name(fw)}: #{scope_status(fw, scope)}"
+    end)
+  end
+
+  defp out_of_scope?(scope, fw) when fw in ["iso27001", "nis2", "dora"],
+    do: scope_status(fw, scope) == "not in scope"
+
+  defp out_of_scope?(_scope, _fw), do: false
+
   defp framework_name("iso27001"), do: "ISO 27001:2022"
   defp framework_name("nis2"), do: "NIS2"
   defp framework_name("dora"), do: "DORA"
   defp framework_name(_), do: "All"
+
+  defp status_tone(:pass), do: :success
+  defp status_tone(:partial), do: :warning
+  defp status_tone(_), do: :danger
 
   defp admin?(%{user: %{role: :admin}}), do: true
   defp admin?(_), do: false
