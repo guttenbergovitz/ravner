@@ -9,7 +9,7 @@ defmodule Ravner.ApiKeysTest do
       names = Enum.map(known, & &1.name)
 
       assert "chaos" in names
-      assert "lonkero" in names
+      refute "lonkero" in names
       refute "securitytrails" in names
       refute "shodan" in names
     end

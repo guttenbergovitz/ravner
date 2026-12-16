@@ -39,11 +39,11 @@ defmodule RavnerWeb.CoreComponents do
         <.icon :if={@kind == :error} name="hero-exclamation-circle" class="w-5 h-5 shrink-0 mt-0.5" />
         <div class="flex-1">
           <p :if={@title} class="font-normal mb-1">{@title}</p>
-          <p class="text-neutral-600 dark:text-neutral-300">{msg}</p>
+          <p class="text-(--muted)">{msg}</p>
         </div>
         <button
           type="button"
-          class="shrink-0 text-neutral-400 hover:text-neutral-600 transition-colors"
+          class="shrink-0 text-(--muted) hover:text-(--muted) transition-colors"
           aria-label={gettext("close")}
         >
           <.icon name="hero-x-mark" class="w-4 h-4" />
@@ -143,27 +143,14 @@ defmodule RavnerWeb.CoreComponents do
 
     ~H"""
     <div class="mb-4">
-      <label class="flex items-center gap-3 cursor-pointer">
-        <input
-          type="hidden"
-          name={@name}
-          value="false"
-          disabled={@rest[:disabled]}
-          form={@rest[:form]}
-        />
-        <input
-          type="checkbox"
-          id={@id}
-          name={@name}
-          value="true"
-          checked={@checked}
-          class="checkbox-line"
-          {@rest}
-        />
-        <span :if={@label} class="text-sm text-neutral-700 dark:text-neutral-300">
-          {@label}
-        </span>
-      </label>
+      <RavnerWeb.DS.checkbox
+        id={@id}
+        name={@name}
+        checked={@checked}
+        label={@label}
+        disabled={@rest[:disabled]}
+        form={@rest[:form]}
+      />
       <.error :for={msg <- @errors}>{msg}</.error>
     </div>
     """
@@ -175,21 +162,18 @@ defmodule RavnerWeb.CoreComponents do
       <label>
         <span
           :if={@label}
-          class="block text-xs font-light tracking-wide uppercase text-neutral-500 dark:text-neutral-400 mb-2"
+          class="form-label block mb-2"
         >
           {@label}
         </span>
         <select
           id={@id}
           name={@name}
-          class={[
-            "w-full px-0 py-3 border-0 border-b border-neutral-300 bg-transparent text-neutral-900 focus:outline-none focus:border-neutral-900 focus-visible:ring-2 focus-visible:ring-neutral-900/10 transition-colors text-sm dark:border-neutral-600 dark:text-neutral-100 dark:focus:border-neutral-300",
-            @errors != [] && "border-red-300"
-          ]}
+          class={["input-line pr-8", @errors != [] && "border-(--danger)"]}
           multiple={@multiple}
           {@rest}
         >
-          <option :if={@prompt} value="" class="text-neutral-400">{@prompt}</option>
+          <option :if={@prompt} value="" class="text-(--muted)">{@prompt}</option>
           {Phoenix.HTML.Form.options_for_select(@options, @value)}
         </select>
       </label>
@@ -204,17 +188,14 @@ defmodule RavnerWeb.CoreComponents do
       <label>
         <span
           :if={@label}
-          class="block text-xs font-light tracking-wide uppercase text-neutral-500 dark:text-neutral-400 mb-2"
+          class="form-label block mb-2"
         >
           {@label}
         </span>
         <textarea
           id={@id}
           name={@name}
-          class={[
-            "w-full px-0 py-3 border-0 border-b border-neutral-300 bg-transparent text-neutral-900 focus:outline-none focus:border-neutral-900 focus-visible:ring-2 focus-visible:ring-neutral-900/10 transition-colors text-sm resize-none dark:border-neutral-600 dark:text-neutral-100 dark:focus:border-neutral-300",
-            @errors != [] && "border-red-300"
-          ]}
+          class={["input-line py-2 min-h-20", @errors != [] && "border-(--danger)"]}
           {@rest}
         >{Phoenix.HTML.Form.normalize_value("textarea", @value)}</textarea>
       </label>
@@ -229,7 +210,7 @@ defmodule RavnerWeb.CoreComponents do
       <label>
         <span
           :if={@label}
-          class="block text-xs font-light tracking-wide uppercase text-neutral-500 dark:text-neutral-400 mb-2"
+          class="form-label block mb-2"
         >
           {@label}
         </span>
@@ -238,10 +219,7 @@ defmodule RavnerWeb.CoreComponents do
           name={@name}
           id={@id}
           value={Phoenix.HTML.Form.normalize_value(@type, @value)}
-          class={[
-            "w-full px-0 py-3 border-0 border-b border-neutral-300 bg-transparent text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 focus-visible:ring-2 focus-visible:ring-neutral-900/10 transition-colors text-sm dark:border-neutral-600 dark:text-neutral-100 dark:placeholder-neutral-500 dark:focus:border-neutral-300",
-            @errors != [] && "border-red-300"
-          ]}
+          class={["input-line", @errors != [] && "border-(--danger)"]}
           {@rest}
         />
       </label>
@@ -252,7 +230,7 @@ defmodule RavnerWeb.CoreComponents do
 
   def error(assigns) do
     ~H"""
-    <p class="mt-2 flex gap-2 items-center text-sm text-red-600 dark:text-red-400">
+    <p class="mt-2 flex gap-2 items-center text-sm text-(--danger)">
       <.icon name="hero-exclamation-circle" class="w-4 h-4 shrink-0" />
       {render_slot(@inner_block)}
     </p>
@@ -270,15 +248,15 @@ defmodule RavnerWeb.CoreComponents do
     ~H"""
     <header class={[
       @actions != [] && "flex items-center justify-between gap-6",
-      "pb-6 mb-6 border-b border-neutral-100 dark:border-neutral-800"
+      "pb-6 mb-6 border-b border-(--border)"
     ]}>
       <div>
-        <h1 class="text-xl font-light tracking-tight">
+        <h1 class="text-xl font-normal tracking-tight">
           {render_slot(@inner_block)}
         </h1>
         <p
           :if={@subtitle != []}
-          class="text-sm text-neutral-500 dark:text-neutral-400 mt-1"
+          class="text-sm text-(--muted) mt-1"
         >
           {render_slot(@subtitle)}
         </p>
@@ -357,7 +335,7 @@ defmodule RavnerWeb.CoreComponents do
     <ul class="list-line">
       <li :for={item <- @item} class="list-line-item">
         <div>
-          <div class="text-xs font-light tracking-wide uppercase text-neutral-500 dark:text-neutral-400 mb-1">
+          <div class="text-xs font-normal text-(--muted) mb-1">
             {item.title}
           </div>
           <div class="text-sm">{render_slot(item)}</div>
@@ -405,7 +383,7 @@ defmodule RavnerWeb.CoreComponents do
     <button
       phx-click="toggle_facet_group"
       phx-value-group={@group}
-      class="w-full flex items-center justify-between text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-2 border-b border-neutral-100 pb-2 hover:text-neutral-900 transition-colors group dark:text-neutral-500 dark:border-neutral-800 dark:hover:text-neutral-100"
+      class="w-full flex items-center justify-between py-1 font-display text-base text-(--text-strong) hover:text-(--accent-hover) transition-colors group"
     >
       <span>{@title}</span>
       <.icon
@@ -428,28 +406,28 @@ defmodule RavnerWeb.CoreComponents do
 
   def status_indicator(assigns) do
     ~H"""
-    <span class={["inline-flex items-center gap-1.5 font-light", status_text_class(@color), @class]}>
+    <span class={["inline-flex items-center gap-1.5 font-normal", status_text_class(@color), @class]}>
       <span class={["w-1.5 h-1.5 rounded-full shrink-0", status_dot_bg(@color)]}></span>
       {render_slot(@inner_block)}
     </span>
     """
   end
 
-  defp status_text_class(:green), do: "text-green-700 dark:text-green-400"
-  defp status_text_class(:yellow), do: "text-yellow-600 dark:text-yellow-400"
-  defp status_text_class(:orange), do: "text-orange-700 dark:text-orange-400"
-  defp status_text_class(:red), do: "text-red-700 dark:text-red-400"
-  defp status_text_class(:sky), do: "text-sky-700 dark:text-sky-400"
-  defp status_text_class(:indigo), do: "text-indigo-700 dark:text-indigo-400"
-  defp status_text_class(_), do: "text-neutral-500 dark:text-neutral-400"
+  defp status_text_class(:green), do: "text-(--success)"
+  defp status_text_class(:yellow), do: "text-(--warning)"
+  defp status_text_class(:orange), do: "text-(--warning)"
+  defp status_text_class(:red), do: "text-(--danger)"
+  defp status_text_class(:sky), do: "text-(--info)"
+  defp status_text_class(:indigo), do: "text-(--info)"
+  defp status_text_class(_), do: "text-(--muted)"
 
-  defp status_dot_bg(:green), do: "bg-green-500"
-  defp status_dot_bg(:yellow), do: "bg-yellow-400"
-  defp status_dot_bg(:orange), do: "bg-orange-500"
-  defp status_dot_bg(:red), do: "bg-red-500"
-  defp status_dot_bg(:sky), do: "bg-sky-500"
-  defp status_dot_bg(:indigo), do: "bg-indigo-500"
-  defp status_dot_bg(_), do: "bg-neutral-400"
+  defp status_dot_bg(:green), do: "bg-(--success)"
+  defp status_dot_bg(:yellow), do: "bg-(--warning)"
+  defp status_dot_bg(:orange), do: "bg-(--warning)"
+  defp status_dot_bg(:red), do: "bg-(--danger)"
+  defp status_dot_bg(:sky), do: "bg-(--info)"
+  defp status_dot_bg(:indigo), do: "bg-(--info)"
+  defp status_dot_bg(_), do: "bg-(--muted)"
 
   @doc """
   Renders a compact inline badge.
@@ -463,7 +441,7 @@ defmodule RavnerWeb.CoreComponents do
     ~H"""
     <span
       class={[
-        "inline-flex items-center gap-1.5 text-4xs uppercase tracking-tighter transition-colors px-1.5 py-0.5 border",
+        "inline-flex items-center gap-1.5 text-xs transition-colors px-1.5 py-0.5 border",
         severity_badge_class(@severity),
         @class
       ]}
@@ -475,24 +453,19 @@ defmodule RavnerWeb.CoreComponents do
   end
 
   defp severity_badge_class(:critical),
-    do:
-      "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800"
+    do: "bg-(--danger-soft) text-(--danger) border-(--danger)"
 
   defp severity_badge_class(:high),
-    do:
-      "bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/60 dark:text-orange-300 dark:border-orange-800"
+    do: "bg-(--warning-soft) text-(--warning) border-(--warning)"
 
   defp severity_badge_class(:medium),
-    do:
-      "bg-yellow-50 text-yellow-700 border-yellow-200 dark:bg-yellow-950/60 dark:text-yellow-300 dark:border-yellow-800"
+    do: "bg-(--warning-soft) text-(--warning) border-(--warning)"
 
   defp severity_badge_class(:low),
-    do:
-      "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800"
+    do: "bg-(--info-soft) text-(--info) border-(--info)"
 
   defp severity_badge_class(:info),
-    do:
-      "bg-neutral-50 text-neutral-600 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:border-neutral-700"
+    do: "bg-(--surface-muted) text-(--muted) border-(--border)"
 
   defp severity_badge_class(_), do: nil
 
@@ -520,24 +493,24 @@ defmodule RavnerWeb.CoreComponents do
   end
 
   defp status_pill_class(:operational),
-    do: "bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400"
+    do: "bg-(--success-soft) text-(--success)"
 
-  defp status_pill_class(:down), do: "bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400"
+  defp status_pill_class(:down), do: "bg-(--danger-soft) text-(--danger)"
 
   defp status_pill_class(:degraded),
-    do: "bg-yellow-50 text-yellow-700 dark:bg-yellow-900/20 dark:text-yellow-400"
+    do: "bg-(--warning-soft) text-(--warning)"
 
   defp status_pill_class(:disabled),
-    do: "bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400"
+    do: "bg-(--surface-muted) text-(--muted)"
 
   defp status_pill_class(_),
-    do: "bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400"
+    do: "bg-(--surface-muted) text-(--muted)"
 
-  defp status_dot_class(:operational), do: "bg-green-500"
-  defp status_dot_class(:down), do: "bg-red-500"
-  defp status_dot_class(:degraded), do: "bg-yellow-500"
-  defp status_dot_class(:disabled), do: "bg-neutral-400"
-  defp status_dot_class(_), do: "bg-neutral-400"
+  defp status_dot_class(:operational), do: "bg-(--success)"
+  defp status_dot_class(:down), do: "bg-(--danger)"
+  defp status_dot_class(:degraded), do: "bg-(--warning)"
+  defp status_dot_class(:disabled), do: "bg-(--muted)"
+  defp status_dot_class(_), do: "bg-(--muted)"
 
   defp status_label(:operational), do: "Operational"
   defp status_label(:down), do: "Down"
@@ -558,7 +531,7 @@ defmodule RavnerWeb.CoreComponents do
     <label
       for={@for}
       class={[
-        "block text-xs font-light text-neutral-500 uppercase tracking-wide mb-1 dark:text-neutral-400",
+        "block text-xs font-normal text-(--muted) mb-1",
         @class
       ]}
       {@rest}
@@ -572,25 +545,16 @@ defmodule RavnerWeb.CoreComponents do
   Renders a toggle badge button for filters.
   """
   attr :active, :boolean, default: false
+  attr :size, :atom, default: :md, values: [:md, :sm]
   attr :class, :any, default: nil
-  attr :rest, :global, include: ~w(phx-click aria-pressed title)
+  attr :rest, :global, include: ~w(phx-click aria-pressed title id)
   slot :inner_block, required: true
 
   def toggle_badge(assigns) do
     ~H"""
-    <button
-      class={[
-        "inline-flex items-center gap-1.5 text-4xs uppercase tracking-tighter transition-colors px-1.5 py-0.5 border",
-        @active &&
-          "bg-neutral-900 text-white border-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100",
-        !@active &&
-          "text-neutral-400 border-neutral-200 hover:border-neutral-400 dark:text-neutral-500 dark:border-neutral-700 dark:hover:border-neutral-500",
-        @class
-      ]}
-      {@rest}
-    >
+    <RavnerWeb.DS.toggle active={@active} size={@size} class={@class} {@rest}>
       {render_slot(@inner_block)}
-    </button>
+    </RavnerWeb.DS.toggle>
     """
   end
 
@@ -610,9 +574,9 @@ defmodule RavnerWeb.CoreComponents do
       class={[
         "px-3 py-2.5 font-medium border-b-2 transition-colors inline-flex items-center gap-1.5 whitespace-nowrap",
         @active &&
-          "border-neutral-900 text-neutral-900 font-semibold dark:border-neutral-100 dark:text-neutral-100",
+          "border-(--accent-action) text-(--text-strong) font-semibold",
         !@active &&
-          "border-transparent text-neutral-500 hover:text-neutral-800 hover:border-neutral-300 dark:text-neutral-400 dark:hover:text-neutral-200",
+          "border-transparent text-(--muted) hover:text-(--text-strong) hover:border-(--border)",
         @class
       ]}
       {@rest}
@@ -620,9 +584,9 @@ defmodule RavnerWeb.CoreComponents do
       {render_slot(@inner_block)}
       <%= if @count && @count > 0 do %>
         <span class={[
-          "text-3xs px-1.5 py-0.5 rounded-full",
-          @active && "bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900",
-          !@active && "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
+          "text-xs px-1.5 py-0.5 rounded-full",
+          @active && "bg-(--accent-soft) text-(--accent-action)",
+          !@active && "bg-(--surface-muted) text-(--muted)"
         ]}>
           {@count}
         </span>
@@ -634,14 +598,10 @@ defmodule RavnerWeb.CoreComponents do
   def tab_button(assigns) do
     ~H"""
     <button
-      class={[
-        "text-xs font-normal uppercase tracking-widest pb-4 border-b-2 transition-all duration-200",
-        @active &&
-          "border-neutral-900 text-neutral-900 font-medium dark:text-neutral-100 dark:border-neutral-100",
-        !@active &&
-          "border-transparent text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300",
-        @class
-      ]}
+      type="button"
+      role="tab"
+      aria-selected={to_string(@active)}
+      class={["tab-line", @class]}
       {@rest}
     >
       {render_slot(@inner_block)}

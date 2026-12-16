@@ -191,4 +191,8 @@ defmodule RavnerWeb.AdminLive.RiskExceptions do
       _ -> nil
     end
   end
+
+  defp exception_tone("active"), do: :warning
+  defp exception_tone("expired"), do: :danger
+  defp exception_tone(_), do: :neutral
 end

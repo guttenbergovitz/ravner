@@ -19,776 +19,416 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
 
   def domain_governance_tab(assigns) do
     ~H"""
-    <div class="card-line" id="governance-assignment-card">
-      <div class="flex items-center justify-between mb-6">
+    <RavnerWeb.DS.card id="governance-assignment-card" class="p-6">
+      <div class="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 class="text-sm font-normal tracking-wide uppercase">
-            Domain Ownership & Contacts
-          </h2>
-          <p class="text-xs text-neutral-500 font-light mt-0.5">
-            <%= if @domain.lifecycle_state == :redirect_internal && @domain.redirect_target_domain do %>
-              Ownership inherited from redirect target domain.
+          <RavnerWeb.DS.panel_title>Domain ownership and contacts</RavnerWeb.DS.panel_title>
+          <p class="mt-1 text-sm text-(--muted)">
+            <%= if inherited?(@domain) do %>
+              Ownership inherited from the redirect target domain.
             <% else %>
               Assign the domain to an organizational hierarchy and nominate operational leads.
             <% end %>
           </p>
         </div>
-        <%= if @can_manage? && @domain.lifecycle_state != :redirect_internal do %>
-          <button
-            type="button"
-            id="open-contacts-modal-btn"
-            phx-click="open_contacts_modal"
-            class="btn-line text-xs py-1 px-2.5 inline-flex items-center gap-1.5"
-          >
-            <.icon name="hero-user-plus" class="w-3.5 h-3.5" /> Assign Contacts
-          </button>
-        <% else %>
-          <span
-            :if={!@can_manage?}
-            class="text-3xs uppercase tracking-wider px-2 py-0.5 rounded bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400"
-          >
-            Read-only
-          </span>
-        <% end %>
+        <RavnerWeb.DS.button
+          :if={@can_manage? && !inherited?(@domain)}
+          id="open-contacts-modal-btn"
+          size={:sm}
+          phx-click="open_contacts_modal"
+        >
+          <.icon name="hero-user-plus" class="size-3.5" /> Assign contacts
+        </RavnerWeb.DS.button>
+        <RavnerWeb.DS.status_badge :if={!@can_manage?} tone={:neutral}>
+          Read-only
+        </RavnerWeb.DS.status_badge>
       </div>
 
-      <%= if @domain.lifecycle_state == :redirect_internal && @domain.redirect_target_domain do %>
-        <%!-- Inherited ownership from redirect target --%>
-        <div class="mb-4 p-3 bg-sky-50 border border-sky-100 rounded-lg">
-          <div class="flex items-center gap-2 text-sky-700 text-xs mb-2">
-            <.icon name="hero-arrow-right-circle" class="w-4 h-4" />
-            <span class="font-medium">Redirects to:</span>
-            <.link
-              navigate={~p"/domains/#{@domain.redirect_target_domain.id}"}
-              class="hover:underline"
-            >
-              {@domain.redirect_target_domain.name}
-            </.link>
-          </div>
-        </div>
+      <%= if inherited?(@domain) do %>
+        <RavnerWeb.DS.card class="mt-5 flex flex-wrap items-center gap-2 p-4 text-sm">
+          <span class="text-(--muted)">Redirects to</span>
+          <RavnerWeb.DS.text_link navigate={~p"/domains/#{@domain.redirect_target_domain.id}"}>
+            {@domain.redirect_target_domain.name}
+          </RavnerWeb.DS.text_link>
+        </RavnerWeb.DS.card>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
-          <div>
-            <span class="text-xs font-light tracking-wide uppercase text-neutral-500 block mb-1">
-              Brand <span class="text-sky-500 text-3xs">(inherited)</span>
-            </span>
-            <div class="px-2 py-1.5 bg-neutral-50 border border-neutral-100 text-sm font-light text-neutral-700 rounded">
-              <%= if @domain.redirect_target_domain.brand do %>
-                <.link
-                  navigate={~p"/ownership/brands/#{@domain.redirect_target_domain.brand.id}"}
-                  class="hover:underline"
-                >
-                  {@domain.redirect_target_domain.brand.display_name ||
-                    @domain.redirect_target_domain.brand.name}
-                </.link>
-              <% else %>
-                <span class="text-neutral-400 italic">—</span>
-              <% end %>
-            </div>
-          </div>
-
-          <div>
-            <span class="text-xs font-light tracking-wide uppercase text-neutral-500 block mb-1">
-              Organization <span class="text-sky-500 text-3xs">(inherited)</span>
-            </span>
-            <div class="px-2 py-1.5 bg-neutral-50 border border-neutral-100 text-sm font-light text-neutral-700 rounded">
-              <%= if @domain.redirect_target_domain.organization do %>
-                <.link
-                  navigate={
-                    ~p"/ownership/organizations/#{@domain.redirect_target_domain.organization.id}"
-                  }
-                  class="hover:underline"
-                >
-                  {@domain.redirect_target_domain.organization.display_name ||
-                    @domain.redirect_target_domain.organization.name}
-                </.link>
-              <% else %>
-                <span class="text-neutral-400 italic">—</span>
-              <% end %>
-            </div>
-          </div>
-
-          <div>
-            <span class="text-xs font-light tracking-wide uppercase text-neutral-500 block mb-1">
-              Project <span class="text-sky-500 text-3xs">(inherited)</span>
-            </span>
-            <div class="px-2 py-1.5 bg-neutral-50 border border-neutral-100 text-sm font-light text-neutral-700 rounded">
-              <%= if @domain.redirect_target_domain.project do %>
-                <.link
-                  navigate={~p"/ownership/projects/#{@domain.redirect_target_domain.project.id}"}
-                  class="hover:underline"
-                >
-                  {@domain.redirect_target_domain.project.name}
-                </.link>
-              <% else %>
-                <span class="text-neutral-400 italic">—</span>
-              <% end %>
-            </div>
-          </div>
-        </div>
-      <% else %>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
-          <div>
-            <div class="flex items-center justify-between mb-1">
-              <span class="text-xs font-light tracking-wide uppercase text-neutral-500">
-                Brand
-              </span>
-              <%= if @domain.brand_id do %>
-                <.link
-                  navigate={~p"/ownership/brands/#{@domain.brand_id}"}
-                  class="text-2xs text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200 inline-flex items-center gap-0.5"
-                >
-                  View Brand <.icon name="hero-arrow-up-right" class="w-3 h-3" />
-                </.link>
-              <% end %>
-            </div>
-            <form phx-change="set_brand" id="brand-select-form">
-              <select
-                name="brand_id"
-                disabled={!@can_manage?}
-                title={if !@can_manage?, do: "Insufficient permissions to change brand"}
-                class={[
-                  "w-full px-2 py-1.5 border border-neutral-200 bg-transparent text-sm font-light text-neutral-900 dark:text-neutral-100 dark:border-neutral-700 focus:outline-none focus:border-neutral-500 transition-colors",
-                  !@can_manage? && "opacity-60 cursor-not-allowed"
-                ]}
-              >
-                <option value="">—</option>
-                <%= for b <- @brands do %>
-                  <option value={b.id} selected={@domain.brand_id == b.id}>
-                    {b.display_name || b.name}
-                  </option>
-                <% end %>
-              </select>
-            </form>
-          </div>
-
-          <div>
-            <div class="flex items-center justify-between mb-1">
-              <span class="text-xs font-light tracking-wide uppercase text-neutral-500">
-                Organization
-              </span>
-              <%= if @domain.organization_id do %>
-                <.link
-                  navigate={~p"/ownership/organizations/#{@domain.organization_id}"}
-                  class="text-2xs text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200 inline-flex items-center gap-0.5"
-                >
-                  View Org <.icon name="hero-arrow-up-right" class="w-3 h-3" />
-                </.link>
-              <% end %>
-            </div>
-            <form phx-change="set_organization" id="org-select-form">
-              <select
-                name="organization_id"
-                disabled={!@can_manage?}
-                title={if !@can_manage?, do: "Insufficient permissions to change organization"}
-                class={[
-                  "w-full px-2 py-1.5 border border-neutral-200 bg-transparent text-sm font-light text-neutral-900 dark:text-neutral-100 dark:border-neutral-700 focus:outline-none focus:border-neutral-500 transition-colors",
-                  !@can_manage? && "opacity-60 cursor-not-allowed"
-                ]}
-              >
-                <option value="">—</option>
-                <%= for o <- @orgs do %>
-                  <%= if !@domain.brand_id || o.brand_id == @domain.brand_id do %>
-                    <option value={o.id} selected={@domain.organization_id == o.id}>
-                      {o.display_name || o.name}
-                    </option>
-                  <% end %>
-                <% end %>
-              </select>
-            </form>
-          </div>
-
-          <% filtered_projects =
-            Enum.filter(@projects, fn p ->
-              !@domain.organization_id || p.organization_id == @domain.organization_id
-            end) %>
-          <div>
-            <span class="text-xs font-light tracking-wide uppercase text-neutral-500 block mb-1">
-              Project
-            </span>
-            <form phx-change="set_project" id="project-select-form">
-              <select
-                name="project_id"
-                class={[
-                  "w-full px-2 py-1.5 border bg-transparent text-sm font-light focus:outline-none focus:border-neutral-500 transition-colors",
-                  if(filtered_projects == [] || !@can_manage?,
-                    do:
-                      "border-neutral-100 text-neutral-400 cursor-not-allowed dark:border-neutral-800 dark:text-neutral-600",
-                    else:
-                      "border-neutral-200 text-neutral-900 dark:border-neutral-700 dark:text-neutral-100"
-                  )
-                ]}
-                disabled={filtered_projects == [] || !@can_manage?}
-                title={if !@can_manage?, do: "Insufficient permissions to change project"}
-              >
-                <option value="">— Unassigned —</option>
-                <%= for p <- filtered_projects do %>
-                  <option value={p.id} selected={@domain.project_id == p.id}>
-                    {p.name}
-                    <%= if p.project_manager || p.product_owner do %>
-                      {" (" <>
-                        Enum.join(
-                          Enum.reject(
-                            [
-                              p.project_manager &&
-                                "PM: #{p.project_manager.first_name} #{p.project_manager.last_name}",
-                              p.product_owner &&
-                                "PO: #{p.product_owner.first_name} #{p.product_owner.last_name}"
-                            ],
-                            &is_nil/1
-                          ),
-                          " · "
-                        ) <> ")"}
-                    <% end %>
-                  </option>
-                <% end %>
-              </select>
-            </form>
-            <%= if filtered_projects == [] do %>
-              <p class="text-3xs text-neutral-400 mt-0.5">
-                No projects for selected org
-              </p>
+        <RavnerWeb.DS.definition_list class="mt-5">
+          <:item term="Brand (inherited)">
+            <%= if @domain.redirect_target_domain.brand do %>
+              <RavnerWeb.DS.text_link navigate={
+                ~p"/ownership/brands/#{@domain.redirect_target_domain.brand.id}"
+              }>
+                {@domain.redirect_target_domain.brand.display_name ||
+                  @domain.redirect_target_domain.brand.name}
+              </RavnerWeb.DS.text_link>
+            <% else %>
+              <span class="text-(--muted)">Not set</span>
             <% end %>
-            <%= if @domain.project do %>
-              <div class="mt-2 p-2.5 bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-100 dark:border-neutral-800 text-2xs space-y-1.5">
-                <div class="text-3xs font-mono uppercase tracking-wider text-neutral-400 flex items-center justify-between">
-                  <span class="flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-medium">
-                    <.icon name="hero-shield-check" class="w-3.5 h-3.5" /> Inherited Project Roles
-                  </span>
-                  <.link
-                    navigate={~p"/ownership/projects/#{@domain.project.id}"}
-                    class="hover:underline text-primary-600 dark:text-primary-400"
-                  >
-                    View Project &rarr;
-                  </.link>
+          </:item>
+          <:item term="Organization (inherited)">
+            <%= if @domain.redirect_target_domain.organization do %>
+              <RavnerWeb.DS.text_link navigate={
+                ~p"/ownership/organizations/#{@domain.redirect_target_domain.organization.id}"
+              }>
+                {@domain.redirect_target_domain.organization.display_name ||
+                  @domain.redirect_target_domain.organization.name}
+              </RavnerWeb.DS.text_link>
+            <% else %>
+              <span class="text-(--muted)">Not set</span>
+            <% end %>
+          </:item>
+          <:item term="Project (inherited)">
+            <%= if @domain.redirect_target_domain.project do %>
+              <RavnerWeb.DS.text_link navigate={
+                ~p"/ownership/projects/#{@domain.redirect_target_domain.project.id}"
+              }>
+                {@domain.redirect_target_domain.project.name}
+              </RavnerWeb.DS.text_link>
+            <% else %>
+              <span class="text-(--muted)">Not set</span>
+            <% end %>
+          </:item>
+        </RavnerWeb.DS.definition_list>
+      <% else %>
+        <% filtered_projects =
+          Enum.filter(@projects, fn p ->
+            !@domain.organization_id || p.organization_id == @domain.organization_id
+          end) %>
+
+        <div class="mt-6 grid gap-6 md:grid-cols-2">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="form-label">Brand</span>
+              <RavnerWeb.DS.text_link
+                :if={@domain.brand_id}
+                navigate={~p"/ownership/brands/#{@domain.brand_id}"}
+              >
+                View brand
+              </RavnerWeb.DS.text_link>
+            </div>
+            <form phx-change="set_brand" id="brand-select-form" class="mt-1.5">
+              <RavnerWeb.DS.select
+                name="brand_id"
+                prompt="—"
+                value={@domain.brand_id}
+                options={for b <- @brands, do: {b.display_name || b.name, b.id}}
+                disabled={!@can_manage?}
+              />
+            </form>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="form-label">Organization</span>
+              <RavnerWeb.DS.text_link
+                :if={@domain.organization_id}
+                navigate={~p"/ownership/organizations/#{@domain.organization_id}"}
+              >
+                View organization
+              </RavnerWeb.DS.text_link>
+            </div>
+            <form phx-change="set_organization" id="org-select-form" class="mt-1.5">
+              <RavnerWeb.DS.select
+                name="organization_id"
+                prompt="—"
+                value={@domain.organization_id}
+                options={
+                  for o <- @orgs,
+                      !@domain.brand_id || o.brand_id == @domain.brand_id,
+                      do: {o.display_name || o.name, o.id}
+                }
+                disabled={!@can_manage?}
+              />
+            </form>
+          </div>
+
+          <div>
+            <span class="form-label">Project</span>
+            <form phx-change="set_project" id="project-select-form" class="mt-1.5">
+              <RavnerWeb.DS.select
+                name="project_id"
+                prompt="— Unassigned —"
+                value={@domain.project_id}
+                options={for p <- filtered_projects, do: {project_option_label(p), p.id}}
+                disabled={filtered_projects == [] || !@can_manage?}
+              />
+            </form>
+            <p :if={filtered_projects == []} class="mt-1.5 text-xs text-(--muted)">
+              No projects for the selected organization.
+            </p>
+
+            <RavnerWeb.DS.card :if={@domain.project} class="mt-3 p-4">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-sm font-semibold text-(--text-strong)">
+                  Inherited project roles
+                </span>
+                <RavnerWeb.DS.text_link navigate={~p"/ownership/projects/#{@domain.project.id}"}>
+                  View project
+                </RavnerWeb.DS.text_link>
+              </div>
+              <div class="mt-3 grid grid-cols-2 gap-4 border-t border-(--border) pt-3">
+                <div>
+                  <span class="form-label">Project manager</span>
+                  <p class="mt-1 truncate text-sm text-(--text-strong)">
+                    {person_name(@domain.project.project_manager) || "Unassigned"}
+                  </p>
                 </div>
-                <div class="grid grid-cols-2 gap-2 pt-1 border-t border-neutral-100 dark:border-neutral-700/50">
-                  <div>
-                    <div class="text-3xs text-neutral-400 uppercase">
-                      Project Manager
-                    </div>
-                    <div class="font-medium text-neutral-800 dark:text-neutral-200 truncate">
-                      <%= if @domain.project.project_manager do %>
-                        {@domain.project.project_manager.first_name} {@domain.project.project_manager.last_name}
-                      <% else %>
-                        <span class="text-neutral-400 italic">Unassigned</span>
-                      <% end %>
-                    </div>
-                  </div>
-                  <div>
-                    <div class="text-3xs text-neutral-400 uppercase">
-                      Product Owner
-                    </div>
-                    <div class="font-medium text-neutral-800 dark:text-neutral-200 truncate">
-                      <%= if @domain.project.product_owner do %>
-                        {@domain.project.product_owner.first_name} {@domain.project.product_owner.last_name}
-                      <% else %>
-                        <span class="text-neutral-400 italic">Unassigned</span>
-                      <% end %>
-                    </div>
-                  </div>
+                <div>
+                  <span class="form-label">Product owner</span>
+                  <p class="mt-1 truncate text-sm text-(--text-strong)">
+                    {person_name(@domain.project.product_owner) || "Unassigned"}
+                  </p>
                 </div>
               </div>
-            <% end %>
+            </RavnerWeb.DS.card>
           </div>
 
           <div>
-            <span class="text-xs font-light tracking-wide uppercase text-neutral-500 block mb-1">
-              Repository
-            </span>
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <%= if @primary_repo do %>
-                  <a
-                    href={@primary_repo.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="font-light text-neutral-900 dark:text-neutral-100 hover:underline inline-flex items-center gap-1.5"
-                  >
-                    <span class="text-3xs font-mono uppercase bg-neutral-100 dark:bg-neutral-800 px-1 py-0.5 rounded text-neutral-600 dark:text-neutral-400">
-                      {@primary_repo.provider || "git"}
-                    </span>
-                    <span>{@primary_repo.external_id || @primary_repo.url}</span>
-                    <.icon
-                      name="hero-arrow-top-right-on-square"
-                      class="w-3.5 h-3.5 opacity-60"
-                    />
-                  </a>
-                <% else %>
-                  <%= if @domain.repository_url do %>
+            <span class="form-label">Repository</span>
+            <div class="mt-1.5 flex items-center justify-between gap-3">
+              <div class="min-w-0 text-sm">
+                <%= cond do %>
+                  <% @primary_repo -> %>
+                    <a
+                      href={@primary_repo.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-flex items-center gap-1.5 truncate text-(--text-strong) hover:underline"
+                    >
+                      <RavnerWeb.DS.tag>{@primary_repo.provider || "git"}</RavnerWeb.DS.tag>
+                      <span class="truncate">{@primary_repo.external_id || @primary_repo.url}</span>
+                    </a>
+                  <% @domain.repository_url -> %>
                     <a
                       href={@domain.repository_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="font-light hover:underline inline-flex items-center gap-1"
+                      class="inline-flex items-center gap-1 truncate text-(--text-strong) hover:underline"
                     >
                       {@domain.repository_url}
-                      <.icon
-                        name="hero-arrow-top-right-on-square"
-                        class="w-3 h-3 text-neutral-400"
-                      />
                     </a>
-                  <% else %>
-                    <span class="text-neutral-400 font-light">—</span>
-                  <% end %>
+                  <% true -> %>
+                    <span class="text-(--muted)">Not linked</span>
                 <% end %>
               </div>
-              <%= if @can_manage? do %>
-                <button
-                  type="button"
-                  phx-click="open_link_repo"
-                  class="text-xs text-neutral-500 hover:text-neutral-900 underline dark:text-neutral-400 dark:hover:text-neutral-200 shrink-0"
-                >
-                  {if @primary_repo || @domain.repository_url, do: "Change", else: "Link"}
-                </button>
-              <% end %>
+              <RavnerWeb.DS.button :if={@can_manage?} size={:xs} phx-click="open_link_repo">
+                {if @primary_repo || @domain.repository_url, do: "Change", else: "Link"}
+              </RavnerWeb.DS.button>
             </div>
           </div>
 
           <div id="pm-contact-detail">
-            <div class="flex items-center justify-between mb-1">
-              <span class="text-xs font-light tracking-wide uppercase text-neutral-500">
-                Project Manager (PM)
-              </span>
-              <%= if @can_manage? do %>
-                <button
-                  type="button"
-                  id="assign-pm-btn"
-                  phx-click="open_contacts_modal"
-                  phx-value-focus="pm"
-                  class="text-2xs text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200 underline"
-                >
-                  {if @domain.pm_email, do: "Change", else: "Assign"}
-                </button>
-              <% end %>
+            <div class="flex items-center justify-between gap-2">
+              <span class="form-label">Project manager (PM)</span>
+              <RavnerWeb.DS.button
+                :if={@can_manage?}
+                id="assign-pm-btn"
+                size={:xs}
+                phx-click="open_contacts_modal"
+                phx-value-focus="pm"
+              >
+                {if @domain.pm_email, do: "Change", else: "Assign"}
+              </RavnerWeb.DS.button>
             </div>
-            <div class="flex items-center gap-2">
-              <%= if @pm_person do %>
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <span class="w-5 h-5 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-3xs font-medium text-neutral-700 dark:text-neutral-300 shrink-0">
-                    {String.first(@pm_person.first_name || "")}{String.first(
-                      @pm_person.last_name || ""
-                    )}
-                  </span>
-                  <span class="font-light truncate text-neutral-900 dark:text-neutral-100">
-                    {@pm_person.first_name} {@pm_person.last_name}
-                  </span>
-                </div>
-                <a
-                  href={"mailto:#{@domain.pm_email}"}
-                  class="text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200 transition-colors shrink-0"
-                  title={@domain.pm_email}
-                >
-                  <.icon name="hero-envelope" class="w-3.5 h-3.5" />
-                </a>
-              <% else %>
-                <%= if @domain.pm_email do %>
-                  <a
-                    href={"mailto:#{@domain.pm_email}"}
-                    class="font-light hover:underline text-neutral-700 dark:text-neutral-300 inline-flex items-center gap-1 truncate"
-                  >
-                    <.icon name="hero-envelope" class="w-3.5 h-3.5 text-neutral-400" />
-                    {@domain.pm_email}
-                  </a>
-                <% else %>
-                  <span class="text-neutral-400 font-light">—</span>
-                <% end %>
-              <% end %>
+            <div class="mt-1.5">
+              <.contact person={@pm_person} email={@domain.pm_email} />
             </div>
           </div>
 
           <div id="po-contact-detail">
-            <div class="flex items-center justify-between mb-1">
-              <span class="text-xs font-light tracking-wide uppercase text-neutral-500">
-                Product Owner (PO)
-              </span>
-              <%= if @can_manage? do %>
-                <button
-                  type="button"
-                  id="assign-po-btn"
-                  phx-click="open_contacts_modal"
-                  phx-value-focus="po"
-                  class="text-2xs text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200 underline"
-                >
-                  {if @domain.po_email, do: "Change", else: "Assign"}
-                </button>
-              <% end %>
+            <div class="flex items-center justify-between gap-2">
+              <span class="form-label">Product owner (PO)</span>
+              <RavnerWeb.DS.button
+                :if={@can_manage?}
+                id="assign-po-btn"
+                size={:xs}
+                phx-click="open_contacts_modal"
+                phx-value-focus="po"
+              >
+                {if @domain.po_email, do: "Change", else: "Assign"}
+              </RavnerWeb.DS.button>
             </div>
-            <div class="flex items-center gap-2">
-              <%= if @po_person do %>
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <span class="w-5 h-5 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-3xs font-medium text-neutral-700 dark:text-neutral-300 shrink-0">
-                    {String.first(@po_person.first_name || "")}{String.first(
-                      @po_person.last_name || ""
-                    )}
-                  </span>
-                  <span class="font-light truncate text-neutral-900 dark:text-neutral-100">
-                    {@po_person.first_name} {@po_person.last_name}
-                  </span>
-                </div>
-                <a
-                  href={"mailto:#{@domain.po_email}"}
-                  class="text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200 transition-colors shrink-0"
-                  title={@domain.po_email}
-                >
-                  <.icon name="hero-envelope" class="w-3.5 h-3.5" />
-                </a>
-              <% else %>
-                <%= if @domain.po_email do %>
-                  <a
-                    href={"mailto:#{@domain.po_email}"}
-                    class="font-light hover:underline text-neutral-700 dark:text-neutral-300 inline-flex items-center gap-1 truncate"
-                  >
-                    <.icon name="hero-envelope" class="w-3.5 h-3.5 text-neutral-400" />
-                    {@domain.po_email}
-                  </a>
-                <% else %>
-                  <span class="text-neutral-400 font-light">—</span>
-                <% end %>
-              <% end %>
+            <div class="mt-1.5">
+              <.contact person={@po_person} email={@domain.po_email} />
             </div>
           </div>
         </div>
       <% end %>
-    </div>
+    </RavnerWeb.DS.card>
 
-    <%!-- Escalation Hierarchy Card with interactive links to manage Company & Brand Managers --%>
-    <div class="card-line" id="governance-escalation-chain">
-      <div class="flex items-center justify-between mb-4">
-        <div class="flex items-center gap-2">
-          <.icon name="hero-arrows-pointing-out" class="w-4 h-4 text-neutral-400" />
-          <h2 class="text-sm font-normal tracking-wide uppercase">
-            Governance Escalation Hierarchy
-          </h2>
-        </div>
-        <span class="text-3xs font-mono text-neutral-400 uppercase">
-          3-Tier Escalation
-        </span>
+    <RavnerWeb.DS.card id="governance-escalation-chain" class="mt-6 p-6">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <RavnerWeb.DS.panel_title>Governance escalation hierarchy</RavnerWeb.DS.panel_title>
+        <RavnerWeb.DS.tag>Three tiers</RavnerWeb.DS.tag>
       </div>
-
-      <p class="text-xs text-neutral-500 font-light mb-6">
-        Structured governance and incident escalation ladder: operational asset team &rarr; company management &rarr; executive brand owner.
+      <p class="mt-1 text-sm text-(--muted)">
+        Escalation runs from the operational project team, to company management, to the executive brand owner.
       </p>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <%!-- Tier 1: Project Operational --%>
-        <div
-          class="border border-neutral-200 dark:border-neutral-800 rounded-lg p-4 bg-neutral-50/50 dark:bg-neutral-800/30 flex flex-col justify-between"
-          id="escalation-tier-1"
-        >
+      <div class="mt-5 grid gap-4 md:grid-cols-3">
+        <RavnerWeb.DS.card id="escalation-tier-1" class="flex flex-col gap-4 p-4">
           <div>
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-3xs font-mono font-medium uppercase px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800">
-                L1 · Operational
-              </span>
-              <span class="text-3xs text-neutral-400">Project</span>
-            </div>
-            <div class="text-xs font-medium text-neutral-900 dark:text-neutral-100 mb-1 truncate">
-              <%= if @escalation_chain.level_1_project.project do %>
-                {@escalation_chain.level_1_project.project.name}
-              <% else %>
-                <span class="text-neutral-400 font-light italic">No Project</span>
-              <% end %>
-            </div>
-            <div class="space-y-2 mt-3 text-xs">
-              <div>
-                <span class="text-3xs text-neutral-400 block uppercase tracking-wider">
-                  Project Manager
-                </span>
-                <%= if @escalation_chain.level_1_project.pm_person do %>
-                  <div class="flex items-center gap-1.5 mt-0.5">
-                    <span class="font-normal truncate text-neutral-800 dark:text-neutral-200">
-                      {@escalation_chain.level_1_project.pm_person.first_name} {@escalation_chain.level_1_project.pm_person.last_name}
-                    </span>
-                    <%= if @escalation_chain.level_1_project.pm_inherited? do %>
-                      <span
-                        class="text-4xs font-mono text-neutral-400 bg-neutral-100 dark:bg-neutral-800 px-1 py-0.5 rounded shrink-0"
-                        title="Inherited from assigned project"
-                      >
-                        Project
-                      </span>
-                    <% end %>
-                    <a
-                      href={"mailto:#{@escalation_chain.level_1_project.pm_email}"}
-                      class="text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200 transition-colors shrink-0"
-                      title={@escalation_chain.level_1_project.pm_email}
-                    >
-                      <.icon name="hero-envelope" class="w-3.5 h-3.5" />
-                    </a>
-                  </div>
-                <% else %>
-                  <%= if @escalation_chain.level_1_project.pm_email do %>
-                    <a
-                      href={"mailto:#{@escalation_chain.level_1_project.pm_email}"}
-                      class="text-neutral-700 dark:text-neutral-300 hover:underline truncate block mt-0.5"
-                    >
-                      {@escalation_chain.level_1_project.pm_email}
-                    </a>
-                  <% else %>
-                    <span class="text-neutral-400 font-light italic mt-0.5 block">
-                      Unassigned
-                    </span>
-                  <% end %>
-                <% end %>
-              </div>
-              <div>
-                <span class="text-3xs text-neutral-400 block uppercase tracking-wider">
-                  Product Owner
-                </span>
-                <%= if @escalation_chain.level_1_project.po_person do %>
-                  <div class="flex items-center gap-1.5 mt-0.5">
-                    <span class="font-normal truncate text-neutral-800 dark:text-neutral-200">
-                      {@escalation_chain.level_1_project.po_person.first_name} {@escalation_chain.level_1_project.po_person.last_name}
-                    </span>
-                    <%= if @escalation_chain.level_1_project.po_inherited? do %>
-                      <span
-                        class="text-4xs font-mono text-neutral-400 bg-neutral-100 dark:bg-neutral-800 px-1 py-0.5 rounded shrink-0"
-                        title="Inherited from assigned project"
-                      >
-                        Project
-                      </span>
-                    <% end %>
-                    <a
-                      href={"mailto:#{@escalation_chain.level_1_project.po_email}"}
-                      class="text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200 transition-colors shrink-0"
-                      title={@escalation_chain.level_1_project.po_email}
-                    >
-                      <.icon name="hero-envelope" class="w-3.5 h-3.5" />
-                    </a>
-                  </div>
-                <% else %>
-                  <%= if @escalation_chain.level_1_project.po_email do %>
-                    <a
-                      href={"mailto:#{@escalation_chain.level_1_project.po_email}"}
-                      class="text-neutral-700 dark:text-neutral-300 hover:underline truncate block mt-0.5"
-                    >
-                      {@escalation_chain.level_1_project.po_email}
-                    </a>
-                  <% else %>
-                    <span class="text-neutral-400 font-light italic mt-0.5 block">
-                      Unassigned
-                    </span>
-                  <% end %>
-                <% end %>
-              </div>
+            <RavnerWeb.DS.tag>L1 · Operational</RavnerWeb.DS.tag>
+            <p class="mt-3 truncate text-sm font-semibold text-(--text-strong)">
+              {if @escalation_chain.level_1_project.project,
+                do: @escalation_chain.level_1_project.project.name,
+                else: "No project"}
+            </p>
+          </div>
+          <div>
+            <span class="form-label">Project manager</span>
+            <div class="mt-1.5">
+              <.contact
+                person={@escalation_chain.level_1_project.pm_person}
+                email={@escalation_chain.level_1_project.pm_email}
+                inherited?={@escalation_chain.level_1_project.pm_inherited?}
+              />
             </div>
           </div>
-        </div>
-
-        <%!-- Tier 2: Organization / Company --%>
-        <div
-          class="border border-neutral-200 dark:border-neutral-800 rounded-lg p-4 bg-neutral-50/50 dark:bg-neutral-800/30 flex flex-col justify-between"
-          id="escalation-tier-2"
-        >
           <div>
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-3xs font-mono font-medium uppercase px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950 dark:text-indigo-300 dark:border-indigo-800">
-                L2 · Company
-              </span>
-              <span class="text-3xs text-neutral-400">Organization</span>
+            <span class="form-label">Product owner</span>
+            <div class="mt-1.5">
+              <.contact
+                person={@escalation_chain.level_1_project.po_person}
+                email={@escalation_chain.level_1_project.po_email}
+                inherited?={@escalation_chain.level_1_project.po_inherited?}
+              />
             </div>
-            <div class="text-xs font-medium text-neutral-900 dark:text-neutral-100 mb-1 truncate">
+          </div>
+        </RavnerWeb.DS.card>
+
+        <RavnerWeb.DS.card id="escalation-tier-2" class="flex flex-col justify-between gap-4 p-4">
+          <div>
+            <RavnerWeb.DS.tag>L2 · Company</RavnerWeb.DS.tag>
+            <p class="mt-3 truncate text-sm font-semibold text-(--text-strong)">
               <%= if @escalation_chain.level_2_organization.organization do %>
-                <.link
-                  navigate={
-                    ~p"/ownership/organizations/#{@escalation_chain.level_2_organization.organization.id}"
-                  }
-                  class="hover:underline"
-                >
+                <RavnerWeb.DS.text_link navigate={
+                  ~p"/ownership/organizations/#{@escalation_chain.level_2_organization.organization.id}"
+                }>
                   {@escalation_chain.level_2_organization.organization.display_name ||
                     @escalation_chain.level_2_organization.organization.name}
-                </.link>
+                </RavnerWeb.DS.text_link>
               <% else %>
-                <span class="text-neutral-400 font-light italic">No Organization</span>
+                <span class="font-normal text-(--muted)">No organization</span>
               <% end %>
-            </div>
-            <div class="mt-3 text-xs">
-              <span class="text-3xs text-neutral-400 block uppercase tracking-wider">
-                Company / Org Manager
-              </span>
-              <%= if @escalation_chain.level_2_organization.manager do %>
-                <div class="flex items-center gap-1.5 mt-0.5">
-                  <.link
-                    navigate={
-                      ~p"/ownership/people/#{@escalation_chain.level_2_organization.manager.id}"
-                    }
-                    class="font-normal text-neutral-800 dark:text-neutral-200 hover:underline truncate"
-                  >
-                    {@escalation_chain.level_2_organization.manager.first_name} {@escalation_chain.level_2_organization.manager.last_name}
-                  </.link>
-                  <%= if @escalation_chain.level_2_organization.manager.email do %>
-                    <a
-                      href={"mailto:#{@escalation_chain.level_2_organization.manager.email}"}
-                      class="text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200 transition-colors shrink-0"
-                      title={@escalation_chain.level_2_organization.manager.email}
-                    >
-                      <.icon name="hero-envelope" class="w-3.5 h-3.5" />
-                    </a>
-                  <% end %>
-                </div>
-              <% else %>
-                <span class="text-neutral-400 font-light italic mt-0.5 block">
-                  Unassigned
-                </span>
-              <% end %>
+            </p>
+          </div>
+          <div>
+            <span class="form-label">Company manager</span>
+            <div class="mt-1.5">
+              <.contact
+                person={@escalation_chain.level_2_organization.manager}
+                email={
+                  @escalation_chain.level_2_organization.manager &&
+                    @escalation_chain.level_2_organization.manager.email
+                }
+                link?={true}
+              />
             </div>
           </div>
+          <RavnerWeb.DS.text_link
+            :if={@escalation_chain.level_2_organization.organization}
+            navigate={
+              ~p"/ownership/organizations/#{@escalation_chain.level_2_organization.organization.id}"
+            }
+          >
+            {if @escalation_chain.level_2_organization.manager,
+              do: "Change in company",
+              else: "Assign company manager"}
+          </RavnerWeb.DS.text_link>
+        </RavnerWeb.DS.card>
 
-          <%= if @escalation_chain.level_2_organization.organization do %>
-            <div class="mt-3 pt-2 border-t border-neutral-100 dark:border-neutral-800">
-              <.link
-                navigate={
-                  ~p"/ownership/organizations/#{@escalation_chain.level_2_organization.organization.id}"
-                }
-                class="text-2xs text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200 inline-flex items-center gap-1 transition-colors"
-              >
-                {if @escalation_chain.level_2_organization.manager,
-                  do: "Change in Company",
-                  else: "Assign Company Manager"}
-                <.icon name="hero-arrow-up-right" class="w-3 h-3" />
-              </.link>
-            </div>
-          <% end %>
-        </div>
-
-        <%!-- Tier 3: Brand Executive --%>
-        <div
-          class="border border-neutral-200 dark:border-neutral-800 rounded-lg p-4 bg-neutral-50/50 dark:bg-neutral-800/30 flex flex-col justify-between"
-          id="escalation-tier-3"
-        >
+        <RavnerWeb.DS.card id="escalation-tier-3" class="flex flex-col justify-between gap-4 p-4">
           <div>
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-3xs font-mono font-medium uppercase px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800">
-                L3 · Brand
-              </span>
-              <span class="text-3xs text-neutral-400">Executive Group</span>
-            </div>
-            <div class="text-xs font-medium text-neutral-900 dark:text-neutral-100 mb-1 truncate">
+            <RavnerWeb.DS.tag>L3 · Brand</RavnerWeb.DS.tag>
+            <p class="mt-3 truncate text-sm font-semibold text-(--text-strong)">
               <%= if @escalation_chain.level_3_brand.brand do %>
-                <.link
-                  navigate={~p"/ownership/brands/#{@escalation_chain.level_3_brand.brand.id}"}
-                  class="hover:underline"
-                >
+                <RavnerWeb.DS.text_link navigate={
+                  ~p"/ownership/brands/#{@escalation_chain.level_3_brand.brand.id}"
+                }>
                   {@escalation_chain.level_3_brand.brand.display_name ||
                     @escalation_chain.level_3_brand.brand.name}
-                </.link>
+                </RavnerWeb.DS.text_link>
               <% else %>
-                <span class="text-neutral-400 font-light italic">No Brand</span>
+                <span class="font-normal text-(--muted)">No brand</span>
               <% end %>
-            </div>
-            <div class="mt-3 text-xs">
-              <span class="text-3xs text-neutral-400 block uppercase tracking-wider">
-                Brand Manager
-              </span>
-              <%= if @escalation_chain.level_3_brand.brand_manager do %>
-                <div class="flex items-center gap-1.5 mt-0.5">
-                  <.link
-                    navigate={
-                      ~p"/ownership/people/#{@escalation_chain.level_3_brand.brand_manager.id}"
-                    }
-                    class="font-normal text-neutral-800 dark:text-neutral-200 hover:underline truncate"
-                  >
-                    {@escalation_chain.level_3_brand.brand_manager.first_name} {@escalation_chain.level_3_brand.brand_manager.last_name}
-                  </.link>
-                  <%= if @escalation_chain.level_3_brand.brand_manager.email do %>
-                    <a
-                      href={"mailto:#{@escalation_chain.level_3_brand.brand_manager.email}"}
-                      class="text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200 transition-colors shrink-0"
-                      title={@escalation_chain.level_3_brand.brand_manager.email}
-                    >
-                      <.icon name="hero-envelope" class="w-3.5 h-3.5" />
-                    </a>
-                  <% end %>
-                </div>
-              <% else %>
-                <span class="text-neutral-400 font-light italic mt-0.5 block">
-                  Unassigned
-                </span>
-              <% end %>
+            </p>
+          </div>
+          <div>
+            <span class="form-label">Brand manager</span>
+            <div class="mt-1.5">
+              <.contact
+                person={@escalation_chain.level_3_brand.brand_manager}
+                email={
+                  @escalation_chain.level_3_brand.brand_manager &&
+                    @escalation_chain.level_3_brand.brand_manager.email
+                }
+                link?={true}
+              />
             </div>
           </div>
-
-          <%= if @escalation_chain.level_3_brand.brand do %>
-            <div class="mt-3 pt-2 border-t border-neutral-100 dark:border-neutral-800">
-              <.link
-                navigate={~p"/ownership/brands/#{@escalation_chain.level_3_brand.brand.id}"}
-                class="text-2xs text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200 inline-flex items-center gap-1 transition-colors"
-              >
-                {if @escalation_chain.level_3_brand.brand_manager,
-                  do: "Change in Brand",
-                  else: "Assign Brand Manager"}
-                <.icon name="hero-arrow-up-right" class="w-3 h-3" />
-              </.link>
-            </div>
-          <% end %>
-        </div>
+          <RavnerWeb.DS.text_link
+            :if={@escalation_chain.level_3_brand.brand}
+            navigate={~p"/ownership/brands/#{@escalation_chain.level_3_brand.brand.id}"}
+          >
+            {if @escalation_chain.level_3_brand.brand_manager,
+              do: "Change in brand",
+              else: "Assign brand manager"}
+          </RavnerWeb.DS.text_link>
+        </RavnerWeb.DS.card>
       </div>
-    </div>
+    </RavnerWeb.DS.card>
 
-    <%!-- Serving Applications (M:N application_domains — ADR 0013) --%>
-    <div class="card-line mt-6" id="domain-serving-applications-card">
-      <div class="flex items-center justify-between gap-3 mb-4">
+    <RavnerWeb.DS.card id="domain-serving-applications-card" class="mt-6 p-6">
+      <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 class="text-sm font-normal tracking-wide uppercase">
-            Serving Applications ({length(@serving_applications)})
-          </h2>
-          <p class="text-xs text-neutral-500 font-light mt-0.5">
-            Applications, CMS backends, APIs, and WebComponents serving routes on {@domain.name}.
+          <RavnerWeb.DS.panel_title>
+            Serving applications ({length(@serving_applications)})
+          </RavnerWeb.DS.panel_title>
+          <p class="mt-1 text-sm text-(--muted)">
+            Applications, CMS backends, APIs and web components serving routes on {@domain.name}.
           </p>
         </div>
-        <.synergy_button
+        <RavnerWeb.DS.button
           :if={@can_manage?}
           id="btn-open-attach-domain-app"
-          variant={:filled}
+          variant={:primary}
           size={:xs}
           phx-click="open_attach_application"
         >
-          <.icon name="hero-plus" class="w-3.5 h-3.5" /> Attach Application
-        </.synergy_button>
+          <.icon name="hero-plus" class="size-3.5" /> Attach application
+        </RavnerWeb.DS.button>
       </div>
 
       <%= if @serving_applications == [] do %>
-        <div class="py-8 text-center border border-dashed border-neutral-200 dark:border-neutral-700 text-xs text-neutral-400">
-          No applications mounted on this domain yet.
-        </div>
+        <RavnerWeb.DS.empty_block title="No applications mounted on this domain yet." class="mt-5">
+          Attach an application to route traffic through this domain.
+        </RavnerWeb.DS.empty_block>
       <% else %>
-        <div
-          id="domain-serving-applications-list"
-          class="divide-y divide-neutral-100 dark:divide-neutral-800 border border-neutral-100 dark:border-neutral-800"
-        >
-          <div
+        <div id="domain-serving-applications-list" class="mt-5 flex flex-col gap-3">
+          <RavnerWeb.DS.card
             :for={%{mount: mount, upstream_deps: upstream_deps} <- @serving_applications}
             id={"domain-app-mount-#{mount.id}"}
-            class="p-4 flex flex-col gap-2"
+            class="flex flex-col gap-3 p-4"
           >
-            <div class="flex items-start justify-between gap-3">
-              <div class="flex items-center gap-2 flex-wrap">
-                <.link
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <RavnerWeb.DS.text_link
                   navigate={~p"/ownership/applications/#{mount.application.id}"}
-                  class="text-sm font-medium text-neutral-900 dark:text-neutral-100 hover:underline"
+                  class="font-semibold"
                 >
                   {mount.application.name}
-                </.link>
-                <span class="text-3xs font-mono px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700">
-                  {mount.mount_path}
-                </span>
-                <.synergy_badge tone={:accent}>{mount.role}</.synergy_badge>
-                <.synergy_badge tone={
-                  if(mount.application.code_custody == "agency", do: :warning, else: :neutral)
-                }>
+                </RavnerWeb.DS.text_link>
+                <RavnerWeb.DS.tag>{mount.mount_path}</RavnerWeb.DS.tag>
+                <RavnerWeb.DS.tag tone="active">{mount.role}</RavnerWeb.DS.tag>
+                <RavnerWeb.DS.status_badge tone={custody_tone(mount.application.code_custody)}>
                   Code: {mount.application.code_custody || "internal"}
-                </.synergy_badge>
-                <.synergy_badge tone={
-                  case mount.application.documentation_status do
-                    "documented" -> :success
-                    "partial" -> :warning
-                    _ -> :danger
-                  end
-                }>
+                </RavnerWeb.DS.status_badge>
+                <RavnerWeb.DS.status_badge tone={docs_tone(mount.application.documentation_status)}>
                   Docs: {mount.application.documentation_status || "undocumented"}
-                </.synergy_badge>
+                </RavnerWeb.DS.status_badge>
               </div>
-              <.synergy_button
+              <RavnerWeb.DS.button
                 :if={@can_manage?}
                 id={"btn-detach-domain-app-#{mount.id}"}
                 size={:xs}
@@ -797,99 +437,163 @@ defmodule RavnerWeb.DomainLive.ShowGovernanceTab do
                 phx-value-mount_path={mount.mount_path}
               >
                 Detach
-              </.synergy_button>
+              </RavnerWeb.DS.button>
             </div>
 
             <div
               :if={(mount.application.documentation_links || []) != []}
-              class="flex items-center gap-2 flex-wrap text-2xs"
+              class="flex flex-wrap items-center gap-3 text-sm"
             >
-              <span class="uppercase font-mono text-3xs text-neutral-400">Docs:</span>
-              <a
+              <span class="text-(--muted)">Docs</span>
+              <RavnerWeb.DS.text_link
                 :for={link <- mount.application.documentation_links}
                 href={link.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:border-neutral-500 transition-colors"
               >
-                <span>{link.title}</span>
-                <.icon name="hero-arrow-top-right-on-square" class="w-3 h-3 text-neutral-400" />
-              </a>
+                {link.title}
+              </RavnerWeb.DS.text_link>
             </div>
 
-            <div :if={upstream_deps != []} class="flex items-center gap-2 flex-wrap text-2xs">
-              <span class="uppercase font-mono text-3xs text-neutral-400">Depends on:</span>
-              <.link
+            <div :if={upstream_deps != []} class="flex flex-wrap items-center gap-3 text-sm">
+              <span class="text-(--muted)">Depends on</span>
+              <RavnerWeb.DS.text_link
                 :for={dep <- upstream_deps}
                 navigate={~p"/ownership/applications/#{dep.target_application.id}"}
-                class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:underline"
               >
-                <span>{dep.target_application.name}</span>
-                <span class="text-4xs font-mono text-neutral-400">({dep.dependency_type})</span>
-              </.link>
+                {dep.target_application.name}
+                <span class="text-(--muted)">({dep.dependency_type})</span>
+              </RavnerWeb.DS.text_link>
             </div>
-          </div>
+          </RavnerWeb.DS.card>
         </div>
       <% end %>
-    </div>
+    </RavnerWeb.DS.card>
 
     <.synergy_modal
       :if={@attaching_application?}
       id="modal-attach-domain-app"
       show={true}
-      title="Attach Serving Application"
-      subtitle={"Mount an application, backend proxy, or WebComponent on #{@domain.name}."}
+      title="Attach serving application"
+      subtitle={"Mount an application, backend proxy or web component on #{@domain.name}."}
       on_close="close_attach_application"
     >
       <form id="form-attach-domain-app" phx-submit="attach_domain_application" class="space-y-4">
-        <div>
-          <label class="block text-3xs uppercase tracking-widest text-neutral-500 mb-1.5">
-            Application
-          </label>
-          <select name="application_id" required class="input-line w-full text-xs">
-            <option :for={app <- @all_applications} value={app.id}>
-              {app.name} ({app.app_type})
-            </option>
-          </select>
-        </div>
+        <RavnerWeb.DS.select
+          name="application_id"
+          label="Application"
+          value={nil}
+          options={for app <- @all_applications, do: {"#{app.name} (#{app.app_type})", app.id}}
+          required
+        />
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-3xs uppercase tracking-widest text-neutral-500 mb-1.5">
-              Mount Path
-            </label>
+            <label class="form-label" for="attach-mount-path">Mount path</label>
             <input
+              id="attach-mount-path"
               type="text"
               name="mount_path"
               value="/"
               placeholder="/, /shop, /api, /locator"
-              class="input-line w-full text-xs font-mono"
+              class="input-line mt-1.5 w-full font-mono"
             />
           </div>
-          <div>
-            <label class="block text-3xs uppercase tracking-widest text-neutral-500 mb-1.5">
-              Role
-            </label>
-            <select name="role" class="input-line w-full text-xs">
-              <option value="primary">Primary App</option>
-              <option value="path_proxy">Path Proxy / Subpath</option>
-              <option value="webcomponent">WebComponent / Widget</option>
-              <option value="api">API Backend</option>
-              <option value="other">Other</option>
-            </select>
-          </div>
+          <RavnerWeb.DS.select
+            name="role"
+            label="Role"
+            value="primary"
+            options={[
+              {"Primary app", "primary"},
+              {"Path proxy / subpath", "path_proxy"},
+              {"Web component / widget", "webcomponent"},
+              {"API backend", "api"},
+              {"Other", "other"}
+            ]}
+          />
         </div>
 
         <div class="flex justify-end gap-2 pt-2">
-          <.synergy_button type="button" phx-click="close_attach_application">
+          <RavnerWeb.DS.button type="button" phx-click="close_attach_application">
             Cancel
-          </.synergy_button>
-          <.synergy_button type="submit" variant={:filled} id="btn-submit-attach-domain-app">
-            Attach Application
-          </.synergy_button>
+          </RavnerWeb.DS.button>
+          <RavnerWeb.DS.button type="submit" variant={:primary} id="btn-submit-attach-domain-app">
+            Attach application
+          </RavnerWeb.DS.button>
         </div>
       </form>
     </.synergy_modal>
     """
   end
+
+  attr :person, :map, default: nil
+  attr :email, :string, default: nil
+  attr :inherited?, :boolean, default: false
+  attr :link?, :boolean, default: false
+
+  defp contact(%{person: nil, email: nil} = assigns) do
+    ~H"""
+    <span class="text-sm text-(--muted)">Unassigned</span>
+    """
+  end
+
+  defp contact(%{person: nil} = assigns) do
+    ~H"""
+    <a href={"mailto:#{@email}"} class="truncate text-sm text-(--text-strong) hover:underline">
+      {@email}
+    </a>
+    """
+  end
+
+  defp contact(assigns) do
+    ~H"""
+    <div class="flex flex-wrap items-center gap-2">
+      <RavnerWeb.DS.person_row
+        initials={RavnerWeb.DS.initials(@person.first_name, @person.last_name)}
+        name={person_name(@person)}
+        navigate={if @link?, do: ~p"/ownership/people/#{@person.id}"}
+      >
+        <:trailing :if={@inherited?}>
+          <RavnerWeb.DS.tag>From project</RavnerWeb.DS.tag>
+        </:trailing>
+      </RavnerWeb.DS.person_row>
+      <a
+        :if={@email}
+        href={"mailto:#{@email}"}
+        title={@email}
+        class="text-sm text-(--muted) hover:text-(--text-strong)"
+      >
+        <.icon name="hero-envelope" class="size-3.5" />
+      </a>
+    </div>
+    """
+  end
+
+  defp inherited?(domain) do
+    domain.lifecycle_state == :redirect_internal && domain.redirect_target_domain != nil
+  end
+
+  defp person_name(nil), do: nil
+  defp person_name(person), do: "#{person.first_name} #{person.last_name}"
+
+  defp project_option_label(p) do
+    managers =
+      [
+        p.project_manager && "PM: #{person_name(p.project_manager)}",
+        p.product_owner && "PO: #{person_name(p.product_owner)}"
+      ]
+      |> Enum.reject(&is_nil/1)
+
+    case managers do
+      [] -> p.name
+      list -> "#{p.name} (#{Enum.join(list, " · ")})"
+    end
+  end
+
+  defp custody_tone("agency"), do: :warning
+  defp custody_tone(_), do: :neutral
+
+  defp docs_tone("documented"), do: :success
+  defp docs_tone("partial"), do: :warning
+  defp docs_tone(_), do: :danger
 end

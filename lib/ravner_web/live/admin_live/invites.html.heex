@@ -3,11 +3,11 @@
   current_scope={@current_scope}
   current_path={assigns[:current_path]}
 >
-  <div class="max-w-6xl mx-auto px-6 py-8">
+  <div class="page-container py-8">
     <div class="flex items-center justify-between mb-6">
       <div>
-        <h1 class="text-2xl font-light tracking-tight">Invites</h1>
-        <p class="text-sm font-light text-neutral-500 mt-1">Invite team members by email</p>
+        <h1 class="font-display text-3xl text-(--text-strong)">Invites</h1>
+        <p class="text-sm font-normal text-(--muted) mt-1">Invite team members by email</p>
       </div>
       <.link patch={~p"/admin/invites/new"} class="btn-line-filled text-xs">
         <.icon name="hero-envelope" class="w-4 h-4" /> New invite
@@ -15,35 +15,25 @@
     </div>
 
     <%!-- Identity Sub-Navigation Tabs --%>
-    <div class="flex items-center gap-6 border-b border-neutral-100 mb-8 pb-px dark:border-neutral-800">
-      <.link
-        navigate={~p"/admin/users"}
-        class="text-xs font-normal uppercase tracking-widest pb-4 border-b-2 border-transparent text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 transition-all duration-200"
-      >
-        System Users
-      </.link>
-      <.link
-        navigate={~p"/admin/people"}
-        class="text-xs font-normal uppercase tracking-widest pb-4 border-b-2 border-transparent text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 transition-all duration-200"
-      >
+    <RavnerWeb.DS.tab_list label="Section views">
+      <RavnerWeb.DS.tab active={false} navigate={~p"/admin/users"}>System Users</RavnerWeb.DS.tab>
+      <RavnerWeb.DS.tab active={false} navigate={~p"/admin/people"}>
         People (Governance)
-      </.link>
-      <.link
-        navigate={~p"/admin/invites"}
-        class="text-xs font-normal uppercase tracking-widest pb-4 border-b-2 border-neutral-900 text-neutral-900 font-medium dark:border-neutral-100 dark:text-neutral-100 transition-all duration-200"
-      >
-        Invites
-      </.link>
-    </div>
+      </RavnerWeb.DS.tab>
+      <RavnerWeb.DS.tab active={true} navigate={~p"/admin/invites"}>Invites</RavnerWeb.DS.tab>
+    </RavnerWeb.DS.tab_list>
 
     <%= if @invites == [] do %>
-      <div class="text-center py-20 border border-neutral-200">
-        <.icon name="hero-envelope" class="w-8 h-8 text-neutral-300 mx-auto mb-4" />
-        <p class="text-sm font-light text-neutral-400">No invites yet</p>
+      <div class="text-center py-20 card-line">
+        <.icon
+          name="hero-envelope"
+          class="w-8 h-8 text-(--muted) mx-auto mb-4"
+        />
+        <p class="text-sm font-normal text-(--muted)">No invites yet</p>
       </div>
     <% else %>
-      <div class="border border-neutral-200 divide-y divide-neutral-100">
-        <div class="grid grid-cols-[1fr_auto_auto_auto_auto_auto] gap-4 px-6 py-3 text-xs font-light tracking-wide uppercase text-neutral-400">
+      <div class="card-line divide-y divide-(--border)">
+        <div class="grid grid-cols-[1fr_auto_auto_auto_auto_auto] gap-4 px-6 py-3 text-xs font-normal text-(--muted)">
           <span>Email</span>
           <span>Role</span>
           <span>Status</span>
@@ -55,45 +45,45 @@
         <%= for invite <- @invites do %>
           <div
             id={"invite-#{invite.id}"}
-            class="grid grid-cols-[1fr_auto_auto_auto_auto_auto] gap-4 items-center px-6 py-4 hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-800"
+            class="grid grid-cols-[1fr_auto_auto_auto_auto_auto] gap-4 items-center px-6 py-4 hover:bg-(--surface-muted) transition-colors"
           >
             <div>
               <div class="text-sm font-normal">{invite.email}</div>
               <div class="flex items-center gap-2 mt-0.5 flex-wrap">
                 <%= if invite.name do %>
-                  <span class="text-xs font-light text-neutral-500">{invite.name}</span>
+                  <span class="text-xs font-normal text-(--muted)">{invite.name}</span>
                 <% end %>
                 <%= if invite.target_project_id && @project_names[invite.target_project_id] do %>
-                  <span class="inline-flex items-center gap-1 text-3xs text-primary-700 bg-primary-50 dark:bg-primary-950/40 dark:text-primary-300 px-1.5 py-0.5 border border-primary-200 dark:border-primary-800">
+                  <span class="inline-flex items-center gap-1 text-xs text-primary-700 bg-primary-50 dark:bg-primary-950/40 dark:text-primary-300 px-1.5 py-0.5 border border-primary-200 dark:border-primary-800">
                     Project: {@project_names[invite.target_project_id]}
                   </span>
                 <% end %>
                 <%= if invite.target_brand_id && @brand_names[invite.target_brand_id] do %>
-                  <span class="inline-flex items-center gap-1 text-3xs text-primary-700 bg-primary-50 dark:bg-primary-950/40 dark:text-primary-300 px-1.5 py-0.5 border border-primary-200 dark:border-primary-800">
+                  <span class="inline-flex items-center gap-1 text-xs text-primary-700 bg-primary-50 dark:bg-primary-950/40 dark:text-primary-300 px-1.5 py-0.5 border border-primary-200 dark:border-primary-800">
                     Brand: {@brand_names[invite.target_brand_id]}
                   </span>
                 <% end %>
                 <%= if invite.target_organization_id && @org_names[invite.target_organization_id] do %>
-                  <span class="inline-flex items-center gap-1 text-3xs text-primary-700 bg-primary-50 dark:bg-primary-950/40 dark:text-primary-300 px-1.5 py-0.5 border border-primary-200 dark:border-primary-800">
+                  <span class="inline-flex items-center gap-1 text-xs text-primary-700 bg-primary-50 dark:bg-primary-950/40 dark:text-primary-300 px-1.5 py-0.5 border border-primary-200 dark:border-primary-800">
                     Company: {@org_names[invite.target_organization_id]}
                   </span>
                 <% end %>
               </div>
             </div>
-            <div class="text-xs font-light text-neutral-600 w-28 text-center">
+            <div class="text-xs font-normal text-(--muted) w-28 text-center">
               {Ravner.Accounts.User.role_label(invite.role)}
             </div>
             <div class="w-16 text-center">
               <%= if invite.accepted_at do %>
-                <span class="text-xs font-light text-emerald-600">accepted</span>
+                <span class="text-xs font-normal text-(--success)">accepted</span>
               <% else %>
-                <span class="text-xs font-light text-neutral-400">pending</span>
+                <span class="text-xs font-normal text-(--muted)">pending</span>
               <% end %>
             </div>
-            <div class="text-xs font-light text-neutral-400 w-36 truncate">
+            <div class="text-xs font-normal text-(--muted) w-36 truncate">
               {invite.invited_by && invite.invited_by.email}
             </div>
-            <div class="text-xs font-light text-neutral-400 w-24">
+            <div class="text-xs font-normal text-(--muted) w-24">
               {Calendar.strftime(invite.expires_at, "%b %d, %Y")}
             </div>
             <div class="flex items-center justify-end">
@@ -102,7 +92,7 @@
                   type="button"
                   phx-click="show_invite_link"
                   phx-value-token={invite.token}
-                  class="text-neutral-400 hover:text-neutral-700 transition-colors p-1"
+                  class="text-(--muted) hover:text-(--muted) transition-colors p-1"
                   title="View / Copy Invite Link"
                 >
                   <.icon name="hero-link" class="w-4 h-4" />

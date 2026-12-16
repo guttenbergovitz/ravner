@@ -105,7 +105,7 @@ export const TopologyGraph = {
             "text-valign": "center",
             "text-halign": "center",
             "font-size": "10px",
-            "font-family": "Lato, ui-sans-serif, system-ui, sans-serif",
+            "font-family": "DM Sans, ui-sans-serif, system-ui, sans-serif",
             color: "data(textColor)",
             "background-color": "data(bgColor)",
             "border-color": "data(borderColor)",
@@ -172,13 +172,13 @@ export const TopologyGraph = {
       const neighborhood = node.closedNeighborhood()
       this.cy.elements().addClass("dimmed").removeClass("highlighted")
       neighborhood.removeClass("dimmed").addClass("highlighted")
-      this.pushEvent("topology_select_node", { id: node.id() })
+      if (this.el.dataset.select !== "off") this.pushEvent("topology_select_node", { id: node.id() })
     })
 
     this.cy.on("tap", (evt) => {
       if (evt.target === this.cy) {
         this.cy.elements().removeClass("dimmed highlighted")
-        this.pushEvent("topology_select_node", { id: null })
+        if (this.el.dataset.select !== "off") this.pushEvent("topology_select_node", { id: null })
       }
     })
 

@@ -5,7 +5,18 @@ defmodule RavnerWeb.OwnershipLive.PersonShow do
   alias Ravner.Inventory.OwnershipStats
 
   @impl true
-  def mount(%{"id" => id}, _session, socket) do
+  def mount(%{"id" => id} = params, session, socket) do
+    if Inventory.record_exists?(Ravner.Inventory.Person, id) do
+      do_mount(params, session, socket)
+    else
+      {:ok,
+       socket
+       |> put_flash(:error, "Person not found.")
+       |> push_navigate(to: ~p"/ownership")}
+    end
+  end
+
+  defp do_mount(%{"id" => id}, _session, socket) do
     person = Inventory.get_person!(id)
     stats = OwnershipStats.person_stats(id)
     all_roles = OwnershipStats.list_roles_for_person(id)

@@ -40,7 +40,7 @@ defmodule RavnerWeb.AdminLive.SettingsTest do
       {:ok, _view, html} = live(conn, ~p"/admin/settings")
 
       assert html =~ "ProjectDiscovery Chaos"
-      assert html =~ "Lonkero License"
+      refute html =~ "Lonkero License"
       refute html =~ "SecurityTrails"
       refute html =~ "Shodan"
     end

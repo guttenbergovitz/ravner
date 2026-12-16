@@ -1,68 +1,28 @@
-<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
-  <div class="max-w-[1400px] mx-auto px-6 py-10">
-    <%!-- Breadcrumbs --%>
-    <nav class="text-xs font-light text-neutral-400 mb-6 flex items-center gap-2">
-      <.link navigate={~p"/ownership"} class="hover:text-neutral-600 transition-colors">
-        Ownership
-      </.link>
-      <.icon name="hero-chevron-right" class="w-3 h-3" />
-      <span class="text-neutral-600 dark:text-neutral-300">
-        Digital Landscape
-      </span>
-    </nav>
-
-    <%!-- Header --%>
-    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8 border-b border-neutral-100 pb-8 dark:border-neutral-800">
-      <div>
-        <div class="flex items-center gap-3 mb-2 flex-wrap">
-          <h1 class="text-3xl font-light tracking-tight text-neutral-900 dark:text-neutral-100">
-            Enterprise Digital Landscape
-          </h1>
-          <span class="text-3xs font-mono uppercase px-2 py-0.5 rounded border border-purple-200 bg-purple-50 text-purple-700 dark:border-purple-900 dark:bg-purple-950 dark:text-purple-300">
-            ArchiMate 3.1 (BDAT)
-          </span>
+<Layouts.section_shell
+  flash={@flash}
+  current_scope={@current_scope}
+  current_path={assigns[:current_path]}
+  label="Section navigation"
+  sidebar_id="page-sidebar"
+>
+  <:sidebar>
+    <Layouts.page_sidebar current_path={assigns[:current_path]} current_scope={@current_scope} />
+  </:sidebar>
+  <div class="page-container py-10">
+    <RavnerWeb.DS.page_header
+      eyebrow="ArchiMate 3.1 (BDAT)"
+      title="Enterprise digital landscape"
+      lead="Value streams → capabilities → applications → nodes & datastores"
+    >
+      <:stats>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-x-8 gap-y-4 pt-2">
+          <RavnerWeb.DS.stat label="Applications" value={length(@applications)} />
+          <RavnerWeb.DS.stat label="Value streams" value={length(@value_streams)} />
+          <RavnerWeb.DS.stat label="Capabilities" value={length(@capabilities)} />
+          <RavnerWeb.DS.stat label="Environments" value={length(@hosting_environments)} />
         </div>
-        <p class="text-xs font-light text-neutral-500 uppercase tracking-widest">
-          Value Streams &rarr; Capabilities &rarr; Applications &rarr; Nodes & Datastores
-        </p>
-      </div>
-
-      <%!-- Stats Counters --%>
-      <div class="flex gap-6 sm:gap-8 shrink-0">
-        <div>
-          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
-            Applications
-          </div>
-          <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
-            {length(@applications)}
-          </div>
-        </div>
-        <div class="border-l border-neutral-100 dark:border-neutral-800 pl-6 sm:pl-8">
-          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
-            Value Streams
-          </div>
-          <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
-            {length(@value_streams)}
-          </div>
-        </div>
-        <div class="border-l border-neutral-100 dark:border-neutral-800 pl-6 sm:pl-8">
-          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
-            Capabilities
-          </div>
-          <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
-            {length(@capabilities)}
-          </div>
-        </div>
-        <div class="border-l border-neutral-100 dark:border-neutral-800 pl-6 sm:pl-8">
-          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
-            Environments
-          </div>
-          <div class="text-2xl font-light text-neutral-900 dark:text-neutral-100">
-            {length(@hosting_environments)}
-          </div>
-        </div>
-      </div>
-    </div>
+      </:stats>
+    </RavnerWeb.DS.page_header>
 
     <%!-- Top Navigation Tabs (Shared) --%>
     <RavnerWeb.Components.OwnershipNav.ownership_tabs
@@ -71,68 +31,44 @@
       class="mb-6"
     />
 
-    <%!-- Internal Tab Navigation --%>
-    <div class="flex items-center gap-1 mb-8 bg-neutral-100 dark:bg-neutral-800 p-1 rounded-sm w-fit">
-      <.link
+    <%!-- Internal tabs: URL-driven, same tab atom as everywhere else --%>
+    <RavnerWeb.DS.tab_list label="Landscape views" class="mb-8">
+      <RavnerWeb.DS.tab
+        active={@current_tab == "catalog"}
         patch={~p"/ownership/landscape?tab=catalog"}
-        class={[
-          "text-xs font-medium px-4 py-2 rounded-sm transition-all",
-          if(@current_tab == "catalog",
-            do: "bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm",
-            else: "text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300"
-          )
-        ]}
       >
         Catalog
-      </.link>
-      <.link
+      </RavnerWeb.DS.tab>
+      <RavnerWeb.DS.tab
+        active={@current_tab == "value_streams"}
         patch={~p"/ownership/landscape?tab=value_streams"}
-        class={[
-          "text-xs font-medium px-4 py-2 rounded-sm transition-all",
-          if(@current_tab == "value_streams",
-            do: "bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm",
-            else: "text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300"
-          )
-        ]}
       >
-        Value Streams ({length(@value_streams)})
-      </.link>
-      <.link
+        Value streams <span class="tabular-nums text-(--muted)">{length(@value_streams)}</span>
+      </RavnerWeb.DS.tab>
+      <RavnerWeb.DS.tab
+        active={@current_tab == "capabilities"}
         patch={~p"/ownership/landscape?tab=capabilities"}
-        class={[
-          "text-xs font-medium px-4 py-2 rounded-sm transition-all",
-          if(@current_tab == "capabilities",
-            do: "bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm",
-            else: "text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300"
-          )
-        ]}
       >
-        Capabilities ({length(@capabilities)})
-      </.link>
-      <.link
+        Capabilities <span class="tabular-nums text-(--muted)">{length(@capabilities)}</span>
+      </RavnerWeb.DS.tab>
+      <RavnerWeb.DS.tab
+        active={@current_tab == "matrix"}
         patch={~p"/ownership/landscape?tab=matrix"}
-        class={[
-          "text-xs font-medium px-4 py-2 rounded-sm transition-all",
-          if(@current_tab == "matrix",
-            do: "bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-sm",
-            else: "text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-300"
-          )
-        ]}
       >
         Matrix
-      </.link>
-    </div>
+      </RavnerWeb.DS.tab>
+    </RavnerWeb.DS.tab_list>
 
     <%!-- Tab Content --%>
     <%= cond do %>
       <% @current_tab == "catalog" -> %>
-        <%!-- Catalog Tab: Filter Bar (Search + Governance Quick Filters + Type Select + View Switcher) --%>
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
-          <div class="flex flex-wrap items-center gap-2.5 flex-1">
-            <div class="relative w-full sm:w-72">
+        <%!-- Catalog filter bar: search and type first, quick filters next, view switch and create on the right --%>
+        <div class="mb-6 flex flex-col gap-4">
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="relative w-full sm:w-80">
               <.icon
                 name="hero-magnifying-glass"
-                class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none"
+                class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-(--muted)"
               />
               <form phx-change="search" phx-submit="search" id="landscape-search-form">
                 <input
@@ -141,18 +77,18 @@
                   name="query"
                   value={@search_query}
                   phx-debounce="200"
-                  placeholder="Filter applications by name or slug..."
-                  class="w-full pl-9 pr-8 py-2 text-xs border border-neutral-200 bg-white placeholder-neutral-400 focus:outline-none focus:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100"
+                  placeholder="Filter applications by name or slug…"
+                  class="input-line w-full pl-9 pr-9"
                 />
               </form>
               <button
                 :if={@search_query != ""}
                 type="button"
                 phx-click="clear_search"
-                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 cursor-pointer"
-                title="Clear search"
+                aria-label="Clear search"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-(--muted) hover:text-(--text-strong)"
               >
-                <.icon name="hero-x-mark" class="w-3.5 h-3.5" />
+                <.icon name="hero-x-mark" class="size-3.5" />
               </button>
             </div>
 
@@ -160,133 +96,86 @@
               <select
                 id="landscape-filter-type"
                 name="type"
-                class="py-2 pl-3 pr-7 text-xs border border-neutral-200 bg-white text-neutral-700 focus:outline-none focus:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200"
+                class="input-line pr-8"
+                aria-label="Application type"
               >
-                <option value="all" selected={@filter_type == "all"}>All Types</option>
-                <%= for type <- ["website", "storefront", "api", "cms", "crm", "pim", "erp", "portal", "integration_hub"] do %>
+                <option value="all" selected={@filter_type == "all"}>All types</option>
+                <%= for type <- ~w(website storefront api cms crm pim erp portal integration_hub) do %>
                   <option value={type} selected={@filter_type == type}>
                     {String.replace(type, "_", " ") |> String.capitalize()}
                   </option>
                 <% end %>
               </select>
             </form>
-
-            <%!-- Governance Quick Filters --%>
-            <button
-              id="landscape-filter-critical"
-              type="button"
-              phx-click="filter_criticality"
-              phx-value-criticality={
-                if(@filter_criticality == "critical", do: "all", else: "critical")
-              }
-              class={[
-                "text-3xs uppercase font-mono px-2.5 py-1.5 rounded border transition-colors cursor-pointer",
-                if(@filter_criticality == "critical",
-                  do: "bg-red-600 text-white border-red-600",
-                  else:
-                    "bg-red-50 text-red-700 border-red-200 hover:bg-red-100 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800"
-                )
-              ]}
-            >
-              Critical Only
-            </button>
-            <button
-              id="landscape-filter-missing-owner"
-              type="button"
-              phx-click="toggle_gov_filter"
-              phx-value-filter="missing_owner"
-              class={[
-                "text-3xs uppercase font-mono px-2.5 py-1.5 rounded border transition-colors cursor-pointer",
-                if(@filter_missing_owner?,
-                  do: "bg-amber-600 text-white border-amber-600",
-                  else:
-                    "bg-white text-neutral-600 border-neutral-200 hover:border-neutral-400 dark:bg-neutral-800 dark:text-neutral-300 dark:border-neutral-700"
-                )
-              ]}
-            >
-              Missing Owner
-            </button>
-            <button
-              id="landscape-filter-agency"
-              type="button"
-              phx-click="toggle_gov_filter"
-              phx-value-filter="agency_code"
-              class={[
-                "text-3xs uppercase font-mono px-2.5 py-1.5 rounded border transition-colors cursor-pointer",
-                if(@filter_agency_code?,
-                  do: "bg-purple-600 text-white border-purple-600",
-                  else:
-                    "bg-white text-neutral-600 border-neutral-200 hover:border-neutral-400 dark:bg-neutral-800 dark:text-neutral-300 dark:border-neutral-700"
-                )
-              ]}
-            >
-              Agency Code
-            </button>
-            <button
-              id="landscape-filter-undocumented"
-              type="button"
-              phx-click="toggle_gov_filter"
-              phx-value-filter="undocumented"
-              class={[
-                "text-3xs uppercase font-mono px-2.5 py-1.5 rounded border transition-colors cursor-pointer",
-                if(@filter_undocumented?,
-                  do:
-                    "bg-neutral-900 text-white border-neutral-900 dark:bg-neutral-100 dark:text-neutral-900",
-                  else:
-                    "bg-white text-neutral-600 border-neutral-200 hover:border-neutral-400 dark:bg-neutral-800 dark:text-neutral-300 dark:border-neutral-700"
-                )
-              ]}
-            >
-              Undocumented
-            </button>
           </div>
 
-          <div class="flex items-center gap-2.5 shrink-0">
-            <div class="inline-flex border border-neutral-200 dark:border-neutral-700 rounded-sm overflow-hidden">
-              <button
+          <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-(--border) pt-4">
+            <div class="flex flex-wrap items-center gap-2">
+              <RavnerWeb.DS.toggle
+                id="landscape-filter-critical"
+                active={@filter_criticality == "critical"}
+                phx-click="filter_criticality"
+                phx-value-criticality={
+                  if(@filter_criticality == "critical", do: "all", else: "critical")
+                }
+              >
+                Critical only
+              </RavnerWeb.DS.toggle>
+              <RavnerWeb.DS.toggle
+                id="landscape-filter-missing-owner"
+                active={@filter_missing_owner?}
+                phx-click="toggle_gov_filter"
+                phx-value-filter="missing_owner"
+              >
+                Missing owner
+              </RavnerWeb.DS.toggle>
+              <RavnerWeb.DS.toggle
+                id="landscape-filter-agency"
+                active={@filter_agency_code?}
+                phx-click="toggle_gov_filter"
+                phx-value-filter="agency_code"
+              >
+                Agency code
+              </RavnerWeb.DS.toggle>
+              <RavnerWeb.DS.toggle
+                id="landscape-filter-undocumented"
+                active={@filter_undocumented?}
+                phx-click="toggle_gov_filter"
+                phx-value-filter="undocumented"
+              >
+                Undocumented
+              </RavnerWeb.DS.toggle>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <RavnerWeb.DS.toggle
                 id="landscape-view-cards"
-                type="button"
+                active={@view_mode == "cards"}
                 phx-click="set_view_mode"
                 phx-value-mode="cards"
                 title="Cards view"
-                class={[
-                  "px-2.5 py-1.5 text-3xs font-mono uppercase cursor-pointer transition-colors",
-                  if(@view_mode == "cards",
-                    do: "bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900",
-                    else:
-                      "bg-white text-neutral-500 hover:text-neutral-800 dark:bg-neutral-800 dark:text-neutral-400"
-                  )
-                ]}
               >
                 Cards
-              </button>
-              <button
+              </RavnerWeb.DS.toggle>
+              <RavnerWeb.DS.toggle
                 id="landscape-view-table"
-                type="button"
+                active={@view_mode == "table"}
                 phx-click="set_view_mode"
                 phx-value-mode="table"
                 title="Compact table view"
-                class={[
-                  "px-2.5 py-1.5 text-3xs font-mono uppercase cursor-pointer transition-colors border-l border-neutral-200 dark:border-neutral-700",
-                  if(@view_mode == "table",
-                    do: "bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900",
-                    else:
-                      "bg-white text-neutral-500 hover:text-neutral-800 dark:bg-neutral-800 dark:text-neutral-400"
-                  )
-                ]}
               >
                 Table
-              </button>
-            </div>
-            <%= if @can_manage? do %>
-              <.link
-                navigate={~p"/ownership/applications/new"}
+              </RavnerWeb.DS.toggle>
+              <RavnerWeb.DS.link_button
+                :if={@can_manage?}
                 id="create-app-btn"
-                class="text-3xs uppercase tracking-widest text-emerald-700 hover:text-emerald-900 border border-emerald-300 bg-emerald-50/60 px-2.5 py-1.5 transition-colors dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300"
+                variant={:primary}
+                size={:sm}
+                navigate={~p"/ownership/applications/new"}
               >
-                + New Application
-              </.link>
-            <% end %>
+                <.icon name="hero-plus" class="size-3.5" /> New application
+              </RavnerWeb.DS.link_button>
+            </div>
           </div>
         </div>
 
@@ -298,519 +187,354 @@
           ) %>
 
         <%= if filtered == [] do %>
-          <div class="py-20 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
-            <.icon name="hero-cube-transparent" class="w-12 h-12 text-neutral-300 mx-auto mb-4" />
-            <h3 class="text-sm font-light text-neutral-500 mb-2">
+          <RavnerWeb.DS.empty_block>
+            <.icon name="hero-cube-transparent" class="mx-auto mb-4 h-12 w-12 text-(--muted)" />
+            <p class="text-sm font-semibold text-(--text-strong)">
               No applications match your criteria
-            </h3>
-            <p class="text-xs font-light text-neutral-400 max-w-md mx-auto leading-relaxed mb-6">
-              Applications model functional digital systems (storefronts, APIs, integration hubs) binding domains, code repositories, datastores, and regulatory constraints under ArchiMate 3.1 governance.
             </p>
-            <%= if @can_manage? do %>
-              <.link
-                navigate={~p"/ownership/applications/new"}
-                class="btn-line text-xs py-2 px-4 inline-flex items-center gap-2"
-              >
-                <.icon name="hero-plus" class="w-4 h-4" /> Create First Application
-              </.link>
-            <% end %>
-          </div>
+            <p class="mx-auto mt-1 max-w-md text-xs text-(--muted)">
+              Applications model functional systems (storefronts, APIs, integration hubs) and bind domains, repositories, datastores and regulatory obligations.
+            </p>
+            <div :if={@can_manage?} class="mt-4">
+              <RavnerWeb.DS.link_button size={:sm} navigate={~p"/ownership/applications/new"}>
+                Create first application
+              </RavnerWeb.DS.link_button>
+            </div>
+          </RavnerWeb.DS.empty_block>
         <% else %>
           <%= if @view_mode == "table" do %>
-            <div
-              id="landscape-apps-table"
-              class="border border-neutral-200 dark:border-neutral-700 overflow-x-auto mb-12"
-            >
-              <table class="w-full text-left text-xs">
-                <thead class="bg-neutral-50 dark:bg-neutral-800/80 border-b border-neutral-200 dark:border-neutral-700 text-3xs uppercase font-mono text-neutral-400">
+            <RavnerWeb.DS.card id="landscape-apps-table" class="overflow-x-auto">
+              <table class="table-line">
+                <thead>
                   <tr>
-                    <th class="px-4 py-3 font-medium">Application</th>
-                    <th class="px-4 py-3 font-medium">Type</th>
-                    <th class="px-4 py-3 font-medium">Criticality</th>
-                    <th class="px-4 py-3 font-medium">Technical Owner</th>
-                    <th class="px-4 py-3 font-medium">Custody</th>
-                    <th class="px-4 py-3 font-medium">Docs</th>
-                    <th class="px-4 py-3 font-medium text-right">Assets</th>
-                    <th class="px-4 py-3 font-medium text-right">Actions</th>
+                    <th scope="col">Application</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Criticality</th>
+                    <th scope="col">Technical owner</th>
+                    <th scope="col">Custody</th>
+                    <th scope="col">Docs</th>
+                    <th scope="col" class="text-right">Assets</th>
+                    <th scope="col" class="text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800 bg-white dark:bg-neutral-900">
-                  <tr
-                    :for={app <- filtered}
-                    class="hover:bg-neutral-50/80 dark:hover:bg-neutral-800/40 transition-colors"
-                  >
-                    <td class="px-4 py-3">
-                      <.link
-                        navigate={~p"/ownership/applications/#{app.id}"}
-                        class="font-medium text-neutral-900 dark:text-neutral-100 hover:underline"
-                      >
+                <tbody>
+                  <tr :for={app <- filtered}>
+                    <td>
+                      <RavnerWeb.DS.text_link navigate={~p"/ownership/applications/#{app.id}"}>
                         {app.name}
-                      </.link>
-                      <div :if={app.project} class="text-3xs text-neutral-400 mt-0.5">
+                      </RavnerWeb.DS.text_link>
+                      <p :if={app.project} class="mt-0.5 text-xs text-(--muted)">
                         {app.project.name}
-                      </div>
+                      </p>
                     </td>
-                    <td class="px-4 py-3 font-mono text-3xs uppercase text-neutral-500">
-                      {app.app_type}
-                    </td>
-                    <td class="px-4 py-3">
-                      <span class={[
-                        "text-4xs uppercase font-mono px-1.5 py-0.5 border rounded",
-                        if(app.criticality in ["mission_critical", "tier_1"],
-                          do:
-                            "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-800",
-                          else:
-                            "bg-neutral-50 text-neutral-600 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700"
-                        )
-                      ]}>
+                    <td class="text-xs text-(--muted)">{app.app_type}</td>
+                    <td>
+                      <RavnerWeb.DS.status_badge tone={criticality_tone(app.criticality)}>
                         {app.criticality}
-                      </span>
+                      </RavnerWeb.DS.status_badge>
                     </td>
-                    <td class="px-4 py-3">
+                    <td>
                       <%= if app.technical_owner do %>
-                        <.link
-                          navigate={~p"/ownership/people/#{app.technical_owner.id}"}
-                          class="text-neutral-700 dark:text-neutral-300 hover:underline"
-                        >
+                        <RavnerWeb.DS.text_link navigate={
+                          ~p"/ownership/people/#{app.technical_owner.id}"
+                        }>
                           {app.technical_owner.first_name} {app.technical_owner.last_name}
-                        </.link>
+                        </RavnerWeb.DS.text_link>
                       <% else %>
-                        <span class="text-amber-600 dark:text-amber-400 text-3xs font-mono">
+                        <RavnerWeb.DS.status_badge tone={:warning}>
                           Unassigned
-                        </span>
+                        </RavnerWeb.DS.status_badge>
                       <% end %>
                     </td>
-                    <td class="px-4 py-3 font-mono text-3xs uppercase text-neutral-500">
-                      {app.code_custody || "internal"}
-                    </td>
-                    <td class="px-4 py-3 font-mono text-3xs uppercase">
-                      <span class={[
-                        app.documentation_status == "documented" &&
-                          "text-emerald-600 dark:text-emerald-400",
-                        app.documentation_status == "partial" &&
-                          "text-amber-600 dark:text-amber-400",
-                        app.documentation_status not in ["documented", "partial"] &&
-                          "text-red-500"
-                      ]}>
+                    <td class="text-xs text-(--muted)">{app.code_custody || "internal"}</td>
+                    <td>
+                      <RavnerWeb.DS.status_badge tone={doc_tone(app.documentation_status)}>
                         {app.documentation_status || "undocumented"}
-                      </span>
+                      </RavnerWeb.DS.status_badge>
                     </td>
-                    <td class="px-4 py-3 text-right font-mono text-3xs text-neutral-500">
-                      {length(app.domains || [])}d / {length(app.datastores || [])}db
+                    <td class="text-right font-mono text-xs text-(--muted)">
+                      {length(app.domains || [])} domains · {length(app.datastores || [])} stores
                     </td>
-                    <td class="px-4 py-3 text-right whitespace-nowrap space-x-3">
-                      <.link
-                        navigate={~p"/ownership/applications/#{app.id}?tab=topology"}
-                        class="text-purple-700 dark:text-purple-300 hover:underline"
-                      >
-                        Topology
-                      </.link>
-                      <.link
-                        navigate={~p"/ownership/applications/#{app.id}"}
-                        class="text-neutral-700 dark:text-neutral-200 hover:underline font-medium"
-                      >
-                        Manage &rarr;
-                      </.link>
+                    <td class="text-right whitespace-nowrap">
+                      <div class="flex justify-end gap-2">
+                        <RavnerWeb.DS.link_button
+                          size={:xs}
+                          navigate={~p"/ownership/applications/#{app.id}?tab=topology"}
+                        >
+                          Topology
+                        </RavnerWeb.DS.link_button>
+                        <RavnerWeb.DS.link_button
+                          size={:xs}
+                          navigate={~p"/ownership/applications/#{app.id}"}
+                        >
+                          Manage
+                        </RavnerWeb.DS.link_button>
+                      </div>
                     </td>
                   </tr>
                 </tbody>
               </table>
-            </div>
+            </RavnerWeb.DS.card>
           <% else %>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
-              <%= for app <- filtered do %>
-                <div class="border border-neutral-200 bg-white p-6 dark:border-neutral-700 dark:bg-neutral-800 flex flex-col justify-between hover:shadow-xs transition-shadow">
-                  <div>
-                    <div class="flex items-start justify-between gap-3 mb-3">
-                      <div>
-                        <span class="text-4xs uppercase tracking-wider px-1.5 py-0.5 rounded border font-mono bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800">
-                          {app.app_type}
-                        </span>
-                        <h3 class="text-lg font-light text-neutral-900 mt-2 dark:text-neutral-100">
-                          {app.name}
-                        </h3>
-                      </div>
-                      <span class={[
-                        "text-4xs uppercase font-mono px-1.5 py-0.5 border rounded",
-                        if(app.criticality in ["mission_critical", "tier_1"],
-                          do:
-                            "bg-red-50 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800",
-                          else:
-                            "bg-neutral-50 text-neutral-600 border-neutral-200 dark:bg-neutral-900 dark:text-neutral-300 dark:border-neutral-700"
-                        )
-                      ]}>
-                        {app.criticality}
-                      </span>
-                    </div>
-
-                    <%= if app.description do %>
-                      <p class="text-xs font-light text-neutral-500 mb-4 line-clamp-2 leading-relaxed">
-                        {app.description}
-                      </p>
-                    <% end %>
-
-                    <div class="space-y-2 text-xs border-t border-neutral-100 pt-4 dark:border-neutral-700/60">
-                      <div class="flex items-center justify-between text-neutral-500">
-                        <span class="text-3xs uppercase font-mono text-neutral-400">
-                          Project
-                        </span>
-                        <%= if app.project do %>
-                          <.link
-                            navigate={~p"/ownership/projects/#{app.project.id}?tab=landscape"}
-                            class="font-medium text-neutral-800 dark:text-neutral-200 hover:underline"
-                          >
-                            {app.project.name}
-                          </.link>
-                        <% else %>
-                          <span class="italic text-neutral-400 font-light">—</span>
-                        <% end %>
-                      </div>
-
-                      <div class="flex items-center justify-between text-neutral-500">
-                        <span class="text-3xs uppercase font-mono text-neutral-400">
-                          Tech Owner
-                        </span>
-                        <%= if app.technical_owner do %>
-                          <.link
-                            navigate={~p"/ownership/people/#{app.technical_owner.id}"}
-                            class="font-light text-neutral-700 dark:text-neutral-300 hover:underline"
-                          >
-                            {app.technical_owner.first_name} {app.technical_owner.last_name}
-                          </.link>
-                        <% else %>
-                          <span class="italic text-neutral-400 font-light">—</span>
-                        <% end %>
-                      </div>
-
-                      <div class="flex items-center justify-between text-neutral-500">
-                        <span class="text-3xs uppercase font-mono text-neutral-400">
-                          Hosting
-                        </span>
-                        <span class="font-light text-neutral-700 dark:text-neutral-300">
-                          {if app.hosting_environment,
-                            do:
-                              "#{app.hosting_environment.name} (#{app.hosting_environment.provider})",
-                            else: "—"}
-                        </span>
-                      </div>
-
-                      <div class="flex items-center justify-between text-neutral-500">
-                        <span class="text-3xs uppercase font-mono text-neutral-400">
-                          Datastores
-                        </span>
-                        <span class="font-mono text-neutral-700 dark:text-neutral-300">
-                          {length(app.datastores || [])}
-                        </span>
-                      </div>
-
-                      <div class="flex items-center justify-between text-neutral-500">
-                        <span class="text-3xs uppercase font-mono text-neutral-400">
-                          Domains
-                        </span>
-                        <span class="font-mono text-neutral-700 dark:text-neutral-300">
-                          {length(app.domains || [])}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="mt-6 pt-4 border-t border-neutral-100 dark:border-neutral-700/60 flex items-center justify-between">
-                    <span class="text-3xs uppercase font-mono text-neutral-400">
-                      Status: {app.lifecycle_state}
-                    </span>
-                    <div class="flex items-center gap-3">
-                      <.link
-                        id={"landscape-topology-link-#{app.id}"}
-                        navigate={~p"/ownership/applications/#{app.id}?tab=topology"}
-                        class="text-xs text-purple-700 hover:text-purple-900 dark:text-purple-300 dark:hover:text-purple-200 inline-flex items-center gap-1 font-medium"
-                        title="Open interactive application topology map"
-                      >
-                        Topology Map
-                      </.link>
-                      <.link
-                        navigate={~p"/ownership/applications/#{app.id}"}
-                        class="text-xs text-neutral-700 hover:text-neutral-900 dark:text-neutral-200 dark:hover:text-white inline-flex items-center gap-1 font-medium"
-                      >
-                        Manage <.icon name="hero-chevron-right" class="w-3.5 h-3.5" />
-                      </.link>
-                    </div>
-                  </div>
-                </div>
-              <% end %>
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+              <RavnerWeb.DS.resource_card
+                :for={app <- filtered}
+                title={app.name}
+                meta={app.app_type}
+              >
+                <:badges>
+                  <RavnerWeb.DS.status_badge tone={criticality_tone(app.criticality)}>
+                    {app.criticality}
+                  </RavnerWeb.DS.status_badge>
+                </:badges>
+                <p :if={app.description} class="line-clamp-2">{app.description}</p>
+                <RavnerWeb.DS.definition_list class="mt-4">
+                  <:item term="Project">
+                    <RavnerWeb.DS.text_link
+                      :if={app.project}
+                      navigate={~p"/ownership/projects/#{app.project.id}?tab=landscape"}
+                    >
+                      {app.project.name}
+                    </RavnerWeb.DS.text_link>
+                    <span :if={!app.project} class="text-(--muted)">—</span>
+                  </:item>
+                  <:item term="Tech owner">
+                    <RavnerWeb.DS.text_link
+                      :if={app.technical_owner}
+                      navigate={~p"/ownership/people/#{app.technical_owner.id}"}
+                    >
+                      {app.technical_owner.first_name} {app.technical_owner.last_name}
+                    </RavnerWeb.DS.text_link>
+                    <span :if={!app.technical_owner} class="text-(--muted)">—</span>
+                  </:item>
+                  <:item term="Hosting">
+                    {if app.hosting_environment,
+                      do: "#{app.hosting_environment.name} (#{app.hosting_environment.provider})",
+                      else: "—"}
+                  </:item>
+                  <:item term="Datastores">{length(app.datastores || [])}</:item>
+                  <:item term="Domains">{length(app.domains || [])}</:item>
+                </RavnerWeb.DS.definition_list>
+                <:footer>
+                  <span>Status: {app.lifecycle_state}</span>
+                  <span class="flex items-center gap-3">
+                    <RavnerWeb.DS.text_link
+                      id={"landscape-topology-link-#{app.id}"}
+                      navigate={~p"/ownership/applications/#{app.id}?tab=topology"}
+                      title="Open interactive application topology map"
+                    >
+                      Topology map
+                    </RavnerWeb.DS.text_link>
+                    <RavnerWeb.DS.text_link navigate={~p"/ownership/applications/#{app.id}"}>
+                      Manage →
+                    </RavnerWeb.DS.text_link>
+                  </span>
+                </:footer>
+              </RavnerWeb.DS.resource_card>
             </div>
           <% end %>
         <% end %>
       <% @current_tab == "value_streams" -> %>
-        <%!-- Value Streams Tab --%>
         <div class="space-y-6">
-          <div class="flex items-center justify-between">
-            <div>
-              <h2 class="text-sm font-medium text-neutral-800 dark:text-neutral-200">
-                Enterprise Value Streams
-              </h2>
-              <p class="text-xs font-light text-neutral-400 mt-0.5">
-                End-to-end business processes delivering value (e.g. Order to Cash, Product Enrichment).
-              </p>
-            </div>
-            <%= if @can_manage? do %>
-              <button
-                type="button"
+          <RavnerWeb.DS.section_header title="Enterprise value streams">
+            <:actions>
+              <RavnerWeb.DS.button
+                :if={@can_manage?}
+                size={:sm}
                 phx-click="open_create_value_stream"
-                class="btn-line text-2xs py-1 px-3 inline-flex items-center gap-1.5 text-emerald-600 border-emerald-200 hover:bg-emerald-50 dark:border-emerald-800 dark:hover:bg-emerald-950/40"
               >
-                <.icon name="hero-plus" class="w-3.5 h-3.5" /> Add Value Stream
-              </button>
-            <% end %>
-          </div>
+                <.icon name="hero-plus" class="h-3.5 w-3.5" /> Add value stream
+              </RavnerWeb.DS.button>
+            </:actions>
+          </RavnerWeb.DS.section_header>
+          <p class="-mt-4 text-xs text-(--muted)">
+            End-to-end business processes that deliver value (e.g. order to cash, product enrichment).
+          </p>
 
           <%= if @value_streams == [] do %>
-            <div class="py-16 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
-              <.icon name="hero-arrow-path" class="w-10 h-10 text-neutral-300 mx-auto mb-3" />
-              <h4 class="text-sm font-light text-neutral-500 mb-1">No value streams defined</h4>
-              <p class="text-xs font-light text-neutral-400 max-w-sm mx-auto mb-4">
-                Value streams represent end-to-end business processes (Order to Cash, Product Enrichment, Customer Onboarding).
+            <RavnerWeb.DS.empty_block>
+              <.icon name="hero-arrow-path" class="mx-auto mb-3 h-10 w-10 text-(--muted)" />
+              <p class="text-sm font-semibold text-(--text-strong)">No value streams defined</p>
+              <p class="mx-auto mt-1 max-w-sm text-xs text-(--muted)">
+                Value streams are end-to-end business processes such as order to cash or customer onboarding.
               </p>
-              <%= if @can_manage? do %>
-                <button
-                  type="button"
-                  phx-click="open_create_value_stream"
-                  class="btn-line text-xs py-1.5 px-3"
-                >
-                  Create First Value Stream
-                </button>
-              <% end %>
-            </div>
+              <div :if={@can_manage?} class="mt-4">
+                <RavnerWeb.DS.button size={:sm} phx-click="open_create_value_stream">
+                  Create first value stream
+                </RavnerWeb.DS.button>
+              </div>
+            </RavnerWeb.DS.empty_block>
           <% else %>
-            <div class="border border-neutral-200 bg-white divide-y divide-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:divide-neutral-700">
-              <%= for vs <- @value_streams do %>
-                <div class="p-4 flex items-center justify-between hover:bg-neutral-50 dark:hover:bg-neutral-700/50 transition-colors">
-                  <div class="flex-1">
-                    <div class="flex items-center gap-3 mb-1">
-                      <h4 class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
-                        {vs.name}
-                      </h4>
-                      <span class="text-4xs uppercase font-mono px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800">
-                        {vs.stage}
-                      </span>
-                      <span class="text-4xs uppercase font-mono px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600 border border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700">
-                        {vs.criticality}
-                      </span>
-                    </div>
-                    <%= if vs.description do %>
-                      <p class="text-xs text-neutral-500 font-light">{vs.description}</p>
-                    <% end %>
-                    <div class="flex items-center gap-4 mt-2 text-3xs text-neutral-400">
-                      <span>
-                        <span class="font-mono">{length(vs.applications || [])}</span>
-                        applications
-                      </span>
-                      <%= if vs.brand do %>
-                        <span>Brand: {vs.brand.name}</span>
-                      <% end %>
-                      <%= if vs.business_owner do %>
-                        <span>
-                          Owner: {vs.business_owner.first_name} {vs.business_owner.last_name}
-                        </span>
-                      <% end %>
-                    </div>
+            <RavnerWeb.DS.card class="divide-y divide-(--border) overflow-hidden">
+              <div
+                :for={vs <- @value_streams}
+                class="flex items-start justify-between gap-4 px-5 py-4"
+              >
+                <div class="min-w-0 flex-1 space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h4 class="text-sm font-semibold text-(--text-strong)">{vs.name}</h4>
+                    <RavnerWeb.DS.tag>{vs.stage}</RavnerWeb.DS.tag>
+                    <RavnerWeb.DS.tag>{vs.criticality}</RavnerWeb.DS.tag>
                   </div>
-                  <%= if @can_manage? do %>
-                    <div class="flex items-center gap-2">
-                      <button
-                        type="button"
-                        phx-click="edit_value_stream"
-                        phx-value-id={vs.id}
-                        class="text-neutral-400 hover:text-neutral-600 p-1"
-                        title="Edit"
-                      >
-                        <.icon name="hero-pencil" class="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        phx-click="delete_value_stream"
-                        phx-value-id={vs.id}
-                        data-confirm={"Delete value stream #{vs.name}?"}
-                        class="text-neutral-400 hover:text-red-600 p-1"
-                        title="Delete"
-                      >
-                        <.icon name="hero-trash" class="w-4 h-4" />
-                      </button>
-                    </div>
-                  <% end %>
+                  <p :if={vs.description} class="text-xs text-(--muted)">{vs.description}</p>
+                  <p class="flex flex-wrap gap-x-4 text-xs text-(--muted)">
+                    <span>
+                      <span class="font-mono text-(--text)">{length(vs.applications || [])}</span>
+                      applications
+                    </span>
+                    <span :if={vs.brand}>Brand: {vs.brand.name}</span>
+                    <span :if={vs.business_owner}>
+                      Owner: {vs.business_owner.first_name} {vs.business_owner.last_name}
+                    </span>
+                  </p>
                 </div>
-              <% end %>
-            </div>
+                <div :if={@can_manage?} class="flex shrink-0 items-center gap-1">
+                  <RavnerWeb.DS.button
+                    size={:xs}
+                    phx-click="edit_value_stream"
+                    phx-value-id={vs.id}
+                    title="Edit"
+                    aria-label={"Edit #{vs.name}"}
+                  >
+                    <.icon name="hero-pencil" class="h-3.5 w-3.5" />
+                  </RavnerWeb.DS.button>
+                  <RavnerWeb.DS.button
+                    size={:xs}
+                    phx-click="delete_value_stream"
+                    phx-value-id={vs.id}
+                    data-confirm={"Delete value stream #{vs.name}?"}
+                    title="Delete"
+                    aria-label={"Delete #{vs.name}"}
+                  >
+                    <.icon name="hero-trash" class="h-3.5 w-3.5" />
+                  </RavnerWeb.DS.button>
+                </div>
+              </div>
+            </RavnerWeb.DS.card>
           <% end %>
         </div>
       <% @current_tab == "capabilities" -> %>
-        <%!-- Capabilities Tab --%>
         <div class="space-y-6">
-          <div class="flex items-center justify-between">
-            <div>
-              <h2 class="text-sm font-medium text-neutral-800 dark:text-neutral-200">
-                Business Capabilities
-              </h2>
-              <p class="text-xs font-light text-neutral-400 mt-0.5">
-                Functional capabilities the enterprise needs (Payment Processing, PIM, Content Management).
-              </p>
-            </div>
-            <%= if @can_manage? do %>
-              <button
-                type="button"
+          <RavnerWeb.DS.section_header title="Business capabilities">
+            <:actions>
+              <RavnerWeb.DS.button
+                :if={@can_manage?}
+                size={:sm}
                 phx-click="open_create_capability"
-                class="btn-line text-2xs py-1 px-3 inline-flex items-center gap-1.5 text-emerald-600 border-emerald-200 hover:bg-emerald-50 dark:border-emerald-800 dark:hover:bg-emerald-950/40"
               >
-                <.icon name="hero-plus" class="w-3.5 h-3.5" /> Add Capability
-              </button>
-            <% end %>
-          </div>
+                <.icon name="hero-plus" class="h-3.5 w-3.5" /> Add capability
+              </RavnerWeb.DS.button>
+            </:actions>
+          </RavnerWeb.DS.section_header>
+          <p class="-mt-4 text-xs text-(--muted)">
+            What the organisation can do (payment processing, product information, content management).
+          </p>
 
           <%= if @capabilities == [] do %>
-            <div class="py-16 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
-              <.icon name="hero-puzzle-piece" class="w-10 h-10 text-neutral-300 mx-auto mb-3" />
-              <h4 class="text-sm font-light text-neutral-500 mb-1">No capabilities defined</h4>
-              <p class="text-xs font-light text-neutral-400 max-w-sm mx-auto mb-4">
-                Business capabilities describe what the organization can do (Payment Processing, Content Management, Customer Service).
+            <RavnerWeb.DS.empty_block>
+              <.icon name="hero-puzzle-piece" class="mx-auto mb-3 h-10 w-10 text-(--muted)" />
+              <p class="text-sm font-semibold text-(--text-strong)">No capabilities defined</p>
+              <p class="mx-auto mt-1 max-w-sm text-xs text-(--muted)">
+                Capabilities describe what the organisation can do, such as payment processing or customer service.
               </p>
-              <%= if @can_manage? do %>
-                <button
-                  type="button"
-                  phx-click="open_create_capability"
-                  class="btn-line text-xs py-1.5 px-3"
-                >
-                  Create First Capability
-                </button>
-              <% end %>
-            </div>
+              <div :if={@can_manage?} class="mt-4">
+                <RavnerWeb.DS.button size={:sm} phx-click="open_create_capability">
+                  Create first capability
+                </RavnerWeb.DS.button>
+              </div>
+            </RavnerWeb.DS.empty_block>
           <% else %>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              <%= for cap <- @capabilities do %>
-                <div class="border border-neutral-200 bg-white p-4 dark:border-neutral-700 dark:bg-neutral-800 hover:shadow-xs transition-shadow">
-                  <div class="flex items-start justify-between gap-2 mb-2">
-                    <div>
-                      <span class="text-4xs uppercase font-mono px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800">
-                        {cap.category || "core"}
-                      </span>
-                    </div>
-                    <%= if @can_manage? do %>
-                      <div class="flex items-center gap-1">
-                        <button
-                          type="button"
-                          phx-click="edit_capability"
-                          phx-value-id={cap.id}
-                          class="text-neutral-400 hover:text-neutral-600 p-0.5"
-                          title="Edit"
-                        >
-                          <.icon name="hero-pencil" class="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          phx-click="delete_capability"
-                          phx-value-id={cap.id}
-                          data-confirm={"Delete capability #{cap.name}?"}
-                          class="text-neutral-400 hover:text-red-600 p-0.5"
-                          title="Delete"
-                        >
-                          <.icon name="hero-trash" class="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    <% end %>
-                  </div>
-                  <h4 class="text-sm font-medium text-neutral-900 dark:text-neutral-100 mb-1">
-                    {cap.name}
-                  </h4>
-                  <%= if cap.description do %>
-                    <p class="text-xs text-neutral-500 font-light line-clamp-2">
-                      {cap.description}
-                    </p>
-                  <% end %>
-                  <div class="mt-3 pt-2 border-t border-neutral-100 dark:border-neutral-700 text-3xs text-neutral-400 font-mono">
-                    {length(cap.applications || [])} applications
-                  </div>
-                </div>
-              <% end %>
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+              <RavnerWeb.DS.resource_card
+                :for={cap <- @capabilities}
+                title={cap.name}
+                meta={cap.category || "core"}
+              >
+                <:actions :if={@can_manage?}>
+                  <RavnerWeb.DS.button
+                    size={:xs}
+                    phx-click="edit_capability"
+                    phx-value-id={cap.id}
+                    title="Edit"
+                    aria-label={"Edit #{cap.name}"}
+                  >
+                    <.icon name="hero-pencil" class="h-3.5 w-3.5" />
+                  </RavnerWeb.DS.button>
+                  <RavnerWeb.DS.button
+                    size={:xs}
+                    phx-click="delete_capability"
+                    phx-value-id={cap.id}
+                    data-confirm={"Delete capability #{cap.name}?"}
+                    title="Delete"
+                    aria-label={"Delete #{cap.name}"}
+                  >
+                    <.icon name="hero-trash" class="h-3.5 w-3.5" />
+                  </RavnerWeb.DS.button>
+                </:actions>
+                <p :if={cap.description} class="line-clamp-2">{cap.description}</p>
+                <:footer>
+                  <span>{length(cap.applications || [])} applications</span>
+                </:footer>
+              </RavnerWeb.DS.resource_card>
             </div>
           <% end %>
         </div>
       <% @current_tab == "matrix" -> %>
-        <%!-- Architecture Matrix Tab --%>
         <div class="space-y-6">
-          <div>
-            <h2 class="text-sm font-medium text-neutral-800 dark:text-neutral-200">
-              Architecture Matrix
-            </h2>
-            <p class="text-xs font-light text-neutral-400 mt-0.5">
-              Value Streams × Business Capabilities with applications at intersections.
-            </p>
-          </div>
+          <RavnerWeb.DS.section_header title="Architecture matrix" />
+          <p class="-mt-4 text-xs text-(--muted)">
+            Value streams against business capabilities, with applications at the intersections.
+          </p>
 
           <%= if @value_streams == [] or @capabilities == [] do %>
-            <div class="py-16 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50">
-              <.icon name="hero-table-cells" class="w-10 h-10 text-neutral-300 mx-auto mb-3" />
-              <h4 class="text-sm font-light text-neutral-500 mb-1">Matrix requires data</h4>
-              <p class="text-xs font-light text-neutral-400 max-w-sm mx-auto">
-                Create at least one value stream and one capability to view the architecture matrix.
+            <RavnerWeb.DS.empty_block>
+              <.icon name="hero-table-cells" class="mx-auto mb-3 h-10 w-10 text-(--muted)" />
+              <p class="text-sm font-semibold text-(--text-strong)">Matrix needs data</p>
+              <p class="mx-auto mt-1 max-w-sm text-xs text-(--muted)">
+                Create at least one value stream and one capability to see the matrix.
               </p>
-            </div>
+            </RavnerWeb.DS.empty_block>
           <% else %>
-            <div class="overflow-x-auto">
-              <table class="w-full border-collapse text-xs">
+            <RavnerWeb.DS.card class="overflow-x-auto">
+              <table class="table-line">
                 <thead>
                   <tr>
-                    <th class="border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 p-2 text-left font-medium text-neutral-600 dark:text-neutral-300 min-w-[140px]">
-                      Value Stream \ Capability
+                    <th scope="col">Value stream</th>
+                    <th :for={cap <- @capabilities} scope="col" class="text-center">
+                      <span class="block">{cap.name}</span>
+                      <span class="block text-xs font-normal text-(--muted)">
+                        {cap.category || "core"}
+                      </span>
                     </th>
-                    <%= for cap <- @capabilities do %>
-                      <th class="border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 p-2 text-center font-medium text-neutral-600 dark:text-neutral-300 min-w-[100px]">
-                        <div class="text-3xs uppercase">{cap.name}</div>
-                        <div class="text-4xs font-normal text-neutral-400">
-                          {cap.category || "core"}
-                        </div>
-                      </th>
-                    <% end %>
                   </tr>
                 </thead>
                 <tbody>
-                  <%= for vs <- @value_streams do %>
-                    <tr>
-                      <td class="border border-neutral-200 dark:border-neutral-700 bg-neutral-50/50 dark:bg-neutral-800/50 p-2">
-                        <div class="font-medium text-neutral-900 dark:text-neutral-100">
-                          {vs.name}
-                        </div>
-                        <div class="text-4xs text-neutral-400">{vs.stage}</div>
-                      </td>
-                      <%= for cap <- @capabilities do %>
-                        <% apps_at = find_apps_at_intersection(vs, cap) %>
-                        <td class="border border-neutral-200 dark:border-neutral-700 p-2 text-center align-top">
-                          <%= if apps_at == [] do %>
-                            <span class="text-neutral-300 dark:text-neutral-600">—</span>
-                          <% else %>
-                            <div class="flex flex-wrap gap-1 justify-center">
-                              <%= for app <- apps_at do %>
-                                <.link
-                                  navigate={~p"/ownership/applications/#{app.id}"}
-                                  class="text-4xs px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800 dark:hover:bg-blue-900"
-                                  title={app.name}
-                                >
-                                  {String.slice(app.name, 0..12)}
-                                </.link>
-                              <% end %>
-                            </div>
-                          <% end %>
-                        </td>
-                      <% end %>
-                    </tr>
-                  <% end %>
+                  <tr :for={vs <- @value_streams}>
+                    <td>
+                      <p class="font-semibold text-(--text-strong)">{vs.name}</p>
+                      <p class="text-xs text-(--muted)">{vs.stage}</p>
+                    </td>
+                    <td :for={cap <- @capabilities} class="text-center align-top">
+                      <% apps_at = find_apps_at_intersection(vs, cap) %>
+                      <span :if={apps_at == []} class="text-(--muted)">—</span>
+                      <div :if={apps_at != []} class="flex flex-wrap justify-center gap-1">
+                        <.link
+                          :for={app <- apps_at}
+                          navigate={~p"/ownership/applications/#{app.id}"}
+                          title={app.name}
+                        >
+                          <RavnerWeb.DS.tag>{String.slice(app.name, 0..12)}</RavnerWeb.DS.tag>
+                        </.link>
+                      </div>
+                    </td>
+                  </tr>
                 </tbody>
               </table>
-            </div>
+            </RavnerWeb.DS.card>
           <% end %>
         </div>
       <% true -> %>
-        <%!-- Default fallback --%>
-        <div class="text-center py-12 text-neutral-400">
-          Unknown tab
-        </div>
+        <p class="py-12 text-center text-sm text-(--muted)">Unknown tab.</p>
     <% end %>
   </div>
 
@@ -838,4 +562,4 @@
     editing_capability={@editing_capability}
     capability_form={@capability_form}
   />
-</Layouts.app>
+</Layouts.section_shell>

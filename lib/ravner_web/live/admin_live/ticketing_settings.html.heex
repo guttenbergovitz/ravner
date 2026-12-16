@@ -3,12 +3,12 @@
   current_scope={@current_scope}
   current_path={assigns[:current_path]}
 >
-  <div class="max-w-4xl mx-auto px-6 py-8 space-y-8">
+  <div class="page-container py-8 space-y-8">
     <div>
-      <h1 class="text-2xl font-light tracking-tight">
+      <h1 class="font-display text-3xl text-(--text-strong)">
         Issue Trackers (Jira &amp; GitHub Issues)
       </h1>
-      <p class="text-sm font-light text-neutral-500 mt-1">
+      <p class="text-sm font-normal text-(--muted) mt-1">
         Configure encrypted API tokens for 1-click remediation ticket creation from findings and readiness gaps.
       </p>
     </div>
@@ -17,18 +17,18 @@
     <form
       id="jira-settings-form"
       phx-submit="save_jira"
-      class="border border-neutral-200 dark:border-neutral-700 rounded-lg p-6 space-y-4"
+      class="card-line p-6 space-y-4"
     >
       <div class="flex items-center justify-between">
-        <h2 class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+        <h2 class="text-sm font-medium text-(--text-strong)">
           Jira Cloud / Server
         </h2>
         <span class={[
           "text-2xs px-2.5 py-0.5 rounded-full border",
           @trackers.jira.ready? &&
-            "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800",
+            "bg-(--success-soft) text-(--success) border-(--success)",
           !@trackers.jira.ready? &&
-            "bg-neutral-100 text-neutral-500 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700"
+            "bg-(--surface-muted) text-(--muted) border-(--border)"
         ]}>
           {if @trackers.jira.ready?, do: "Active", else: "Not configured"}
         </span>
@@ -46,7 +46,7 @@
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label class="block text-3xs uppercase tracking-wider text-neutral-500 mb-1">
+          <label class="block text-xs text-(--muted) mb-1">
             Base URL
           </label>
           <input
@@ -54,11 +54,11 @@
             name="jira[base_url]"
             value={@trackers.jira.base_url}
             placeholder="https://company.atlassian.net"
-            class="w-full text-sm border border-neutral-200 dark:border-neutral-700 rounded px-3 py-2 bg-white dark:bg-neutral-900"
+            class="input-line w-full"
           />
         </div>
         <div>
-          <label class="block text-3xs uppercase tracking-wider text-neutral-500 mb-1">
+          <label class="block text-xs text-(--muted) mb-1">
             Account Email
           </label>
           <input
@@ -66,11 +66,11 @@
             name="jira[email]"
             value={@trackers.jira.email}
             placeholder="bot@company.com"
-            class="w-full text-sm border border-neutral-200 dark:border-neutral-700 rounded px-3 py-2 bg-white dark:bg-neutral-900"
+            class="input-line w-full"
           />
         </div>
         <div>
-          <label class="block text-3xs uppercase tracking-wider text-neutral-500 mb-1">
+          <label class="block text-xs text-(--muted) mb-1">
             Project Key
           </label>
           <input
@@ -78,11 +78,11 @@
             name="jira[project_key]"
             value={@trackers.jira.project_key}
             placeholder="SEC"
-            class="w-full text-sm border border-neutral-200 dark:border-neutral-700 rounded px-3 py-2 bg-white dark:bg-neutral-900 font-mono"
+            class="input-line w-full font-mono"
           />
         </div>
         <div>
-          <label class="block text-3xs uppercase tracking-wider text-neutral-500 mb-1">
+          <label class="block text-xs text-(--muted) mb-1">
             Issue Type
           </label>
           <input
@@ -90,13 +90,13 @@
             name="jira[issue_type]"
             value={@trackers.jira.issue_type}
             placeholder="Task"
-            class="w-full text-sm border border-neutral-200 dark:border-neutral-700 rounded px-3 py-2 bg-white dark:bg-neutral-900"
+            class="input-line w-full"
           />
         </div>
       </div>
 
       <div>
-        <label class="block text-3xs uppercase tracking-wider text-neutral-500 mb-1">
+        <label class="block text-xs text-(--muted) mb-1">
           API Token (AES-256-GCM Encrypted)
         </label>
         <input
@@ -109,7 +109,7 @@
               else: "Paste Jira API token"
             )
           }
-          class="w-full text-sm border border-neutral-200 dark:border-neutral-700 rounded px-3 py-2 bg-white dark:bg-neutral-900"
+          class="input-line w-full"
         />
       </div>
 
@@ -118,7 +118,11 @@
           Save Jira
         </button>
         <%= if @trackers.jira.token_configured? do %>
-          <button type="button" phx-click="clear_jira" class="text-xs text-red-600 cursor-pointer">
+          <button
+            type="button"
+            phx-click="clear_jira"
+            class="text-xs text-(--danger) cursor-pointer"
+          >
             Clear credentials
           </button>
         <% end %>
@@ -129,16 +133,16 @@
     <form
       id="github-issues-settings-form"
       phx-submit="save_github"
-      class="border border-neutral-200 dark:border-neutral-700 rounded-lg p-6 space-y-4"
+      class="card-line p-6 space-y-4"
     >
       <div class="flex items-center justify-between">
-        <h2 class="text-sm font-medium text-neutral-900 dark:text-neutral-100">GitHub Issues</h2>
+        <h2 class="text-sm font-medium text-(--text-strong)">GitHub Issues</h2>
         <span class={[
           "text-2xs px-2.5 py-0.5 rounded-full border",
           @trackers.github.ready? &&
-            "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800",
+            "bg-(--success-soft) text-(--success) border-(--success)",
           !@trackers.github.ready? &&
-            "bg-neutral-100 text-neutral-500 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700"
+            "bg-(--surface-muted) text-(--muted) border-(--border)"
         ]}>
           {if @trackers.github.ready?, do: "Active", else: "Not configured"}
         </span>
@@ -156,7 +160,7 @@
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label class="block text-3xs uppercase tracking-wider text-neutral-500 mb-1">
+          <label class="block text-xs text-(--muted) mb-1">
             Default Repository (owner/repo)
           </label>
           <input
@@ -164,11 +168,11 @@
             name="github[default_repo]"
             value={@trackers.github.default_repo}
             placeholder="acme/security-remediation"
-            class="w-full text-sm border border-neutral-200 dark:border-neutral-700 rounded px-3 py-2 bg-white dark:bg-neutral-900 font-mono"
+            class="input-line w-full font-mono"
           />
         </div>
         <div>
-          <label class="block text-3xs uppercase tracking-wider text-neutral-500 mb-1">
+          <label class="block text-xs text-(--muted) mb-1">
             Personal Access Token (AES-256-GCM Encrypted)
           </label>
           <input
@@ -181,7 +185,7 @@
                 else: "ghp_..."
               )
             }
-            class="w-full text-sm border border-neutral-200 dark:border-neutral-700 rounded px-3 py-2 bg-white dark:bg-neutral-900"
+            class="input-line w-full"
           />
         </div>
       </div>
@@ -194,7 +198,7 @@
           <button
             type="button"
             phx-click="clear_github"
-            class="text-xs text-red-600 cursor-pointer"
+            class="text-xs text-(--danger) cursor-pointer"
           >
             Clear credentials
           </button>

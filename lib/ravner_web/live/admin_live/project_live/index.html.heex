@@ -1,43 +1,38 @@
 <Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
-  <div class="max-w-6xl mx-auto px-6 py-8">
-    <%!-- Breadcrumb --%>
-    <nav class="text-xs font-light text-neutral-400 mb-6 flex items-center gap-2">
-      <.link navigate={~p"/ownership"} class="hover:text-neutral-600 transition-colors">
-        <.icon name="hero-arrow-left" class="w-3 h-3 inline" /> Ownership
-      </.link>
-      <%= if @live_action == :edit && @project do %>
-        <%= if @project.organization do %>
-          <%= if @project.organization.brand do %>
-            <.icon name="hero-chevron-right" class="w-3 h-3" />
-            <.link
-              navigate={~p"/ownership/brands/#{@project.organization.brand.id}"}
-              class="hover:text-neutral-600 transition-colors"
-            >
-              {@project.organization.brand.display_name || @project.organization.brand.name}
-            </.link>
-          <% end %>
-          <.icon name="hero-chevron-right" class="w-3 h-3" />
-          <.link
-            navigate={~p"/ownership/organizations/#{@project.organization.id}"}
-            class="hover:text-neutral-600 transition-colors"
-          >
-            {@project.organization.display_name || @project.organization.name}
-          </.link>
-        <% end %>
-        <.icon name="hero-chevron-right" class="w-3 h-3" />
-        <span class="text-neutral-600">{@project.display_name || @project.name}</span>
-      <% end %>
-    </nav>
+  <div class="page-container py-8">
+    <% crumbs =
+      [{"Ownership", ~p"/ownership"}] ++
+        if(@live_action == :edit && @project,
+          do:
+            if(@project.organization,
+              do:
+                if(@project.organization.brand,
+                  do: [
+                    {@project.organization.brand.display_name || @project.organization.brand.name,
+                     ~p"/ownership/brands/#{@project.organization.brand.id}"}
+                  ],
+                  else: []
+                ) ++
+                  [
+                    {@project.organization.display_name || @project.organization.name,
+                     ~p"/ownership/organizations/#{@project.organization.id}"}
+                  ],
+              else: []
+            ) ++
+              [{@project.display_name || @project.name, nil}],
+          else: []
+        ) %>
+    <RavnerWeb.DS.breadcrumb items={crumbs} class="mb-6" />
 
-    <div class="border border-neutral-200 p-6">
+    <div class="card-line p-6">
       <div class="flex items-center justify-between mb-4">
-        <h1 class="text-xl font-light tracking-tight">
+        <h1 class="text-xl font-normal tracking-tight">
           {if @live_action == :edit, do: "Edit Project", else: "New Project"}
         </h1>
         <%= if @live_action == :edit do %>
           <.link
             navigate={~p"/ownership/projects/#{@project.id}"}
-            class="text-xs font-normal text-neutral-500 hover:text-neutral-900 transition-colors flex items-center gap-1"
+            class="text-xs font-normal text-(--muted) hover:text-(--text-strong) transition-colors flex items-center gap-1"
           >
             View in Ownership <.icon name="hero-arrow-right" class="w-3 h-3" />
           </.link>
@@ -120,32 +115,32 @@
       <%= if @live_action == :edit && @project.id do %>
         <%!-- Contextual stats --%>
         <%= if @stats do %>
-          <div class="mt-8 pt-6 border-t border-neutral-100">
+          <div class="mt-8 pt-6 border-t border-(--border)">
             <div class="grid grid-cols-3 gap-4 text-center mb-6">
               <.link
                 navigate={~p"/ownership/projects/#{@project.id}?tab=team"}
-                class="border border-neutral-200 p-4 hover:border-neutral-400 transition-colors"
+                class="card-line p-4 transition-colors"
               >
-                <div class="text-xl font-light text-neutral-900">{@stats.team_size}</div>
-                <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-1">
+                <div class="text-xl font-normal text-(--text-strong)">{@stats.team_size}</div>
+                <div class="text-xs tracking-tighter text-(--muted) mt-1">
                   Team
                 </div>
               </.link>
               <.link
                 navigate={~p"/ownership/projects/#{@project.id}?tab=repositories"}
-                class="border border-neutral-200 p-4 hover:border-neutral-400 transition-colors"
+                class="card-line p-4 transition-colors"
               >
-                <div class="text-xl font-light text-neutral-900">{@stats.repos_count}</div>
-                <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-1">
+                <div class="text-xl font-normal text-(--text-strong)">{@stats.repos_count}</div>
+                <div class="text-xs tracking-tighter text-(--muted) mt-1">
                   Repos
                 </div>
               </.link>
               <.link
                 navigate={~p"/ownership/projects/#{@project.id}?tab=domains"}
-                class="border border-neutral-200 p-4 hover:border-neutral-400 transition-colors"
+                class="card-line p-4 transition-colors"
               >
-                <div class="text-xl font-light text-neutral-900">{@stats.domains_count}</div>
-                <div class="text-4xs uppercase tracking-tighter text-neutral-400 mt-1">
+                <div class="text-xl font-normal text-(--text-strong)">{@stats.domains_count}</div>
+                <div class="text-xs tracking-tighter text-(--muted) mt-1">
                   Domains
                 </div>
               </.link>
@@ -153,8 +148,8 @@
           </div>
         <% end %>
 
-        <div class="mt-8 pt-6 border-t border-neutral-200">
-          <h3 class="text-base font-light tracking-tight mb-4">Project roles</h3>
+        <div class="mt-8 pt-6 border-t border-(--border)">
+          <h3 class="text-base font-normal tracking-tight mb-4">Project roles</h3>
 
           <.form
             for={to_form(%{}, as: :project_role)}
@@ -163,12 +158,12 @@
             class="flex items-end gap-3 mb-6"
           >
             <div class="flex-1">
-              <label class="block text-xs font-light text-neutral-500 uppercase tracking-wide mb-1">
+              <label class="block text-xs font-normal text-(--muted) mb-1">
                 Person
               </label>
               <select
                 name="project_role[person_id]"
-                class="w-full px-3 py-2 border border-neutral-200 bg-transparent text-sm font-light focus:outline-none focus:border-neutral-500 transition-colors"
+                class="input-line w-full"
               >
                 <option value="">Select person…</option>
                 <%= for p <- @people do %>
@@ -177,12 +172,12 @@
               </select>
             </div>
             <div class="w-40">
-              <label class="block text-xs font-light text-neutral-500 uppercase tracking-wide mb-1">
+              <label class="block text-xs font-normal text-(--muted) mb-1">
                 Role
               </label>
               <select
                 name="project_role[role]"
-                class="w-full px-3 py-2 border border-neutral-200 bg-transparent text-sm font-light focus:outline-none focus:border-neutral-500 transition-colors"
+                class="input-line w-full"
               >
                 <option value="">Select role…</option>
                 <optgroup label="Technical Roster">
@@ -201,39 +196,39 @@
               </select>
             </div>
             <div class="flex-1">
-              <label class="block text-xs font-light text-neutral-500 uppercase tracking-wide mb-1">
+              <label class="block text-xs font-normal text-(--muted) mb-1">
                 Notes
               </label>
               <input
                 type="text"
                 name="project_role[notes]"
                 placeholder="Optional…"
-                class="w-full px-3 py-2 border border-neutral-200 bg-transparent text-sm font-light placeholder-neutral-400 focus:outline-none focus:border-neutral-500 transition-colors"
+                class="input-line w-full placeholder:text-(--muted)"
               />
             </div>
             <button type="submit" class="btn-line text-xs whitespace-nowrap">Add</button>
           </.form>
 
           <%= if @roles == [] do %>
-            <p class="text-sm font-light text-neutral-500">No roles assigned yet.</p>
+            <p class="text-sm font-normal text-(--muted)">No roles assigned yet.</p>
           <% else %>
             <div class="space-y-2">
               <%= for r <- @roles do %>
-                <div class="flex items-center gap-3 text-sm border border-neutral-100 px-4 py-3">
-                  <span class="text-xs px-2 py-0.5 border border-neutral-200">{r.role}</span>
+                <div class="flex items-center gap-3 text-sm card-line px-4 py-3">
+                  <span class="text-xs px-2 py-0.5 card-line">{r.role}</span>
                   <.link
                     navigate={~p"/ownership/people/#{r.person.id}"}
-                    class="hover:text-neutral-500 transition-colors"
+                    class="hover:text-(--muted) transition-colors"
                   >
                     {r.person.first_name} {r.person.last_name}
                   </.link>
                   <%= if r.notes do %>
-                    <span class="text-neutral-400">— {r.notes}</span>
+                    <span class="text-(--muted)">— {r.notes}</span>
                   <% end %>
                   <button
                     phx-click="delete_role"
                     phx-value-id={r.id}
-                    class="ml-auto text-neutral-400 hover:text-red-600 transition-colors"
+                    class="ml-auto text-(--muted) hover:text-(--danger) transition-colors"
                   >
                     <.icon name="hero-x-mark" class="w-4 h-4" />
                   </button>
@@ -243,8 +238,8 @@
           <% end %>
         </div>
 
-        <div class="mt-8 pt-6 border-t border-neutral-200">
-          <h3 class="text-base font-light tracking-tight mb-4">Repositories</h3>
+        <div class="mt-8 pt-6 border-t border-(--border)">
+          <h3 class="text-base font-normal tracking-tight mb-4">Repositories</h3>
 
           <.form
             for={to_form(%{}, as: :project_repository)}
@@ -253,23 +248,23 @@
             class="flex items-end gap-3 mb-6"
           >
             <div class="flex-[2]">
-              <label class="block text-xs font-light text-neutral-500 uppercase tracking-wide mb-1">
+              <label class="block text-xs font-normal text-(--muted) mb-1">
                 URL
               </label>
               <input
                 type="url"
                 name="project_repository[url]"
                 placeholder="https://github.com/org/repo"
-                class="w-full px-3 py-2 border border-neutral-200 bg-transparent text-sm font-light placeholder-neutral-400 focus:outline-none focus:border-neutral-500 transition-colors"
+                class="input-line w-full placeholder:text-(--muted)"
               />
             </div>
             <div class="w-36">
-              <label class="block text-xs font-light text-neutral-500 uppercase tracking-wide mb-1">
+              <label class="block text-xs font-normal text-(--muted) mb-1">
                 Kind
               </label>
               <select
                 name="project_repository[kind]"
-                class="w-full px-3 py-2 border border-neutral-200 bg-transparent text-sm font-light focus:outline-none focus:border-neutral-500 transition-colors"
+                class="input-line w-full"
               >
                 <option value="website">Website</option>
                 <option value="portal">Portal</option>
@@ -286,43 +281,43 @@
               </select>
             </div>
             <div class="flex-1">
-              <label class="block text-xs font-light text-neutral-500 uppercase tracking-wide mb-1">
+              <label class="block text-xs font-normal text-(--muted) mb-1">
                 Language / Tech
               </label>
               <input
                 type="text"
                 name="project_repository[main_language]"
                 placeholder="e.g. Elixir"
-                class="w-full px-3 py-2 border border-neutral-200 bg-transparent text-sm font-light placeholder-neutral-400 focus:outline-none focus:border-neutral-500 transition-colors"
+                class="input-line w-full placeholder:text-(--muted)"
               />
             </div>
             <button type="submit" class="btn-line text-xs whitespace-nowrap">Add</button>
           </.form>
 
           <%= if @repos == [] do %>
-            <p class="text-sm font-light text-neutral-500">No repositories linked yet.</p>
+            <p class="text-sm font-normal text-(--muted)">No repositories linked yet.</p>
           <% else %>
             <div class="space-y-2">
               <%= for r <- @repos do %>
-                <div class="flex items-center gap-3 text-sm border border-neutral-100 px-4 py-3">
-                  <span class="text-xs px-2 py-0.5 border border-neutral-200">{r.kind}</span>
+                <div class="flex items-center gap-3 text-sm card-line px-4 py-3">
+                  <span class="text-xs px-2 py-0.5 card-line">{r.kind}</span>
                   <a
                     href={r.url}
                     target="_blank"
-                    class="font-mono text-xs hover:text-neutral-500 transition-colors"
+                    class="font-mono text-xs hover:text-(--muted) transition-colors"
                   >
                     {r.url}
                   </a>
                   <%= if r.main_language do %>
-                    <span class="text-neutral-400 text-xs">{r.main_language}</span>
+                    <span class="text-(--muted) text-xs">{r.main_language}</span>
                   <% end %>
                   <%= if r.notes do %>
-                    <span class="text-neutral-400">— {r.notes}</span>
+                    <span class="text-(--muted)">— {r.notes}</span>
                   <% end %>
                   <button
                     phx-click="delete_repo"
                     phx-value-id={r.id}
-                    class="ml-auto text-neutral-400 hover:text-red-600 transition-colors"
+                    class="ml-auto text-(--muted) hover:text-(--danger) transition-colors"
                   >
                     <.icon name="hero-x-mark" class="w-4 h-4" />
                   </button>
@@ -332,11 +327,11 @@
           <% end %>
         </div>
 
-        <div class="mt-8 pt-6 border-t border-neutral-200 flex justify-end">
+        <div class="mt-8 pt-6 border-t border-(--border) flex justify-end">
           <button
             phx-click="delete"
             data-confirm="Delete this project and all its roles, repositories and domain assignments?"
-            class="text-xs font-normal text-red-500 hover:text-red-700 transition-colors"
+            class="text-xs font-normal text-(--danger) hover:text-(--danger) transition-colors"
           >
             Delete Project
           </button>

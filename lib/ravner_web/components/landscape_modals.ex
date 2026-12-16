@@ -28,7 +28,7 @@ defmodule RavnerWeb.Components.LandscapeModals do
     >
       <.form for={@form} phx-submit="save_app" id="create-app-form" class="space-y-4">
         <div>
-          <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
+          <label class="block text-xs text-(--muted) mb-1">
             Application Name
           </label>
           <.input
@@ -41,7 +41,7 @@ defmodule RavnerWeb.Components.LandscapeModals do
 
         <div class="grid grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
+            <label class="block text-xs text-(--muted) mb-1">
               Application Type
             </label>
             <.input
@@ -62,7 +62,7 @@ defmodule RavnerWeb.Components.LandscapeModals do
             />
           </div>
           <div>
-            <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
+            <label class="block text-xs text-(--muted) mb-1">
               Criticality
             </label>
             <.input
@@ -82,7 +82,7 @@ defmodule RavnerWeb.Components.LandscapeModals do
 
         <div class="grid grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
+            <label class="block text-xs text-(--muted) mb-1">
               Project
             </label>
             <.input
@@ -94,7 +94,7 @@ defmodule RavnerWeb.Components.LandscapeModals do
             />
           </div>
           <div>
-            <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
+            <label class="block text-xs text-(--muted) mb-1">
               Hosting Environment
             </label>
             <.input
@@ -113,7 +113,7 @@ defmodule RavnerWeb.Components.LandscapeModals do
         </div>
 
         <div>
-          <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
+          <label class="block text-xs text-(--muted) mb-1">
             Description
           </label>
           <.input
@@ -127,22 +127,21 @@ defmodule RavnerWeb.Components.LandscapeModals do
         <%!-- Value Streams Multi-Select --%>
         <%= if @value_streams != [] do %>
           <div>
-            <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-2">
+            <label class="block text-xs text-(--muted) mb-2">
               Value Streams
             </label>
-            <div class="flex flex-wrap gap-2 max-h-24 overflow-y-auto p-2 border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 rounded">
+            <div class="flex flex-wrap gap-2 max-h-24 overflow-y-auto p-2 border border-(--border) bg-(--surface-muted) rounded-md">
               <%= for vs <- @value_streams do %>
                 <button
                   type="button"
                   phx-click="toggle_app_value_stream"
                   phx-value-id={vs.id}
                   class={[
-                    "text-3xs px-2 py-1 rounded border transition-colors",
+                    "text-xs px-2 py-1 rounded-md border transition-colors",
                     if(vs.id in @selected_value_streams,
-                      do:
-                        "bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-900 dark:text-blue-200 dark:border-blue-700",
+                      do: "bg-(--info-soft) text-(--info) border-(--info)",
                       else:
-                        "bg-white text-neutral-600 border-neutral-200 hover:border-neutral-400 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-600"
+                        "bg-(--surface) text-(--text) border-(--border) hover:border-(--border-strong)"
                     )
                   ]}
                 >
@@ -153,7 +152,7 @@ defmodule RavnerWeb.Components.LandscapeModals do
                 </button>
               <% end %>
             </div>
-            <p class="text-3xs text-neutral-400 mt-1">
+            <p class="text-xs text-(--muted) mt-1">
               {length(@selected_value_streams)} selected
             </p>
           </div>
@@ -162,22 +161,21 @@ defmodule RavnerWeb.Components.LandscapeModals do
         <%!-- Capabilities Multi-Select --%>
         <%= if @capabilities != [] do %>
           <div>
-            <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-2">
+            <label class="block text-xs text-(--muted) mb-2">
               Business Capabilities
             </label>
-            <div class="flex flex-wrap gap-2 max-h-24 overflow-y-auto p-2 border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800/50 rounded">
+            <div class="flex flex-wrap gap-2 max-h-24 overflow-y-auto p-2 border border-(--border) bg-(--surface-muted) rounded-md">
               <%= for cap <- @capabilities do %>
                 <button
                   type="button"
                   phx-click="toggle_app_capability"
                   phx-value-id={cap.id}
                   class={[
-                    "text-3xs px-2 py-1 rounded border transition-colors",
+                    "text-xs px-2 py-1 rounded-md border transition-colors",
                     if(cap.id in @selected_capabilities,
-                      do:
-                        "bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-900 dark:text-emerald-200 dark:border-emerald-700",
+                      do: "bg-(--success-soft) text-(--success) border-(--success)",
                       else:
-                        "bg-white text-neutral-600 border-neutral-200 hover:border-neutral-400 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-600"
+                        "bg-(--surface) text-(--text) border-(--border) hover:border-(--border-strong)"
                     )
                   ]}
                 >
@@ -188,23 +186,23 @@ defmodule RavnerWeb.Components.LandscapeModals do
                 </button>
               <% end %>
             </div>
-            <p class="text-3xs text-neutral-400 mt-1">
+            <p class="text-xs text-(--muted) mt-1">
               {length(@selected_capabilities)} selected
             </p>
           </div>
         <% end %>
 
-        <div class="flex items-center justify-end gap-3 pt-4 border-t border-neutral-100 dark:border-neutral-800">
+        <div class="flex items-center justify-end gap-3 pt-4 border-t border-(--border)">
           <button
             type="button"
             phx-click="close_create_app"
-            class="px-4 py-2 text-xs text-neutral-600 hover:text-neutral-900"
+            class="px-4 py-2 text-xs text-(--text) hover:text-(--text-strong)"
           >
             Cancel
           </button>
           <button
             type="submit"
-            class="px-4 py-2 text-xs bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 font-medium"
+            class="btn-line-filled px-4 py-2 text-xs font-medium"
           >
             Register Application
           </button>
@@ -240,7 +238,7 @@ defmodule RavnerWeb.Components.LandscapeModals do
         class="space-y-4"
       >
         <div>
-          <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
+          <label class="block text-xs text-(--muted) mb-1">
             Name *
           </label>
           <.input
@@ -252,7 +250,7 @@ defmodule RavnerWeb.Components.LandscapeModals do
         </div>
 
         <div>
-          <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
+          <label class="block text-xs text-(--muted) mb-1">
             Description
           </label>
           <.input
@@ -266,7 +264,7 @@ defmodule RavnerWeb.Components.LandscapeModals do
 
         <div class="grid grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
+            <label class="block text-xs text-(--muted) mb-1">
               Stage
             </label>
             <.input
@@ -281,7 +279,7 @@ defmodule RavnerWeb.Components.LandscapeModals do
             />
           </div>
           <div>
-            <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
+            <label class="block text-xs text-(--muted) mb-1">
               Criticality
             </label>
             <.input
@@ -299,7 +297,7 @@ defmodule RavnerWeb.Components.LandscapeModals do
 
         <div class="grid grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
+            <label class="block text-xs text-(--muted) mb-1">
               Brand
             </label>
             <.input
@@ -311,7 +309,7 @@ defmodule RavnerWeb.Components.LandscapeModals do
             />
           </div>
           <div>
-            <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
+            <label class="block text-xs text-(--muted) mb-1">
               Business Owner
             </label>
             <.input
@@ -324,17 +322,17 @@ defmodule RavnerWeb.Components.LandscapeModals do
           </div>
         </div>
 
-        <div class="flex items-center justify-end gap-3 pt-4 border-t border-neutral-100 dark:border-neutral-800">
+        <div class="flex items-center justify-end gap-3 pt-4 border-t border-(--border)">
           <button
             type="button"
             phx-click="close_value_stream_modal"
-            class="px-4 py-2 text-xs text-neutral-600 hover:text-neutral-900"
+            class="px-4 py-2 text-xs text-(--text) hover:text-(--text-strong)"
           >
             Cancel
           </button>
           <button
             type="submit"
-            class="px-4 py-2 text-xs bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 font-medium"
+            class="btn-line-filled px-4 py-2 text-xs font-medium"
           >
             {if @editing_value_stream, do: "Save Changes", else: "Create"}
           </button>
@@ -368,7 +366,7 @@ defmodule RavnerWeb.Components.LandscapeModals do
         class="space-y-4"
       >
         <div>
-          <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
+          <label class="block text-xs text-(--muted) mb-1">
             Name *
           </label>
           <.input
@@ -380,7 +378,7 @@ defmodule RavnerWeb.Components.LandscapeModals do
         </div>
 
         <div>
-          <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
+          <label class="block text-xs text-(--muted) mb-1">
             Category
           </label>
           <.input
@@ -397,7 +395,7 @@ defmodule RavnerWeb.Components.LandscapeModals do
         </div>
 
         <div>
-          <label class="block text-xs uppercase tracking-wider text-neutral-500 mb-1">
+          <label class="block text-xs text-(--muted) mb-1">
             Description
           </label>
           <.input
@@ -409,17 +407,17 @@ defmodule RavnerWeb.Components.LandscapeModals do
           />
         </div>
 
-        <div class="flex items-center justify-end gap-3 pt-4 border-t border-neutral-100 dark:border-neutral-800">
+        <div class="flex items-center justify-end gap-3 pt-4 border-t border-(--border)">
           <button
             type="button"
             phx-click="close_capability_modal"
-            class="px-4 py-2 text-xs text-neutral-600 hover:text-neutral-900"
+            class="px-4 py-2 text-xs text-(--text) hover:text-(--text-strong)"
           >
             Cancel
           </button>
           <button
             type="submit"
-            class="px-4 py-2 text-xs bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900 font-medium"
+            class="btn-line-filled px-4 py-2 text-xs font-medium"
           >
             {if @editing_capability, do: "Save Changes", else: "Create"}
           </button>

@@ -29,19 +29,17 @@ defmodule RavnerWeb.DomainComponents do
       phx-value-id={@id}
       disabled={@disabled}
       class={[
-        "w-full flex items-center justify-between px-2 py-1.5 text-xs transition-colors rounded group text-left",
-        @active &&
-          "bg-neutral-100 text-neutral-900 font-normal dark:bg-neutral-800 dark:text-neutral-100",
-        !@active &&
-          "text-neutral-500 hover:bg-neutral-50 font-light dark:text-neutral-400 dark:hover:bg-neutral-800",
-        @count == 0 && !@active && "opacity-30"
+        "w-full flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-xs text-left transition-colors",
+        @active && "bg-(--accent-soft) text-(--text-strong)",
+        !@active && "text-(--text) hover:bg-(--surface-raised)",
+        @count == 0 && !@active && "opacity-40"
       ]}
     >
       <div class="flex items-center gap-2 min-w-0">
         <.checkbox_indicator active={@active} />
         {render_slot(@inner_block)}
       </div>
-      <span class="text-3xs opacity-60 shrink-0 ml-2">{@count}</span>
+      <span class="shrink-0 tabular-nums text-(--muted)">{@count}</span>
     </button>
     """
   end
@@ -54,24 +52,7 @@ defmodule RavnerWeb.DomainComponents do
 
   def checkbox_indicator(assigns) do
     ~H"""
-    <div class={[
-      "border flex items-center justify-center shrink-0 transition-colors",
-      @size == :sm && "w-3 h-3",
-      @size == :md && "w-4 h-4",
-      @active && "bg-neutral-900 border-neutral-900 dark:bg-neutral-100 dark:border-neutral-100",
-      !@active &&
-        "border-neutral-300 group-hover:border-neutral-400 dark:border-neutral-600 dark:group-hover:border-neutral-500"
-    ]}>
-      <.icon
-        :if={@active}
-        name="hero-check"
-        class={[
-          @size == :sm && "w-2.5 h-2.5",
-          @size == :md && "w-3 h-3",
-          "text-white dark:text-neutral-900"
-        ]}
-      />
-    </div>
+    <RavnerWeb.DS.checkbox_mark active={@active} size={@size} />
     """
   end
 
@@ -88,16 +69,16 @@ defmodule RavnerWeb.DomainComponents do
 
   def health_indicators(assigns) do
     ~H"""
-    <div class="flex items-center gap-1.5 px-1.5 border-l border-neutral-100 dark:border-neutral-700">
+    <div class="flex items-center gap-1.5 px-1.5 border-l border-(--border)">
       <%!-- A11y compliance --%>
       <%= case Map.get(@a11y_violations, @domain_id) do %>
         <% nil -> %>
         <% 0 -> %>
-          <span title="EAA Compliant (0 WCAG violations)" class="text-green-500">
+          <span title="EAA Compliant (0 WCAG violations)" class="text-(--success)">
             <.icon name="hero-check-badge" class="w-4 h-4" />
           </span>
         <% count -> %>
-          <span title={"EAA Non-Compliant (#{count} violations)"} class="text-red-400">
+          <span title={"EAA Non-Compliant (#{count} violations)"} class="text-(--danger)">
             <.icon name="hero-exclamation-triangle" class="w-4 h-4" />
           </span>
       <% end %>
@@ -106,15 +87,15 @@ defmodule RavnerWeb.DomainComponents do
       <%= case Map.get(@lighthouse_scores, @domain_id) do %>
         <% nil -> %>
         <% score when score >= 90 -> %>
-          <span title={"Performance: #{score}"} class="text-green-500 text-3xs font-medium">
+          <span title={"Performance: #{score}"} class="text-(--success) text-xs font-medium">
             {score}
           </span>
         <% score when score >= 50 -> %>
-          <span title={"Performance: #{score}"} class="text-amber-500 text-3xs font-medium">
+          <span title={"Performance: #{score}"} class="text-(--warning) text-xs font-medium">
             {score}
           </span>
         <% score -> %>
-          <span title={"Performance: #{score}"} class="text-red-500 text-3xs font-medium">
+          <span title={"Performance: #{score}"} class="text-(--danger) text-xs font-medium">
             {score}
           </span>
       <% end %>
@@ -133,13 +114,13 @@ defmodule RavnerWeb.DomainComponents do
           end}"}
           class={[
             "flex items-center gap-0.5",
-            !stale && @domain_metadata.is_up && "text-green-500",
-            !stale && @domain_metadata.is_up == false && "text-red-500",
-            stale && "text-neutral-400"
+            !stale && @domain_metadata.is_up && "text-(--success)",
+            !stale && @domain_metadata.is_up == false && "text-(--danger)",
+            stale && "text-(--muted)"
           ]}
         >
           <.icon name="hero-heart" class="w-3.5 h-3.5" />
-          <span class="text-4xs font-medium">{@domain_metadata.heartbeat_interval_minutes}m</span>
+          <span class="text-xs font-medium">{@domain_metadata.heartbeat_interval_minutes}m</span>
         </span>
       <% end %>
     </div>
@@ -167,9 +148,9 @@ defmodule RavnerWeb.DomainComponents do
       <span
         class={[
           "flex items-center gap-1.5 shrink-0",
-          @expired && "text-red-600 font-medium",
-          @expiring_soon && "text-amber-600 font-medium",
-          !@expiring_soon && !@expired && "text-neutral-400"
+          @expired && "text-(--danger) font-medium",
+          @expiring_soon && "text-(--warning) font-medium",
+          !@expiring_soon && !@expired && "text-(--muted)"
         ]}
         title={"SSL expires on #{Calendar.strftime(@ssl_valid_until, "%d-%m-%Y")}"}
       >
@@ -179,7 +160,7 @@ defmodule RavnerWeb.DomainComponents do
           }
           class="w-3.5 h-3.5"
         />
-        <span class="text-3xs whitespace-nowrap">
+        <span class="text-xs whitespace-nowrap">
           {Calendar.strftime(@ssl_valid_until, "%d-%m-%Y")}
         </span>
       </span>
@@ -197,20 +178,16 @@ defmodule RavnerWeb.DomainComponents do
     ~H"""
     <%= if @risk_grade do %>
       <%= if @risk_grade != "N/A" and is_integer(@risk_score) do %>
-        <span
-          class={[
-            "inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-3xs font-mono font-semibold border shrink-0",
-            Ravner.Governance.RiskScore.badge_classes(@risk_grade)
-          ]}
+        <RavnerWeb.DS.status_badge
+          tone={Ravner.Governance.RiskScore.tone(@risk_grade)}
           title={"Cyber Risk Posture: #{@risk_score}/100 (#{@risk_grade})"}
         >
-          <.icon name="hero-shield-check" class="w-3 h-3 opacity-75" />
-          <span>{@risk_grade}</span>
-          <span class="text-4xs opacity-75">{@risk_score}</span>
-        </span>
+          <.icon name="hero-shield-check" class="size-3" />
+          {@risk_grade} <span class="opacity-75">{@risk_score}</span>
+        </RavnerWeb.DS.status_badge>
       <% else %>
         <span
-          class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-3xs font-mono font-semibold border shrink-0 bg-neutral-100 text-neutral-500 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700"
+          class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-mono font-semibold border shrink-0 bg-(--surface-muted) text-(--muted) border-(--border)"
           title="Cyber Risk Posture: Pending initial scans"
         >
           <.icon name="hero-shield-exclamation" class="w-3 h-3 opacity-50" />
@@ -236,35 +213,26 @@ defmodule RavnerWeb.DomainComponents do
     ~H"""
     <div
       :if={@selected_count > 0}
-      class="sticky top-0 z-40 flex items-center justify-between p-3 bg-white/95 backdrop-blur border-b border-neutral-200 -mx-6 px-6 animate-in slide-in-from-top-2 duration-200 dark:bg-neutral-900/95 dark:border-neutral-700"
+      class="sticky top-0 z-40 flex items-center justify-between p-3 bg-(--surface) backdrop-blur border-b border-(--border) -mx-6 px-6 animate-in slide-in-from-top-2 duration-200"
     >
       <div class="flex items-center gap-4">
         <div class="flex items-center gap-1 text-sm">
           <span class="font-medium">{@selected_count}</span>
-          <span class="text-neutral-400">selected</span>
+          <span class="text-(--muted)">selected</span>
         </div>
 
-        <div class="flex items-center gap-2 border-l border-neutral-200 pl-4 dark:border-neutral-700">
-          <button
-            phx-click="select_all_matching"
-            class="text-xs text-neutral-500 hover:text-neutral-900 transition-colors dark:hover:text-neutral-100"
-          >
+        <div class="flex items-center gap-2 border-l border-(--border) pl-4">
+          <RavnerWeb.DS.button size={:xs} phx-click="select_all_matching">
             All {@total}
-          </button>
-          <span class="text-neutral-300">·</span>
-          <button
-            phx-click="select_visible"
-            class="text-xs text-neutral-500 hover:text-neutral-900 transition-colors dark:hover:text-neutral-100"
-          >
+          </RavnerWeb.DS.button>
+          <span class="text-(--muted)">·</span>
+          <RavnerWeb.DS.button size={:xs} phx-click="select_visible">
             Visible {@visible_count}
-          </button>
-          <span class="text-neutral-300">·</span>
-          <button
-            phx-click="clear_selection"
-            class="text-xs text-red-500 hover:text-red-700 transition-colors"
-          >
+          </RavnerWeb.DS.button>
+          <span class="text-(--muted)">·</span>
+          <RavnerWeb.DS.button size={:xs} phx-click="clear_selection" class="text-(--danger)">
             Clear
-          </button>
+          </RavnerWeb.DS.button>
         </div>
       </div>
 
@@ -287,15 +255,15 @@ defmodule RavnerWeb.DomainComponents do
     <span
       phx-click="toggle_select"
       phx-value-id={@id}
-      class={[
-        "w-4 h-4 border flex items-center justify-center shrink-0 transition-all cursor-pointer",
-        @selected && "border-neutral-900 bg-neutral-900 dark:border-neutral-100 dark:bg-neutral-100",
-        !@selected &&
-          "border-neutral-300 hover:border-neutral-600 dark:border-neutral-600 dark:hover:border-neutral-400",
-        !@has_selection && !@selected && "opacity-0 group-hover:opacity-100"
-      ]}
+      class="group inline-flex cursor-pointer"
     >
-      <.icon :if={@selected} name="hero-check" class="w-3 h-3 text-white dark:text-neutral-900" />
+      <RavnerWeb.DS.checkbox_mark
+        active={@selected}
+        size={:md}
+        class={
+          !@has_selection && !@selected && "opacity-0 group-hover:opacity-100 transition-opacity"
+        }
+      />
     </span>
     """
   end
@@ -318,12 +286,12 @@ defmodule RavnerWeb.DomainComponents do
       phx-click={@action}
       disabled={@disabled}
       class={[
-        "w-full flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-normal tracking-wide uppercase border transition-colors",
-        @disabled && "opacity-50 cursor-not-allowed border-neutral-200 text-neutral-400",
+        "w-full flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-normal border transition-colors",
+        @disabled && "opacity-50 cursor-not-allowed border-(--border) text-(--muted)",
         !@disabled && @variant == :primary &&
-          "border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-white",
+          "border-(--border-strong) text-(--text-strong) hover:bg-(--surface-muted) hover:text-(--on-accent)",
         !@disabled && @variant == :secondary &&
-          "border-neutral-300 text-neutral-600 hover:border-neutral-900 hover:text-neutral-900",
+          "border-(--border) text-(--muted) hover:border-(--border-strong) hover:text-(--text-strong)",
         @class
       ]}
       {@rest}
@@ -346,15 +314,10 @@ defmodule RavnerWeb.DomainComponents do
 
   def severity_badges(assigns) do
     ~H"""
-    <div id="severity-badges" class="flex gap-1.5 items-center mt-3">
-      <%= for {label, count, color} <- badge_data(@counts) do %>
-        <span class={[
-          "text-3xs uppercase tracking-wide px-1.5 py-0.5 rounded-sm font-medium",
-          if(count > 0, do: color, else: "bg-neutral-50 text-neutral-300")
-        ]}>
-          {count} {label}
-        </span>
-      <% end %>
+    <div id="severity-badges" class="mt-3 flex flex-wrap items-center gap-2">
+      <RavnerWeb.DS.status_badge :for={{label, count, tone} <- severity_tones(@counts)} tone={tone}>
+        {count} {label}
+      </RavnerWeb.DS.status_badge>
     </div>
     """
   end
@@ -382,7 +345,7 @@ defmodule RavnerWeb.DomainComponents do
       <% {:scan_error, _} -> %>
         <.status_indicator color={:red}>Scan error</.status_indicator>
       <% {:not_scanned, _} -> %>
-        <span class="text-neutral-400 font-light">not scanned</span>
+        <span class="text-(--muted) font-normal">not scanned</span>
     <% end %>
     """
   end
@@ -395,7 +358,7 @@ defmodule RavnerWeb.DomainComponents do
 
   def lifecycle_indicator(assigns) do
     ~H"""
-    <div class={["inline-flex items-center gap-2 font-light", @class]}>
+    <div class={["inline-flex items-center gap-2 font-normal", @class]}>
       <span class={lifecycle_dot_class(@state)}></span>
       <span class="capitalize">
         {@state |> Atom.to_string() |> String.replace("_", " ")}
@@ -417,10 +380,10 @@ defmodule RavnerWeb.DomainComponents do
     ~H"""
     <span
       class={[
-        "inline-flex items-center justify-center text-neutral-500 transition-colors hover:text-neutral-900",
+        "inline-flex items-center justify-center text-(--muted) transition-colors hover:text-(--text-strong)",
         @variant == :icon && "size-4",
         @variant == :label &&
-          "gap-1.5 text-3xs font-light uppercase tracking-[0.14em]",
+          "gap-1.5 text-xs font-normal tracking-[0.14em]",
         technical_status_tone(@status),
         @class
       ]}
@@ -450,7 +413,7 @@ defmodule RavnerWeb.DomainComponents do
 
     ~H"""
     <div class="card-line">
-      <h2 class="text-sm font-normal tracking-wide uppercase mb-6">Discovery</h2>
+      <h2 class="text-sm font-normal mb-6">Discovery</h2>
       <div class="space-y-4">
         <%!-- Primary Actions --%>
         <div class="space-y-2">
@@ -465,7 +428,7 @@ defmodule RavnerWeb.DomainComponents do
           </.scan_button>
 
           <%= if @domain.technical_status == :redirect do %>
-            <p class="text-3xs text-neutral-400 italic text-center py-2">
+            <p class="text-xs text-(--muted) italic text-center py-2">
               Deep scans unavailable — domain redirects externally
             </p>
           <% else %>
@@ -479,7 +442,7 @@ defmodule RavnerWeb.DomainComponents do
               <.icon name="hero-cpu-chip" class="w-3.5 h-3.5" /> Deep tech scan
             </.scan_button>
             <%= if @domain.domain_metadata && @domain.domain_metadata.deep_tech_scanned_at do %>
-              <p class="text-3xs text-neutral-400 text-center -mt-1">
+              <p class="text-xs text-(--muted) text-center -mt-1">
                 Last deep tech: {Calendar.strftime(
                   @domain.domain_metadata.deep_tech_scanned_at,
                   "%Y-%m-%d %H:%M"
@@ -502,8 +465,8 @@ defmodule RavnerWeb.DomainComponents do
         </div>
 
         <%!-- Individual scans --%>
-        <details class="group border-t border-neutral-100 pt-3">
-          <summary class="flex justify-between items-center text-xs font-medium text-neutral-500 cursor-pointer list-none hover:text-neutral-900 transition-colors">
+        <details class="group border-t border-(--border) pt-3">
+          <summary class="flex justify-between items-center text-xs font-medium text-(--muted) cursor-pointer list-none hover:text-(--text-strong) transition-colors">
             <span>Individual Scans</span>
             <span class="transition group-open:rotate-180">
               <.icon name="hero-chevron-down" class="w-4 h-4" />
@@ -520,7 +483,7 @@ defmodule RavnerWeb.DomainComponents do
               <.icon name="hero-magnifying-glass" class="w-4 h-4" /> Discover subdomains
             </.scan_button>
             <%= if @domain.domain_metadata && @domain.domain_metadata.subdomains_scanned_at do %>
-              <p class="text-3xs text-neutral-400 text-center -mt-1">
+              <p class="text-xs text-(--muted) text-center -mt-1">
                 Last: {Calendar.strftime(
                   @domain.domain_metadata.subdomains_scanned_at,
                   "%Y-%m-%d %H:%M"
@@ -537,7 +500,7 @@ defmodule RavnerWeb.DomainComponents do
               <.icon name="hero-globe-alt" class="w-4 h-4" /> HTTP scan
             </.scan_button>
             <%= if @domain.domain_metadata && @domain.domain_metadata.http_scanned_at do %>
-              <p class="text-3xs text-neutral-400 text-center -mt-1">
+              <p class="text-xs text-(--muted) text-center -mt-1">
                 Last: {Calendar.strftime(@domain.domain_metadata.http_scanned_at, "%Y-%m-%d %H:%M")}
               </p>
             <% end %>
@@ -551,7 +514,7 @@ defmodule RavnerWeb.DomainComponents do
               <.icon name="hero-server-stack" class="w-4 h-4" /> DNS scan
             </.scan_button>
             <%= if @domain.domain_metadata && @domain.domain_metadata.dns_scanned_at do %>
-              <p class="text-3xs text-neutral-400 text-center -mt-1">
+              <p class="text-xs text-(--muted) text-center -mt-1">
                 Last: {Calendar.strftime(@domain.domain_metadata.dns_scanned_at, "%Y-%m-%d %H:%M")}
               </p>
             <% end %>
@@ -565,7 +528,7 @@ defmodule RavnerWeb.DomainComponents do
               <.icon name="hero-identification" class="w-4 h-4" /> Registration scan
             </.scan_button>
             <%= if @domain.domain_metadata && @domain.domain_metadata.rdap_scanned_at do %>
-              <p class="text-3xs text-neutral-400 text-center -mt-1">
+              <p class="text-xs text-(--muted) text-center -mt-1">
                 Last: {Calendar.strftime(@domain.domain_metadata.rdap_scanned_at, "%Y-%m-%d %H:%M")}
               </p>
             <% end %>
@@ -574,12 +537,12 @@ defmodule RavnerWeb.DomainComponents do
       </div>
 
       <%= if @scan_results do %>
-        <div class="mt-4 pt-4 border-t border-neutral-100 text-sm font-light">
-          <p class="text-neutral-500">
-            Found: <span class="text-neutral-900">{@scan_results.found}</span>
+        <div class="mt-4 pt-4 border-t border-(--border) text-sm font-normal">
+          <p class="text-(--muted)">
+            Found: <span class="text-(--text-strong)">{@scan_results.found}</span>
           </p>
-          <p class="text-neutral-500">
-            New: <span class="text-neutral-900">{@scan_results.new}</span>
+          <p class="text-(--muted)">
+            New: <span class="text-(--text-strong)">{@scan_results.new}</span>
           </p>
         </div>
       <% end %>
@@ -590,16 +553,16 @@ defmodule RavnerWeb.DomainComponents do
   @doc """
   Returns the color class for a lifecycle state.
   """
-  def lifecycle_color(:priority), do: "bg-teal-600"
-  def lifecycle_color(:active), do: "bg-green-500"
-  def lifecycle_color(:placeholder), do: "bg-violet-500"
-  def lifecycle_color(:under_review), do: "bg-yellow-500"
-  def lifecycle_color(:redirect_internal), do: "bg-sky-500"
-  def lifecycle_color(:redirect_external), do: "bg-indigo-500"
-  def lifecycle_color(:deprecated), do: "bg-orange-500"
-  def lifecycle_color(:decommissioned), do: "bg-red-500"
-  def lifecycle_color(:abandoned), do: "bg-neutral-400"
-  def lifecycle_color(_), do: "bg-neutral-400"
+  def lifecycle_color(:priority), do: "bg-(--accent-action)"
+  def lifecycle_color(:active), do: "bg-(--success)"
+  def lifecycle_color(:placeholder), do: "bg-(--info)"
+  def lifecycle_color(:under_review), do: "bg-(--warning)"
+  def lifecycle_color(:redirect_internal), do: "bg-(--info)"
+  def lifecycle_color(:redirect_external), do: "bg-(--info)"
+  def lifecycle_color(:deprecated), do: "bg-(--warning)"
+  def lifecycle_color(:decommissioned), do: "bg-(--danger)"
+  def lifecycle_color(:abandoned), do: "bg-(--muted)"
+  def lifecycle_color(_), do: "bg-(--muted)"
 
   @doc """
   Returns the icon name for scanner-observed technical status.
@@ -627,14 +590,14 @@ defmodule RavnerWeb.DomainComponents do
 
   def lifecycle_dot_class(state, :sm) do
     [
-      "size-2 rounded-full shrink-0 ring-1 ring-white/80 ring-offset-1 ring-offset-white",
+      "size-2 rounded-full shrink-0 ring-1 ring-offset-1 ring-offset-white",
       lifecycle_color(state)
     ]
   end
 
   def lifecycle_dot_class(state, :md) do
     [
-      "size-2.5 rounded-full shrink-0 ring-1 ring-white/80 ring-offset-1 ring-offset-white shadow-[0_1px_1px_rgba(0,0,0,0.05)]",
+      "size-2.5 rounded-full shrink-0 ring-1 ring-offset-1 ring-offset-white shadow-[0_1px_1px_rgba(0,0,0,0.05)]",
       lifecycle_color(state)
     ]
   end
@@ -642,11 +605,11 @@ defmodule RavnerWeb.DomainComponents do
   @doc """
   Returns subtle text/border tone classes for scanner-observed technical status.
   """
-  def technical_status_tone(:reachable), do: "text-emerald-700"
-  def technical_status_tone(:redirect), do: "text-sky-700"
-  def technical_status_tone(:insecure), do: "text-amber-700"
-  def technical_status_tone(:error), do: "text-red-700"
-  def technical_status_tone(_), do: "text-neutral-400"
+  def technical_status_tone(:reachable), do: "text-(--success)"
+  def technical_status_tone(:redirect), do: "text-(--info)"
+  def technical_status_tone(:insecure), do: "text-(--warning)"
+  def technical_status_tone(:error), do: "text-(--danger)"
+  def technical_status_tone(_), do: "text-(--muted)"
 
   @doc """
   Returns all scanner-observed technical status options.
@@ -667,14 +630,14 @@ defmodule RavnerWeb.DomainComponents do
   def lifecycle_options do
     [
       {:priority, "Priority", "bg-teal-600"},
-      {:active, "Active", "bg-green-500"},
-      {:under_review, "Under review", "bg-yellow-500"},
+      {:active, "Active", "bg-(--success-soft)"},
+      {:under_review, "Under review", "bg-(--warning-soft)"},
       {:placeholder, "Placeholder", "bg-violet-500"},
-      {:redirect_internal, "Redirect (Internal)", "bg-sky-500"},
-      {:redirect_external, "Redirect (External)", "bg-indigo-500"},
-      {:deprecated, "Deprecated", "bg-orange-500"},
-      {:decommissioned, "Decommissioned", "bg-red-500"},
-      {:abandoned, "Abandoned", "bg-neutral-400"}
+      {:redirect_internal, "Redirect (Internal)", "bg-(--info-soft)"},
+      {:redirect_external, "Redirect (External)", "bg-(--info-soft)"},
+      {:deprecated, "Deprecated", "bg-(--warning-soft)"},
+      {:decommissioned, "Decommissioned", "bg-(--danger-soft)"},
+      {:abandoned, "Abandoned", "bg-(--surface-muted)"}
     ]
   end
 
@@ -684,13 +647,16 @@ defmodule RavnerWeb.DomainComponents do
   defp normalize_technical_status(status) when is_binary(status),
     do: String.to_existing_atom(status)
 
-  defp badge_data(counts) do
+  defp severity_tones(counts) do
     [
-      {"critical", counts.critical, "bg-red-50 text-red-600"},
-      {"high", counts.high, "bg-orange-50 text-orange-600"},
-      {"medium", counts.medium, "bg-yellow-50 text-yellow-700"},
-      {"low", counts.low, "bg-blue-50 text-blue-600"}
+      {"critical", counts.critical, :danger},
+      {"high", counts.high, :warning},
+      {"medium", counts.medium, :info},
+      {"low", counts.low, :neutral}
     ]
+    |> Enum.map(fn {label, count, tone} ->
+      {label, count, if(count > 0, do: tone, else: :neutral)}
+    end)
   end
 
   @doc """
@@ -706,19 +672,19 @@ defmodule RavnerWeb.DomainComponents do
     <div class="card-line" id="governance-audit-trail">
       <div class="flex items-center justify-between mb-6">
         <div class="flex items-center gap-2">
-          <.icon name="hero-clipboard-document-list" class="w-4 h-4 text-neutral-400" />
-          <h2 class="text-sm font-normal tracking-wide uppercase">Governance Audit Trail</h2>
+          <.icon name="hero-clipboard-document-list" class="w-4 h-4 text-(--muted)" />
+          <h2 class="text-sm font-normal">Governance Audit Trail</h2>
         </div>
-        <span class="text-xs font-light text-neutral-400">
+        <span class="text-xs font-normal text-(--muted)">
           {length(@versions)} {if length(@versions) == 1, do: "event", else: "events"}
         </span>
       </div>
 
       <%= if @versions == [] do %>
-        <div class="text-center py-6 text-neutral-400 text-xs font-light" id="audit-trail-empty">
+        <div class="text-center py-6 text-(--muted) text-xs font-normal" id="audit-trail-empty">
           <.icon
             name="hero-clock"
-            class="w-6 h-6 mx-auto mb-2 text-neutral-300 dark:text-neutral-600"
+            class="w-6 h-6 mx-auto mb-2 text-(--muted)"
           /> No governance state transitions recorded yet for this domain.
         </div>
       <% else %>
@@ -728,7 +694,7 @@ defmodule RavnerWeb.DomainComponents do
               <!-- Timeline Indicator Column (Dot + Connecting Line) -->
               <div class="flex flex-col items-center self-stretch shrink-0 w-4 pt-0.5">
                 <div class={[
-                  "w-4 h-4 rounded-full border-2 bg-white dark:bg-neutral-900 flex items-center justify-center shrink-0 z-10 ring-2 ring-white dark:ring-neutral-900",
+                  "w-4 h-4 rounded-full border-2 bg-(--surface) flex items-center justify-center shrink-0 z-10 ring-2",
                   version_dot_border(version.version_action_name)
                 ]}>
                   <div class={[
@@ -738,7 +704,7 @@ defmodule RavnerWeb.DomainComponents do
                   </div>
                 </div>
                 <%= if idx < length(@versions) - 1 do %>
-                  <div class="w-0.5 grow bg-neutral-200 dark:bg-neutral-800 my-1"></div>
+                  <div class="w-0.5 grow bg-(--surface-muted) my-1"></div>
                 <% end %>
               </div>
               
@@ -746,28 +712,28 @@ defmodule RavnerWeb.DomainComponents do
               <div class="flex-1 min-w-0 pb-3">
                 <div class="flex items-center justify-between gap-2">
                   <div class="flex items-center gap-2 flex-wrap">
-                    <span class="text-xs font-medium text-neutral-900 dark:text-neutral-100">
+                    <span class="text-xs font-medium text-(--text-strong)">
                       {version_title(version.version_action_name)}
                     </span>
                     <span class={[
-                      "text-3xs font-mono uppercase px-1.5 py-0.5 rounded border",
+                      "text-xs font-mono px-1.5 py-0.5 rounded border",
                       version_badge_class(version.version_action_name)
                     ]}>
                       {version.version_action_name}
                     </span>
                   </div>
                   <time
-                    class="text-2xs font-light text-neutral-400 shrink-0"
+                    class="text-2xs font-normal text-(--muted) shrink-0"
                     title={format_full_timestamp(version.version_inserted_at)}
                   >
                     {format_relative_timestamp(version.version_inserted_at)}
                   </time>
                 </div>
 
-                <div class="mt-1 text-xs text-neutral-600 dark:text-neutral-300">
+                <div class="mt-1 text-xs text-(--muted)">
                   {render_version_summary(version, @brands, @orgs, @projects)}
                 </div>
-                <div class="mt-1 text-2xs font-mono text-neutral-400 dark:text-neutral-500">
+                <div class="mt-1 text-2xs font-mono text-(--muted)">
                   actor: {VersionActor.label(version)}
                 </div>
               </div>
@@ -794,68 +760,62 @@ defmodule RavnerWeb.DomainComponents do
     do: other |> to_string() |> String.replace("_", " ") |> String.capitalize()
 
   defp version_badge_class(:set_lifecycle),
-    do:
-      "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800"
+    do: "bg-(--warning-soft) text-(--warning) border-(--warning)"
 
   defp version_badge_class(:create),
-    do:
-      "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800"
+    do: "bg-(--success-soft) text-(--success) border-(--success)"
 
   defp version_badge_class(action)
        when action in [:assign_project, :assign_brand, :assign_organization],
-       do:
-         "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950 dark:text-indigo-300 dark:border-indigo-800"
+       do: "bg-(--info-soft) text-(--info) border-(--info)"
 
   defp version_badge_class(:assign_contacts),
     do:
       "bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950 dark:text-teal-300 dark:border-teal-800"
 
   defp version_badge_class(action) when action in [:assign_brand_manager, :assign_manager],
-    do:
-      "bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950 dark:text-purple-300 dark:border-purple-800"
+    do: "bg-(--info-soft) text-(--info) border-(--info)"
 
   defp version_badge_class(:update),
-    do:
-      "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800"
+    do: "bg-(--info-soft) text-(--info) border-(--info)"
 
   defp version_badge_class(:destroy),
-    do:
-      "bg-red-50 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800"
+    do: "bg-(--danger-soft) text-(--danger) border-(--danger)"
 
   defp version_badge_class(_),
-    do:
-      "bg-neutral-50 text-neutral-600 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:border-neutral-700"
+    do: "bg-(--surface-muted) text-(--muted) border-(--border)"
 
-  defp version_dot_border(:set_lifecycle), do: "border-amber-500"
-  defp version_dot_border(:create), do: "border-emerald-500"
+  defp version_dot_border(:set_lifecycle), do: "border-(--warning)"
+  defp version_dot_border(:create), do: "border-(--success)"
 
   defp version_dot_border(action)
        when action in [:assign_project, :assign_brand, :assign_organization],
-       do: "border-indigo-500"
+       do: "border-(--info)"
 
   defp version_dot_border(:assign_contacts), do: "border-teal-500"
 
   defp version_dot_border(action) when action in [:assign_brand_manager, :assign_manager],
-    do: "border-purple-500"
+    do: "border-(--info)"
 
-  defp version_dot_border(:update), do: "border-blue-500"
-  defp version_dot_border(:destroy), do: "border-red-500"
-  defp version_dot_border(_), do: "border-neutral-500 dark:border-neutral-400"
+  defp version_dot_border(:update), do: "border-(--info)"
+  defp version_dot_border(:destroy), do: "border-(--danger)"
+  defp version_dot_border(_), do: "border-(--border-strong)"
 
-  defp version_dot_bg(:set_lifecycle), do: "bg-amber-500"
-  defp version_dot_bg(:create), do: "bg-emerald-500"
+  defp version_dot_bg(:set_lifecycle), do: "bg-(--warning-soft)"
+  defp version_dot_bg(:create), do: "bg-(--success-soft)"
 
   defp version_dot_bg(action)
-       when action in [:assign_project, :assign_brand, :assign_organization], do: "bg-indigo-500"
+       when action in [:assign_project, :assign_brand, :assign_organization],
+       do: "bg-(--info-soft)"
 
   defp version_dot_bg(:assign_contacts), do: "bg-teal-500"
 
   defp version_dot_bg(action) when action in [:assign_brand_manager, :assign_manager],
-    do: "bg-purple-500"
+    do: "bg-(--info-soft)"
 
-  defp version_dot_bg(:update), do: "bg-blue-500"
-  defp version_dot_bg(:destroy), do: "bg-red-500"
-  defp version_dot_bg(_), do: "bg-neutral-500 dark:bg-neutral-400"
+  defp version_dot_bg(:update), do: "bg-(--info-soft)"
+  defp version_dot_bg(:destroy), do: "bg-(--danger-soft)"
+  defp version_dot_bg(_), do: "bg-(--surface-muted)"
 
   defp render_version_summary(
          %{version_action_name: :assign_brand_manager, changes: changes},

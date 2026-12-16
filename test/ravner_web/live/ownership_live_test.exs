@@ -288,10 +288,10 @@ defmodule RavnerWeb.OwnershipLiveTest do
     org: org
   } do
     {:ok, view, _html} = live(conn, ~p"/ownership/brands/#{brand.id}")
-    assert has_element?(view, "div", "Risk Posture")
+    assert has_element?(view, "p", "Risk posture")
 
     {:ok, org_view, _html} = live(conn, ~p"/ownership/organizations/#{org.id}")
-    assert has_element?(org_view, "div", "Risk Posture")
+    assert has_element?(org_view, "p", "Risk posture")
   end
 
   test "displays manager warning in index and sidebar when manager is missing", %{

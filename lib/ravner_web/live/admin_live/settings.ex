@@ -14,7 +14,6 @@ defmodule RavnerWeb.AdminLive.Settings do
     if admin?(socket.assigns.current_scope) do
       {pa11y_available?, pa11y_version} = check_pa11y()
       nuclei_status = check_nuclei_status()
-      lonkero_status = check_lonkero_status()
       scan_config = Ravner.ScanConfig.get()
       vcs_status = VCS.status("bitbucket")
       wappalyzer_status = check_wappalyzer_status()
@@ -38,7 +37,6 @@ defmodule RavnerWeb.AdminLive.Settings do
        |> assign(:pa11y_available?, pa11y_available?)
        |> assign(:pa11y_version, pa11y_version)
        |> assign(:nuclei_status, nuclei_status)
-       |> assign(:lonkero_status, lonkero_status)
        |> assign(:scan_config, scan_config)
        |> assign(:last_security_scan, last_security_scan)
        |> assign(:last_a11y_scan, last_a11y_scan)
@@ -493,10 +491,6 @@ defmodule RavnerWeb.AdminLive.Settings do
       templates_count: templates_count,
       templates_date: templates_date
     }
-  end
-
-  defp check_lonkero_status do
-    SystemOps.check_lonkero_status()
   end
 
   defp check_pa11y do

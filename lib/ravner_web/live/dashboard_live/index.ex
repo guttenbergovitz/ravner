@@ -241,10 +241,10 @@ defmodule RavnerWeb.DashboardLive.Index do
 
   defp build_http_chart(http) do
     data = [
-      %{label: "200 OK", value: http.http_200, color_class: "bg-neutral-500"},
-      %{label: "3xx redirect", value: http.http_3xx, color_class: "bg-neutral-400"},
-      %{label: "4xx/5xx", value: http.http_4xx_5xx, color_class: "bg-amber-500"},
-      %{label: "not scanned", value: http.http_unscanned, color_class: "bg-neutral-200"}
+      %{label: "200 OK", value: http.http_200, tone: :neutral},
+      %{label: "3xx redirect", value: http.http_3xx, tone: :neutral},
+      %{label: "4xx/5xx", value: http.http_4xx_5xx, tone: :warning},
+      %{label: "not scanned", value: http.http_unscanned, tone: :neutral}
     ]
 
     build_bar_chart_data(data)
@@ -252,10 +252,10 @@ defmodule RavnerWeb.DashboardLive.Index do
 
   defp build_scan_chart(scan) do
     data = [
-      %{label: "this week", value: scan.this_week, color_class: "bg-neutral-700"},
-      %{label: "this month", value: scan.this_month, color_class: "bg-neutral-500"},
-      %{label: "older", value: scan.older, color_class: "bg-neutral-400"},
-      %{label: "never", value: scan.never, color_class: "bg-neutral-200"}
+      %{label: "this week", value: scan.this_week, tone: :neutral},
+      %{label: "this month", value: scan.this_month, tone: :neutral},
+      %{label: "older", value: scan.older, tone: :neutral},
+      %{label: "never", value: scan.never, tone: :neutral}
     ]
 
     build_bar_chart_data(data)

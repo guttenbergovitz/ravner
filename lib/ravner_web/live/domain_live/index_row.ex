@@ -13,7 +13,7 @@ defmodule RavnerWeb.DomainLive.IndexRow do
       row_checkbox: 1
     ]
 
-  import RavnerWeb.DomainLive.IndexSidebar, only: [lifecycle_options: 0]
+  import RavnerWeb.DomainLive.IndexFilters, only: [lifecycle_options: 0]
 
   attr :dom_id, :string, required: true
   attr :domain, :map, required: true
@@ -40,8 +40,15 @@ defmodule RavnerWeb.DomainLive.IndexRow do
     {visible_techs, extra_tech_count} =
       select_row_technologies(assigns.domain.domain_metadata, assigns.technology_filter)
 
+    brand_label = loaded_label(assigns.domain.brand, [:display_name, :name])
+    org_label = loaded_label(assigns.domain.organization, [:name])
+    project_label = loaded_label(assigns.domain.project, [:name])
+
     assigns =
       assigns
+      |> assign(:brand_label, brand_label)
+      |> assign(:org_label, org_label)
+      |> assign(:project_label, project_label)
       |> assign(:can_scan?, can_scan?)
       |> assign(:can_manage?, can_manage?)
       |> assign(:scannable?, scannable?)
@@ -56,20 +63,20 @@ defmodule RavnerWeb.DomainLive.IndexRow do
     <div
       id={@dom_id}
       class={[
-        selected && "bg-neutral-50 dark:bg-neutral-800",
+        selected && "bg-(--surface-muted)",
         scanning && "opacity-50"
       ]}
     >
       <div
         class={[
-          "group flex items-center justify-between py-3.5 px-6 hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-800 gap-4",
+          "group flex items-start gap-4 px-5 py-4 transition-colors hover:bg-(--surface-raised)",
+          selected && "bg-(--accent-soft) hover:bg-(--accent-soft)",
           @has_subdomains? && "cursor-pointer"
         ]}
         phx-click={@has_subdomains? && "toggle_expand"}
         phx-value-id={@domain.id}
       >
-        <div class="flex items-center gap-3.5 min-w-0">
-          <%!-- Always-ready checkbox (appears on hover or when items selected) --%>
+        <div class="flex items-center gap-3 pt-0.5 shrink-0">
           <span phx-click="toggle_select" phx-value-id={@domain.id} phx-stop>
             <.row_checkbox
               id={@domain.id}
@@ -95,7 +102,7 @@ defmodule RavnerWeb.DomainLive.IndexRow do
             </button>
             <%= if @lifecycle_menu_open == "#{@domain.id}" && @can_manage? do %>
               <div
-                class="absolute left-0 top-5 z-50 bg-white border border-neutral-200 rounded-lg shadow-lg py-1 min-w-[160px]"
+                class="absolute left-0 top-5 z-50 card-line min-w-[160px] py-1"
                 phx-click-away="close_lifecycle_menu"
               >
                 <%= for {state, label, _color} <- lifecycle_options() do %>
@@ -104,8 +111,8 @@ defmodule RavnerWeb.DomainLive.IndexRow do
                     phx-value-id={@domain.id}
                     phx-value-state={state}
                     class={[
-                      "w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700",
-                      @domain.lifecycle_state == state && "font-medium"
+                      "w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left hover:bg-(--surface-muted) transition-colors",
+                      @domain.lifecycle_state == state && "font-medium text-(--text-strong)"
                     ]}
                   >
                     <span class={lifecycle_dot_class(state, :sm)}></span>
@@ -115,323 +122,267 @@ defmodule RavnerWeb.DomainLive.IndexRow do
               </div>
             <% end %>
           </div>
+        </div>
 
-          <.technical_status_indicator
-            status={@domain.technical_status}
-            variant={:icon}
-            class="shrink-0"
-          />
-
-          <%!-- A11y compliance indicator --%>
-          <%= case Map.get(@a11y_violations, @domain.id) do %>
-            <% nil -> %>
-              <%!-- no scan --%>
-            <% 0 -> %>
-              <span
-                title="EAA Compliant (0 WCAG violations)"
-                class="text-green-500 shrink-0"
-              >
-                <.icon name="hero-check-badge" class="w-4 h-4" />
-              </span>
-            <% count -> %>
-              <span
-                title={"EAA Non-Compliant (#{count} violations)"}
-                class="text-red-400 shrink-0"
-              >
-                <.icon name="hero-exclamation-triangle" class="w-4 h-4" />
-              </span>
-          <% end %>
-
-          <%!-- Lighthouse performance indicator --%>
-          <%= case Map.get(@lighthouse_scores, @domain.id) do %>
-            <% nil -> %>
-              <%!-- no scan --%>
-            <% score when score >= 90 -> %>
-              <span
-                title={"Lighthouse Performance: #{score}/100"}
-                class="text-green-600 dark:text-green-400 shrink-0 text-4xs font-mono font-medium px-1 py-0.5 rounded bg-green-50 dark:bg-green-950/40"
-              >
-                LH {score}
-              </span>
-            <% score when score >= 50 -> %>
-              <span
-                title={"Lighthouse Performance: #{score}/100"}
-                class="text-amber-600 dark:text-amber-400 shrink-0 text-4xs font-mono font-medium px-1 py-0.5 rounded bg-amber-50 dark:bg-amber-950/40"
-              >
-                LH {score}
-              </span>
-            <% score -> %>
-              <span
-                title={"Lighthouse Performance: #{score}/100"}
-                class="text-red-600 dark:text-red-400 shrink-0 text-4xs font-mono font-medium px-1 py-0.5 rounded bg-red-50 dark:bg-red-950/40"
-              >
-                LH {score}
-              </span>
-          <% end %>
-
-          <%!-- Uptime heartbeat indicator --%>
-          <%= if @domain.domain_metadata && @domain.domain_metadata.heartbeat_interval_minutes do %>
-            <% stale =
-              @domain.domain_metadata.last_heartbeat_at &&
-                DateTime.diff(
-                  DateTime.utc_now(),
-                  @domain.domain_metadata.last_heartbeat_at,
-                  :minute
-                ) >
-                  @domain.domain_metadata.heartbeat_interval_minutes * 3 %>
-            <span
-              title={"Heartbeat: every #{@domain.domain_metadata.heartbeat_interval_minutes}min — #{cond do
-                stale -> "STALE (no recent checks)"
-                @domain.domain_metadata.is_up -> "UP"
-                true -> "DOWN"
-              end}"}
-              class={[
-                "shrink-0 flex items-center gap-0.5",
-                !stale && @domain.domain_metadata.is_up && "text-green-500",
-                !stale && @domain.domain_metadata.is_up == false && "text-red-500",
-                stale && "text-neutral-400"
-              ]}
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <.link
+              navigate={~p"/domains/#{@domain.id}"}
+              class="text-base font-medium text-(--text-strong) hover:text-(--accent-hover) hover:underline underline-offset-4 truncate"
+              phx-stop
             >
-              <.icon name="hero-heart" class="w-3.5 h-3.5" />
-              <span class="text-4xs font-medium">
-                {@domain.domain_metadata.heartbeat_interval_minutes}m
-              </span>
+              {@domain.name}
+            </.link>
+            <.technical_status_indicator
+              status={@domain.technical_status}
+              variant={:icon}
+              class="shrink-0"
+            />
+            <span
+              :if={@has_subdomains?}
+              class="inline-flex items-center gap-1 text-xs text-(--muted) shrink-0"
+              title="Click row to expand subdomains"
+            >
+              <.icon
+                name={if @expanded?, do: "hero-chevron-down", else: "hero-chevron-right"}
+                class="size-3"
+              />
+              {length(@domain.subdomains)} subdomains
             </span>
-          <% end %>
+          </div>
 
-          <div class="min-w-0">
-            <div class="flex items-center gap-2.5">
-              <.link
-                navigate={~p"/domains/#{@domain.id}"}
-                class="text-sm font-normal hover:underline truncate"
+          <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-(--muted)">
+            <span
+              :if={@brand_label}
+              class="inline-flex items-center gap-1.5 text-(--text) font-medium"
+            >
+              <.icon name="hero-bookmark" class="size-3.5 text-(--accent)" />
+              {@brand_label}
+            </span>
+            <span :if={!@brand_label} class="italic">No brand assigned</span>
+            <span :if={@org_label} class="inline-flex items-center gap-1.5">
+              <.icon name="hero-building-office-2" class="size-3.5" />
+              {@org_label}
+            </span>
+            <span :if={@project_label} class="inline-flex items-center gap-1.5">
+              <.icon name="hero-folder" class="size-3.5" />
+              {@project_label}
+            </span>
+          </div>
+
+          <div
+            :if={@visible_techs != []}
+            class="mt-2 flex flex-wrap items-center gap-1.5"
+            data-row-techs
+          >
+            <%= for {tech, matched?} <- @visible_techs do %>
+              <RavnerWeb.DS.toggle
+                size={:sm}
+                active={matched?}
+                phx-click="toggle_facet"
+                phx-value-type="technology"
+                phx-value-id={tech}
                 phx-stop
+                title={"Filter by #{tech}"}
+                class="max-w-[160px] truncate"
               >
-                {@domain.name}
-              </.link>
-              <%= if @has_subdomains? do %>
-                <span
-                  class="inline-flex items-center gap-0.5 text-3xs font-mono text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 shrink-0"
-                  title="Click row to expand subdomains"
+                {tech}
+              </RavnerWeb.DS.toggle>
+            <% end %>
+            <span
+              :if={@extra_tech_count > 0}
+              class="text-xs text-(--muted) px-1"
+              title={"#{@extra_tech_count} more detected technologies"}
+            >
+              +{@extra_tech_count} more
+            </span>
+          </div>
+        </div>
+
+        <div class="hidden md:flex flex-col items-end gap-1.5 shrink-0 text-xs">
+          <%= if meta = @domain.domain_metadata do %>
+            <div class="flex items-center gap-2">
+              <%= cond do %>
+                <% meta.final_url &&
+                     (meta.http_status in [301, 302, 303, 307, 308] ||
+                        external_redirect?(@domain.name, meta.final_url)) -> %>
+                  <% target = URI.parse(meta.final_url).host || meta.final_url %>
+                  <RavnerWeb.DS.status_badge tone={:warning}>
+                    {meta.http_status} → {target}
+                  </RavnerWeb.DS.status_badge>
+                <% meta.http_status == 200 -> %>
+                  <RavnerWeb.DS.status_badge tone={:success}>
+                    200 · {landing_label(@domain, meta)}
+                  </RavnerWeb.DS.status_badge>
+                <% meta.http_status && meta.http_status > 0 -> %>
+                  <RavnerWeb.DS.status_badge tone={:danger}>
+                    HTTP {meta.http_status}
+                  </RavnerWeb.DS.status_badge>
+                <% meta.http_scanned_at != nil -> %>
+                  <RavnerWeb.DS.status_badge tone={:danger}>
+                    Unreachable
+                  </RavnerWeb.DS.status_badge>
+                <% true -> %>
+                  <RavnerWeb.DS.status_badge tone={:neutral}>Not scanned</RavnerWeb.DS.status_badge>
+              <% end %>
+
+              <%= if meta.risk_grade && meta.risk_grade != "N/A" && is_integer(meta.risk_score) do %>
+                <RavnerWeb.DS.status_badge
+                  tone={Ravner.Governance.RiskScore.tone(meta.risk_grade)}
+                  title={"Cyber risk posture: #{meta.risk_score}/100"}
                 >
-                  <.icon
-                    name={if @expanded?, do: "hero-chevron-down", else: "hero-chevron-right"}
-                    class="w-3 h-3"
-                  />
-                  <span>{length(@domain.subdomains)} sub</span>
-                </span>
+                  <.icon name="hero-shield-check" class="size-3.5" />
+                  {meta.risk_grade} · {meta.risk_score}
+                </RavnerWeb.DS.status_badge>
               <% end %>
             </div>
-            <%= if @visible_techs != [] do %>
-              <div class="flex flex-wrap items-center gap-1 mt-1" data-row-techs>
-                <%= for {tech, matched?} <- @visible_techs do %>
-                  <button
-                    type="button"
-                    phx-click="toggle_facet"
-                    phx-value-type="technology"
-                    phx-value-id={tech}
-                    phx-stop
-                    title={"Filter by #{tech}"}
-                    class={[
-                      "px-1.5 py-px text-4xs font-mono rounded-sm border transition-colors cursor-pointer max-w-[140px] truncate",
-                      matched? &&
-                        "bg-indigo-50 text-indigo-700 border-indigo-300 dark:bg-indigo-950/60 dark:text-indigo-200 dark:border-indigo-700",
-                      !matched? &&
-                        "bg-neutral-50 text-neutral-500 border-neutral-200 hover:border-neutral-400 hover:text-neutral-800 dark:bg-neutral-800/80 dark:text-neutral-400 dark:border-neutral-700 dark:hover:text-neutral-200"
-                    ]}
-                  >
-                    {tech}
-                  </button>
-                <% end %>
+
+            <div class="flex items-center gap-3 text-(--muted)">
+              <span :if={meta.ip_v4 && meta.ip_v4 != []} class="hidden xl:inline font-mono">
+                {List.first(meta.ip_v4)}
+              </span>
+
+              <%= if meta.ssl_valid_until do %>
+                <% expiring_soon =
+                  meta.ssl_days_remaining != nil && meta.ssl_days_remaining <= 14 %>
+                <% expired = meta.ssl_days_remaining != nil && meta.ssl_days_remaining < 0 %>
                 <span
-                  :if={@extra_tech_count > 0}
-                  class="text-4xs font-mono text-neutral-400 px-1"
-                  title={"#{@extra_tech_count} more detected technologies"}
+                  class={[
+                    "inline-flex items-center gap-1 whitespace-nowrap",
+                    expired && "text-(--danger) font-medium",
+                    expiring_soon && !expired && "text-(--warning) font-medium"
+                  ]}
+                  title={"SSL expires on #{Calendar.strftime(meta.ssl_valid_until, "%d-%m-%Y")}"}
                 >
-                  +{@extra_tech_count}
+                  <.icon
+                    name={
+                      if expired or expiring_soon,
+                        do: "hero-shield-exclamation",
+                        else: "hero-shield-check"
+                    }
+                    class="size-3.5"
+                  /> SSL {Calendar.strftime(meta.ssl_valid_until, "%d %b %Y")}
                 </span>
-              </div>
+              <% end %>
+
+              <span :if={meta.scanned_at} class="whitespace-nowrap">
+                {Ravner.Formatting.time_ago(meta.scanned_at)}
+              </span>
+            </div>
+          <% else %>
+            <span class="text-(--muted) italic">Never scanned</span>
+          <% end %>
+
+          <%!-- Health checks: compact, labelled, token-coloured --%>
+          <div class="flex items-center gap-1.5">
+            <%= case Map.get(@a11y_violations, @domain.id) do %>
+              <% nil -> %>
+              <% 0 -> %>
+                <RavnerWeb.DS.status_badge tone={:success}>
+                  <span title="EAA compliant">A11y OK</span>
+                </RavnerWeb.DS.status_badge>
+              <% count -> %>
+                <RavnerWeb.DS.status_badge tone={:danger}>
+                  <span title={"#{count} WCAG violations"}>A11y {count}</span>
+                </RavnerWeb.DS.status_badge>
+            <% end %>
+
+            <%= case Map.get(@lighthouse_scores, @domain.id) do %>
+              <% nil -> %>
+              <% score when score >= 90 -> %>
+                <RavnerWeb.DS.status_badge tone={:success}>
+                  <span title={"Lighthouse performance #{score}/100"}>Perf {score}</span>
+                </RavnerWeb.DS.status_badge>
+              <% score when score >= 50 -> %>
+                <RavnerWeb.DS.status_badge tone={:warning}>
+                  <span title={"Lighthouse performance #{score}/100"}>Perf {score}</span>
+                </RavnerWeb.DS.status_badge>
+              <% score -> %>
+                <RavnerWeb.DS.status_badge tone={:danger}>
+                  <span title={"Lighthouse performance #{score}/100"}>Perf {score}</span>
+                </RavnerWeb.DS.status_badge>
+            <% end %>
+
+            <%= if @domain.domain_metadata && @domain.domain_metadata.heartbeat_interval_minutes do %>
+              <% hb = @domain.domain_metadata %>
+              <% stale =
+                hb.last_heartbeat_at &&
+                  DateTime.diff(DateTime.utc_now(), hb.last_heartbeat_at, :minute) >
+                    hb.heartbeat_interval_minutes * 3 %>
+              <RavnerWeb.DS.status_badge tone={
+                cond do
+                  stale -> :neutral
+                  hb.is_up -> :success
+                  true -> :danger
+                end
+              }>
+                <span title={"Heartbeat every #{hb.heartbeat_interval_minutes} min"}>
+                  {cond do
+                    stale -> "Stale"
+                    hb.is_up -> "Up"
+                    true -> "Down"
+                  end}
+                </span>
+              </RavnerWeb.DS.status_badge>
             <% end %>
           </div>
         </div>
 
-        <div class="flex items-center gap-5 text-xs font-light text-neutral-500 shrink-0">
-          <%!-- HTTP status / redirect --%>
-          <%= if meta = @domain.domain_metadata do %>
-            <%= cond do %>
-              <% meta.final_url &&
-                   (meta.http_status in [301, 302, 303, 307, 308] ||
-                      external_redirect?(@domain.name, meta.final_url)) -> %>
-                <% target = URI.parse(meta.final_url).host || meta.final_url %>
-                <span class="flex items-center gap-1 text-amber-600">
-                  <span class="font-normal">{meta.http_status}</span>
-                  <.icon name="hero-arrow-right" class="w-3 h-3" />
-                  <a
-                    href={meta.final_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    phx-stop
-                    class="max-w-[120px] truncate hover:underline"
-                  >
-                    {target}
-                  </a>
-                </span>
-              <% meta.http_status == 200 -> %>
-                <span class="flex items-center gap-1 text-green-600">
-                  <span class="font-normal">200</span>
-                  <.icon name="hero-arrow-right" class="w-3 h-3" />
-                  <a
-                    href={open_url(@domain, meta)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    phx-stop
-                    class="max-w-[120px] truncate hover:underline"
-                  >
-                    {landing_label(@domain, meta)}
-                  </a>
-                </span>
-              <% meta.http_status && meta.http_status > 0 -> %>
-                <span class="text-red-500 font-normal">{meta.http_status}</span>
-              <% meta.http_scanned_at != nil -> %>
-                <span
-                  class="text-red-400 font-normal"
-                  title="Unreachable or scan failed"
-                >
-                  ERR
-                </span>
-              <% true -> %>
-                <span class="text-neutral-300">–</span>
-            <% end %>
-
-            <%!-- IP --%>
-            <%= if meta.ip_v4 && meta.ip_v4 != [] do %>
-              <span
-                class="hidden xl:inline text-neutral-400 font-mono text-3xs tracking-tighter"
-                title={Enum.join(meta.ip_v4, ", ")}
-              >
-                {List.first(meta.ip_v4)}
-              </span>
-            <% end %>
-
-            <%!-- SSL --%>
-            <%= if meta.ssl_valid_until do %>
-              <% expiring_soon =
-                meta.ssl_days_remaining != nil && meta.ssl_days_remaining <= 14 %>
-              <% expired = meta.ssl_days_remaining != nil && meta.ssl_days_remaining < 0 %>
-              <span
-                class={[
-                  "flex items-center gap-1.5 shrink-0",
-                  expired && "text-red-600 font-medium",
-                  expiring_soon && !expired && "text-amber-600 font-medium",
-                  !expiring_soon && "text-neutral-400"
-                ]}
-                title={"SSL expires on #{Calendar.strftime(meta.ssl_valid_until, "%d-%m-%Y")}"}
-              >
-                <.icon
-                  name={
-                    if expired or expiring_soon,
-                      do: "hero-shield-exclamation",
-                      else: "hero-shield-check"
-                  }
-                  class="w-3.5 h-3.5"
-                />
-                <span class="text-3xs whitespace-nowrap">
-                  {Calendar.strftime(meta.ssl_valid_until, "%d-%m-%Y")}
-                </span>
-              </span>
-            <% end %>
-
-            <%!-- Cyber Risk Posture --%>
-            <%= if meta.risk_grade do %>
-              <%= if meta.risk_grade != "N/A" and is_integer(meta.risk_score) do %>
-                <span
-                  class={[
-                    "inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-3xs font-mono font-semibold border shrink-0",
-                    Ravner.Governance.RiskScore.badge_classes(meta.risk_grade)
-                  ]}
-                  title={"Cyber Risk Posture: #{meta.risk_score}/100 (#{meta.risk_grade})"}
-                >
-                  <.icon name="hero-shield-check" class="w-3 h-3 opacity-75" />
-                  <span>{meta.risk_grade}</span>
-                  <span class="text-4xs opacity-75">{meta.risk_score}</span>
-                </span>
-              <% else %>
-                <span
-                  class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-3xs font-mono font-semibold border shrink-0 bg-neutral-100 text-neutral-500 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700"
-                  title="Cyber Risk Posture: Pending initial scans"
-                >
-                  <.icon name="hero-shield-exclamation" class="w-3 h-3 opacity-50" />
-                  <span>N/A</span>
-                </span>
-              <% end %>
-            <% end %>
-
-            <%!-- Last scanned --%>
-            <%= if meta.scanned_at do %>
-              <span class="hidden 2xl:inline text-neutral-300 text-3xs">
-                {Ravner.Formatting.time_ago(meta.scanned_at)}
-              </span>
-            <% end %>
-          <% else %>
-            <span class="text-neutral-300 italic text-3xs">never scanned</span>
-          <% end %>
-
-          <%!-- Row actions (always visible, hide when row selected for cleaner look) --%>
-          <div
-            :if={not selected}
-            class="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity"
+        <div
+          :if={not selected}
+          class="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
+        >
+          <a
+            href={open_url(@domain, @domain.domain_metadata)}
+            target="_blank"
+            rel="noopener noreferrer"
+            phx-stop
+            class="inline-flex items-center justify-center size-8 rounded-md text-(--muted) hover:text-(--text-strong) hover:bg-(--surface-muted) transition-colors"
+            title="Open in new window"
+            aria-label="Open in new window"
           >
-            <a
-              href={open_url(@domain, @domain.domain_metadata)}
-              target="_blank"
-              rel="noopener noreferrer"
-              phx-stop
-              class="text-neutral-400 hover:text-neutral-700 transition-colors"
-              title="Open in new window"
-            >
-              <.icon name="hero-arrow-top-right-on-square" class="w-4 h-4" />
-            </a>
-            <button
-              phx-click="quick_scan"
-              phx-value-id={@domain.id}
-              phx-stop
-              disabled={scanning || !@can_scan? || !@scannable?}
-              class="text-neutral-400 hover:text-neutral-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-              title={
-                cond do
-                  scanning -> "Scanning..."
-                  !@can_scan? -> "Insufficient permissions"
-                  !@scannable? -> "Scanning disabled for #{@domain.lifecycle_state} domains"
-                  true -> "Quick scan"
-                end
-              }
-            >
-              <.icon
-                name="hero-arrow-path"
-                class={["w-4 h-4", scanning && "animate-spin"]}
-              />
-            </button>
-            <button
-              phx-click="delete"
-              phx-value-id={@domain.id}
-              data-confirm="Delete this domain?"
-              disabled={!@can_manage?}
-              title={if !@can_manage?, do: "Insufficient permissions", else: "Delete domain"}
-              class="text-neutral-400 hover:text-red-600 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-              phx-stop
-            >
-              <.icon name="hero-trash" class="w-4 h-4" />
-            </button>
-          </div>
+            <.icon name="hero-arrow-top-right-on-square" class="size-4" />
+          </a>
+          <button
+            phx-click="quick_scan"
+            phx-value-id={@domain.id}
+            phx-stop
+            disabled={scanning || !@can_scan? || !@scannable?}
+            class="inline-flex items-center justify-center size-8 rounded-md text-(--muted) hover:text-(--text-strong) hover:bg-(--surface-muted) transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            title={
+              cond do
+                scanning -> "Scanning..."
+                !@can_scan? -> "Insufficient permissions"
+                !@scannable? -> "Scanning disabled for #{@domain.lifecycle_state} domains"
+                true -> "Quick scan"
+              end
+            }
+            aria-label="Quick scan"
+          >
+            <.icon name="hero-arrow-path" class={["size-4", scanning && "animate-spin"]} />
+          </button>
+          <button
+            phx-click="delete"
+            phx-value-id={@domain.id}
+            data-confirm="Delete this domain?"
+            disabled={!@can_manage?}
+            title={if !@can_manage?, do: "Insufficient permissions", else: "Delete domain"}
+            class="inline-flex items-center justify-center size-8 rounded-md text-(--muted) hover:text-(--danger) hover:bg-(--danger-soft) transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            phx-stop
+            aria-label="Delete domain"
+          >
+            <.icon name="hero-trash" class="size-4" />
+          </button>
         </div>
       </div>
 
       <%!-- Subdomains --%>
       <%= if MapSet.member?(@expanded_domains, "#{@domain.id}") && @domain.subdomains != [] do %>
-        <div class="bg-neutral-50 border-t border-neutral-100 divide-y divide-neutral-100 dark:bg-neutral-800/50 dark:border-neutral-700 dark:divide-neutral-700">
+        <div class="bg-(--surface-muted) border-t border-(--border) divide-y divide-(--border)">
           <%= for sub <- @domain.subdomains do %>
             <% sub_scanning = MapSet.member?(@scanning_ids, "#{sub.id}") %>
             <div class={[
-              "flex items-center justify-between py-3 px-6 pl-12 hover:bg-neutral-100 transition-colors dark:hover:bg-neutral-700",
+              "flex items-center justify-between py-3 px-6 pl-12 hover:bg-(--surface-muted) transition-colors",
               sub_scanning && "opacity-50"
             ]}>
               <div class="flex items-center gap-3">
@@ -449,7 +400,7 @@ defmodule RavnerWeb.DomainLive.IndexRow do
                   </button>
                   <%= if @lifecycle_menu_open == "#{sub.id}" do %>
                     <div
-                      class="absolute left-0 top-5 z-50 bg-white border border-neutral-200 rounded-lg shadow-lg py-1 min-w-[160px]"
+                      class="absolute left-0 top-5 z-50 card-line min-w-[160px] py-1"
                       phx-click-away="close_lifecycle_menu"
                     >
                       <%= for {state, label, _color} <- lifecycle_options() do %>
@@ -458,7 +409,7 @@ defmodule RavnerWeb.DomainLive.IndexRow do
                           phx-value-id={sub.id}
                           phx-value-state={state}
                           class={[
-                            "w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700",
+                            "w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left hover:bg-(--surface-muted) transition-colors",
                             sub.lifecycle_state == state && "font-medium"
                           ]}
                         >
@@ -476,12 +427,12 @@ defmodule RavnerWeb.DomainLive.IndexRow do
                 />
                 <.link
                   navigate={~p"/domains/#{sub.id}"}
-                  class="text-sm font-light hover:underline"
+                  class="text-sm font-normal hover:underline"
                 >
                   {sub.name}
                 </.link>
               </div>
-              <div class="flex items-center gap-4 text-xs font-light text-neutral-500 shrink-0">
+              <div class="flex items-center gap-4 text-xs font-normal text-(--muted) shrink-0">
                 <%= if sub_meta = sub.domain_metadata do %>
                   <%!-- HTTP status / redirect --%>
                   <%= cond do %>
@@ -490,7 +441,7 @@ defmodule RavnerWeb.DomainLive.IndexRow do
                             external_redirect?(sub.name, sub_meta.final_url)) -> %>
                       <% target =
                         URI.parse(sub_meta.final_url).host || sub_meta.final_url %>
-                      <span class="flex items-center gap-1 text-amber-600">
+                      <span class="flex items-center gap-1 text-(--warning)">
                         <span class="font-normal">{sub_meta.http_status}</span>
                         <.icon name="hero-arrow-right" class="w-3 h-3" />
                         <a
@@ -504,7 +455,7 @@ defmodule RavnerWeb.DomainLive.IndexRow do
                         </a>
                       </span>
                     <% sub_meta.http_status == 200 -> %>
-                      <span class="flex items-center gap-1 text-green-600">
+                      <span class="flex items-center gap-1 text-(--success)">
                         <span class="font-normal">200</span>
                         <.icon name="hero-arrow-right" class="w-3 h-3" />
                         <a
@@ -518,24 +469,24 @@ defmodule RavnerWeb.DomainLive.IndexRow do
                         </a>
                       </span>
                     <% sub_meta.http_status && sub_meta.http_status > 0 -> %>
-                      <span class="text-red-500 font-normal">
+                      <span class="text-(--danger) font-normal">
                         {sub_meta.http_status}
                       </span>
                     <% sub_meta.http_scanned_at != nil -> %>
                       <span
-                        class="text-red-400 font-normal"
+                        class="text-(--danger) font-normal"
                         title="Unreachable or scan failed"
                       >
                         ERR
                       </span>
                     <% true -> %>
-                      <span class="text-neutral-300">–</span>
+                      <span class="text-(--muted)">–</span>
                   <% end %>
 
                   <%!-- IP --%>
                   <%= if sub_meta.ip_v4 && sub_meta.ip_v4 != [] do %>
                     <span
-                      class="hidden xl:inline text-neutral-400 font-mono text-3xs tracking-tighter"
+                      class="hidden xl:inline text-(--muted) font-mono text-xs"
                       title={Enum.join(sub_meta.ip_v4, ", ")}
                     >
                       {List.first(sub_meta.ip_v4)}
@@ -553,9 +504,9 @@ defmodule RavnerWeb.DomainLive.IndexRow do
                     <span
                       class={[
                         "flex items-center gap-1.5 shrink-0",
-                        expired && "text-red-600 font-medium",
-                        expiring_soon && !expired && "text-amber-600 font-medium",
-                        !expiring_soon && "text-neutral-400"
+                        expired && "text-(--danger) font-medium",
+                        expiring_soon && !expired && "text-(--warning) font-medium",
+                        !expiring_soon && "text-(--muted)"
                       ]}
                       title={"SSL expires on #{Calendar.strftime(sub_meta.ssl_valid_until, "%d-%m-%Y")}"}
                     >
@@ -567,7 +518,7 @@ defmodule RavnerWeb.DomainLive.IndexRow do
                         }
                         class="w-3 h-3"
                       />
-                      <span class="text-3xs whitespace-nowrap">
+                      <span class="text-xs whitespace-nowrap">
                         {Calendar.strftime(sub_meta.ssl_valid_until, "%d-%m-%Y")}
                       </span>
                     </span>
@@ -575,12 +526,14 @@ defmodule RavnerWeb.DomainLive.IndexRow do
 
                   <%!-- Last scanned --%>
                   <%= if sub_meta.scanned_at do %>
-                    <span class="hidden 2xl:inline text-neutral-300 text-3xs">
+                    <span class="hidden 2xl:inline text-(--muted) text-xs">
                       {Ravner.Formatting.time_ago(sub_meta.scanned_at)}
                     </span>
                   <% end %>
                 <% else %>
-                  <span class="text-neutral-300 italic text-3xs">never scanned</span>
+                  <span class="text-(--muted) italic text-xs">
+                    never scanned
+                  </span>
                 <% end %>
 
                 <a
@@ -588,7 +541,7 @@ defmodule RavnerWeb.DomainLive.IndexRow do
                   target="_blank"
                   rel="noopener noreferrer"
                   phx-stop
-                  class="text-neutral-400 hover:text-neutral-700 transition-colors"
+                  class="text-(--muted) hover:text-(--muted) transition-colors"
                   title="Open in new window"
                 >
                   <.icon name="hero-arrow-top-right-on-square" class="w-3 h-3" />
@@ -599,7 +552,7 @@ defmodule RavnerWeb.DomainLive.IndexRow do
                   phx-value-id={sub.id}
                   phx-stop
                   disabled={sub_scanning || !@can_scan? || !sub_scannable?}
-                  class="text-neutral-400 hover:text-neutral-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  class="text-(--muted) hover:text-(--muted) transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   title={
                     cond do
                       sub_scanning -> "Scanning..."
@@ -622,6 +575,17 @@ defmodule RavnerWeb.DomainLive.IndexRow do
     </div>
     """
   end
+
+  defp loaded_label(%{} = record, fields) when not is_struct(record, Ash.NotLoaded) do
+    Enum.find_value(fields, fn f ->
+      case Map.get(record, f) do
+        v when is_binary(v) and v != "" -> v
+        _ -> nil
+      end
+    end)
+  end
+
+  defp loaded_label(_, _), do: nil
 
   defp external_redirect?(domain_name, final_url),
     do: Ravner.Scans.external_redirect?(domain_name, final_url)

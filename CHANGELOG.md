@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-16
+
+### Added
+
+- **Design system**: `RavnerWeb.DS` component library (atoms, molecules, organisms) with shared section shell, donut, stacked bar, bar, trend chart, filter chip, checkbox, card, status badge, toggle, button, breadcrumb, page header, metric and empty block. Catalogue preview lives in Settings.
+- **Theme**: three-way switch Royal / Dark / Light, Royal default. Palette tokens, DM Sans / DM Serif / DM Mono fonts and a type scale.
+- **Navigation**: contextual sidebar per thematic section; page footer with role-gated navigation and version; footer status bar with quick-view counts and an activity log (toggle with backtick, close with Escape).
+- **Domains**: quick views (Needs attention, SSL expiring, Unreachable, No brand) with counts; search inside brand, organization and project filters; popover dismissal on outside click and Escape.
+- **Home**: 30-day portfolio risk trend for users with full portfolio access.
+- **Admin**: Settings split into People & access, System and Docs groups.
+
+### Changed
+
+- Signed-in screens (domains, ownership, admin, uptime, dashboard, auth, modals) moved onto design tokens and components. Uppercase labels, hard boxes and inline styles removed.
+- Project landscape renders with the TopologyGraph hook instead of Mermaid.
+- Content Security Policy no longer allows unpkg.com.
+- Compliance: NIS2 and DORA clause mappings corrected; DORA tab no longer lists supply-chain documentation control.
+- Ownership tab navigation keeps a stable header height.
+
+### Removed
+
+- Lonkero scanner (licensed, distributed from a private repository). `security_scanner` accepts only `nuclei`; stored legacy values fall back to Nuclei.
+
 ## [0.39.0] - 2026-12-15
 
 ### Added

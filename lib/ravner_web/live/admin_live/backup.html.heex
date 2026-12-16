@@ -3,30 +3,28 @@
   current_scope={@current_scope}
   current_path={assigns[:current_path]}
 >
-  <div class="max-w-4xl mx-auto px-6 py-8">
-    <h1 class="text-2xl font-light tracking-tight mb-8">Backup & Restore</h1>
+  <div class="page-container py-8">
+    <h1 class="font-display text-3xl text-(--text-strong) mb-8">Backup & Restore</h1>
 
     <%!-- Export --%>
-    <div class="border border-neutral-200 p-6 mb-8">
-      <h2 class="text-lg font-light tracking-tight mb-2">Export business data</h2>
-      <p class="text-sm font-light text-neutral-500 mb-6">
-        Creates a PostgreSQL custom-format dump containing domains, tags, metadata,
-        and API keys. Authentication tables (users, tokens) are excluded.
-      </p>
-
+    <RavnerWeb.DS.setting_section
+      title="Export business data"
+      description="Creates a PostgreSQL custom-format dump containing domains, tags, metadata,
+        and API keys. Authentication tables (users, tokens) are excluded."
+    >
       <a
         href={~p"/admin/settings/backup/download"}
         class="btn-line text-xs flex items-center gap-1.5"
       >
         <.icon name="hero-arrow-down-tray" class="w-4 h-4" /> Download .dump
       </a>
-    </div>
+    </RavnerWeb.DS.setting_section>
 
     <%!-- Import --%>
-    <div class="border border-neutral-200 p-6">
-      <h2 class="text-lg font-light tracking-tight mb-2">Restore from backup</h2>
-      <p class="text-sm font-light text-neutral-500 mb-6">
-        Upload a <code class="text-xs bg-neutral-100 px-1 dark:bg-neutral-700">.dump</code>
+    <div class="card-line p-6">
+      <h2 class="font-display text-xl text-(--text-strong) mb-2">Restore from backup</h2>
+      <p class="text-sm font-normal text-(--muted) mb-6">
+        Upload a <code class="text-xs bg-(--surface-muted) px-1">.dump</code>
         file to restore business data. Existing data will be overwritten.
       </p>
 
@@ -35,7 +33,7 @@
           <div class="flex items-center gap-3">
             <.live_file_input
               upload={@uploads.backup_file}
-              class="text-sm font-light file:mr-3 file:py-1.5 file:px-3 file:border file:border-neutral-200 file:bg-transparent file:text-xs file:font-light hover:file:bg-neutral-50 dark:file:border-neutral-700 dark:hover:file:bg-neutral-800"
+              class="text-sm font-normal file:mr-3 file:py-1.5 file:px-3 file:border file:border-(--border) file:bg-transparent file:text-xs file:font-normal hover:file:bg-(--surface-muted)"
             />
             <button type="submit" class="btn-line-filled text-xs">
               Upload & Preview
@@ -43,18 +41,18 @@
           </div>
         </form>
       <% else %>
-        <div class="border border-neutral-200 mb-4">
-          <div class="px-4 py-3 border-b border-neutral-100 bg-neutral-50 dark:border-neutral-700 dark:bg-neutral-800">
-            <span class="text-xs font-normal uppercase tracking-wider text-neutral-500">
+        <div class="card-line mb-4">
+          <div class="px-4 py-3 border-b border-(--border) bg-(--surface-muted)">
+            <span class="text-xs font-normal text-(--muted)">
               Backup contents ({length(@restore_preview)} objects)
             </span>
           </div>
-          <div class="max-h-64 overflow-y-auto p-4 space-y-1 text-xs font-mono text-neutral-600">
+          <div class="max-h-64 overflow-y-auto p-4 space-y-1 text-xs font-mono text-(--muted)">
             <%= for line <- Enum.take(@restore_preview, 100) do %>
               <div>{line}</div>
             <% end %>
             <%= if length(@restore_preview) > 100 do %>
-              <div class="text-neutral-400">… and {length(@restore_preview) - 100} more</div>
+              <div class="text-(--muted)">… and {length(@restore_preview) - 100} more</div>
             <% end %>
           </div>
         </div>

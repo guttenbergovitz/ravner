@@ -9,12 +9,12 @@ defmodule RavnerWeb.DomainLive.ScanScheduleCore do
   def scan_schedule_core(assigns) do
     ~H"""
     <div>
-      <label class="block text-xs font-light tracking-wide uppercase text-neutral-500 mb-1">
+      <label class="block text-xs font-normal text-(--muted) mb-1">
         Uptime Heartbeat
       </label>
       <select
         name="heartbeat_interval_minutes"
-        class="w-full text-xs font-light border-neutral-200 rounded-md focus:border-neutral-900 focus:ring-0"
+        class="w-full text-xs font-normal border-(--border) rounded-md focus:border-(--border-strong) focus:ring-0"
         disabled={!@can_manage?}
       >
         <option
@@ -77,12 +77,12 @@ defmodule RavnerWeb.DomainLive.ScanScheduleCore do
     </div>
 
     <div>
-      <label class="block text-xs font-light tracking-wide uppercase text-neutral-500 mb-1">
+      <label class="block text-xs font-normal text-(--muted) mb-1">
         Security Scan
       </label>
       <select
         name="scan_interval_days"
-        class="w-full text-xs font-light border-neutral-200 rounded-md focus:border-neutral-900 focus:ring-0"
+        class="w-full text-xs font-normal border-(--border) rounded-md focus:border-(--border-strong) focus:ring-0"
         disabled={!@can_manage?}
       >
         <option
@@ -114,12 +114,12 @@ defmodule RavnerWeb.DomainLive.ScanScheduleCore do
 
     <div class="grid grid-cols-2 gap-4">
       <div>
-        <label class="block text-xs font-light tracking-wide uppercase text-neutral-500 mb-1">
+        <label class="block text-xs font-normal text-(--muted) mb-1">
           HTTP Scan
         </label>
         <select
           name="http_scan_interval_days"
-          class="w-full text-xs font-light border-neutral-200 rounded-md focus:border-neutral-900 focus:ring-0"
+          class="w-full text-xs font-normal border-(--border) rounded-md focus:border-(--border-strong) focus:ring-0"
           disabled={!@can_manage?}
         >
           <option
@@ -151,12 +151,12 @@ defmodule RavnerWeb.DomainLive.ScanScheduleCore do
         </select>
       </div>
       <div>
-        <label class="block text-xs font-light tracking-wide uppercase text-neutral-500 mb-1">
+        <label class="block text-xs font-normal text-(--muted) mb-1">
           DNS Scan
         </label>
         <select
           name="dns_scan_interval_days"
-          class="w-full text-xs font-light border-neutral-200 rounded-md focus:border-neutral-900 focus:ring-0"
+          class="w-full text-xs font-normal border-(--border) rounded-md focus:border-(--border-strong) focus:ring-0"
           disabled={!@can_manage?}
         >
           <option

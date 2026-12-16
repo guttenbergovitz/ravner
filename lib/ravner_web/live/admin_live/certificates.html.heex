@@ -3,296 +3,211 @@
   current_scope={@current_scope}
   current_path={assigns[:current_path]}
 >
-  <div class="max-w-6xl mx-auto px-6 py-8">
-    <%!-- Header --%>
-    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
-      <div>
-        <h1 class="text-2xl font-light tracking-tight">SSL / TLS Certificates</h1>
-        <p class="text-sm font-light text-neutral-500 mt-1">
-          Defaults to Primary operational domains (Apex, www.*, and Priority). Deprecate dead domains inline to silence noise.
-        </p>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <button
-          phx-click="scan_expired"
-          id="scan-expired-certs"
-          class={[
-            "inline-flex items-center gap-1.5 text-xs font-light uppercase tracking-wider px-3 py-2 border transition-colors",
-            @expired_count > 0 &&
-              "border-red-300 text-red-700 bg-red-50 hover:bg-red-100 hover:border-red-400 cursor-pointer dark:bg-red-950/40 dark:text-red-300 dark:border-red-800",
-            @expired_count == 0 &&
-              "border-neutral-200 text-neutral-400 opacity-60 cursor-not-allowed dark:border-neutral-700"
-          ]}
-          disabled={@expired_count == 0}
-        >
-          <.icon name="hero-arrow-path" class="w-3.5 h-3.5" />
-          <span>Scan Expired</span>
-          <span class="ml-0.5 px-1.5 py-0.2 rounded-full bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200 text-3xs font-medium">
-            {@expired_count}
-          </span>
-        </button>
+  <div class="space-y-8">
+    <RavnerWeb.DS.page_header
+      eyebrow="Operations"
+      title="SSL / TLS certificates"
+      lead="Defaults to primary operational domains (apex, www.* and priority). Deprecate dead domains inline to silence noise."
+    >
+      <:actions>
+        <div class="flex flex-wrap items-center gap-2">
+          <RavnerWeb.DS.button
+            id="scan-expired-certs"
+            size={:sm}
+            phx-click="scan_expired"
+            disabled={@expired_count == 0}
+          >
+            <.icon name="hero-arrow-path" class="size-3.5" /> Scan expired
+            <RavnerWeb.DS.tag>{@expired_count}</RavnerWeb.DS.tag>
+          </RavnerWeb.DS.button>
+          <RavnerWeb.DS.button
+            id="scan-expiring-30d-certs"
+            size={:sm}
+            phx-click="scan_expiring_30d"
+            disabled={@expiring_30d_count == 0}
+          >
+            <.icon name="hero-arrow-path" class="size-3.5" /> Scan expiring within 30 days
+            <RavnerWeb.DS.tag>{@expiring_30d_count}</RavnerWeb.DS.tag>
+          </RavnerWeb.DS.button>
+          <RavnerWeb.DS.button
+            id="cert-csv-export"
+            size={:sm}
+            phx-click="export_csv"
+            phx-hook="CsvDownload"
+          >
+            <.icon name="hero-arrow-down-tray" class="size-3.5" /> Export CSV
+          </RavnerWeb.DS.button>
+        </div>
+      </:actions>
+    </RavnerWeb.DS.page_header>
 
-        <button
-          phx-click="scan_expiring_30d"
-          id="scan-expiring-30d-certs"
-          class={[
-            "inline-flex items-center gap-1.5 text-xs font-light uppercase tracking-wider px-3 py-2 border transition-colors",
-            @expiring_30d_count > 0 &&
-              "border-amber-300 text-amber-800 bg-amber-50 hover:bg-amber-100 hover:border-amber-400 cursor-pointer dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800",
-            @expiring_30d_count == 0 &&
-              "border-neutral-200 text-neutral-400 opacity-60 cursor-not-allowed dark:border-neutral-700"
-          ]}
-          disabled={@expiring_30d_count == 0}
-        >
-          <.icon name="hero-arrow-path" class="w-3.5 h-3.5" />
-          <span>Scan Expiring &le; 30d</span>
-          <span class="ml-0.5 px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200 text-3xs font-medium">
-            {@expiring_30d_count}
-          </span>
-        </button>
-
-        <button
-          phx-click="export_csv"
-          phx-hook="CsvDownload"
-          id="cert-csv-export"
-          class="btn-line text-xs"
-        >
-          <.icon name="hero-arrow-down-tray" class="w-3.5 h-3.5" /> Export CSV
-        </button>
-      </div>
-    </div>
-
-    <%!-- Scope Tabs (Primary vs Subdomains vs All) --%>
-    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 dark:border-neutral-800 mb-5 pb-px">
-      <div class="flex items-center gap-6">
-        <button
-          type="button"
+    <div class="flex flex-wrap items-end justify-between gap-4 border-b border-(--border) pb-px">
+      <RavnerWeb.DS.tab_list label="Certificate scope">
+        <RavnerWeb.DS.tab
           id="cert-scope-primary"
+          active={@scope_filter == "primary"}
           phx-click="set_scope"
           phx-value-scope="primary"
-          class={[
-            "text-xs uppercase tracking-widest pb-3 border-b-2 transition-colors cursor-pointer flex items-center gap-2",
-            @scope_filter == "primary" &&
-              "border-neutral-900 text-neutral-900 font-medium dark:border-neutral-100 dark:text-neutral-100",
-            @scope_filter != "primary" &&
-              "border-transparent text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
-          ]}
         >
-          <span>Primary (Apex &amp; www)</span>
-          <span class="text-3xs font-mono px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">
-            {@primary_count}
-          </span>
-        </button>
-
-        <button
-          type="button"
+          Primary (apex &amp; www)
+          <RavnerWeb.DS.tag>{@primary_count}</RavnerWeb.DS.tag>
+        </RavnerWeb.DS.tab>
+        <RavnerWeb.DS.tab
           id="cert-scope-subdomains"
+          active={@scope_filter == "subdomains"}
           phx-click="set_scope"
           phx-value-scope="subdomains"
-          class={[
-            "text-xs uppercase tracking-widest pb-3 border-b-2 transition-colors cursor-pointer flex items-center gap-2",
-            @scope_filter == "subdomains" &&
-              "border-neutral-900 text-neutral-900 font-medium dark:border-neutral-100 dark:text-neutral-100",
-            @scope_filter != "subdomains" &&
-              "border-transparent text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
-          ]}
         >
-          <span>Subdomains</span>
-          <span class="text-3xs font-mono px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">
-            {@subdomains_count}
-          </span>
-        </button>
-
-        <button
-          type="button"
+          Subdomains
+          <RavnerWeb.DS.tag>{@subdomains_count}</RavnerWeb.DS.tag>
+        </RavnerWeb.DS.tab>
+        <RavnerWeb.DS.tab
           id="cert-scope-all"
+          active={@scope_filter == "all"}
           phx-click="set_scope"
           phx-value-scope="all"
-          class={[
-            "text-xs uppercase tracking-widest pb-3 border-b-2 transition-colors cursor-pointer flex items-center gap-2",
-            @scope_filter == "all" &&
-              "border-neutral-900 text-neutral-900 font-medium dark:border-neutral-100 dark:text-neutral-100",
-            @scope_filter != "all" &&
-              "border-transparent text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
-          ]}
         >
-          <span>All</span>
-          <span class="text-3xs font-mono px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">
-            {@all_count}
-          </span>
-        </button>
-      </div>
+          All
+          <RavnerWeb.DS.tag>{@all_count}</RavnerWeb.DS.tag>
+        </RavnerWeb.DS.tab>
+      </RavnerWeb.DS.tab_list>
 
-      <label class="inline-flex items-center gap-2 text-xs text-neutral-500 pb-3 cursor-pointer">
-        <input
-          type="checkbox"
+      <div class="pb-3">
+        <RavnerWeb.DS.checkbox
           id="cert-toggle-retired"
           checked={@include_retired?}
+          label="Include deprecated / abandoned"
           phx-click="toggle_retired"
-          class="rounded border-neutral-300 text-neutral-900 dark:border-neutral-600 dark:bg-neutral-800"
         />
-        <span>Include deprecated / abandoned</span>
-      </label>
+      </div>
     </div>
 
-    <%!-- Filter Bar: Search + Status Pills --%>
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-6">
-      <form phx-change="search" phx-submit="search" class="relative flex-1 max-w-sm">
+    <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <form phx-change="search" phx-submit="search" class="relative max-w-md flex-1">
         <input
           type="text"
           id="cert-search-input"
           name="query"
           value={@search_query}
           phx-debounce="150"
-          placeholder="Search domain or issuer..."
-          class="w-full pl-9 pr-3 py-2 text-xs border border-neutral-200 dark:border-neutral-700 rounded bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100"
+          placeholder="Search domain or issuer…"
+          class="input-line w-full pl-9"
         />
-        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-400">
-          <.icon name="hero-magnifying-glass" class="w-4 h-4" />
+        <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-(--muted)">
+          <.icon name="hero-magnifying-glass" class="size-4" />
         </div>
       </form>
 
-      <div class="flex flex-wrap items-center gap-1.5">
+      <div class="flex flex-wrap items-center gap-2">
         <%= for {id, label} <- [
           {"all", "All"},
-          {"attention", "Attention (Expired / <= 14d)"},
+          {"attention", "Attention (expired or ≤ 14 days)"},
           {"expired", "Expired"},
-          {"expiring_14d", "<= 14d"},
-          {"expiring_30d", "<= 30d"},
+          {"expiring_14d", "≤ 14 days"},
+          {"expiring_30d", "≤ 30 days"},
           {"healthy", "Healthy"}
         ] do %>
-          <button
-            type="button"
+          <RavnerWeb.DS.toggle
             id={"cert-status-#{id}"}
+            size={:sm}
+            active={@status_filter == id}
             phx-click="set_status"
             phx-value-status={id}
-            class={[
-              "text-3xs uppercase font-mono px-2.5 py-1.5 rounded border transition-colors cursor-pointer",
-              @status_filter == id &&
-                "bg-neutral-900 text-white border-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100",
-              @status_filter != id &&
-                "bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700 hover:border-neutral-400"
-            ]}
           >
             {label}
-          </button>
+          </RavnerWeb.DS.toggle>
         <% end %>
       </div>
     </div>
 
-    <%!-- Certificates Table --%>
-    <div class="border border-neutral-200 dark:border-neutral-700 overflow-x-auto">
-      <%= if @certificates == [] do %>
-        <div class="p-12 text-center text-sm font-light text-neutral-400">
-          No SSL certificates match your current filter.
-        </div>
-      <% else %>
-        <table class="w-full text-sm">
+    <%= if @certificates == [] do %>
+      <RavnerWeb.DS.empty_block compact>
+        No SSL certificates match your current filter.
+      </RavnerWeb.DS.empty_block>
+    <% else %>
+      <RavnerWeb.DS.card class="overflow-x-auto p-0">
+        <table class="table-line w-full">
           <thead>
-            <tr class="border-b border-neutral-200 dark:border-neutral-700 text-left text-3xs font-normal text-neutral-400 uppercase tracking-wider">
-              <th class="px-5 py-3.5">Domain</th>
-              <th class="px-5 py-3.5">Cert Status</th>
-              <th class="px-5 py-3.5">Expires</th>
-              <th class="px-5 py-3.5">Issuer</th>
-              <th class="px-5 py-3.5">Lifecycle</th>
-              <th class="px-5 py-3.5 text-right">Quick Action</th>
+            <tr>
+              <th scope="col">Domain</th>
+              <th scope="col">Certificate</th>
+              <th scope="col">Expires</th>
+              <th scope="col">Issuer</th>
+              <th scope="col">Lifecycle</th>
+              <th scope="col" class="text-right">Action</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800">
+          <tbody>
             <%= for cert <- @certificates do %>
               <% expiring_soon = cert.days_remaining != nil && cert.days_remaining <= 14 %>
               <% expired = cert.days_remaining != nil && cert.days_remaining < 0 %>
               <% retired? = cert.lifecycle_state in [:deprecated, :decommissioned, :abandoned] %>
-              <tr
-                id={"cert-row-#{cert.id}"}
-                class="hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-800/50"
-              >
-                <td class="px-5 py-3.5">
+              <tr id={"cert-row-#{cert.id}"}>
+                <td>
                   <div class="flex items-center gap-2">
                     <.link
                       navigate={~p"/domains/#{cert.id}"}
-                      class="font-normal text-neutral-800 dark:text-neutral-100 hover:underline"
+                      class="font-medium text-(--text-strong) hover:text-(--accent-hover)"
                     >
                       {cert.name}
                     </.link>
-                    <%= if !cert.primary? do %>
-                      <span class="text-4xs font-mono px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-500">
-                        sub
-                      </span>
-                    <% end %>
+                    <RavnerWeb.DS.tag :if={!cert.primary?}>Subdomain</RavnerWeb.DS.tag>
                   </div>
                 </td>
-                <td class="px-5 py-3.5 whitespace-nowrap">
-                  <span class={[
-                    "text-3xs font-normal px-2 py-0.5 border uppercase tracking-wider",
-                    expired &&
-                      "text-red-700 bg-red-50 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-800",
-                    expiring_soon && !expired &&
-                      "text-amber-700 bg-amber-50 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800",
-                    !expiring_soon &&
-                      "text-green-700 bg-green-50 border-green-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800"
-                  ]}>
+                <td class="whitespace-nowrap">
+                  <RavnerWeb.DS.status_badge tone={cert_tone(expired, expiring_soon)}>
                     <%= if expired do %>
                       Expired ({abs(cert.days_remaining)}d ago)
                     <% else %>
                       {cert.days_remaining} days
                     <% end %>
-                  </span>
+                  </RavnerWeb.DS.status_badge>
                 </td>
                 <td class={[
-                  "px-5 py-3.5 font-light whitespace-nowrap text-xs",
-                  expired && "text-red-600 dark:text-red-400",
-                  expiring_soon && !expired && "text-amber-600 dark:text-amber-400",
-                  !expiring_soon && "text-neutral-500"
+                  "whitespace-nowrap text-sm",
+                  expired && "text-(--danger)",
+                  expiring_soon && !expired && "text-(--warning)",
+                  !expiring_soon && "text-(--muted)"
                 ]}>
                   {if cert.valid_until,
                     do: Calendar.strftime(cert.valid_until, "%Y-%m-%d"),
                     else: "—"}
                 </td>
-                <td
-                  class="px-5 py-3.5 text-neutral-500 font-light text-xs truncate max-w-[200px]"
-                  title={cert.issuer}
-                >
+                <td class="max-w-[200px] truncate text-sm text-(--muted)" title={cert.issuer}>
                   {cert.issuer || "—"}
                 </td>
-                <td class="px-5 py-3.5 whitespace-nowrap">
+                <td class="whitespace-nowrap">
                   <form id={"cert-lifecycle-form-#{cert.id}"} phx-change="change_lifecycle">
                     <input type="hidden" name="domain_id" value={cert.id} />
-                    <select
-                      name="lifecycle_state"
+                    <RavnerWeb.DS.select
                       id={"cert-lifecycle-select-#{cert.id}"}
-                      class="text-2xs py-1 pl-2 pr-6 border border-neutral-200 dark:border-neutral-700 rounded bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-200"
-                    >
-                      <%= for {label, val} <- @lifecycle_options do %>
-                        <option value={val} selected={to_string(cert.lifecycle_state) == val}>
-                          {label}
-                        </option>
-                      <% end %>
-                    </select>
+                      name="lifecycle_state"
+                      compact
+                      options={@lifecycle_options}
+                      value={to_string(cert.lifecycle_state)}
+                    />
                   </form>
                 </td>
-                <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                <td class="whitespace-nowrap text-right">
                   <%= if !retired? do %>
-                    <button
-                      type="button"
+                    <RavnerWeb.DS.button
                       id={"btn-deprecate-cert-#{cert.id}"}
+                      size={:xs}
                       phx-click="deprecate_domain"
                       phx-value-id={cert.id}
-                      class="inline-flex items-center gap-1 text-2xs text-neutral-500 hover:text-red-600 dark:hover:text-red-400 border border-neutral-200 dark:border-neutral-700 hover:border-red-300 px-2 py-1 rounded transition-colors cursor-pointer"
                       title="Mark domain as deprecated and stop monitoring its SSL certificate"
                     >
-                      <.icon name="hero-archive-box-x-mark" class="w-3.5 h-3.5" />
-                      <span>Deprecate</span>
-                    </button>
+                      <.icon name="hero-archive-box-x-mark" class="size-3.5" /> Deprecate
+                    </RavnerWeb.DS.button>
                   <% else %>
-                    <span class="text-3xs font-mono text-neutral-400 uppercase">Retired</span>
+                    <RavnerWeb.DS.tag>Retired</RavnerWeb.DS.tag>
                   <% end %>
                 </td>
               </tr>
             <% end %>
           </tbody>
         </table>
-      <% end %>
-    </div>
+      </RavnerWeb.DS.card>
+    <% end %>
   </div>
 </Layouts.admin_shell>

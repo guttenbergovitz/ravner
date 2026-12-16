@@ -45,7 +45,7 @@ defmodule Ravner.Scans.SecurityRunner do
 
   - **Light** (default for scheduled scans): native HTTP probe + CVE lookup
     via OSV.dev. No external binaries, seconds per domain.
-  - **Heavy**: full pipeline — HTTP probe → naabu → nuclei/lonkero.
+  - **Heavy**: full pipeline — HTTP probe → naabu → nuclei.
     Expensive OS processes; intended for on-demand use.
 
   Mode defaults to `ScanConfig.security_scan_mode` when not given.
@@ -427,7 +427,7 @@ defmodule Ravner.Scans.SecurityRunner do
       :ok
   end
 
-  # Heavy: full pipeline with naabu port discovery + nuclei/lonkero.
+  # Heavy: full pipeline with naabu port discovery + nuclei.
   defp run_heavy_pipeline(scan, domain_name, liveview_pid, deadline) do
     config = Ravner.ScanConfig.get()
     active_scanner = config.security_scanner

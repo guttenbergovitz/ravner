@@ -420,4 +420,11 @@ defmodule RavnerWeb.UptimeLive.Show do
   end
 
   defp parse_interval(_), do: nil
+  # Hourly bar: empty when no checks, floor of 5 so short bars stay visible.
+  defp hour_bar_value(%{checks: 0}), do: 0
+  defp hour_bar_value(h), do: max(h.uptime_percent || 0, 5)
+
+  defp hour_bar_tone(%{uptime_percent: 100.0}), do: :success
+  defp hour_bar_tone(%{uptime_percent: pct}) when is_number(pct) and pct >= 50, do: :warning
+  defp hour_bar_tone(_), do: :danger
 end

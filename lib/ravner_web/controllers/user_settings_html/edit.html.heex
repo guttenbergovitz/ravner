@@ -1,7 +1,7 @@
 <Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
   <div class="max-w-sm mx-auto py-16">
-    <h1 class="text-2xl font-light tracking-tight mb-2">Account Settings</h1>
-    <p class="text-sm font-light text-neutral-500 mb-10">
+    <h1 class="font-display text-2xl text-(--text-strong) mb-2">Account Settings</h1>
+    <p class="text-sm font-normal text-(--muted) mb-10">
       Manage your account email address and password settings
     </p>
 
@@ -15,7 +15,7 @@
       <input type="hidden" name="action" value="update_email" />
 
       <div>
-        <label class="block text-xs font-light tracking-wide uppercase text-neutral-500 mb-2">
+        <label class="block text-xs font-normal text-(--muted) mb-2">
           Email
         </label>
         <input
@@ -43,9 +43,9 @@
     </.form>
 
     <div class="my-10 flex items-center gap-4">
-      <div class="h-px flex-1 bg-neutral-200"></div>
-      <span class="text-xs font-light text-neutral-400 uppercase tracking-wide">or</span>
-      <div class="h-px flex-1 bg-neutral-200"></div>
+      <div class="h-px flex-1 bg-(--surface-muted)"></div>
+      <span class="text-xs font-normal text-(--muted)">or</span>
+      <div class="h-px flex-1 bg-(--surface-muted)"></div>
     </div>
 
     <.form
@@ -58,7 +58,7 @@
       <input type="hidden" name="action" value="update_password" />
 
       <div>
-        <label class="block text-xs font-light tracking-wide uppercase text-neutral-500 mb-2">
+        <label class="block text-xs font-normal text-(--muted) mb-2">
           New password
         </label>
         <input
@@ -76,7 +76,7 @@
       </div>
 
       <div>
-        <label class="block text-xs font-light tracking-wide uppercase text-neutral-500 mb-2">
+        <label class="block text-xs font-normal text-(--muted) mb-2">
           Confirm new password
         </label>
         <input

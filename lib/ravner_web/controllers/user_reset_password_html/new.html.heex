@@ -1,11 +1,11 @@
 <Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
   <div class="max-w-md mx-auto px-6 py-20">
-    <h1 class="text-3xl font-thin tracking-tight mb-3">Reset Password</h1>
-    <p class="text-sm font-light text-neutral-500 mb-12">
+    <h1 class="font-display text-3xl text-(--text-strong) mb-3">Reset Password</h1>
+    <p class="text-sm font-normal text-(--muted) mb-12">
       Enter your new password below.
     </p>
 
-    <div class="border border-neutral-200 divide-y divide-neutral-200">
+    <div class="card-line divide-y divide-(--border) p-0">
       <.form
         for={@form}
         as={:user}
@@ -33,7 +33,7 @@
 
         <button
           type="submit"
-          class="w-full px-6 py-3 border border-neutral-900 bg-neutral-900 text-white text-sm font-light tracking-wide uppercase transition-all duration-200 hover:bg-neutral-700 hover:border-neutral-700 cursor-pointer"
+          class="w-full px-6 py-3 border bg-(--accent-action) text-(--on-accent) border-(--accent-action) text-sm font-normal transition-all duration-200 hover:bg-(--surface-muted) hover:border-(--border) cursor-pointer"
         >
           Reset Password
         </button>

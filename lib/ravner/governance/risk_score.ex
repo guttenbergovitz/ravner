@@ -418,31 +418,13 @@ defmodule Ravner.Governance.RiskScore do
     end
   end
 
-  @doc """
-  Returns Tailwind CSS styling classes for rendering grade badges in UI.
-  """
-  @spec badge_classes(String.t()) :: String.t()
-  def badge_classes(grade) do
-    case grade do
-      g when g in ["A+", "A"] ->
-        "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800"
-
-      "B" ->
-        "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800"
-
-      "C" ->
-        "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800"
-
-      "D" ->
-        "bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800"
-
-      "F" ->
-        "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-800"
-
-      _ ->
-        "bg-neutral-100 text-neutral-600 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700"
-    end
-  end
+  @doc "Status tone for a risk grade, for `RavnerWeb.DS.status_badge`."
+  @spec tone(String.t()) :: :success | :info | :warning | :danger | :neutral
+  def tone(grade) when grade in ["A+", "A"], do: :success
+  def tone("B"), do: :info
+  def tone(grade) when grade in ["C", "D"], do: :warning
+  def tone("F"), do: :danger
+  def tone(_), do: :neutral
 
   # ── Deduction Calculation Helpers ──────────────────────────────────────────
 

@@ -9,12 +9,12 @@ defmodule RavnerWeb.DomainLive.ScanScheduleQuality do
   def scan_schedule_quality(assigns) do
     ~H"""
     <div>
-      <label class="block text-xs font-light tracking-wide uppercase text-neutral-500 mb-1">
+      <label class="block text-xs font-normal text-(--muted) mb-1">
         A11y Scan
       </label>
       <select
         name="a11y_scan_interval_days"
-        class="w-full text-xs font-light border-neutral-200 rounded-md focus:border-neutral-900 focus:ring-0"
+        class="w-full text-xs font-normal border-(--border) rounded-md focus:border-(--border-strong) focus:ring-0"
         disabled={!@can_manage?}
       >
         <option
@@ -47,12 +47,12 @@ defmodule RavnerWeb.DomainLive.ScanScheduleQuality do
     </div>
 
     <div>
-      <label class="block text-xs font-light tracking-wide uppercase text-neutral-500 mb-1">
+      <label class="block text-xs font-normal text-(--muted) mb-1">
         Lighthouse
       </label>
       <select
         name="lighthouse_scan_interval_days"
-        class="w-full text-xs font-light border-neutral-200 rounded-md focus:border-neutral-900 focus:ring-0"
+        class="w-full text-xs font-normal border-(--border) rounded-md focus:border-(--border-strong) focus:ring-0"
         disabled={!@can_manage?}
       >
         <option
@@ -87,7 +87,7 @@ defmodule RavnerWeb.DomainLive.ScanScheduleQuality do
       </select>
     </div>
 
-    <p class="text-3xs text-neutral-400 mt-2">
+    <p class="text-xs text-(--muted) mt-2">
       Background jobs are queued automatically by Oban dispatchers based on the selected intervals.
     </p>
 

@@ -1,34 +1,45 @@
-<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
-  <div class="max-w-6xl mx-auto px-6 py-8">
+<Layouts.section_shell
+  flash={@flash}
+  current_scope={@current_scope}
+  current_path={assigns[:current_path] || ""}
+  label="Operations sections"
+>
+  <:sidebar>
+    <Layouts.page_sidebar
+      current_path={assigns[:current_path]}
+      current_scope={assigns[:current_scope]}
+    />
+  </:sidebar>
+  <div class="py-2">
     <%!-- Header --%>
     <div class="flex items-center justify-between mb-6">
       <div class="flex items-center gap-4">
         <.link
           navigate={~p"/uptime"}
-          class="text-neutral-400 hover:text-neutral-600 transition-colors dark:hover:text-neutral-300"
+          class="text-(--muted) hover:text-(--muted) transition-colors"
         >
           <.icon name="hero-arrow-left" class="w-5 h-5" />
         </.link>
         <div>
           <div class="flex items-center gap-3">
-            <h1 class="text-2xl font-light tracking-tight">{@domain.name}</h1>
+            <h1 class="text-2xl font-normal tracking-tight">{@domain.name}</h1>
             <%= cond do %>
               <% !@monitoring_active -> %>
-                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium rounded-full bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400">
-                  <span class="w-1.5 h-1.5 rounded-full bg-neutral-400"></span> Disabled
+                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium rounded-full bg-(--surface-muted) text-(--muted)">
+                  <span class="w-1.5 h-1.5 rounded-full bg-(--surface-muted)"></span> Disabled
                 </span>
               <% @summary.status == :up -> %>
-                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium rounded-full bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400">
-                  <span class="w-1.5 h-1.5 rounded-full bg-green-500"></span> Operational
+                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium rounded-full bg-(--success-soft) text-(--success)">
+                  <span class="w-1.5 h-1.5 rounded-full bg-(--success)"></span> Operational
                 </span>
               <% true -> %>
-                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium rounded-full bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400">
-                  <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span> Down
+                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium rounded-full bg-(--danger-soft) text-(--danger)">
+                  <span class="w-1.5 h-1.5 rounded-full bg-(--danger) animate-pulse"></span> Down
                 </span>
             <% end %>
           </div>
           <%!-- Human-readable status --%>
-          <p class="text-sm text-neutral-500 mt-0.5">{@summary.text}</p>
+          <p class="text-sm text-(--muted) mt-0.5">{@summary.text}</p>
         </div>
       </div>
       <div class="flex items-center gap-2">
@@ -37,7 +48,7 @@
           <button
             phx-click="purge_data"
             data-confirm="Delete ALL monitoring data (checks + downtime windows) for this domain? This cannot be undone."
-            class="px-3 py-1.5 text-xs font-medium border border-red-200 text-red-600 rounded-lg hover:bg-red-50 transition-colors dark:border-red-800 dark:hover:bg-red-900/20 cursor-pointer flex items-center gap-1.5"
+            class="px-3 py-1.5 text-xs font-medium border border-(--danger) text-(--danger) rounded-lg hover:bg-(--danger-soft) transition-colors cursor-pointer flex items-center gap-1.5"
           >
             <.icon name="hero-trash" class="w-3.5 h-3.5" /> Purge
           </button>
@@ -47,7 +58,7 @@
           <select
             phx-change="set_csv_range"
             name="range"
-            class="text-3xs border border-neutral-200 rounded px-1.5 py-1 dark:border-neutral-700 dark:bg-neutral-800"
+            class="text-xs border border-(--border) rounded px-1.5 py-1"
           >
             <option value="7" selected={@csv_range == "7"}>7d</option>
             <option value="30" selected={@csv_range == "30"}>30d</option>
@@ -58,7 +69,7 @@
             phx-click="export_csv"
             id="export-csv-btn"
             phx-hook="CsvDownload"
-            class="px-3 py-1.5 text-xs font-medium border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors dark:border-neutral-700 dark:hover:bg-neutral-800 cursor-pointer flex items-center gap-1.5"
+            class="px-3 py-1.5 text-xs font-medium border border-(--border) rounded-lg hover:bg-(--surface-muted) transition-colors cursor-pointer flex items-center gap-1.5"
           >
             <.icon name="hero-arrow-down-tray" class="w-3.5 h-3.5" /> CSV
           </button>
@@ -69,14 +80,14 @@
     <%!-- Key metrics --%>
     <div class="grid grid-cols-4 gap-4 mb-6">
       <div class="card-line !p-4">
-        <p class="text-3xs uppercase tracking-wide text-neutral-500 mb-1">Uptime (30d)</p>
+        <p class="text-xs text-(--muted) mb-1">Uptime (30d)</p>
         <p class={[
-          "text-2xl font-light",
-          @uptime_percent && @uptime_percent >= 99.9 && "text-green-600",
+          "text-2xl font-normal",
+          @uptime_percent && @uptime_percent >= 99.9 && "text-(--success)",
           @uptime_percent && @uptime_percent >= 99.0 && @uptime_percent < 99.9 &&
-            "text-yellow-600",
-          @uptime_percent && @uptime_percent < 99.0 && "text-red-600",
-          is_nil(@uptime_percent) && "text-neutral-400"
+            "text-(--warning)",
+          @uptime_percent && @uptime_percent < 99.0 && "text-(--danger)",
+          is_nil(@uptime_percent) && "text-(--muted)"
         ]}>
           <%= if @uptime_percent do %>
             {@uptime_percent}%
@@ -86,26 +97,26 @@
         </p>
       </div>
       <div class="card-line !p-4">
-        <p class="text-3xs uppercase tracking-wide text-neutral-500 mb-1">Incidents (30d)</p>
-        <p class="text-2xl font-light">{@incident_count}</p>
+        <p class="text-xs text-(--muted) mb-1">Incidents (30d)</p>
+        <p class="text-2xl font-normal">{@incident_count}</p>
       </div>
       <div class="card-line !p-4">
-        <p class="text-3xs uppercase tracking-wide text-neutral-500 mb-1">Avg Response</p>
-        <p class="text-2xl font-light">
+        <p class="text-xs text-(--muted) mb-1">Avg Response</p>
+        <p class="text-2xl font-normal">
           <%= if @response_points != [] do %>
             {div(Enum.sum(Enum.map(@response_points, & &1.ms)), length(@response_points))}ms
           <% else %>
-            <span class="text-neutral-300">&mdash;</span>
+            <span class="text-(--muted)">&mdash;</span>
           <% end %>
         </p>
       </div>
       <div class="card-line !p-4">
-        <p class="text-3xs uppercase tracking-wide text-neutral-500 mb-1">Interval</p>
-        <p class="text-2xl font-light">
+        <p class="text-xs text-(--muted) mb-1">Interval</p>
+        <p class="text-2xl font-normal">
           <%= if @monitoring_active do %>
             {@domain.domain_metadata.heartbeat_interval_minutes}m
           <% else %>
-            <span class="text-neutral-300">Off</span>
+            <span class="text-(--muted)">Off</span>
           <% end %>
         </p>
       </div>
@@ -115,17 +126,17 @@
     <div class="card-line !p-5 mb-6">
       <div class="flex items-center justify-between mb-4">
         <%!-- View switcher --%>
-        <div class="flex bg-neutral-100 p-0.5 rounded-md dark:bg-neutral-800">
+        <div class="flex bg-(--surface-muted) p-0.5 rounded-md">
           <button
             :for={v <- ["year", "month", "day"]}
             phx-click="set_chart_view"
             phx-value-view={v}
             class={[
-              "px-3 py-1 text-3xs font-medium rounded-sm transition-colors cursor-pointer uppercase tracking-wide",
+              "px-3 py-1 text-xs font-medium rounded-sm transition-colors cursor-pointer",
               @chart_view == v &&
-                "bg-white text-neutral-900 shadow-sm dark:bg-neutral-700 dark:text-neutral-100",
+                "bg-(--surface) text-(--text-strong) shadow-sm",
               @chart_view != v &&
-                "text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
+                "text-(--muted) hover:text-(--muted)"
             ]}
           >
             {v}
@@ -135,20 +146,20 @@
         <div class="flex items-center gap-3">
           <button
             phx-click="chart_prev"
-            class="text-neutral-400 hover:text-neutral-600 transition-colors cursor-pointer dark:hover:text-neutral-300"
+            class="text-(--muted) hover:text-(--muted) transition-colors cursor-pointer"
           >
             <.icon name="hero-chevron-left" class="w-4 h-4" />
           </button>
-          <span class="text-sm font-medium text-neutral-700 dark:text-neutral-300 min-w-[140px] text-center">
+          <span class="text-sm font-medium text-(--muted) min-w-[140px] text-center">
             {@chart_title}
           </span>
           <button
             phx-click="chart_next"
             class={[
               "transition-colors cursor-pointer",
-              @chart_offset == 0 && "text-neutral-200 dark:text-neutral-700",
+              @chart_offset == 0 && "text-(--muted)",
               @chart_offset < 0 &&
-                "text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
+                "text-(--muted) hover:text-(--muted)"
             ]}
             disabled={@chart_offset == 0}
           >
@@ -160,9 +171,9 @@
       <%= if @chart_data != [] do %>
         <RavnerWeb.UptimeComponents.uptime_chart data={@chart_data} />
       <% else %>
-        <p class="text-sm text-neutral-400 py-8 text-center">No data for this period.</p>
+        <p class="text-sm text-(--muted) py-8 text-center">No data for this period.</p>
       <% end %>
-      <p class="text-3xs text-neutral-400 mt-2 text-center">
+      <p class="text-xs text-(--muted) mt-2 text-center">
         Bars show uptime %. Taller bar = better availability. Grey dots = no monitoring data.
       </p>
     </div>
@@ -170,9 +181,9 @@
     <%!-- 30-day uptime bar (compact) --%>
     <div class="card-line !p-5 mb-6">
       <div class="flex items-center justify-between mb-3">
-        <p class="text-xs uppercase tracking-wide text-neutral-500">30-Day Availability</p>
-        <p class="text-3xs text-neutral-400">
-          <span class="inline-block w-2 h-2 rounded-sm bg-green-400 mr-1"></span>Up <span class="inline-block w-2 h-2 rounded-sm bg-yellow-400 mx-1 ml-3"></span>Degraded <span class="inline-block w-2 h-2 rounded-sm bg-red-400 mx-1 ml-3"></span>Down <span class="inline-block w-2 h-2 rounded-sm bg-neutral-300 mx-1 ml-3"></span>No data
+        <p class="text-xs text-(--muted)">30-Day Availability</p>
+        <p class="text-xs text-(--muted)">
+          <span class="inline-block w-2 h-2 rounded-sm bg-(--success) mr-1"></span>Up <span class="inline-block w-2 h-2 rounded-sm bg-(--warning) mx-1 ml-3"></span>Degraded <span class="inline-block w-2 h-2 rounded-sm bg-(--danger) mx-1 ml-3"></span>Down <span class="inline-block w-2 h-2 rounded-sm bg-(--surface-muted) mx-1 ml-3"></span>No data
         </p>
       </div>
       <RavnerWeb.UptimeComponents.uptime_bar days={@bar_data} class="!max-w-none h-9" />
@@ -180,7 +191,7 @@
 
     <%= if @response_points != [] do %>
       <div class="card-line !p-5 mb-6">
-        <p class="text-xs uppercase tracking-wide text-neutral-500 mb-3">Response Time (24h)</p>
+        <p class="text-xs text-(--muted) mb-3">Response Time (24h)</p>
         <RavnerWeb.UptimeComponents.response_chart points={@response_points} height={160} />
       </div>
     <% end %>
@@ -190,7 +201,7 @@
       <div class="card-line !p-5">
         <%= if @view_level == :month do %>
           <%!-- Month view: calendar --%>
-          <p class="text-xs uppercase tracking-wide text-neutral-500 mb-3">
+          <p class="text-xs text-(--muted) mb-3">
             Click a day to drill down
           </p>
           <RavnerWeb.UptimeComponents.availability_calendar
@@ -201,12 +212,12 @@
         <% else %>
           <%!-- Day view: hourly breakdown --%>
           <div class="flex items-center justify-between mb-3">
-            <p class="text-xs uppercase tracking-wide text-neutral-500">
+            <p class="text-xs text-(--muted)">
               {Calendar.strftime(@selected_date, "%B %d, %Y")}
             </p>
             <button
               phx-click="back_to_month"
-              class="text-xs text-neutral-400 hover:text-neutral-600 cursor-pointer flex items-center gap-1"
+              class="text-xs text-(--muted) hover:text-(--muted) cursor-pointer flex items-center gap-1"
             >
               <.icon name="hero-arrow-left" class="w-3 h-3" /> Month
             </button>
@@ -214,9 +225,9 @@
 
           <%!-- Day summary --%>
           <%= if @selected_day_stat do %>
-            <div class="mb-3 p-2 rounded bg-neutral-50 dark:bg-neutral-800/50 text-xs space-y-1">
+            <div class="mb-3 p-2 rounded bg-(--surface-muted) text-xs space-y-1">
               <div class="flex justify-between">
-                <span class="text-neutral-500">Uptime:</span>
+                <span class="text-(--muted)">Uptime:</span>
                 <span class="font-medium">
                   {if @selected_day_stat.uptime_percent,
                     do: "#{@selected_day_stat.uptime_percent}%",
@@ -224,11 +235,11 @@
                 </span>
               </div>
               <div class="flex justify-between">
-                <span class="text-neutral-500">Incidents:</span>
+                <span class="text-(--muted)">Incidents:</span>
                 <span class="font-medium">{@selected_day_stat.incidents}</span>
               </div>
               <div class="flex justify-between">
-                <span class="text-neutral-500">Avg response:</span>
+                <span class="text-(--muted)">Avg response:</span>
                 <span class="font-medium">
                   {if @selected_day_stat.avg_response_ms,
                     do: "#{@selected_day_stat.avg_response_ms}ms",
@@ -244,30 +255,21 @@
               :for={h <- @hourly_data}
               class="flex items-center gap-2 text-2xs py-0.5"
             >
-              <span class="w-10 text-neutral-400 tabular-nums">
+              <span class="w-10 text-(--muted) tabular-nums">
                 {String.pad_leading("#{h.hour}", 2, "0")}:00
               </span>
-              <div class="flex-1 h-4 bg-neutral-100 dark:bg-neutral-800 rounded-sm overflow-hidden">
-                <%= cond do %>
-                  <% h.checks == 0 -> %>
-                    <%!-- no data --%>
-                  <% h.uptime_percent == 100.0 -> %>
-                    <div class="h-full w-full bg-green-400/70"></div>
-                  <% h.uptime_percent >= 50 -> %>
-                    <div class="h-full bg-yellow-400/70" style={"width: #{h.uptime_percent}%"}>
-                    </div>
-                  <% true -> %>
-                    <div
-                      class="h-full bg-red-400/70"
-                      style={"width: #{max(h.uptime_percent || 0, 5)}%"}
-                    >
-                    </div>
-                <% end %>
+              <div class="flex-1 h-4 flex items-center">
+                <RavnerWeb.DS.bar
+                  value={hour_bar_value(h)}
+                  tone={hour_bar_tone(h)}
+                  label={"#{String.pad_leading("#{h.hour}", 2, "0")}:00 uptime"}
+                  class="flex-1"
+                />
               </div>
-              <span class="w-12 text-right tabular-nums text-neutral-500">
+              <span class="w-12 text-right tabular-nums text-(--muted)">
                 <%= cond do %>
                   <% h.checks == 0 -> %>
-                    <span class="text-neutral-300">&mdash;</span>
+                    <span class="text-(--muted)">&mdash;</span>
                   <% true -> %>
                     {h.up}/{h.checks}
                 <% end %>
@@ -281,26 +283,26 @@
       <div class="col-span-2 space-y-6">
         <%!-- Incidents --%>
         <div class="card-line !p-5">
-          <p class="text-xs uppercase tracking-wide text-neutral-500 mb-3">Recent Incidents</p>
+          <p class="text-xs text-(--muted) mb-3">Recent Incidents</p>
           <%= if @windows == [] do %>
-            <p class="text-sm text-neutral-400 py-3">No incidents in the last 30 days.</p>
+            <p class="text-sm text-(--muted) py-3">No incidents in the last 30 days.</p>
           <% else %>
             <div class="space-y-3 max-h-64 overflow-y-auto">
               <div
                 :for={w <- @windows}
-                class="border-b border-neutral-100 dark:border-neutral-800 pb-3 last:border-0"
+                class="border-b border-(--border) pb-3 last:border-0"
               >
                 <div class="flex items-center justify-between gap-2">
                   <div class="flex items-center gap-2 text-sm">
-                    <span class="w-2 h-2 rounded-full bg-red-400"></span>
+                    <span class="w-2 h-2 rounded-full bg-(--danger)"></span>
                     <span class="font-medium">
                       {Calendar.strftime(w.started_at, "%b %d, %H:%M")}
                     </span>
-                    <span class="text-neutral-300">&rarr;</span>
+                    <span class="text-(--muted)">&rarr;</span>
                     <%= if w.ended_at do %>
                       <span>{Calendar.strftime(w.ended_at, "%H:%M")}</span>
                     <% else %>
-                      <span class="text-red-500 text-xs font-medium">ongoing</span>
+                      <span class="text-(--danger) text-xs font-medium">ongoing</span>
                     <% end %>
                   </div>
                   <div class="flex items-center gap-2">
@@ -310,12 +312,12 @@
                         type="button"
                         phx-click="acknowledge_window"
                         phx-value-window_id={w.id}
-                        class="px-2 py-0.5 text-2xs font-medium border border-amber-300 text-amber-800 bg-amber-50 rounded hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-200 dark:hover:bg-amber-900/50 cursor-pointer"
+                        class="px-2 py-0.5 text-2xs font-medium border border-(--warning) text-(--warning) bg-(--warning-soft) rounded hover:bg-(--warning-soft) cursor-pointer"
                       >
                         Acknowledge
                       </button>
                     <% end %>
-                    <span class="text-xs text-neutral-500">
+                    <span class="text-xs text-(--muted)">
                       {format_duration(
                         w.duration_seconds ||
                           DateTime.diff(DateTime.utc_now(), w.started_at, :second)
@@ -327,7 +329,7 @@
                 <%= if w.acknowledged_at do %>
                   <div
                     id={"ack-badge-#{w.id}"}
-                    class="mt-1 ml-4 text-2xs text-emerald-700 dark:text-emerald-300"
+                    class="mt-1 ml-4 text-2xs text-(--success)"
                   >
                     Acknowledged by {(w.acknowledged_by && w.acknowledged_by.email) || "Operator"} at {Calendar.strftime(
                       w.acknowledged_at,
@@ -337,15 +339,15 @@
                 <% end %>
 
                 <%= if Map.get(w, :notes, []) != [] do %>
-                  <div class="mt-1.5 ml-4 pl-3 border-l-2 border-neutral-100 dark:border-neutral-700 space-y-1">
+                  <div class="mt-1.5 ml-4 pl-3 border-l-2 border-(--border) space-y-1">
                     <div :for={note <- w.notes}>
-                      <p class="text-3xs text-neutral-400">
+                      <p class="text-xs text-(--muted)">
                         {(note.author && note.author.name) || "System"} &middot; {Calendar.strftime(
                           note.inserted_at,
                           "%b %d %H:%M"
                         )}
                       </p>
-                      <p class="text-xs text-neutral-600 dark:text-neutral-300">{note.content}</p>
+                      <p class="text-xs text-(--muted)">{note.content}</p>
                     </div>
                   </div>
                 <% end %>
@@ -362,11 +364,11 @@
                       value=""
                       placeholder="Add note..."
                       required
-                      class="flex-1 text-2xs border border-neutral-200 rounded px-2 py-0.5 dark:border-neutral-700 dark:bg-neutral-800"
+                      class="flex-1 text-2xs border border-(--border) rounded px-2 py-0.5"
                     />
                     <button
                       type="submit"
-                      class="px-2 py-0.5 text-2xs border border-neutral-200 rounded hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800 cursor-pointer"
+                      class="px-2 py-0.5 text-2xs border border-(--border) rounded hover:bg-(--surface-muted) cursor-pointer"
                     >
                       Add
                     </button>
@@ -380,18 +382,18 @@
         <%!-- Who gets notified --%>
         <div class="card-line !p-5">
           <div class="flex items-center justify-between mb-3">
-            <p class="text-xs uppercase tracking-wide text-neutral-500">Alert Recipients</p>
+            <p class="text-xs text-(--muted)">Alert Recipients</p>
             <%= if @current_scope.user.role in [:admin, :editor] do %>
               <.link
                 navigate={~p"/admin/uptime/notifications"}
-                class="text-3xs text-neutral-400 hover:text-neutral-600 transition-colors"
+                class="text-xs text-(--muted) hover:text-(--muted) transition-colors"
               >
                 Manage &rarr;
               </.link>
             <% end %>
           </div>
           <%= if @recipients == [] do %>
-            <p class="text-sm text-neutral-400">
+            <p class="text-sm text-(--muted)">
               No notification recipients configured.
               <%= if @current_scope.user.role in [:admin, :editor] do %>
                 <.link navigate={~p"/admin/uptime/notifications"} class="underline">
@@ -403,8 +405,8 @@
             <div class="space-y-1.5">
               <div :for={r <- @recipients} class="flex items-center justify-between text-xs">
                 <div class="flex items-center gap-2">
-                  <.icon name="hero-bell" class="w-3 h-3 text-neutral-400" />
-                  <span class="text-neutral-700 dark:text-neutral-300">
+                  <.icon name="hero-bell" class="w-3 h-3 text-(--muted)" />
+                  <span class="text-(--muted)">
                     <%= cond do %>
                       <% r.user && r.user.name -> %>
                         {r.user.name}
@@ -419,7 +421,7 @@
                     <% end %>
                   </span>
                 </div>
-                <span class="text-3xs text-neutral-400 uppercase">{r.channels}</span>
+                <span class="text-xs text-(--muted)">{r.channels}</span>
               </div>
             </div>
           <% end %>
@@ -430,7 +432,7 @@
     <%!-- Custom Endpoint Checks --%>
     <div class="card-line !p-5 mb-6">
       <div class="flex items-center justify-between mb-4">
-        <p class="text-xs uppercase tracking-wide text-neutral-500">Monitored Endpoints</p>
+        <p class="text-xs text-(--muted)">Monitored Endpoints</p>
       </div>
 
       <%!-- Existing checks --%>
@@ -438,14 +440,14 @@
         <div class="space-y-2 mb-4">
           <div
             :for={check <- @domain_checks}
-            class="flex items-center justify-between py-2 border-b border-neutral-50 dark:border-neutral-800 last:border-0"
+            class="flex items-center justify-between py-2 border-b border-(--border) last:border-0"
           >
             <div class="flex items-center gap-3">
               <span class={[
                 "w-2 h-2 rounded-full shrink-0",
-                check.is_up == true && "bg-green-500",
-                check.is_up == false && "bg-red-500",
-                is_nil(check.is_up) && "bg-neutral-300"
+                check.is_up == true && "bg-(--success)",
+                check.is_up == false && "bg-(--danger)",
+                is_nil(check.is_up) && "bg-(--surface-muted)"
               ]}>
               </span>
               <div>
@@ -453,18 +455,18 @@
                   href={check.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="text-sm font-medium truncate max-w-md hover:underline text-neutral-900 dark:text-neutral-100"
+                  class="text-sm font-medium truncate max-w-md hover:underline text-(--text-strong)"
                 >
                   {check.url}
                   <.icon
                     name="hero-arrow-top-right-on-square"
-                    class="w-3 h-3 inline -mt-0.5 ml-0.5 text-neutral-400"
+                    class="w-3 h-3 inline -mt-0.5 ml-0.5 text-(--muted)"
                   />
                 </a>
-                <p class="text-3xs text-neutral-400">
+                <p class="text-xs text-(--muted)">
                   {check.label || "Unnamed"}
                   <%= if !check.enabled do %>
-                    · <span class="text-amber-500">paused</span>
+                    · <span class="text-(--warning)">paused</span>
                   <% end %>
                 </p>
               </div>
@@ -479,7 +481,7 @@
                 >
                   <select
                     name="interval"
-                    class="text-3xs border border-neutral-200 rounded px-1.5 py-0.5 dark:border-neutral-700 dark:bg-neutral-800"
+                    class="text-xs border border-(--border) rounded px-1.5 py-0.5"
                   >
                     <option value="1" selected={check.check_interval_minutes == 1}>1m</option>
                     <option value="3" selected={check.check_interval_minutes == 3}>3m</option>
@@ -491,7 +493,7 @@
                 <button
                   phx-click="toggle_check"
                   phx-value-id={check.id}
-                  class="text-neutral-400 hover:text-neutral-600 cursor-pointer"
+                  class="text-(--muted) hover:text-(--muted) cursor-pointer"
                   title={if check.enabled, do: "Pause", else: "Resume"}
                 >
                   <%= if check.enabled do %>
@@ -504,7 +506,7 @@
                   phx-click="delete_check"
                   phx-value-id={check.id}
                   data-confirm="Delete this check?"
-                  class="text-neutral-300 hover:text-red-500 transition-colors cursor-pointer"
+                  class="text-(--muted) hover:text-(--danger) transition-colors cursor-pointer"
                 >
                   <.icon name="hero-trash" class="w-3.5 h-3.5" />
                 </button>
@@ -518,29 +520,29 @@
       <%= if @current_scope.user.role in [:admin, :editor] do %>
         <form phx-submit="add_check" class="flex flex-wrap gap-2 items-end">
           <div class="flex-1 min-w-[200px]">
-            <label class="text-3xs uppercase tracking-wide text-neutral-500">URL</label>
+            <label class="text-xs text-(--muted)">URL</label>
             <input
               type="url"
               name="check[url]"
               placeholder="https://example.com/page"
               required
-              class="block w-full text-xs border border-neutral-200 rounded px-2.5 py-1.5 dark:border-neutral-700 dark:bg-neutral-800"
+              class="block w-full text-xs border border-(--border) rounded px-2.5 py-1.5"
             />
           </div>
           <div class="w-28">
-            <label class="text-3xs uppercase tracking-wide text-neutral-500">Label</label>
+            <label class="text-xs text-(--muted)">Label</label>
             <input
               type="text"
               name="check[label]"
               placeholder="Shop HU"
-              class="block w-full text-xs border border-neutral-200 rounded px-2.5 py-1.5 dark:border-neutral-700 dark:bg-neutral-800"
+              class="block w-full text-xs border border-(--border) rounded px-2.5 py-1.5"
             />
           </div>
           <div class="w-20">
-            <label class="text-3xs uppercase tracking-wide text-neutral-500">Interval</label>
+            <label class="text-xs text-(--muted)">Interval</label>
             <select
               name="check[check_interval_minutes]"
-              class="block w-full text-xs border border-neutral-200 rounded px-2 py-1.5 dark:border-neutral-700 dark:bg-neutral-800"
+              class="block w-full text-xs border border-(--border) rounded px-2 py-1.5"
             >
               <option value="1">1 min</option>
               <option value="3">3 min</option>
@@ -551,7 +553,7 @@
           </div>
           <button
             type="submit"
-            class="px-3 py-1.5 text-xs border border-neutral-200 rounded hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800 cursor-pointer"
+            class="px-3 py-1.5 text-xs border border-(--border) rounded hover:bg-(--surface-muted) cursor-pointer"
           >
             Add Check
           </button>
@@ -562,15 +564,15 @@
     <%!-- Domain Scan Configuration (editor/admin) --%>
     <%= if @current_scope.user.role in [:admin, :editor] do %>
       <div class="card-line !p-5 mb-6">
-        <p class="text-xs uppercase tracking-wide text-neutral-500 mb-4">Scan Configuration</p>
+        <p class="text-xs text-(--muted) mb-4">Scan Configuration</p>
         <form phx-submit="update_scheduling" class="grid grid-cols-2 md:grid-cols-3 gap-4">
           <div>
-            <label class="text-3xs uppercase tracking-wide text-neutral-500">
+            <label class="text-xs text-(--muted)">
               Uptime Heartbeat
             </label>
             <select
               name="heartbeat_interval_minutes"
-              class="block w-full text-xs border border-neutral-200 rounded px-2.5 py-1.5 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+              class="block w-full text-xs border border-(--border) rounded px-2.5 py-1.5 mt-1"
             >
               <option
                 value=""
@@ -630,12 +632,12 @@
             </select>
           </div>
           <div>
-            <label class="text-3xs uppercase tracking-wide text-neutral-500">
+            <label class="text-xs text-(--muted)">
               Security Scan
             </label>
             <select
               name="scan_interval_days"
-              class="block w-full text-xs border border-neutral-200 rounded px-2.5 py-1.5 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+              class="block w-full text-xs border border-(--border) rounded px-2.5 py-1.5 mt-1"
             >
               <option
                 value=""
@@ -672,10 +674,10 @@
             </select>
           </div>
           <div>
-            <label class="text-3xs uppercase tracking-wide text-neutral-500">HTTP Scan</label>
+            <label class="text-xs text-(--muted)">HTTP Scan</label>
             <select
               name="http_scan_interval_days"
-              class="block w-full text-xs border border-neutral-200 rounded px-2.5 py-1.5 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+              class="block w-full text-xs border border-(--border) rounded px-2.5 py-1.5 mt-1"
             >
               <option
                 value=""
@@ -706,10 +708,10 @@
             </select>
           </div>
           <div>
-            <label class="text-3xs uppercase tracking-wide text-neutral-500">DNS Scan</label>
+            <label class="text-xs text-(--muted)">DNS Scan</label>
             <select
               name="dns_scan_interval_days"
-              class="block w-full text-xs border border-neutral-200 rounded px-2.5 py-1.5 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+              class="block w-full text-xs border border-(--border) rounded px-2.5 py-1.5 mt-1"
             >
               <option
                 value=""
@@ -740,12 +742,12 @@
             </select>
           </div>
           <div>
-            <label class="text-3xs uppercase tracking-wide text-neutral-500">
+            <label class="text-xs text-(--muted)">
               Accessibility
             </label>
             <select
               name="a11y_scan_interval_days"
-              class="block w-full text-xs border border-neutral-200 rounded px-2.5 py-1.5 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+              class="block w-full text-xs border border-(--border) rounded px-2.5 py-1.5 mt-1"
             >
               <option
                 value=""
@@ -776,10 +778,10 @@
             </select>
           </div>
           <div>
-            <label class="text-3xs uppercase tracking-wide text-neutral-500">Lighthouse</label>
+            <label class="text-xs text-(--muted)">Lighthouse</label>
             <select
               name="lighthouse_scan_interval_days"
-              class="block w-full text-xs border border-neutral-200 rounded px-2.5 py-1.5 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+              class="block w-full text-xs border border-(--border) rounded px-2.5 py-1.5 mt-1"
             >
               <option
                 value=""
@@ -815,7 +817,7 @@
           <div class="col-span-2 md:col-span-3 pt-2">
             <button
               type="submit"
-              class="px-4 py-2 text-xs font-medium bg-neutral-900 text-white rounded-lg hover:bg-neutral-800 transition-colors dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200 cursor-pointer"
+              class="px-4 py-2 text-xs font-medium bg-(--surface-muted) text-(--on-accent) rounded-lg hover:bg-(--surface-muted) transition-colors cursor-pointer"
             >
               Save Configuration
             </button>
@@ -842,4 +844,4 @@
       }
     }
   </script>
-</Layouts.app>
+</Layouts.section_shell>

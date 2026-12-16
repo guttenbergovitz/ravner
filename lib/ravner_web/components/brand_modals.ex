@@ -27,13 +27,13 @@ defmodule RavnerWeb.Components.BrandModals do
       <div class="space-y-4">
         <%!-- Quick Search --%>
         <div>
-          <label class="block text-xs font-medium uppercase tracking-wider text-neutral-500 mb-1.5">
+          <label class="block text-xs font-medium text-(--muted) mb-1.5">
             Find Candidate
           </label>
           <div class="relative">
             <.icon
               name="hero-magnifying-glass"
-              class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
+              class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-(--muted)"
             />
             <input
               type="text"
@@ -42,15 +42,15 @@ defmodule RavnerWeb.Components.BrandModals do
               placeholder="Search by name, title, or email..."
               phx-change="search_people"
               phx-keyup="search_people"
-              class="w-full pl-9 pr-3 py-2 border border-neutral-200 bg-white text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 dark:placeholder-neutral-500"
+              class="w-full pl-9 pr-3 py-2 border border-(--border) bg-(--surface) text-xs text-(--text-strong) placeholder:text-(--muted) focus:outline-none focus:border-(--border-strong)"
             />
           </div>
         </div>
 
         <%!-- Quick Pick List --%>
-        <div class="max-h-48 overflow-y-auto border border-neutral-100 divide-y divide-neutral-100 dark:border-neutral-800 dark:divide-neutral-800 rounded">
+        <div class="max-h-48 overflow-y-auto border border-(--border) divide-y divide-(--border) rounded-md">
           <%= if @filtered_people == [] do %>
-            <div class="py-6 text-center text-xs text-neutral-400">
+            <div class="py-6 text-center text-xs text-(--muted)">
               No matching candidates found.
             </div>
           <% else %>
@@ -58,24 +58,24 @@ defmodule RavnerWeb.Components.BrandModals do
               <div class={[
                 "flex items-center justify-between p-2.5 transition-colors",
                 if(@brand.brand_manager_id == person.id,
-                  do: "bg-purple-50/50 dark:bg-purple-950/20",
-                  else: "hover:bg-neutral-50 dark:hover:bg-neutral-800/60"
+                  do: "bg-(--info-soft)/50",
+                  else: "hover:bg-(--surface-muted)"
                 )
               ]}>
                 <div class="flex items-center gap-2.5 min-w-0">
-                  <div class="w-7 h-7 rounded-full bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300 text-3xs font-medium flex items-center justify-center shrink-0">
+                  <div class="w-7 h-7 rounded-full bg-(--surface-muted) text-(--text) text-xs font-medium flex items-center justify-center shrink-0">
                     {String.first(person.first_name || "")}{String.first(person.last_name || "")}
                   </div>
                   <div class="min-w-0">
-                    <div class="text-xs font-medium text-neutral-900 dark:text-neutral-100 truncate">
+                    <div class="text-xs font-medium text-(--text-strong) truncate">
                       {person.first_name} {person.last_name}
                       <%= if @brand.brand_manager_id == person.id do %>
-                        <span class="text-4xs text-purple-600 dark:text-purple-400 font-normal ml-1">
+                        <span class="text-4xs text-(--info) font-normal ml-1">
                           (Current)
                         </span>
                       <% end %>
                     </div>
-                    <div class="text-2xs text-neutral-400 truncate">
+                    <div class="text-2xs text-(--muted) truncate">
                       {person.title || person.email || "No details"}
                     </div>
                   </div>
@@ -85,12 +85,10 @@ defmodule RavnerWeb.Components.BrandModals do
                   phx-click="assign_brand_manager"
                   phx-value-manager_id={person.id}
                   class={[
-                    "text-3xs px-2.5 py-1 rounded border transition-colors shrink-0",
+                    "text-xs px-2.5 py-1 rounded-md border transition-colors shrink-0",
                     if(@brand.brand_manager_id == person.id,
-                      do:
-                        "border-purple-300 text-purple-700 bg-purple-100 dark:border-purple-700 dark:bg-purple-900 dark:text-purple-200",
-                      else:
-                        "border-neutral-200 hover:border-neutral-900 text-neutral-700 dark:border-neutral-700 dark:text-neutral-300 dark:hover:border-neutral-400"
+                      do: "border-(--info) text-(--info) bg-(--info-soft)",
+                      else: "border-(--border) hover:border-(--border-strong) text-(--text)"
                     )
                   ]}
                 >
@@ -104,16 +102,16 @@ defmodule RavnerWeb.Components.BrandModals do
         <%!-- Fallback standard form with select (supports testing & unassigning) --%>
         <form
           phx-submit="assign_brand_manager"
-          class="space-y-4 pt-2 border-t border-neutral-100 dark:border-neutral-800"
+          class="space-y-4 pt-2 border-t border-(--border)"
         >
           <div>
-            <label class="block text-xs font-medium uppercase tracking-wider text-neutral-500 mb-1.5">
+            <label class="block text-xs font-medium text-(--muted) mb-1.5">
               Or select from dropdown
             </label>
             <select
               name="manager_id"
               id="brand-manager-select"
-              class="w-full px-3 py-2 border border-neutral-200 bg-white text-sm text-neutral-900 focus:outline-none focus:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100"
+              class="w-full px-3 py-2 border border-(--border) bg-(--surface) text-sm text-(--text-strong) focus:outline-none focus:border-(--border-strong)"
             >
               <option value="">-- None (Unassign Manager) --</option>
               <%= for person <- @people_options do %>
@@ -125,18 +123,18 @@ defmodule RavnerWeb.Components.BrandModals do
                 </option>
               <% end %>
             </select>
-            <p class="text-2xs text-neutral-400 mt-1.5 flex items-center justify-between">
+            <p class="text-2xs text-(--muted) mt-1.5 flex items-center justify-between">
               <span>Need someone not in the list?</span>
               <.link
                 navigate={~p"/admin/people/new"}
-                class="text-neutral-700 dark:text-neutral-300 underline hover:text-black"
+                class="text-(--text) underline hover:text-(--text-strong)"
               >
                 + Create new person
               </.link>
             </p>
           </div>
 
-          <div class="flex items-center justify-end gap-3 pt-3 border-t border-neutral-100 dark:border-neutral-800">
+          <div class="flex items-center justify-end gap-3 pt-3 border-t border-(--border)">
             <button
               type="button"
               phx-click="close_assign_manager"
@@ -178,8 +176,8 @@ defmodule RavnerWeb.Components.BrandModals do
       size={:md}
     >
       <%= if @generated_invite_link do %>
-        <div class="mb-4 p-4 border border-emerald-200 bg-emerald-50/50 dark:border-emerald-800 dark:bg-emerald-950/30">
-          <p class="text-xs font-medium text-emerald-900 dark:text-emerald-200 mb-2">
+        <div class="mb-4 p-4 border border-(--success) bg-(--success-soft)">
+          <p class="text-xs font-medium text-(--success) mb-2">
             Invitation link created successfully!
           </p>
           <input
@@ -187,7 +185,7 @@ defmodule RavnerWeb.Components.BrandModals do
             id="generated-invite-url"
             value={@generated_invite_link}
             readonly
-            class="w-full text-xs font-mono px-3 py-2 border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-neutral-900 rounded select-all"
+            class="w-full text-xs font-mono px-3 py-2 border border-(--success) bg-(--surface) rounded-md select-all"
           />
         </div>
         <div class="flex justify-end pt-2">
@@ -230,7 +228,7 @@ defmodule RavnerWeb.Components.BrandModals do
               end)
             }
           />
-          <div class="flex justify-end gap-3 pt-4 border-t border-neutral-100 dark:border-neutral-700">
+          <div class="flex justify-end gap-3 pt-4 border-t border-(--border)">
             <button
               type="button"
               phx-click="close_invite_manager"
@@ -240,7 +238,7 @@ defmodule RavnerWeb.Components.BrandModals do
             </button>
             <button
               type="submit"
-              class="btn-line-filled text-xs py-2 px-4 bg-emerald-600 hover:bg-emerald-700 text-white"
+              class="btn-line-filled text-xs py-2 px-4 bg-(--success-soft) hover:bg-(--success-soft) text-(--on-accent)"
             >
               Send Invitation
             </button>

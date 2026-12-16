@@ -1,89 +1,222 @@
-<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
-  <div class="max-w-[1600px] mx-auto px-6 py-8">
-    <div class="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-10 items-start">
-      <%!-- Sidebar: Faceted Search & Navigation --%>
-      <.domain_facets_sidebar
-        total={@total}
-        search={@search}
-        lifecycle_filter={@lifecycle_filter}
-        technical_status_filter={@technical_status_filter}
-        brand_filter={@brand_filter}
-        org_filter={@org_filter}
-        project_filter={@project_filter}
-        technology_filter={@technology_filter}
-        tech_search={@tech_search}
-        tech_sort={@tech_sort}
-        include_subdomains={@include_subdomains}
-        show_empty_facets={@show_empty_facets}
-        monitored_only={@monitored_only}
-        show_archived={@show_archived}
-        hide_placeholders={@hide_placeholders}
-        expanded_facets={@expanded_facets}
-        facets={@facets}
+<Layouts.section_shell
+  flash={@flash}
+  current_scope={@current_scope}
+  current_path={assigns[:current_path] || ""}
+  label="Inventory sections"
+>
+  <:sidebar>
+    <Layouts.page_sidebar
+      current_path={assigns[:current_path]}
+      current_scope={assigns[:current_scope]}
+    />
+  </:sidebar>
+  <div class="py-2">
+    <div class="min-w-0">
+      <RavnerWeb.DS.page_header
+        eyebrow="Inventory"
+        title="Domains"
+        lead={"#{@total} domains in inventory"}
       />
 
       <%!-- Main Content Area --%>
-      <main class="min-w-0">
-        <%!-- Search & IP (Moved from sidebar) --%>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-          <div class="relative" id="search-wrapper" phx-click-away="dismiss_suggestions">
-            <form phx-submit="search" phx-change="suggest" id="search-form" class="relative">
-              <.icon
-                name="hero-magnifying-glass"
-                class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400 pointer-events-none"
-              />
-              <input
-                type="text"
-                name="search"
-                id="search-input"
-                value={@search}
-                placeholder={
-                  if @include_subdomains,
-                    do: "Search domain or subdomain name…",
-                    else: "Search domain name…"
-                }
-                phx-debounce="150"
-                phx-keydown="dismiss_suggestions"
-                phx-key="Escape"
-                autocomplete="off"
-                class="w-full pl-9 pr-4 py-2.5 border border-neutral-200 bg-neutral-50 text-sm font-light text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 focus:bg-white transition-all dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 dark:placeholder-neutral-500 dark:focus:border-neutral-300 dark:focus:bg-neutral-900"
-              />
-            </form>
-            <%= if @suggestions != [] do %>
-              <div class="absolute left-0 right-0 top-full z-30 bg-white border border-neutral-200 border-t-0 divide-y divide-neutral-100 shadow-xl dark:bg-neutral-800 dark:border-neutral-700 dark:divide-neutral-700">
-                <%= for name <- @suggestions do %>
-                  <button
-                    type="button"
-                    phx-click="select_suggestion"
-                    phx-value-name={name}
-                    class="w-full text-left px-4 py-2.5 text-sm font-light text-neutral-700 hover:bg-neutral-50 transition-colors flex items-center gap-2 cursor-pointer dark:text-neutral-200 dark:hover:bg-neutral-700"
-                  >
-                    <.icon name="hero-globe-alt" class="w-3.5 h-3.5 text-neutral-300 shrink-0" />
-                    {name}
-                  </button>
-                <% end %>
-              </div>
-            <% end %>
-          </div>
+      <main class="min-w-0 mt-8">
+        <%!-- Toolbar: search, filters and scope in one surface --%>
+        <RavnerWeb.DS.card class="p-4 space-y-4 mb-6">
+          <%!-- Search & IP (Moved from sidebar) --%>
+          <div class="grid grid-cols-1 md:grid-cols-[1fr_16rem] gap-3">
+            <div
+              class="relative"
+              id="search-wrapper"
+              phx-hook=".SearchSuggest"
+              phx-click-away="dismiss_suggestions"
+            >
+              <form phx-submit="search" phx-change="suggest" id="search-form" class="relative">
+                <.icon
+                  name="hero-magnifying-glass"
+                  class="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-(--muted) pointer-events-none"
+                />
+                <input
+                  type="text"
+                  name="search"
+                  id="search-input"
+                  value={@search}
+                  placeholder={
+                    if @include_subdomains,
+                      do: "Search domain or subdomain name…",
+                      else: "Search domain name…"
+                  }
+                  phx-debounce="150"
+                  phx-keydown="dismiss_suggestions"
+                  phx-key="Escape"
+                  autocomplete="off"
+                  class="input-line w-full pl-9 pr-4"
+                />
+              </form>
+              <%= if @suggestions != [] do %>
+                <div
+                  id="search-suggestions"
+                  role="listbox"
+                  class="absolute left-0 right-0 top-full z-30 mt-1 card-line p-1 space-y-0.5"
+                >
+                  <%= for name <- @suggestions do %>
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected="false"
+                      data-suggestion
+                      phx-click="select_suggestion"
+                      phx-value-name={name}
+                      class="w-full text-left rounded-md px-3 py-2 text-sm text-(--text) flex items-center gap-2 cursor-pointer hover:bg-(--surface-muted) data-[active=true]:bg-(--accent-soft) data-[active=true]:text-(--text-strong) transition-colors"
+                    >
+                      <.icon name="hero-globe-alt" class="size-3.5 text-(--muted) shrink-0" />
+                      {name}
+                    </button>
+                  <% end %>
+                </div>
+              <% end %>
+              <script :type={Phoenix.LiveView.ColocatedHook} name=".SearchSuggest">
+                export default {
+                  mounted() {
+                    this.index = -1;
+                    this.input = this.el.querySelector("#search-input");
+                    this.onKey = (e) => {
+                      const items = this.items();
+                      if (items.length === 0) return;
+                      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                        e.preventDefault();
+                        const step = e.key === "ArrowDown" ? 1 : -1;
+                        this.index = (this.index + step + items.length) % items.length;
+                        this.highlight(items);
+                      } else if (e.key === "Enter" && this.index >= 0) {
+                        e.preventDefault();
+                        items[this.index].click();
+                      }
+                    };
+                    this.input.addEventListener("keydown", this.onKey);
+                  },
+                  updated() {
+                    this.index = -1;
+                  },
+                  destroyed() {
+                    this.input?.removeEventListener("keydown", this.onKey);
+                  },
+                  items() {
+                    return Array.from(this.el.querySelectorAll("[data-suggestion]"));
+                  },
+                  highlight(items) {
+                    items.forEach((el, i) => {
+                      const on = i === this.index;
+                      el.dataset.active = on ? "true" : "false";
+                      el.setAttribute("aria-selected", on ? "true" : "false");
+                      if (on) el.scrollIntoView({ block: "nearest" });
+                    });
+                  },
+                };
+              </script>
+            </div>
 
-          <div class="relative">
-            <.icon
-              name="hero-globe-europe-africa"
-              class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400 pointer-events-none"
-            />
-            <form phx-change="filter_ip" id="ip-filter-form">
-              <input
-                type="text"
-                name="ip"
-                value={@ip_filter}
-                placeholder="Filter by IP address…"
-                phx-debounce="300"
-                autocomplete="off"
-                class="w-full pl-9 pr-4 py-2.5 border border-neutral-200 bg-neutral-50 text-sm font-light text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 focus:bg-white transition-all dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 dark:placeholder-neutral-500 dark:focus:border-neutral-300 dark:focus:bg-neutral-900"
+            <div class="relative">
+              <.icon
+                name="hero-globe-europe-africa"
+                class="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-(--muted) pointer-events-none"
               />
-            </form>
+              <form phx-change="filter_ip" id="ip-filter-form">
+                <input
+                  type="text"
+                  name="ip"
+                  value={@ip_filter}
+                  placeholder="Filter by IP address…"
+                  phx-debounce="300"
+                  autocomplete="off"
+                  class="input-line w-full pl-9 pr-4"
+                />
+              </form>
+            </div>
           </div>
-        </div>
+          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-3 border-t border-(--border) pt-4">
+            <%!-- Filters: one popover per facet --%>
+            <div class="min-w-0">
+              <.domain_facets_sidebar
+                total={@total}
+                search={@search}
+                lifecycle_filter={@lifecycle_filter}
+                technical_status_filter={@technical_status_filter}
+                brand_filter={@brand_filter}
+                org_filter={@org_filter}
+                project_filter={@project_filter}
+                technology_filter={@technology_filter}
+                tech_search={@tech_search}
+                tech_sort={@tech_sort}
+                include_subdomains={@include_subdomains}
+                show_empty_facets={@show_empty_facets}
+                monitored_only={@monitored_only}
+                show_archived={@show_archived}
+                hide_placeholders={@hide_placeholders}
+                expanded_facets={@expanded_facets}
+                facets={@facets}
+              />
+            </div>
+
+            <%!-- Quick views: preset listings with live counts --%>
+            <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Quick views">
+              <.toggle_badge
+                :for={view <- Domains.quick_views()}
+                size={:sm}
+                active={@quick_filter == view}
+                phx-click="set_quick"
+                phx-value-view={view}
+                aria-pressed={to_string(@quick_filter == view)}
+                id={"quick-view-#{view}"}
+              >
+                {quick_view_label(view)}
+                <span class="tabular-nums text-(--muted)">{Map.get(@quick_counts, view, 0)}</span>
+              </.toggle_badge>
+            </div>
+
+            <%!-- Scope filters: what the list includes --%>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <.toggle_badge
+                  size={:sm}
+                  active={@include_subdomains}
+                  phx-click="toggle_filter_subdomains"
+                  aria-pressed={@include_subdomains}
+                  title="Include subdomains in search and filters"
+                  id="sidebar-subdomains-toggle"
+                >
+                  <.icon name="hero-square-2-stack" class="size-3.5" /> Subdomains
+                </.toggle_badge>
+                <.toggle_badge
+                  size={:sm}
+                  active={@monitored_only}
+                  phx-click="toggle_monitored_only"
+                  aria-pressed={@monitored_only}
+                  title="Show only domains with uptime monitoring enabled"
+                >
+                  <.icon name="hero-heart" class="size-3.5" /> Monitored
+                </.toggle_badge>
+                <.toggle_badge
+                  size={:sm}
+                  active={@show_archived}
+                  phx-click="toggle_show_archived"
+                  aria-pressed={@show_archived}
+                  title="Show archived domains (deprecated, decommissioned, abandoned)"
+                >
+                  <.icon name="hero-archive-box" class="size-3.5" /> Archived
+                </.toggle_badge>
+                <.toggle_badge
+                  size={:sm}
+                  active={@hide_placeholders}
+                  phx-click="toggle_hide_placeholders"
+                  aria-pressed={@hide_placeholders}
+                  title="Hide placeholder domains"
+                >
+                  <.icon name="hero-eye-slash" class="size-3.5" /> No placeholders
+                </.toggle_badge>
+              </div>
+            </div>
+          </div>
+        </RavnerWeb.DS.card>
 
         <%!-- Always-Ready Selection Bar (appears when items selected) --%>
         <.selection_bar
@@ -97,38 +230,38 @@
               <button
                 phx-click="bulk_action_confirm"
                 phx-value-action="scan"
-                class="flex items-center gap-1.5 px-3 py-1.5 text-xs border border-neutral-200 hover:border-neutral-400 transition-colors dark:border-neutral-700"
+                class="btn-line btn-sm flex items-center gap-1.5"
                 title="Run scan on selected"
               >
-                <.icon name="hero-bolt" class="w-3.5 h-3.5 text-amber-600" /> Scan
+                <.icon name="hero-bolt" class="w-3.5 h-3.5 text-(--warning)" /> Scan
               </button>
               <button
                 phx-click="bulk_action_confirm"
                 phx-value-action="security_scan"
-                class="flex items-center gap-1.5 px-3 py-1.5 text-xs border border-neutral-200 hover:border-neutral-400 transition-colors dark:border-neutral-700"
+                class="btn-line btn-sm flex items-center gap-1.5"
                 title="Run security scan on selected"
               >
-                <.icon name="hero-shield-check" class="w-3.5 h-3.5 text-emerald-600" /> Security
+                <.icon name="hero-shield-check" class="w-3.5 h-3.5 text-(--success)" /> Security
               </button>
 
               <%!-- Status dropdown --%>
               <div class="relative" id="bulk-status-dropdown">
                 <button
                   phx-click="toggle_bulk_actions_menu"
-                  class="flex items-center gap-1.5 px-3 py-1.5 text-xs border border-neutral-200 hover:border-neutral-400 transition-colors dark:border-neutral-700"
+                  class="btn-line btn-sm flex items-center gap-1.5"
                 >
                   Status <.icon name="hero-chevron-down" class="w-3 h-3" />
                 </button>
                 <div
                   :if={@bulk_actions_menu_open}
-                  class="absolute right-0 top-full mt-1 z-50 bg-white border border-neutral-200 shadow-lg min-w-[140px] py-1 dark:bg-neutral-800 dark:border-neutral-700"
+                  class="absolute right-0 top-full mt-1 z-50 card-line min-w-[140px] py-1"
                   phx-click-away="close_bulk_actions_menu"
                 >
                   <%= for {state, label, color} <- lifecycle_options() do %>
                     <button
                       phx-click="bulk_action_confirm"
                       phx-value-lifecycle={state}
-                      class="w-full flex items-center gap-2 px-3 py-1.5 text-xs font-light hover:bg-neutral-50 text-left dark:hover:bg-neutral-700"
+                      class="w-full flex items-center gap-2 px-3 py-1.5 text-xs font-normal hover:bg-(--surface-muted) text-left"
                     >
                       <span class={["w-1.5 h-1.5 rounded-full shrink-0", color]}></span>
                       {label}
@@ -141,33 +274,33 @@
               <div class="relative" id="bulk-more-dropdown">
                 <button
                   phx-click="toggle_more_menu"
-                  class="flex items-center gap-1.5 px-3 py-1.5 text-xs border border-neutral-200 hover:border-neutral-400 transition-colors dark:border-neutral-700"
+                  class="btn-line btn-sm flex items-center gap-1.5"
                 >
                   More <.icon name="hero-ellipsis-horizontal" class="w-3.5 h-3.5" />
                 </button>
                 <div
                   :if={@more_menu_open}
-                  class="absolute right-0 top-full mt-1 z-50 bg-white border border-neutral-200 shadow-lg min-w-[160px] py-1 dark:bg-neutral-800 dark:border-neutral-700"
+                  class="absolute right-0 top-full mt-1 z-50 card-line min-w-[160px] py-1"
                   phx-click-away="close_more_menu"
                 >
-                  <div class="px-3 py-1 text-4xs uppercase tracking-widest text-neutral-400">
+                  <div class="px-3 py-1 text-xs text-(--muted)">
                     Assign to
                   </div>
                   <%= for b <- Enum.take(@brands, 5) do %>
                     <button
                       phx-click="bulk_action_confirm"
                       phx-value-brand_id={b.id}
-                      class="w-full flex items-center gap-2 px-3 py-1.5 text-xs font-light hover:bg-neutral-50 text-left dark:hover:bg-neutral-700"
+                      class="w-full flex items-center gap-2 px-3 py-1.5 text-xs font-normal hover:bg-(--surface-muted) text-left"
                     >
                       <.icon name="hero-bookmark" class="w-3 h-3 opacity-40" /> {b.display_name ||
                         b.name}
                     </button>
                   <% end %>
-                  <div class="border-t border-neutral-100 my-1 dark:border-neutral-700"></div>
+                  <div class="border-t border-(--border) my-1"></div>
                   <button
                     phx-click="bulk_action_confirm"
                     phx-value-action="delete"
-                    class="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-red-600 hover:bg-red-50 text-left"
+                    class="w-full flex items-center gap-2 px-3 py-1.5 text-xs text-(--danger) hover:bg-(--danger-soft) text-left"
                   >
                     <.icon name="hero-trash" class="w-3.5 h-3.5" /> Delete
                   </button>
@@ -177,229 +310,147 @@
           </:actions>
         </.selection_bar>
 
-        <%!-- Regular Toolbar (always visible) --%>
-        <div :if={MapSet.size(@selected_ids) == 0} class="flex items-center justify-between mb-6">
-          <div class="text-3xs font-normal uppercase tracking-wider text-neutral-400">
-            Page {@page} of {@total_pages}
-          </div>
-          <div class="text-3xs font-normal uppercase tracking-wider text-neutral-400">
-            {@total} results
-          </div>
-        </div>
-
-        <%!-- Active Filter Chips --%>
-        <%= if @include_subdomains || @monitored_only || @show_archived || @hide_placeholders || @search != "" || @ip_filter != "" || @lifecycle_filter != [] || @technical_status_filter != [] || @project_filter != [] || @org_filter != [] || @brand_filter != [] || @technology_filter != [] do %>
+        <%!-- Active filters: one chip per applied filter, one reset action --%>
+        <%= if @quick_filter || @include_subdomains || @monitored_only || @show_archived || @hide_placeholders || @search != "" || @ip_filter != "" || @lifecycle_filter != [] || @technical_status_filter != [] || @project_filter do %>
           <div
             id="active-filters-bar"
-            class="flex items-center gap-2 mb-6 flex-wrap animate-in fade-in duration-500"
+            class="mb-6 flex flex-wrap items-center gap-2 animate-in fade-in duration-500"
           >
-            <span class="text-3xs font-normal text-neutral-400 uppercase tracking-widest mr-1">
-              Active:
-            </span>
+            <RavnerWeb.DS.eyebrow class="mr-1">Active</RavnerWeb.DS.eyebrow>
 
-            <%= if @search != "" do %>
-              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-50 border border-neutral-200 text-3xs font-normal text-neutral-600 uppercase tracking-wide dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
-                Search: "{@search}"
-                <button
-                  phx-click="clear_search"
-                  class="text-neutral-400 hover:text-neutral-900 transition-colors"
-                >
-                  <.icon name="hero-x-mark" class="w-3 h-3" />
-                </button>
-              </span>
-            <% end %>
-
-            <%= if @include_subdomains do %>
-              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-900 text-white border border-neutral-900 text-3xs font-normal uppercase tracking-wide dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100">
-                <.icon name="hero-square-2-stack" class="w-3 h-3" />
-                <span>+ Subdomains</span>
-                <button
-                  phx-click="toggle_filter_subdomains"
-                  class="text-neutral-300 hover:text-white dark:text-neutral-600 dark:hover:text-black transition-colors"
-                  title="Exclude subdomains"
-                >
-                  <.icon name="hero-x-mark" class="w-3 h-3" />
-                </button>
-              </span>
-            <% end %>
-
-            <%= if @ip_filter != "" do %>
-              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-50 border border-neutral-200 text-3xs font-normal text-neutral-600 uppercase tracking-wide dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
-                IP: "{@ip_filter}"
-                <button
-                  phx-click="clear_ip"
-                  class="text-neutral-400 hover:text-neutral-900 transition-colors"
-                >
-                  <.icon name="hero-x-mark" class="w-3 h-3" />
-                </button>
-              </span>
-            <% end %>
+            <RavnerWeb.DS.filter_chip
+              :if={@search != ""}
+              label={"Search: #{@search}"}
+              phx-click="clear_search"
+            />
+            <RavnerWeb.DS.filter_chip
+              :if={@ip_filter != ""}
+              label={"IP: #{@ip_filter}"}
+              phx-click="clear_ip"
+            />
+            <RavnerWeb.DS.filter_chip
+              :if={@quick_filter}
+              tone="active"
+              label={quick_view_label(@quick_filter)}
+              phx-click="set_quick"
+              phx-value-view={@quick_filter}
+            />
+            <RavnerWeb.DS.filter_chip
+              :if={@include_subdomains}
+              tone="active"
+              label="Subdomains"
+              phx-click="toggle_filter_subdomains"
+            />
+            <RavnerWeb.DS.filter_chip
+              :if={@monitored_only}
+              label="Monitored"
+              phx-click="toggle_monitored_only"
+            />
+            <RavnerWeb.DS.filter_chip
+              :if={@show_archived}
+              label="Archived"
+              phx-click="toggle_show_archived"
+            />
+            <RavnerWeb.DS.filter_chip
+              :if={@hide_placeholders}
+              label="No placeholders"
+              phx-click="toggle_hide_placeholders"
+            />
 
             <%= for state <- @lifecycle_filter do %>
-              <% {_, label, color} =
-                Enum.find(lifecycle_options(), fn {s, _, _} -> s == state end) %>
-              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-50 border border-neutral-200 text-3xs font-normal text-neutral-600 uppercase tracking-wide dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
-                <span class={["w-1.5 h-1.5 rounded-full", color]}></span>
-                {label}
-                <button
-                  phx-click="toggle_facet"
-                  phx-value-type="lifecycle"
-                  phx-value-id={state}
-                  class="text-neutral-400 hover:text-neutral-900 transition-colors"
-                >
-                  <.icon name="hero-x-mark" class="w-3 h-3" />
-                </button>
-              </span>
+              <% {_, label, _} = Enum.find(lifecycle_options(), fn {s, _, _} -> s == state end) %>
+              <RavnerWeb.DS.filter_chip
+                label={"Status: #{label}"}
+                phx-click="toggle_facet"
+                phx-value-type="lifecycle"
+                phx-value-id={state}
+              />
             <% end %>
 
             <%= for status <- @technical_status_filter do %>
-              <% {_, label, _icon} =
+              <% {_, label, _} =
                 Enum.find(technical_status_options(), fn {s, _, _} -> s == status end) %>
-              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-50 border border-neutral-200 text-3xs font-normal text-neutral-600 uppercase tracking-wide dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
-                <.technical_status_indicator status={status} variant={:icon} class="size-3" />
-                {label}
-                <button
-                  phx-click="toggle_facet"
-                  phx-value-type="technical_status"
-                  phx-value-id={status}
-                  class="text-neutral-400 hover:text-neutral-900 transition-colors"
-                >
-                  <.icon name="hero-x-mark" class="w-3 h-3" />
-                </button>
-              </span>
+              <RavnerWeb.DS.filter_chip
+                label={"Technical: #{label}"}
+                phx-click="toggle_facet"
+                phx-value-type="technical_status"
+                phx-value-id={status}
+              />
             <% end %>
 
             <%= for id <- @brand_filter do %>
               <% {_, name, _} =
                 Enum.find(@facets.brands, fn {bid, _, _} -> bid == id end) || {0, "Brand", 0} %>
-              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-50 border border-neutral-200 text-3xs font-normal text-neutral-600 uppercase tracking-wide dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
-                Brand: {name}
-                <button
-                  phx-click="toggle_facet"
-                  phx-value-type="brand"
-                  phx-value-id={id}
-                  class="text-neutral-400 hover:text-neutral-900 transition-colors"
-                >
-                  <.icon name="hero-x-mark" class="w-3 h-3" />
-                </button>
-              </span>
+              <RavnerWeb.DS.filter_chip
+                label={"Brand: #{name}"}
+                phx-click="toggle_facet"
+                phx-value-type="brand"
+                phx-value-id={id}
+              />
             <% end %>
 
             <%= for id <- @org_filter do %>
               <% {_, name, _} =
                 Enum.find(@facets.organizations, fn {oid, _, _} -> oid == id end) || {0, "Org", 0} %>
-              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-50 border border-neutral-200 text-3xs font-normal text-neutral-600 uppercase tracking-wide dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
-                Org: {name}
-                <button
-                  phx-click="toggle_facet"
-                  phx-value-type="org"
-                  phx-value-id={id}
-                  class="text-neutral-400 hover:text-neutral-900 transition-colors"
-                >
-                  <.icon name="hero-x-mark" class="w-3 h-3" />
-                </button>
-              </span>
+              <RavnerWeb.DS.filter_chip
+                label={"Organization: #{name}"}
+                phx-click="toggle_facet"
+                phx-value-type="org"
+                phx-value-id={id}
+              />
             <% end %>
 
             <%= for id <- @project_filter do %>
               <% {_, name, _} =
                 Enum.find(@facets.projects, fn {pid, _, _} -> pid == id end) || {0, "Project", 0} %>
-              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-50 border border-neutral-200 text-3xs font-normal text-neutral-600 uppercase tracking-wide dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
-                Project: {name}
-                <button
-                  phx-click="toggle_facet"
-                  phx-value-type="project"
-                  phx-value-id={id}
-                  class="text-neutral-400 hover:text-neutral-900 transition-colors"
-                >
-                  <.icon name="hero-x-mark" class="w-3 h-3" />
-                </button>
-              </span>
-            <% end %>
-
-            <%= if @monitored_only do %>
-              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-50 border border-neutral-200 text-3xs font-normal text-neutral-600 uppercase tracking-wide dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
-                <.icon name="hero-heart" class="w-3 h-3 text-emerald-600" />
-                <span>Monitored</span>
-                <button
-                  phx-click="toggle_monitored_only"
-                  class="text-neutral-400 hover:text-neutral-900 transition-colors cursor-pointer"
-                >
-                  <.icon name="hero-x-mark" class="w-3 h-3" />
-                </button>
-              </span>
-            <% end %>
-
-            <%= if @show_archived do %>
-              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-50 border border-neutral-200 text-3xs font-normal text-neutral-600 uppercase tracking-wide dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
-                <.icon name="hero-archive-box" class="w-3 h-3" />
-                <span>+ Archived</span>
-                <button
-                  phx-click="toggle_show_archived"
-                  class="text-neutral-400 hover:text-neutral-900 transition-colors cursor-pointer"
-                >
-                  <.icon name="hero-x-mark" class="w-3 h-3" />
-                </button>
-              </span>
-            <% end %>
-
-            <%= if @hide_placeholders do %>
-              <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-neutral-50 border border-neutral-200 text-3xs font-normal text-neutral-600 uppercase tracking-wide dark:bg-neutral-800 dark:border-neutral-700 dark:text-neutral-300">
-                <.icon name="hero-eye-slash" class="w-3 h-3" />
-                <span>No placeholders</span>
-                <button
-                  phx-click="toggle_hide_placeholders"
-                  class="text-neutral-400 hover:text-neutral-900 transition-colors cursor-pointer"
-                >
-                  <.icon name="hero-x-mark" class="w-3 h-3" />
-                </button>
-              </span>
+              <RavnerWeb.DS.filter_chip
+                label={"Project: #{name}"}
+                phx-click="toggle_facet"
+                phx-value-type="project"
+                phx-value-id={id}
+              />
             <% end %>
 
             <%= for tech <- @technology_filter do %>
-              <span
+              <RavnerWeb.DS.filter_chip
+                label={"Technology: #{tech}"}
                 data-tech-chip={tech}
-                class="inline-flex items-center gap-1.5 pl-2 pr-1 py-1 bg-indigo-50 border border-indigo-200 text-3xs font-mono text-indigo-800 dark:bg-indigo-950/50 dark:border-indigo-800 dark:text-indigo-200"
-              >
-                <.icon name="hero-cpu-chip" class="w-3 h-3 opacity-70" />
-                <span>{tech}</span>
-                <button
-                  phx-click="toggle_facet"
-                  phx-value-type="technology"
-                  phx-value-id={tech}
-                  class="text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-100 transition-colors cursor-pointer"
-                  title={"Remove #{tech} filter"}
-                >
-                  <.icon name="hero-x-mark" class="w-3 h-3" />
-                </button>
-              </span>
+                phx-click="toggle_facet"
+                phx-value-type="technology"
+                phx-value-id={tech}
+              />
             <% end %>
 
-            <button
+            <RavnerWeb.DS.button
+              size={:sm}
+              variant={:secondary}
               phx-click="clear_filters"
-              class="text-3xs font-normal text-neutral-400 hover:text-neutral-900 transition-colors underline underline-offset-4 decoration-neutral-200 ml-2 dark:hover:text-neutral-100 dark:decoration-neutral-700"
+              class="ml-1"
             >
               Clear all
-            </button>
+            </RavnerWeb.DS.button>
           </div>
         <% end %>
 
         <%!-- Results List --%>
-        <div class="border border-neutral-200 divide-y divide-neutral-100 dark:border-neutral-700 dark:divide-neutral-700">
+        <RavnerWeb.DS.card class="overflow-hidden p-0">
+          <div class="flex items-center justify-between gap-4 px-5 py-3 border-b border-(--border)">
+            <span class="eyebrow text-(--muted)">Page {@page} of {@total_pages}</span>
+            <span class="text-sm text-(--muted) tabular-nums">{@total} results</span>
+          </div>
           <%= if @domains_empty? do %>
             <div class="text-center py-32">
-              <.icon name="hero-magnifying-glass" class="w-10 h-10 text-neutral-200 mx-auto mb-4" />
-              <h3 class="text-sm font-light text-neutral-500 uppercase tracking-widest mb-1">
+              <.icon
+                name="hero-magnifying-glass"
+                class="w-10 h-10 text-(--muted) mx-auto mb-4"
+              />
+              <h3 class="font-display text-lg text-(--text-strong) mb-1">
                 No results
               </h3>
-              <p class="text-xs text-neutral-400">Try adjusting your filters or search terms.</p>
+              <p class="text-xs text-(--muted)">Try adjusting your filters or search terms.</p>
             </div>
           <% end %>
-          <div
-            id="domains-list"
-            phx-update="stream"
-            class="divide-y divide-neutral-100 dark:divide-neutral-700"
-          >
+          <div id="domains-list" phx-update="stream" class="divide-y divide-(--border)">
             <%= for {dom_id, domain} <- @streams.domains do %>
               <.domain_index_row
                 dom_id={dom_id}
@@ -415,77 +466,94 @@
               />
             <% end %>
           </div>
-        </div>
+        </RavnerWeb.DS.card>
 
         <%!-- Pagination --%>
         <%= if @total_pages > 1 do %>
           <div class="flex items-center justify-between mt-10">
-            <button
+            <RavnerWeb.DS.button
+              size={:sm}
               phx-click="paginate"
               phx-value-page={@page - 1}
               disabled={@page <= 1}
-              class="btn-line text-xs disabled:opacity-40"
             >
-              <.icon name="hero-chevron-left" class="w-3 h-3" /> Prev
-            </button>
+              <.icon name="hero-chevron-left" class="size-3" /> Prev
+            </RavnerWeb.DS.button>
 
             <div class="flex items-center gap-1">
               <%= for n <- page_range(@page, @total_pages) do %>
                 <%= if n == :ellipsis do %>
-                  <span class="px-2 py-1 text-xs text-neutral-400">…</span>
+                  <span class="px-2 py-1 text-xs text-(--muted)">…</span>
                 <% else %>
-                  <button
+                  <RavnerWeb.DS.button
+                    size={:xs}
+                    variant={if @page == n, do: :primary, else: :secondary}
                     phx-click="paginate"
                     phx-value-page={n}
-                    class={[
-                      "w-8 h-8 text-xs transition-colors rounded",
-                      if(@page == n,
-                        do:
-                          "bg-neutral-900 text-white font-normal dark:bg-neutral-100 dark:text-neutral-900",
-                        else:
-                          "text-neutral-500 hover:bg-neutral-100 font-light dark:text-neutral-400 dark:hover:bg-neutral-800"
-                      )
-                    ]}
+                    aria-current={if @page == n, do: "page"}
                   >
                     {n}
-                  </button>
+                  </RavnerWeb.DS.button>
                 <% end %>
               <% end %>
             </div>
 
-            <button
+            <RavnerWeb.DS.button
+              size={:sm}
               phx-click="paginate"
               phx-value-page={@page + 1}
               disabled={@page >= @total_pages}
-              class="btn-line text-xs disabled:opacity-40"
             >
-              Next <.icon name="hero-chevron-right" class="w-3 h-3" />
-            </button>
+              Next <.icon name="hero-chevron-right" class="size-3" />
+            </RavnerWeb.DS.button>
           </div>
         <% end %>
 
-        <%!-- Bottom Actions (simplified two-tier layout) --%>
-        <div class="mt-12 pt-8 border-t border-neutral-100 dark:border-neutral-800">
-          <%!-- Primary row: Add/Import + Export --%>
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3">
-              <.link
-                :if={@current_scope && @current_scope.editor?}
-                patch={~p"/domains/new"}
-                class="btn-line text-xs flex items-center gap-1.5 py-2"
+        <%!-- Action bar: create on the left, bulk and export on the right, clearly separated --%>
+        <div class="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-(--border) pt-6">
+          <div class="flex flex-wrap items-center gap-2">
+            <RavnerWeb.DS.link_button
+              :if={@current_scope && @current_scope.editor?}
+              variant={:primary}
+              size={:sm}
+              patch={~p"/domains/new"}
+            >
+              <.icon name="hero-plus" class="size-3.5" /> Add domain
+            </RavnerWeb.DS.link_button>
+            <RavnerWeb.DS.link_button
+              :if={@current_scope && @current_scope.editor?}
+              size={:sm}
+              patch={~p"/domains/import"}
+            >
+              <.icon name="hero-arrow-up-tray" class="size-3.5" /> Import
+            </RavnerWeb.DS.link_button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <div
+              :if={@current_scope && not @current_scope.viewer?}
+              class="flex flex-wrap items-center gap-3"
+            >
+              <RavnerWeb.DS.button
+                size={:sm}
+                phx-click="scan_visible"
+                data-confirm={
+                  if @bulk_include_subdomains,
+                    do: "Scan all visible domains AND their subdomains?",
+                    else: "Scan all visible domains?"
+                }
               >
-                <.icon name="hero-plus" class="w-4 h-4" /> Add domain
-              </.link>
-              <.link
-                :if={@current_scope && @current_scope.editor?}
-                patch={~p"/domains/import"}
-                class="btn-line text-xs flex items-center gap-1.5 py-2"
-              >
-                <.icon name="hero-arrow-up-tray" class="w-4 h-4" /> Import
-              </.link>
+                <.icon name="hero-bolt" class="size-3.5" /> Scan visible ({length(@domains)})
+              </RavnerWeb.DS.button>
+              <RavnerWeb.DS.checkbox
+                id="bulk-include-subs"
+                checked={@bulk_include_subdomains}
+                label="Include subdomains in scan"
+                phx-click="toggle_include_subdomains"
+              />
             </div>
 
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-3">
               <% export_q =
                 [
                   search: @search,
@@ -497,54 +565,16 @@
                   include_subdomains: if(@export_include_subs, do: "true", else: "")
                 ]
                 |> Enum.reject(fn {_, v} -> v in ["", nil] end) %>
-              <.toggle_badge
-                active={@export_include_subs}
+              <RavnerWeb.DS.checkbox
+                id="export-include-subs"
+                checked={@export_include_subs}
+                label="Include subdomains in export"
                 phx-click="toggle_export_subs"
-                title="Include subdomains in export"
-              >
-                <.checkbox_indicator active={@export_include_subs} size={:sm} /> Subs
-              </.toggle_badge>
-              <a
-                href={~p"/domains/export?#{export_q}"}
-                class="btn-line text-xs flex items-center gap-1.5 py-2"
-              >
-                <.icon name="hero-arrow-down-tray" class="w-4 h-4" /> Export CSV
-              </a>
+              />
+              <RavnerWeb.DS.link_button size={:sm} href={~p"/domains/export?#{export_q}"}>
+                <.icon name="hero-arrow-down-tray" class="size-3.5" /> Export CSV
+              </RavnerWeb.DS.link_button>
             </div>
-          </div>
-
-          <%!-- Secondary row: Bulk tools (less prominent) --%>
-          <div
-            :if={@current_scope && not @current_scope.viewer?}
-            class="flex items-center justify-center gap-4 mt-4 pt-4 border-t border-neutral-50 dark:border-neutral-800"
-          >
-            <button
-              phx-click="scan_visible"
-              class="text-xs text-neutral-500 hover:text-neutral-900 flex items-center gap-1.5 transition-colors dark:hover:text-neutral-100"
-              data-confirm={
-                if @bulk_include_subdomains,
-                  do: "Scan all visible domains AND their subdomains?",
-                  else: "Scan all visible domains?"
-              }
-            >
-              <.icon name="hero-bolt" class="w-3.5 h-3.5" /> Scan visible ({length(@domains)})
-            </button>
-            <span class="text-neutral-200 dark:text-neutral-700">·</span>
-            <button
-              phx-click="toggle_include_subdomains"
-              class={[
-                "text-xs flex items-center gap-1.5 transition-colors",
-                if(@bulk_include_subdomains,
-                  do: "text-neutral-900 dark:text-neutral-100",
-                  else: "text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
-                )
-              ]}
-            >
-              <.checkbox_indicator active={@bulk_include_subdomains} size={:sm} />
-              Include subdomains
-            </button>
-            <span class="text-neutral-200 dark:text-neutral-700">·</span>
-            <span class="text-xs text-neutral-400">Click rows to select for bulk actions</span>
           </div>
         </div>
       </main>
@@ -582,4 +612,4 @@
       }
     }
   </script>
-</Layouts.app>
+</Layouts.section_shell>

@@ -1,549 +1,465 @@
-<Layouts.app flash={@flash} current_scope={@current_scope} current_path={assigns[:current_path]}>
-  <div class="max-w-[1400px] mx-auto px-6 py-10">
-    <%!-- Header --%>
-    <div class="flex items-end justify-between mb-8 border-b border-neutral-100 pb-6 dark:border-neutral-800">
-      <div>
-        <div class="flex items-center gap-3">
-          <h1 class="text-3xl font-light tracking-tight text-neutral-900 dark:text-neutral-100">
-            Repositories
-          </h1>
-          <button
-            type="button"
-            phx-click="open_link_repo"
-            id="btn-link-repository-header"
-            class="text-3xs uppercase tracking-widest text-neutral-900 border border-neutral-900 bg-neutral-50 px-2.5 py-1 hover:bg-neutral-900 hover:text-white transition-colors dark:border-neutral-100 dark:bg-neutral-800 dark:text-neutral-100 dark:hover:bg-neutral-100 dark:hover:text-neutral-900"
-          >
-            + Link Repository
-          </button>
-        </div>
-        <p class="text-xs font-light text-neutral-500 mt-2 uppercase tracking-widest">
-          Central inventory of connected code repositories, commit pulse, and dependency security
-        </p>
-      </div>
-
-      <%!-- Stats counter badges --%>
-      <div class="flex gap-6 sm:gap-8">
-        <div class="text-right">
-          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
-            Total Repos
+<Layouts.section_shell
+  flash={@flash}
+  current_scope={@current_scope}
+  current_path={assigns[:current_path]}
+  label="Section navigation"
+  sidebar_id="page-sidebar"
+>
+  <:sidebar>
+    <Layouts.page_sidebar current_path={assigns[:current_path]} current_scope={@current_scope} />
+  </:sidebar>
+  <div class="page-container py-10 space-y-8">
+    <RavnerWeb.DS.page_header
+      eyebrow="Inventory"
+      title="Repositories"
+      lead="Connected code repositories, commit activity and dependency security."
+    >
+      <:actions>
+        <RavnerWeb.DS.button
+          variant={:primary}
+          size={:sm}
+          phx-click="open_link_repo"
+          id="btn-link-repository-header"
+        >
+          <.icon name="hero-plus" class="size-3.5" /> Link repository
+        </RavnerWeb.DS.button>
+      </:actions>
+      <:stats>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-x-8 gap-y-4 pt-2">
+          <div>
+            <RavnerWeb.DS.stat id="stat-total-repos" label="Total repos" value={@stats.total} />
           </div>
-          <div
-            class="text-2xl font-light text-neutral-900 dark:text-neutral-100"
-            id="stat-total-repos"
-          >
-            {@stats.total}
-          </div>
-        </div>
-
-        <div class="text-right border-l border-neutral-100 dark:border-neutral-800 pl-6 sm:pl-8">
-          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
-            Vulnerable
-          </div>
-          <div
-            class={[
-              "text-2xl font-light",
-              if(@stats.vulnerable > 0,
-                do: "text-red-600 dark:text-red-400",
-                else: "text-neutral-900 dark:text-neutral-100"
-              )
-            ]}
+          <RavnerWeb.DS.stat
             id="stat-vulnerable-repos"
-          >
-            {@stats.vulnerable}
-          </div>
-        </div>
-
-        <div class="text-right border-l border-neutral-100 dark:border-neutral-800 pl-6 sm:pl-8">
-          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
-            Known CVEs
-          </div>
-          <div
-            class="text-2xl font-light text-neutral-900 dark:text-neutral-100"
-            id="stat-cve-count"
-          >
-            {@stats.cve_count}
-          </div>
-          <%= if @stats.critical_count > 0 or @stats.high_count > 0 do %>
-            <div class="text-4xs font-mono text-red-600 dark:text-red-400">
-              {@stats.critical_count} crit / {@stats.high_count} high
-            </div>
-          <% end %>
-        </div>
-
-        <div class="text-right border-l border-neutral-100 dark:border-neutral-800 pl-6 sm:pl-8">
-          <div class="text-3xs font-normal uppercase tracking-widest text-neutral-400 mb-1">
-            Secrets Leaks
-          </div>
-          <div
-            class={[
-              "text-2xl font-light",
-              if((@stats[:secrets_count] || 0) > 0,
-                do: "text-red-600 dark:text-red-400 font-normal",
-                else: "text-neutral-900 dark:text-neutral-100"
-              )
-            ]}
-            id="stat-secrets-count"
-          >
-            {@stats[:secrets_count] || 0}
-          </div>
-          <%= if (@stats[:leaking_repos_count] || 0) > 0 do %>
-            <div class="text-4xs font-mono text-red-600 dark:text-red-400">
-              {@stats[:leaking_repos_count]} repos exposed
-            </div>
-          <% end %>
-        </div>
-      </div>
-    </div>
-
-    <%!-- Sub-navigation: Identity & System Context --%>
-    <div class="flex items-center justify-between border-b border-neutral-100 mb-8 pb-px dark:border-neutral-800">
-      <div class="flex items-center gap-6">
-        <.link
-          navigate={~p"/admin/repositories"}
-          class="text-xs font-normal uppercase tracking-widest pb-4 border-b-2 border-neutral-900 text-neutral-900 font-medium dark:border-neutral-100 dark:text-neutral-100 transition-all duration-200"
-        >
-          All Repositories
-        </.link>
-        <.link
-          navigate={~p"/admin/settings"}
-          class="text-xs font-normal uppercase tracking-widest pb-4 border-b-2 border-transparent text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 transition-all duration-200 flex items-center gap-1.5"
-        >
-          <.icon name="hero-cog-6-tooth" class="w-3.5 h-3.5" />
-          VCS Integrations ({length(@active_vcs_list)} Active)
-        </.link>
-      </div>
-
-      <%!-- VCS Integration Status Widget --%>
-      <div id="vcs-status-widget" class="pb-6">
-        <div class="p-4 bg-neutral-50/70 border border-neutral-200 dark:bg-neutral-800/40 dark:border-neutral-700">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-medium uppercase tracking-wider text-neutral-500">
-                VCS Integrations & Token Health
-              </span>
-              <span class="text-2xs text-neutral-400">
-                (Provides authentication for SCA manifests & OSV vulnerability scans)
-              </span>
-            </div>
-            <.link
-              navigate={~p"/admin/settings"}
-              class="text-xs text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-neutral-100 underline decoration-neutral-300"
+            label="Vulnerable"
+            value={@stats.vulnerable}
+          />
+          <div>
+            <RavnerWeb.DS.stat id="stat-cve-count" label="Known CVEs" value={@stats.cve_count} />
+            <p
+              :if={@stats.critical_count > 0 or @stats.high_count > 0}
+              class="mt-1 text-xs text-(--danger)"
             >
-              Settings &rarr;
-            </.link>
+              {@stats.critical_count} critical / {@stats.high_count} high
+            </p>
           </div>
+          <div>
+            <RavnerWeb.DS.stat
+              id="stat-secrets-count"
+              label="Secrets leaks"
+              value={@stats[:secrets_count] || 0}
+            />
+            <p :if={(@stats[:leaking_repos_count] || 0) > 0} class="mt-1 text-xs text-(--danger)">
+              {@stats[:leaking_repos_count]} repos exposed
+            </p>
+          </div>
+        </div>
+      </:stats>
+    </RavnerWeb.DS.page_header>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <%= for p <- @providers_status do %>
-              <div
-                id={"vcs-provider-card-#{p.provider}"}
-                class={[
-                  "flex items-center justify-between p-3 border text-xs transition-colors",
-                  if(p.active,
-                    do:
-                      "bg-white dark:bg-neutral-800/90 border-emerald-200 dark:border-emerald-800/60 shadow-xs",
-                    else:
-                      "bg-neutral-50 dark:bg-neutral-800/30 border-neutral-200 dark:border-neutral-700/60"
-                  )
-                ]}
+    <RavnerWeb.DS.tab_list label="Repository views">
+      <RavnerWeb.DS.tab active navigate={~p"/admin/repositories"}>
+        All repositories
+      </RavnerWeb.DS.tab>
+      <RavnerWeb.DS.tab navigate={~p"/admin/settings"}>
+        VCS integrations
+        <span class="tabular-nums text-(--muted)">{length(@active_vcs_list)} active</span>
+      </RavnerWeb.DS.tab>
+    </RavnerWeb.DS.tab_list>
+
+    <%!-- VCS integration status --%>
+    <RavnerWeb.DS.card id="vcs-status-widget" class="space-y-4">
+      <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+        <div>
+          <h2 class="font-display text-lg text-(--text-strong)">
+            VCS integrations &amp; token health
+          </h2>
+          <p class="text-sm text-(--muted)">
+            Authenticates SCA manifest and OSV vulnerability scans.
+          </p>
+        </div>
+        <RavnerWeb.DS.text_link navigate={~p"/admin/settings"}>Settings</RavnerWeb.DS.text_link>
+      </div>
+
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <%= for p <- @providers_status do %>
+          <div
+            id={"vcs-provider-card-#{p.provider}"}
+            class="card-line p-3 flex items-center justify-between gap-3 bg-(--surface-raised)"
+          >
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-(--text-strong)">{p.name}</p>
+              <%= if p.active do %>
+                <p class="truncate text-xs text-(--muted)">
+                  {p.active.workspace || "Configured"}
+                </p>
+              <% else %>
+                <p class="text-xs text-(--muted)">Not configured</p>
+              <% end %>
+            </div>
+
+            <%= if p.active do %>
+              <RavnerWeb.DS.status_badge tone={:success}>Active</RavnerWeb.DS.status_badge>
+            <% else %>
+              <RavnerWeb.DS.button
+                size={:sm}
+                id={"btn-connect-#{p.provider}"}
+                phx-click="open_connect_provider"
+                phx-value-provider={p.provider}
               >
-                <div class="flex items-center gap-2.5">
-                  <span class={[
-                    "w-2 h-2 rounded-full shrink-0",
-                    if(p.active, do: "bg-emerald-500", else: "bg-neutral-300 dark:bg-neutral-600")
-                  ]}>
-                  </span>
-                  <div>
-                    <span class="font-medium text-neutral-800 dark:text-neutral-100">
-                      {p.name}
-                    </span>
-                    <%= if p.active do %>
-                      <p class="text-3xs text-emerald-700 dark:text-emerald-400 font-mono mt-0.5 truncate max-w-[140px]">
-                        {p.active.workspace || "Configured"}
-                      </p>
-                    <% else %>
-                      <p class="text-3xs text-neutral-400 font-light mt-0.5">Not configured</p>
-                    <% end %>
-                  </div>
-                </div>
-
-                <%= if p.active do %>
-                  <span class="text-3xs font-medium text-emerald-700 dark:text-emerald-300 uppercase px-2 py-0.5 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded">
-                    Active
-                  </span>
-                <% else %>
-                  <button
-                    type="button"
-                    id={"btn-connect-#{p.provider}"}
-                    phx-click="open_connect_provider"
-                    phx-value-provider={p.provider}
-                    class="text-2xs font-medium text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-neutral-100 px-2 py-0.5 border border-neutral-300 dark:border-neutral-600 rounded hover:bg-neutral-100 dark:hover:bg-neutral-700 transition-colors"
-                  >
-                    + Connect
-                  </button>
-                <% end %>
-              </div>
+                Connect
+              </RavnerWeb.DS.button>
             <% end %>
           </div>
+        <% end %>
+      </div>
+    </RavnerWeb.DS.card>
+
+    <%!-- Search and filters --%>
+    <div id="repository-filters" class="space-y-4">
+      <form
+        id="repository-filters-form"
+        phx-change="search"
+        phx-submit="search"
+        class="flex flex-col gap-3 lg:flex-row lg:items-end"
+      >
+        <div class="relative flex-1">
+          <label for="repository-filters-query" class="form-label">Search</label>
+          <.icon
+            name="hero-magnifying-glass"
+            class="pointer-events-none absolute left-3 top-[2.35rem] size-4 text-(--muted)"
+          />
+          <input
+            type="text"
+            name="query"
+            id="repository-filters-query"
+            value={@search_query}
+            placeholder="Repo name, URL, technology, project or domain"
+            autocomplete="off"
+            phx-debounce="200"
+            class="input-line w-full pl-9"
+          />
         </div>
+
+        <div class="flex flex-wrap gap-3">
+          <div class="flex min-w-[10rem] flex-col gap-1.5">
+            <label for="repository-filters-provider" class="form-label">Provider</label>
+            <select id="repository-filters-provider" name="provider" class="input-line pr-8">
+              <option
+                :for={
+                  {value, label} <- [
+                    {"all", "All providers"},
+                    {"bitbucket", "Bitbucket"},
+                    {"github", "GitHub"},
+                    {"gitlab", "GitLab"},
+                    {"other", "Other / custom"}
+                  ]
+                }
+                value={value}
+                selected={value == @filter_provider}
+              >
+                {label}
+              </option>
+            </select>
+          </div>
+          <div class="flex min-w-[10rem] flex-col gap-1.5">
+            <label for="repository-filters-status" class="form-label">Status</label>
+            <select id="repository-filters-status" name="status" class="input-line pr-8">
+              <option
+                :for={
+                  {value, label} <- [
+                    {"all", "All statuses"},
+                    {"vulnerable", "Vulnerable"},
+                    {"clean", "Clean"},
+                    {"unscanned", "Unscanned"}
+                  ]
+                }
+                value={value}
+                selected={value == @filter_status}
+              >
+                {label}
+              </option>
+            </select>
+          </div>
+          <div class="flex min-w-[10rem] flex-col gap-1.5">
+            <label for="repository-filters-kind" class="form-label">Kind</label>
+            <select id="repository-filters-kind" name="kind" class="input-line pr-8">
+              <option
+                :for={
+                  {value, label} <- [
+                    {"all", "All kinds"},
+                    {"website", "Website"},
+                    {"api", "API"},
+                    {"worker", "Worker"},
+                    {"library", "Library"},
+                    {"mobile", "Mobile"},
+                    {"infrastructure", "Infrastructure"}
+                  ]
+                }
+                value={value}
+                selected={value == @filter_kind}
+              >
+                {label}
+              </option>
+            </select>
+          </div>
+        </div>
+      </form>
+
+      <div
+        :if={
+          @search_query != "" or @filter_provider != "all" or @filter_status != "all" or
+            @filter_kind != "all"
+        }
+        class="flex items-center gap-3"
+      >
+        <RavnerWeb.DS.button size={:sm} id="repository-filters-reset" phx-click="reset_filters">
+          Clear filters
+        </RavnerWeb.DS.button>
       </div>
     </div>
 
-    <%!-- Search & Filter Toolbar --%>
-    <.synergy_filter_bar
-      id="repository-filters"
-      query={@search_query}
-      label="Search repositories"
-      placeholder="Search by repo name, URL, technology, project, or domain..."
-      event="search"
-      filters={[
-        %{
-          name: "provider",
-          label: "Provider",
-          value: @filter_provider,
-          options: [
-            {"all", "All Providers"},
-            {"bitbucket", "Bitbucket"},
-            {"github", "GitHub"},
-            {"gitlab", "GitLab"},
-            {"other", "Other / Custom"}
-          ]
-        },
-        %{
-          name: "status",
-          label: "Status",
-          value: @filter_status,
-          options: [
-            {"all", "All Statuses"},
-            {"vulnerable", "Vulnerable"},
-            {"clean", "Clean"},
-            {"unscanned", "Unscanned"}
-          ]
-        },
-        %{
-          name: "kind",
-          label: "Kind",
-          value: @filter_kind,
-          options: [
-            {"all", "All Kinds"},
-            {"website", "Website"},
-            {"api", "API"},
-            {"worker", "Worker"},
-            {"library", "Library"},
-            {"mobile", "Mobile"},
-            {"infrastructure", "Infrastructure"}
-          ]
-        }
-      ]}
-      on_reset="reset_filters"
-      class="mb-6"
-    />
-
-    <%!-- Repositories Table --%>
+    <%!-- Repositories --%>
     <%= if @repositories_empty? do %>
       <div id="empty-repositories-state">
-        <.synergy_empty_state
-          icon="hero-code-bracket"
-          title="No repositories found"
-          description={
-            if(@search_query != "" or @filter_provider != "all" or @filter_status != "all",
-              do:
-                "No repositories match your active filter criteria. Try resetting search or filters.",
-              else:
-                "You have not linked any source code repositories yet. Connect Bitbucket, GitHub, or GitLab to start scanning."
-            )
-          }
-        >
-          <:actions>
-            <.synergy_button
-              variant={:line}
-              size={:xs}
-              icon="hero-plus"
+        <RavnerWeb.DS.empty_state title="No repositories found">
+          <%= if @search_query != "" or @filter_provider != "all" or @filter_status != "all" do %>
+            No repositories match your filters. Clear the filters or change the search.
+          <% else %>
+            You have not linked any code repositories yet. Connect Bitbucket, GitHub or GitLab to start scanning.
+          <% end %>
+          <div class="mt-4">
+            <RavnerWeb.DS.button
+              variant={:primary}
+              size={:sm}
               phx-click="open_link_repo"
               id="btn-empty-link-repo"
             >
-              Link Repository
-            </.synergy_button>
-          </:actions>
-        </.synergy_empty_state>
+              <.icon name="hero-plus" class="size-3.5" /> Link repository
+            </RavnerWeb.DS.button>
+          </div>
+        </RavnerWeb.DS.empty_state>
       </div>
     <% else %>
-      <div
-        class="border border-neutral-200 bg-white overflow-x-auto dark:border-neutral-800 dark:bg-neutral-900"
-        id="repositories-table-container"
-      >
-        <table class="w-full text-left text-xs" id="repositories-table">
-          <thead class="border-b border-neutral-100 bg-neutral-50/50 text-3xs uppercase font-mono tracking-wider text-neutral-400 dark:border-neutral-800 dark:bg-neutral-800/40">
+      <RavnerWeb.DS.card class="overflow-x-auto p-0" id="repositories-table-container">
+        <table class="table-line w-full" id="repositories-table">
+          <thead>
             <tr>
-              <th class="py-3 px-4">Repository</th>
-              <th class="py-3 px-4">Governance Association</th>
-              <th class="py-3 px-4">Tech & Language</th>
-              <th class="py-3 px-4">Latest Commit</th>
-              <th class="py-3 px-4">Security / CVEs</th>
-              <th class="py-3 px-4 text-right">Actions</th>
+              <th scope="col">Repository</th>
+              <th scope="col">Ownership</th>
+              <th scope="col">Stack</th>
+              <th scope="col">Latest commit</th>
+              <th scope="col">Security</th>
+              <th scope="col" class="text-right">Actions</th>
             </tr>
           </thead>
-          <tbody
-            id="repositories-stream"
-            phx-update="stream"
-            class="divide-y divide-neutral-100 dark:divide-neutral-800"
-          >
-            <tr
-              :for={{dom_id, repo} <- @streams.repositories}
-              class="hover:bg-neutral-50/50 transition-colors dark:hover:bg-neutral-800/50"
-              id={dom_id}
-            >
-              <%!-- Repo name, url, provider, kind --%>
-              <td class="py-3.5 px-4">
+          <tbody id="repositories-stream" phx-update="stream">
+            <tr :for={{dom_id, repo} <- @streams.repositories} id={dom_id}>
+              <td>
                 <div class="flex items-center gap-2">
-                  <span class="font-medium text-neutral-900 dark:text-neutral-100 font-mono text-sm">
+                  <span class="font-medium text-(--text-strong)">
                     {repo.external_id || repo.url}
                   </span>
                   <a
                     href={repo.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="text-neutral-400 hover:text-neutral-600 transition-colors dark:hover:text-neutral-200"
+                    class="text-(--muted) hover:text-(--text-strong)"
+                    aria-label="Open in VCS"
                     title="Open in VCS"
                   >
-                    <.icon name="hero-arrow-top-right-on-square" class="w-3.5 h-3.5" />
+                    <.icon name="hero-arrow-top-right-on-square" class="size-3.5" />
                   </a>
                 </div>
-
-                <div class="flex items-center gap-1.5 mt-1">
-                  <% provider_badge_class =
-                    case repo.provider do
-                      "bitbucket" ->
-                        "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800"
-
-                      "github" ->
-                        "bg-neutral-100 text-neutral-700 border-neutral-300 dark:bg-neutral-800 dark:text-neutral-300 dark:border-neutral-700"
-
-                      "gitlab" ->
-                        "bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/60 dark:text-orange-300 dark:border-orange-800"
-
-                      _ ->
-                        "bg-neutral-50 text-neutral-500 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700"
-                    end %>
-                  <span class={"text-4xs uppercase tracking-wider px-1.5 py-0.2 rounded border font-mono #{provider_badge_class}"}>
-                    {repo.provider || "other"}
+                <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  <RavnerWeb.DS.tag>{repo.provider || "other"}</RavnerWeb.DS.tag>
+                  <RavnerWeb.DS.tag>{repo.kind}</RavnerWeb.DS.tag>
+                  <span :if={repo.default_branch} class="font-mono text-xs text-(--muted)">
+                    {repo.default_branch}
                   </span>
-                  <span class="text-4xs uppercase tracking-wider px-1.5 py-0.2 rounded border font-mono bg-neutral-50 text-neutral-600 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700">
-                    {repo.kind}
-                  </span>
-                  <%= if repo.default_branch do %>
-                    <span class="text-3xs text-neutral-400 font-mono">
-                      ({repo.default_branch})
-                    </span>
-                  <% end %>
                 </div>
               </td>
 
-              <%!-- Association: Project, Domain --%>
-              <td class="py-3.5 px-4">
-                <div class="space-y-1">
+              <td>
+                <div class="space-y-1.5">
                   <%= if repo.project do %>
-                    <div class="flex items-center gap-1 text-neutral-800 dark:text-neutral-200">
-                      <.icon name="hero-folder" class="w-3.5 h-3.5 text-neutral-400" />
-                      <.link
-                        navigate={~p"/ownership/projects/#{repo.project.id}"}
-                        class="hover:underline font-medium"
-                      >
-                        {repo.project.name}
-                      </.link>
-                    </div>
+                    <.link
+                      navigate={~p"/ownership/projects/#{repo.project.id}"}
+                      class="text-sm font-medium text-(--text-strong) hover:underline"
+                    >
+                      {repo.project.name}
+                    </.link>
                   <% else %>
-                    <span class="text-2xs text-neutral-400 italic">No project</span>
+                    <p class="text-sm text-(--muted)">No project</p>
                   <% end %>
 
                   <%= if repo.domain do %>
-                    <div class="flex items-center gap-1 text-neutral-600 dark:text-neutral-400">
-                      <.icon name="hero-globe-alt" class="w-3.5 h-3.5 text-neutral-400" />
+                    <div class="flex items-center gap-2">
                       <.link
                         navigate={~p"/domains/#{repo.domain.id}"}
-                        class="hover:underline font-mono text-2xs"
+                        class="font-mono text-xs hover:underline"
                       >
                         {repo.domain.name}
                       </.link>
-                      <%= if repo.is_primary do %>
-                        <span class="text-4xs uppercase tracking-wider px-1 py-0.2 rounded bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">
-                          Primary
-                        </span>
-                      <% end %>
+                      <RavnerWeb.DS.tag :if={repo.is_primary}>Primary</RavnerWeb.DS.tag>
                     </div>
                   <% end %>
 
-                  <%= if is_list(repo.applications) && repo.applications != [] do %>
-                    <div class="flex flex-wrap items-center gap-1 pt-0.5">
-                      <.link
-                        :for={app <- repo.applications}
-                        navigate={~p"/ownership/applications/#{app.id}?tab=repositories"}
-                        class="inline-flex items-center gap-1 text-4xs uppercase tracking-wider px-1.5 py-0.5 rounded border bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800 transition-colors"
-                      >
-                        <.icon name="hero-cube-transparent" class="w-3 h-3" />
-                        {app.name}
-                      </.link>
-                    </div>
-                  <% end %>
+                  <div
+                    :if={is_list(repo.applications) && repo.applications != []}
+                    class="flex flex-wrap gap-1.5"
+                  >
+                    <.link
+                      :for={app <- repo.applications}
+                      navigate={~p"/ownership/applications/#{app.id}?tab=repositories"}
+                      class="rounded-md hover:opacity-80"
+                    >
+                      <RavnerWeb.DS.tag tone="active">{app.name}</RavnerWeb.DS.tag>
+                    </.link>
+                  </div>
                 </div>
               </td>
 
-              <%!-- Tech stack & Language --%>
-              <td class="py-3.5 px-4">
-                <div class="space-y-1 max-w-[200px]">
-                  <%= if repo.main_language do %>
-                    <div class="font-medium text-neutral-800 dark:text-neutral-200 font-mono text-2xs">
-                      {repo.main_language}
-                    </div>
-                  <% end %>
-                  <%= if repo.technology && repo.technology != "" do %>
-                    <div class="flex flex-wrap gap-1">
-                      <%= for tech <- String.split(repo.technology, ",", trim: true) |> Enum.take(3) do %>
-                        <span class="text-4xs px-1.5 py-0.2 rounded bg-neutral-100 text-neutral-600 font-mono border border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700">
-                          {String.trim(tech)}
-                        </span>
-                      <% end %>
-                    </div>
-                  <% else %>
-                    <span class="text-2xs text-neutral-400 italic">Not detected</span>
-                  <% end %>
+              <td>
+                <div class="space-y-1.5">
+                  <p :if={repo.main_language} class="text-sm font-medium text-(--text-strong)">
+                    {repo.main_language}
+                  </p>
+                  <div
+                    :if={repo.technology && repo.technology != ""}
+                    class="flex flex-wrap gap-1.5"
+                  >
+                    <RavnerWeb.DS.tag :for={
+                      tech <- String.split(repo.technology, ",", trim: true) |> Enum.take(3)
+                    }>
+                      {String.trim(tech)}
+                    </RavnerWeb.DS.tag>
+                  </div>
+                  <p
+                    :if={!repo.technology || repo.technology == ""}
+                    class="text-sm text-(--muted)"
+                  >
+                    Not detected
+                  </p>
                 </div>
               </td>
 
-              <%!-- Latest Commit --%>
-              <td class="py-3.5 px-4">
+              <td>
                 <%= if repo.last_commit_hash do %>
-                  <div class="space-y-0.5 max-w-[220px]">
-                    <div class="flex items-center gap-1.5">
-                      <span class="font-mono text-2xs font-medium text-neutral-700 dark:text-neutral-300">
+                  <div class="space-y-0.5">
+                    <p class="text-sm">
+                      <span class="font-mono text-(--text-strong)">
                         {String.slice(repo.last_commit_hash, 0, 7)}
                       </span>
-                      <%= if repo.last_commit_author do %>
-                        <span class="text-3xs text-neutral-400 truncate">
-                          by {repo.last_commit_author}
-                        </span>
-                      <% end %>
-                    </div>
-                    <%= if repo.last_commit_message do %>
-                      <p
-                        class="text-2xs text-neutral-500 truncate dark:text-neutral-400"
-                        title={repo.last_commit_message}
-                      >
-                        {repo.last_commit_message}
-                      </p>
-                    <% end %>
-                    <%= if repo.last_commit_at do %>
-                      <p class="text-4xs text-neutral-400 font-mono">
-                        {Calendar.strftime(repo.last_commit_at, "%Y-%m-%d %H:%M")}
-                      </p>
-                    <% end %>
+                      <span :if={repo.last_commit_author} class="text-(--muted)">
+                        by {repo.last_commit_author}
+                      </span>
+                    </p>
+                    <p
+                      :if={repo.last_commit_message}
+                      class="max-w-[16rem] truncate text-sm text-(--muted)"
+                      title={repo.last_commit_message}
+                    >
+                      {repo.last_commit_message}
+                    </p>
+                    <p :if={repo.last_commit_at} class="font-mono text-xs text-(--muted)">
+                      {Calendar.strftime(repo.last_commit_at, "%Y-%m-%d %H:%M")}
+                    </p>
                   </div>
                 <% else %>
-                  <span class="text-2xs text-neutral-400 italic">No commits synced</span>
+                  <p class="text-sm text-(--muted)">No commits synced</p>
                 <% end %>
               </td>
 
-              <%!-- Vulnerabilities / CVEs --%>
-              <td class="py-3.5 px-4">
-                <%= case repo.scan_status do %>
-                  <% "scanned" -> %>
-                    <%= if repo.vulnerability_count > 0 do %>
-                      <button
-                        type="button"
-                        phx-click="view_vulns"
-                        phx-value-id={repo.id}
-                        id={"btn-vulns-#{repo.id}"}
-                        class="inline-flex items-center gap-1.5 px-2 py-1 rounded border border-red-200 bg-red-50 text-red-700 font-medium hover:bg-red-100 transition-colors dark:border-red-800 dark:bg-red-950/60 dark:text-red-300 dark:hover:bg-red-900/60"
-                      >
-                        <.icon
-                          name="hero-exclamation-triangle"
-                          class="w-3.5 h-3.5 text-red-600"
-                        />
-                        <span>{repo.vulnerability_count} CVEs</span>
-                        <span class="text-4xs font-mono opacity-80">
-                          ({repo.critical_vuln_count}C / {repo.high_vuln_count}H)
-                        </span>
-                      </button>
-                    <% else %>
-                      <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-green-200 bg-green-50 text-green-700 text-2xs dark:border-green-800 dark:bg-green-950/60 dark:text-green-300">
-                        <.icon name="hero-check-circle" class="w-3.5 h-3.5 text-green-600" />
-                        Clean (0 CVEs)
-                      </span>
-                    <% end %>
-                  <% _ -> %>
-                    <span class="inline-flex items-center gap-1 text-2xs text-neutral-400 font-mono">
-                      <.icon name="hero-clock" class="w-3.5 h-3.5" /> Unscanned
-                    </span>
-                <% end %>
+              <td>
+                <div class="space-y-1.5">
+                  <%= case repo.scan_status do %>
+                    <% "scanned" -> %>
+                      <%= if repo.vulnerability_count > 0 do %>
+                        <button
+                          type="button"
+                          phx-click="view_vulns"
+                          phx-value-id={repo.id}
+                          id={"btn-vulns-#{repo.id}"}
+                          class="rounded-md"
+                        >
+                          <RavnerWeb.DS.status_badge tone={:danger}>
+                            {repo.vulnerability_count} CVEs · {repo.critical_vuln_count} critical / {repo.high_vuln_count} high
+                          </RavnerWeb.DS.status_badge>
+                        </button>
+                      <% else %>
+                        <RavnerWeb.DS.status_badge tone={:success}>
+                          Clean (0 CVEs)
+                        </RavnerWeb.DS.status_badge>
+                      <% end %>
+                    <% _ -> %>
+                      <RavnerWeb.DS.status_badge tone={:neutral}>
+                        Unscanned
+                      </RavnerWeb.DS.status_badge>
+                  <% end %>
 
-                <%= if (repo.secrets_count || 0) > 0 do %>
-                  <div class="mt-1">
-                    <button
-                      type="button"
-                      phx-click="view_secrets"
-                      phx-value-id={repo.id}
-                      id={"btn-view-secrets-#{repo.id}"}
-                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-amber-300 bg-amber-50 text-amber-800 text-3xs font-mono hover:bg-amber-100 transition-colors dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
-                      title="Leaked credentials detected! Click to view details."
-                    >
-                      <.icon name="hero-key" class="w-3 h-3 text-amber-600" />
-                      <span>{repo.secrets_count} Secrets</span>
-                    </button>
-                  </div>
-                <% end %>
-              </td>
-
-              <%!-- Actions --%>
-              <td class="py-3.5 px-4 text-right">
-                <div class="flex items-center justify-end gap-1.5">
                   <button
+                    :if={(repo.secrets_count || 0) > 0}
                     type="button"
+                    phx-click="view_secrets"
+                    phx-value-id={repo.id}
+                    id={"btn-view-secrets-#{repo.id}"}
+                    title="Leaked credentials detected. Click to view details."
+                    class="block rounded-md"
+                  >
+                    <RavnerWeb.DS.status_badge tone={:warning}>
+                      {repo.secrets_count} secrets
+                    </RavnerWeb.DS.status_badge>
+                  </button>
+                </div>
+              </td>
+
+              <td>
+                <div class="flex items-center justify-end gap-1.5">
+                  <RavnerWeb.DS.button
+                    size={:sm}
                     phx-click="scan_repo"
                     phx-value-id={repo.id}
                     id={"btn-scan-repo-#{repo.id}"}
                     title="Run dependency vulnerability scan"
-                    class="btn-line text-2xs py-1 px-2 flex items-center gap-1"
                   >
-                    <.icon name="hero-shield-check" class="w-3 h-3" /> Scan
-                  </button>
-
-                  <button
-                    type="button"
+                    <.icon name="hero-shield-check" class="size-3.5" /> Scan
+                  </RavnerWeb.DS.button>
+                  <RavnerWeb.DS.button
+                    size={:sm}
                     phx-click="sync_repo"
                     phx-value-id={repo.id}
                     id={"btn-sync-repo-#{repo.id}"}
                     title="Fetch latest commit and detect tech stack"
-                    class="btn-line text-2xs py-1 px-2 flex items-center gap-1"
                   >
-                    <.icon name="hero-arrow-path" class="w-3 h-3" /> Sync
-                  </button>
-
-                  <.link
+                    <.icon name="hero-arrow-path" class="size-3.5" /> Sync
+                  </RavnerWeb.DS.button>
+                  <RavnerWeb.DS.link_button
+                    size={:sm}
                     href={~p"/admin/repositories/#{repo.id}/sbom.cdx.json"}
                     id={"btn-sbom-repo-#{repo.id}"}
                     title="Download CycloneDX 1.5 SBOM (JSON)"
-                    class="btn-line text-2xs py-1 px-2 flex items-center gap-1 text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white"
                   >
-                    <.icon name="hero-arrow-down-tray" class="w-3 h-3" /> SBOM
-                  </.link>
-
-                  <button
-                    type="button"
+                    <.icon name="hero-arrow-down-tray" class="size-3.5" /> SBOM
+                  </RavnerWeb.DS.link_button>
+                  <RavnerWeb.DS.button
+                    size={:sm}
                     phx-click="delete_repo"
                     phx-value-id={repo.id}
                     id={"btn-delete-repo-#{repo.id}"}
-                    data-confirm={"Are you sure you want to remove '#{repo.external_id || repo.url}' from inventory?"}
+                    data-confirm={"Remove '#{repo.external_id || repo.url}' from inventory?"}
                     title="Delete repository"
-                    class="text-neutral-400 hover:text-red-600 transition-colors p-1"
+                    aria-label="Delete repository"
+                    class="text-(--danger)"
                   >
-                    <.icon name="hero-trash" class="w-3.5 h-3.5" />
-                  </button>
+                    <.icon name="hero-trash" class="size-3.5" />
+                  </RavnerWeb.DS.button>
                 </div>
               </td>
             </tr>
           </tbody>
         </table>
-      </div>
+      </RavnerWeb.DS.card>
     <% end %>
   </div>
 
@@ -563,4 +479,4 @@
     manual_form={@manual_form}
     connect_form={@connect_form}
   />
-</Layouts.app>
+</Layouts.section_shell>

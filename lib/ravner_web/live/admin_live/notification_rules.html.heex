@@ -3,24 +3,26 @@
   current_scope={@current_scope}
   current_path={assigns[:current_path]}
 >
-  <div class="max-w-5xl mx-auto px-6 py-8">
+  <div class="page-container py-8">
     <div class="flex flex-wrap items-start justify-between gap-4 mb-8">
       <div>
-        <h1 class="text-2xl font-light tracking-tight">Notification Routing &amp; Rules</h1>
-        <p class="text-sm font-light text-neutral-500 mt-1">
+        <h1 class="font-display text-3xl text-(--text-strong)">
+          Notification Routing &amp; Rules
+        </h1>
+        <p class="text-sm font-normal text-(--muted) mt-1">
           Configure who receives alerts (functional &amp; business owners, security admins), active channels, cooldowns, and escalation delays.
         </p>
       </div>
       <div class="flex items-center gap-3">
         <.link
           navigate={~p"/admin/settings/delivery"}
-          class="px-3 py-1.5 text-xs font-medium border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors dark:border-neutral-700 dark:hover:bg-neutral-800"
+          class="btn-line btn-sm text-xs"
         >
           Delivery Channels &rarr;
         </.link>
         <.link
           navigate={~p"/admin/settings"}
-          class="text-xs text-neutral-400 hover:text-neutral-600 transition-colors"
+          class="text-xs text-(--muted) hover:text-(--muted) transition-colors"
         >
           &larr; Settings
         </.link>
@@ -30,28 +32,28 @@
     <%!-- Weekly Executive Digest schedule toggle (ADR 0021 / ADR 0023) --%>
     <div
       id="weekly-digest-card"
-      class="flex flex-wrap items-center justify-between gap-4 border border-neutral-200 bg-white px-5 py-4 mb-6 dark:border-neutral-700 dark:bg-neutral-800"
+      class="flex flex-wrap items-center justify-between gap-4 card-line bg-(--surface) px-5 py-4 mb-6"
     >
       <div>
         <div class="flex items-center gap-2">
-          <span class="text-xs font-medium text-neutral-900 dark:text-neutral-100">
+          <span class="text-xs font-medium text-(--text-strong)">
             Weekly Executive Digest
           </span>
           <span class={[
-            "text-3xs font-mono uppercase px-2 py-0.5 border",
+            "text-xs font-mono px-2 py-0.5 border",
             @weekly_digest_enabled &&
-              "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300",
+              "border-(--success) bg-(--success-soft) text-(--success)",
             !@weekly_digest_enabled &&
-              "border-neutral-200 bg-neutral-50 text-neutral-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-400"
+              "border-(--border) bg-(--surface-muted) text-(--muted)"
           ]}>
             {if @weekly_digest_enabled, do: "Enabled", else: "Paused"}
           </span>
         </div>
-        <p class="text-xs text-neutral-500 mt-1">
+        <p class="text-xs text-(--muted) mt-1">
           Automatically emails the weekly portfolio posture summary to admin users every Monday at 07:30 UTC.
           <.link
             navigate={~p"/admin/reports/executive"}
-            class="underline hover:text-neutral-800 dark:hover:text-neutral-200 ml-1"
+            class="underline hover:text-(--text-strong) ml-1"
           >
             View Executive Report &rarr;
           </.link>
@@ -64,9 +66,9 @@
         class={[
           "px-4 py-2 text-xs font-medium border transition-colors cursor-pointer",
           @weekly_digest_enabled &&
-            "border-neutral-300 text-neutral-700 hover:bg-neutral-50 dark:border-neutral-600 dark:text-neutral-200 dark:hover:bg-neutral-700",
+            "border-(--border) text-(--muted) hover:bg-(--surface-muted)",
           !@weekly_digest_enabled &&
-            "bg-neutral-900 text-white border-neutral-900 hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100"
+            "bg-(--surface-muted) text-(--on-accent) border-(--border-strong) hover:bg-(--surface-muted)"
         ]}
       >
         {if @weekly_digest_enabled, do: "Pause Digest", else: "Enable Weekly Digest"}
@@ -77,18 +79,18 @@
     <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
       <div
         id="notification-rules-tabs"
-        class="flex bg-neutral-100 p-1 rounded-lg dark:bg-neutral-800 w-fit"
+        class="flex bg-(--surface-muted) p-1 rounded-lg w-fit"
       >
         <button
           id="notif-tab-rules"
           phx-click="set_tab"
           phx-value-tab="rules"
           class={[
-            "px-5 py-2 text-xs font-medium rounded-md transition-colors cursor-pointer uppercase tracking-wide",
+            "px-5 py-2 text-xs font-medium rounded-md transition-colors cursor-pointer",
             @active_tab == :rules &&
-              "bg-white text-neutral-900 shadow-sm dark:bg-neutral-700 dark:text-neutral-100",
+              "bg-(--surface) text-(--text-strong) shadow-sm",
             @active_tab != :rules &&
-              "text-neutral-500 hover:text-neutral-700 dark:text-neutral-400"
+              "text-(--muted) hover:text-(--muted)"
           ]}
         >
           Routing Matrix
@@ -98,11 +100,11 @@
           phx-click="set_tab"
           phx-value-tab="logs"
           class={[
-            "px-5 py-2 text-xs font-medium rounded-md transition-colors cursor-pointer uppercase tracking-wide",
+            "px-5 py-2 text-xs font-medium rounded-md transition-colors cursor-pointer",
             @active_tab == :logs &&
-              "bg-white text-neutral-900 shadow-sm dark:bg-neutral-700 dark:text-neutral-100",
+              "bg-(--surface) text-(--text-strong) shadow-sm",
             @active_tab != :logs &&
-              "text-neutral-500 hover:text-neutral-700 dark:text-neutral-400"
+              "text-(--muted) hover:text-(--muted)"
           ]}
         >
           Delivery Log
@@ -115,7 +117,7 @@
           type="button"
           phx-click="reset_defaults"
           data-confirm="Restore all 8 notification rules to their recommended defaults?"
-          class="px-4 py-2 text-xs font-medium border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors dark:border-neutral-700 dark:hover:bg-neutral-800 cursor-pointer"
+          class="btn-line btn-sm text-xs"
         >
           Reset to Recommended Defaults
         </button>
@@ -125,7 +127,7 @@
     <%!-- ROUTING MATRIX TAB --%>
     <%= if @active_tab == :rules do %>
       <div id="routing-matrix-panel" class="space-y-4">
-        <div class="border border-neutral-200 bg-neutral-50/70 px-5 py-3.5 text-xs text-neutral-600 dark:border-neutral-700 dark:bg-neutral-800/40 dark:text-neutral-300">
+        <div class="card-line bg-(--surface-muted) px-5 py-3.5 text-xs text-(--muted)">
           <strong>Functional Owners</strong>
           = Project Manager &amp; Product Owner assigned to the domain/project.
           <strong>Business Owners</strong>
@@ -136,7 +138,7 @@
         <div
           :for={rule <- @rules}
           id={"rule-card-#{rule.event_type}"}
-          class="border border-neutral-200 p-5 dark:border-neutral-700"
+          class="card-line p-5"
         >
           <form id={"rule-form-#{rule.event_type}"} phx-submit="save_rule" class="space-y-4">
             <input type="hidden" name="event_type" value={rule.event_type} />
@@ -144,14 +146,14 @@
             <div class="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <div class="flex items-center gap-2.5">
-                  <h2 class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+                  <h2 class="text-sm font-medium text-(--text-strong)">
                     {rule.label}
                   </h2>
-                  <code class="text-2xs px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-500 dark:bg-neutral-800 dark:text-neutral-400">
+                  <code class="text-2xs px-1.5 py-0.5 rounded bg-(--surface-muted) text-(--muted)">
                     {rule.event_type}
                   </code>
                 </div>
-                <p class="text-xs text-neutral-500 mt-0.5">{rule.description}</p>
+                <p class="text-xs text-(--muted) mt-0.5">{rule.description}</p>
               </div>
 
               <label class="inline-flex items-center gap-2 text-xs font-medium cursor-pointer">
@@ -160,16 +162,16 @@
                   name="enabled"
                   value="true"
                   checked={rule.enabled}
-                  class="rounded border-neutral-300 text-neutral-900 focus:ring-neutral-500 dark:border-neutral-600 dark:bg-neutral-800"
+                  class="rounded-sm border-(--border) text-(--accent-action) focus:ring-(--info)"
                 />
                 <span>{if(rule.enabled, do: "Enabled", else: "Disabled")}</span>
               </label>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-5 pt-2 border-t border-neutral-100 dark:border-neutral-800">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5 pt-2 border-t border-(--border)">
               <%!-- Target Audiences --%>
               <div>
-                <div class="text-3xs uppercase tracking-wide text-neutral-500 mb-2">
+                <div class="text-xs text-(--muted) mb-2">
                   Target Owners
                 </div>
                 <div class="space-y-1.5 text-xs">
@@ -179,7 +181,7 @@
                       name="notify_functional_owners"
                       value="true"
                       checked={rule.notify_functional_owners}
-                      class="rounded border-neutral-300 dark:border-neutral-600 dark:bg-neutral-800"
+                      class="rounded border-(--border)"
                     />
                     <span>Functional Owners (PM / PO)</span>
                   </label>
@@ -189,7 +191,7 @@
                       name="notify_business_owners"
                       value="true"
                       checked={rule.notify_business_owners}
-                      class="rounded border-neutral-300 dark:border-neutral-600 dark:bg-neutral-800"
+                      class="rounded border-(--border)"
                     />
                     <span>Business Owners (Org / Brand)</span>
                   </label>
@@ -199,7 +201,7 @@
                       name="notify_security_admins"
                       value="true"
                       checked={rule.notify_security_admins}
-                      class="rounded border-neutral-300 dark:border-neutral-600 dark:bg-neutral-800"
+                      class="rounded border-(--border)"
                     />
                     <span>Security Admins</span>
                   </label>
@@ -208,20 +210,20 @@
 
               <%!-- Delivery Channels --%>
               <div>
-                <div class="text-3xs uppercase tracking-wide text-neutral-500 mb-2">
+                <div class="text-xs text-(--muted) mb-2">
                   Channels
                 </div>
                 <div class="flex flex-wrap gap-2">
                   <label
                     :for={ch <- @allowed_channels}
-                    class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs border border-neutral-200 rounded-md cursor-pointer hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
+                    class="btn-line btn-xs inline-flex items-center gap-1.5 text-xs"
                   >
                     <input
                       type="checkbox"
                       name="channels[]"
                       value={ch}
                       checked={ch in rule.channels}
-                      class="rounded border-neutral-300 dark:border-neutral-600 dark:bg-neutral-800"
+                      class="rounded border-(--border)"
                     />
                     <span>{channel_label(ch)}</span>
                   </label>
@@ -232,7 +234,7 @@
               <div class="space-y-3">
                 <div class="grid grid-cols-2 gap-3">
                   <div>
-                    <label class="text-3xs uppercase tracking-wide text-neutral-500">
+                    <label class="text-xs text-(--muted)">
                       Cooldown (min)
                     </label>
                     <input
@@ -241,11 +243,11 @@
                       max="10080"
                       name="cooldown_minutes"
                       value={rule.cooldown_minutes}
-                      class="block w-full text-xs border border-neutral-200 rounded px-2.5 py-1.5 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+                      class="input-line w-full text-xs mt-1"
                     />
                   </div>
                   <div>
-                    <label class="text-3xs uppercase tracking-wide text-neutral-500">
+                    <label class="text-xs text-(--muted)">
                       Escalate (min)
                     </label>
                     <input
@@ -254,7 +256,7 @@
                       max="1440"
                       name="business_escalation_minutes"
                       value={rule.business_escalation_minutes}
-                      class="block w-full text-xs border border-neutral-200 rounded px-2.5 py-1.5 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+                      class="input-line w-full text-xs mt-1"
                     />
                   </div>
                 </div>
@@ -262,7 +264,7 @@
                   <button
                     id={"rule-save-#{rule.event_type}"}
                     type="submit"
-                    class="px-4 py-1.5 text-xs font-medium bg-neutral-900 text-white rounded-lg hover:bg-neutral-800 transition-colors dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200 cursor-pointer"
+                    class="px-4 py-1.5 text-xs font-medium bg-(--surface-muted) text-(--on-accent) rounded-lg hover:bg-(--surface-muted) transition-colors cursor-pointer"
                   >
                     Save Rule
                   </button>
@@ -284,7 +286,7 @@
         >
           <select
             name="channel"
-            class="text-xs border border-neutral-200 rounded-lg px-3 py-1.5 dark:border-neutral-700 dark:bg-neutral-800"
+            class="input-line w-full text-xs"
           >
             <option value="all" selected={@log_channel_filter == "all"}>All channels</option>
             <option
@@ -298,7 +300,7 @@
 
           <select
             name="status"
-            class="text-xs border border-neutral-200 rounded-lg px-3 py-1.5 dark:border-neutral-700 dark:bg-neutral-800"
+            class="input-line w-full text-xs"
           >
             <option value="all" selected={@log_status_filter == "all"}>All statuses</option>
             <option value="sent" selected={@log_status_filter == "sent"}>Sent</option>
@@ -307,9 +309,9 @@
           </select>
         </form>
 
-        <div class="border border-neutral-200 dark:border-neutral-700 overflow-x-auto">
-          <table id="delivery-logs-table" class="w-full text-left text-xs">
-            <thead class="bg-neutral-50 border-b border-neutral-200 text-3xs uppercase tracking-wide text-neutral-500 dark:bg-neutral-800/60 dark:border-neutral-700">
+        <div class="card-line overflow-x-auto">
+          <table id="delivery-logs-table" class="table-line w-full">
+            <thead class="bg-(--surface-muted) border-b border-(--border) text-xs text-(--muted)">
               <tr>
                 <th class="px-4 py-3">Time (UTC)</th>
                 <th class="px-4 py-3">Event</th>
@@ -319,16 +321,16 @@
                 <th class="px-4 py-3">Error</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800">
+            <tbody class="divide-y divide-(--border)">
               <%= if @delivery_logs == [] do %>
                 <tr>
-                  <td colspan="6" class="px-4 py-8 text-center text-neutral-400">
+                  <td colspan="6" class="px-4 py-8 text-center text-(--muted)">
                     No delivery logs recorded yet.
                   </td>
                 </tr>
               <% else %>
                 <tr :for={log <- @delivery_logs} id={"delivery-log-#{log.id}"}>
-                  <td class="px-4 py-2.5 text-neutral-500 whitespace-nowrap">
+                  <td class="px-4 py-2.5 text-(--muted) whitespace-nowrap">
                     {Calendar.strftime(log.inserted_at, "%Y-%m-%d %H:%M:%S")}
                   </td>
                   <td class="px-4 py-2.5 font-mono text-2xs">{log.event_type}</td>
@@ -337,19 +339,19 @@
                     <span class={[
                       "inline-flex px-2 py-0.5 rounded-full text-2xs font-medium",
                       log.status == "sent" &&
-                        "bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300",
+                        "bg-(--success-soft) text-(--success)",
                       log.status == "failed" &&
-                        "bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-300",
+                        "bg-(--danger-soft) text-(--danger)",
                       log.status not in ["sent", "failed"] &&
-                        "bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400"
+                        "bg-(--surface-muted) text-(--muted)"
                     ]}>
                       {log.status}
                     </span>
                   </td>
-                  <td class="px-4 py-2.5 text-neutral-600 dark:text-neutral-300">
+                  <td class="px-4 py-2.5 text-(--muted)">
                     {log.recipient_summary || "—"}
                   </td>
-                  <td class="px-4 py-2.5 text-red-600 dark:text-red-400">
+                  <td class="px-4 py-2.5 text-(--danger)">
                     {log.error_message || "—"}
                   </td>
                 </tr>

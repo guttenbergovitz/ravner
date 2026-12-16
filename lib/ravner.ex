@@ -34,6 +34,7 @@ defmodule Ravner do
       Architecture.ArchiMateSerializer,
       Architecture.D2Serializer,
       Architecture.MermaidSerializer,
+      Architecture.ProjectGraph,
       Architecture.TopologyGraph,
       BreachFindingCtx,
       ChangesetErrors,

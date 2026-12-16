@@ -46,7 +46,7 @@ defmodule RavnerWeb.OwnershipLive.LandscapeTest do
   test "renders Enterprise Digital Landscape catalog", %{conn: conn} do
     {:ok, view, html} = live(conn, ~p"/ownership/landscape")
 
-    assert html =~ "Enterprise Digital Landscape"
+    assert html =~ "Enterprise digital landscape"
     assert has_element?(view, "#create-app-btn")
   end
 

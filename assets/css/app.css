@@ -3,53 +3,54 @@
 
 @import "tailwindcss" source(none);
 
-/* Self-hosted Lato (300, 400, 700 — latin + latin-ext) with font-display: swap (ADR 0011 P3) */
+/* Self-hosted DM Sans (variable 100-900), DM Serif Text (400 only), DM Mono (400).
+   Latin and Latin Extended subsets, font-display: swap. Source: Seder design system. */
 @font-face {
-  font-family: "Lato";
+  font-family: 'DM Sans';
   font-style: normal;
-  font-weight: 300;
+  font-weight: 100 900;
   font-display: swap;
-  src: url("/fonts/lato-300-latin-ext.woff2") format("woff2");
+  src: url('/fonts/dm-sans-latin-ext.woff2') format('woff2');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: "Lato";
+  font-family: 'DM Sans';
   font-style: normal;
-  font-weight: 300;
+  font-weight: 100 900;
   font-display: swap;
-  src: url("/fonts/lato-300-latin.woff2") format("woff2");
+  src: url('/fonts/dm-sans-latin.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: "Lato";
+  font-family: 'DM Serif Text';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("/fonts/lato-400-latin-ext.woff2") format("woff2");
+  src: url('/fonts/dm-serif-text-latin-ext.woff2') format('woff2');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: "Lato";
+  font-family: 'DM Serif Text';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("/fonts/lato-400-latin.woff2") format("woff2");
+  src: url('/fonts/dm-serif-text-latin.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: "Lato";
+  font-family: 'DM Mono';
   font-style: normal;
-  font-weight: 700;
+  font-weight: 400;
   font-display: swap;
-  src: url("/fonts/lato-700-latin-ext.woff2") format("woff2");
+  src: url('/fonts/dm-mono-latin-ext.woff2') format('woff2');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: "Lato";
+  font-family: 'DM Mono';
   font-style: normal;
-  font-weight: 700;
+  font-weight: 400;
   font-display: swap;
-  src: url("/fonts/lato-700-latin.woff2") format("woff2");
+  src: url('/fonts/dm-mono-latin.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
@@ -60,6 +61,42 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
+  /* Warning ramp from palette.json `yellow` (muted ochre-olive). Replaces Tailwind amber so
+     warnings do not compete with the ochre accent. Dark values live in .dark. */
+  --color-amber-50: #f7f2e6;
+  --color-amber-100: #efe5cc;
+  --color-amber-200: #e0cd9f;
+  --color-amber-300: #c9ad6e;
+  --color-amber-400: #b09052;
+  --color-amber-500: #9c7d3e;
+  --color-amber-600: #856a32;
+  --color-amber-700: #6c5428;
+  --color-amber-800: #56431f;
+  --color-amber-900: #433418;
+  --color-amber-950: #2a2110;
+  /* Seder radii: controls 9px, cards 14px (rounded-md / rounded-lg follow these). */
+  --radius-md: 9px;
+  --radius-lg: 14px;
+  /* Neutral ramp mapped to the Guttenbergovitz light palette (palette.json), so the
+     ~4000 existing neutral utilities pick up the warm palette. Dark mode uses the
+     same ramp via dark: variants, so 900 (warm ink) also serves as the dark surface
+     and 100 as dark text. Exact dark tokens live in .dark above. */
+  --color-neutral-50: #faf9f7;
+  --color-neutral-100: #f5f3f0;
+  --color-neutral-200: #eae8e5;
+  --color-neutral-300: #d8d6d3;
+  --color-neutral-400: #8c7f72;
+  --color-neutral-500: #75685a;
+  --color-neutral-600: #7d7063;
+  --color-neutral-700: #7a6a5a;
+  --color-neutral-800: #5a4a3a;
+  --color-neutral-900: #3a2a1a;
+  --color-neutral-950: #232326;
+  --color-white: #ffffff;
+
+  --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-display: 'DM Serif Text', Georgia, serif;
+  --font-mono: 'DM Mono', ui-monospace, monospace;
   --font-weight-light: 400;
   /* Synergy micro-typography scale (replaces arbitrary text-[8px] / text-[9px] / text-[10px] / text-[11px]) */
   --text-4xs: 0.5625rem;
@@ -70,29 +107,179 @@
   --text-2xs--line-height: 1rem;
 }
 
-/* Synergy semantic surface, border, and ink tokens (light + dark parity) */
+/* Typographic rhythm and spacing (Seder design system, foundations.md).
+   Body 15px * 1.6 line height = 24px (1.5rem) baseline. */
 :root {
-  --synergy-surface-page: var(--color-white);
-  --synergy-surface-card: var(--color-white);
-  --synergy-surface-subtle: var(--color-neutral-50);
-  --synergy-border-subtle: var(--color-neutral-100);
-  --synergy-border-default: var(--color-neutral-200);
-  --synergy-border-strong: var(--color-neutral-900);
-  --synergy-text-primary: var(--color-neutral-900);
-  --synergy-text-secondary: var(--color-neutral-600);
-  --synergy-text-muted: var(--color-neutral-400);
+  --rhythm: 1.5rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4.5rem;
+
+  /* Body and UI scale */
+  --type-lead: 1rem;
+  --type-body: 0.9375rem;
+  --type-ui: 0.875rem;
+  --type-sm: 0.8125rem;
+  --type-xs: 0.75rem;
+
+  /* Major Third (1.25) heading scale, desktop values */
+  --type-h1: 2.25rem;
+  --type-login-title: 2rem;
+  --type-h2: 1.5rem;
+  --type-section-title: 1.25rem;
+  --type-card-title: 1.125rem;
+  --type-h3: 1.0625rem;
+}
+
+@media (max-width: 1050px) {
+  :root {
+    --type-h1: 2rem;
+    --type-login-title: 1.875rem;
+    --type-h2: 1.375rem;
+  }
+}
+
+@media (max-width: 800px) {
+  :root {
+    --type-h1: 1.75rem;
+    --type-login-title: 1.75rem;
+    --type-h2: 1.25rem;
+    --type-section-title: 1.125rem;
+  }
+}
+
+@media (max-width: 560px) {
+  :root {
+    --type-h1: 1.5rem;
+    --type-login-title: 1.5rem;
+    --type-h2: 1.1875rem;
+    --type-card-title: 1rem;
+    --type-h3: 1rem;
+  }
+}
+
+/* Guttenbergovitz colour tokens (light + dark).
+   Base values come from guttenbergovitz-theme/palette.json (base, accents, ui).
+   Surfaces, text-strong, muted and interaction states are Seder design-system values
+   (documentation/design-system/foundations.md) because the palette has no such roles.
+   Use these in new components; do not add raw hex values to component rules. */
+:root {
+  color-scheme: light;
+  --bg: #f5f3f0;
+  --surface: #faf9f7;
+  --surface-raised: #ffffff;
+  --surface-muted: #eae8e5;
+  --text: #5a4a3a;
+  --text-strong: #3a2a1a;
+  --muted: #7a6a5a;
+  --border: #d8d6d3;
+  --border-strong: #c8c0b7;
+  --accent: #b8784c;
+  --accent-hover: #9d623c;
+  --accent-action: #9d623c;
+  --accent-action-hover: #855234;
+  --accent-soft: #f0e3d8;
+  --on-accent: #faf9f7;
+  --success: #6b8860;
+  --success-soft: color-mix(in srgb, var(--success) 16%, var(--surface));
+  --danger: #8b4c4a;
+  --danger-soft: color-mix(in srgb, var(--danger) 14%, var(--surface));
+  --warning: #de935f; /* palette.json status.warning */
+  --warning-soft: color-mix(in srgb, var(--warning) 18%, var(--surface));
+  --info-soft: color-mix(in srgb, var(--info) 14%, var(--surface));
+  --info: #5e7ea5;
+  --shadow: 0 12px 32px rgba(70, 52, 38, 0.055);
 }
 
 .dark {
-  --synergy-surface-page: var(--color-neutral-900);
-  --synergy-surface-card: var(--color-neutral-900);
-  --synergy-surface-subtle: var(--color-neutral-800);
-  --synergy-border-subtle: var(--color-neutral-800);
-  --synergy-border-default: var(--color-neutral-700);
-  --synergy-border-strong: var(--color-neutral-200);
-  --synergy-text-primary: var(--color-neutral-100);
-  --synergy-text-secondary: var(--color-neutral-300);
-  --synergy-text-muted: var(--color-neutral-500);
+  /* Warning ramp, dark: palette `yellow` #d6b986 at the top end. */
+  --color-amber-50: #2b2619;
+  --color-amber-100: #35301f;
+  --color-amber-200: #4a4127;
+  --color-amber-300: #d6b986;
+  --color-amber-400: #b8985a;
+  --color-amber-500: #9c7d3e;
+  --color-amber-600: #8a6f3c;
+  --color-amber-700: #6a5530;
+  --color-amber-800: #4f3f22;
+  --color-amber-900: #3d3019;
+  --color-amber-950: #2a2110;
+  color-scheme: dark;
+  --bg: #232326;
+  --surface: #28282c;
+  --surface-raised: #2a2a2d;
+  --surface-muted: #1d1d20;
+  --text: #d4be98;
+  --text-strong: #e0d2a6;
+  --muted: #a69a88;
+  --border: #3a3a3d;
+  --border-strong: #55555e;
+  --accent: #d79969;
+  --accent-hover: #e2aa80;
+  --accent-action: #d79969;
+  --accent-action-hover: #e2aa80;
+  --accent-soft: #44382f;
+  --on-accent: #3d332b;
+  --success: #89a87d;
+  --success-soft: color-mix(in srgb, var(--success) 22%, var(--surface));
+  --warning: #de935f; /* palette.json status.warning (same in dark) */
+  --warning-soft: color-mix(in srgb, var(--warning) 22%, var(--surface));
+  --info-soft: color-mix(in srgb, var(--info) 22%, var(--surface));
+  --danger: #a96b69;
+  --danger-soft: color-mix(in srgb, var(--danger) 22%, var(--surface));
+  --info: #7a9ec2;
+  --shadow: 0 14px 38px rgba(0, 0, 0, 0.16);
+}
+
+/* Royal palette (guttenbergovitz-theme palette.json `royal`). Dark only: the palette has no
+   royal light, so this block applies with .dark and is ignored in light mode. */
+.dark.royal {
+  color-scheme: dark;
+  --bg: #32243f;
+  --surface: #3b2b4a;
+  --surface-raised: #43325a;
+  --surface-muted: #281c34;
+  --text: #e2d2bc;
+  --text-strong: #f0e0c8;
+  --muted: #b4a2ad;
+  --border: #473656;
+  --border-strong: #5e4c70;
+  --accent: #d29a72;
+  --accent-hover: #dcb08a;
+  --accent-action: #d29a72;
+  --accent-action-hover: #dcb08a;
+  --accent-soft: #4a3850;
+  --on-accent: #32243f;
+  --success: #9cb583;
+  --success-soft: color-mix(in srgb, var(--success) 22%, var(--surface));
+  --warning: #dcbe8c;
+  --warning-soft: color-mix(in srgb, var(--warning) 22%, var(--surface));
+  --info: #9aa2d0;
+  --info-soft: color-mix(in srgb, var(--info) 22%, var(--surface));
+  --danger: #c47f8a;
+  --danger-soft: color-mix(in srgb, var(--danger) 22%, var(--surface));
+  --shadow: 0 14px 38px rgba(10, 0, 20, 0.32);
+  /* Top navbar: a darker step of the royal background, not the plain dark bar. */
+  --header-bg: #281c34;
+}
+
+
+/* Synergy names kept as aliases of the semantic tokens above */
+:root {
+  --synergy-surface-page: var(--bg);
+  --synergy-surface-card: var(--surface-raised);
+  --synergy-surface-subtle: var(--surface-muted);
+  --synergy-border-subtle: var(--surface-muted);
+  --synergy-border-default: var(--border);
+  --synergy-border-strong: var(--border-strong);
+  --synergy-text-primary: var(--text-strong);
+  --synergy-text-secondary: var(--text);
+  --synergy-text-muted: var(--muted);
 }
 
 /* Heroicons */
@@ -109,20 +296,41 @@
 /* Base styles */
 @layer base {
   html {
-    font-family: 'Lato', system-ui, -apple-system, sans-serif;
+    font-family: var(--font-sans);
   }
 
   body {
-    background-color: var(--color-white);
-    color: var(--color-neutral-900);
+    background-color: var(--bg);
+    color: var(--text);
+    font-size: var(--type-body);
+    line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  .dark body {
-    background-color: var(--color-neutral-900);
-    color: var(--color-neutral-100);
+  /* Headings: H1 is the only DM Serif Text heading (400, no synthetic bold).
+     Sections use DM Sans. Utility classes on a heading still override these. */
+  h1 {
+    font-family: var(--font-display);
+    font-size: var(--type-h1);
+    font-weight: 400;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
   }
+
+  h2 {
+    font-size: var(--type-h2);
+    font-weight: 400;
+    line-height: 1.25;
+  }
+
+  h3 {
+    font-size: var(--type-h3);
+    font-weight: 500;
+    line-height: 1.35;
+  }
+
+
 
   a {
     color: var(--color-neutral-900);
@@ -153,135 +361,308 @@
 }
 
 @layer components {
-  /* Buttons */
-  .btn-line {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    padding: 0.625rem 1.25rem;
-    border: 1px solid var(--color-neutral-900);
-    font-size: var(--text-sm);
-    line-height: var(--tw-leading, var(--text-sm--line-height));
-    font-weight: var(--font-weight-light);
-    letter-spacing: 0.025em;
-    text-transform: uppercase;
-    transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
-    background-color: transparent;
-    cursor: pointer;
+  /* Page container: one width for every signed-in screen */
+  .page-container {
+    width: 100%;
+    max-width: 1440px;
+    margin-inline: auto;
+    padding-inline: 2rem;
   }
 
-  .btn-line:focus-visible {
-    outline: 2px solid var(--color-neutral-900);
-    outline-offset: 2px;
-  }
+  /* Atoms on semantic tokens (Seder design system: components.md, foundations.md).
+     Dark mode comes from the tokens in :root and .dark; do not add .dark overrides here. */
 
-  .btn-line:hover {
-    background-color: var(--color-neutral-900);
-    color: var(--color-white);
-  }
-
-  .dark .btn-line {
-    border-color: var(--color-neutral-400);
-    color: var(--color-neutral-200);
-  }
-
-  .dark .btn-line:hover {
-    background-color: var(--color-neutral-200);
-    color: var(--color-neutral-900);
-    border-color: var(--color-neutral-200);
-  }
-
+  /* Buttons: 9px radius, DM Sans 600, sentence case, pressed state moves down 1px */
+  .btn-line,
   .btn-line-filled {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.5rem;
-    padding: 0.625rem 1.25rem;
-    border: 1px solid var(--color-neutral-900);
-    background-color: var(--color-neutral-900);
-    color: var(--color-white);
-    font-size: var(--text-sm);
-    line-height: var(--tw-leading, var(--text-sm--line-height));
-    font-weight: var(--font-weight-light);
-    letter-spacing: 0.025em;
-    text-transform: uppercase;
-    transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
+    gap: var(--space-2);
+    min-height: 2.25rem;
+    padding: 0 0.875rem;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    font-family: var(--font-sans);
+    font-size: var(--type-sm);
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: 0;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease;
     cursor: pointer;
   }
 
+  /* Button size modifier. Default is md (above); use btn-sm for toolbars and dense rows. */
+  .meter {
+    display: block;
+    width: 100%;
+    height: 0.375rem;
+    appearance: none;
+    border: 0;
+    border-radius: 999px;
+    background: var(--surface-muted);
+    overflow: hidden;
+  }
+  .meter::-webkit-progress-bar { background: var(--surface-muted); }
+  .meter::-webkit-progress-value { background: var(--meter-color); border-radius: 999px; }
+  .meter::-moz-progress-bar { background: var(--meter-color); border-radius: 999px; }
+  .meter-success { --meter-color: var(--success); }
+  .meter-warning { --meter-color: var(--warning); }
+  .meter-danger { --meter-color: var(--danger); }
+  .meter-info { --meter-color: var(--info); }
+  .meter-neutral { --meter-color: var(--muted); }
+
+  .btn-xs {
+    min-height: 1.5rem;
+    padding: 0 0.5rem;
+    gap: var(--space-1);
+    font-size: 0.75rem;
+    border-radius: 9px;
+  }
+
+  .btn-sm {
+    min-height: 1.875rem;
+    padding: 0 0.625rem;
+    gap: var(--space-1);
+    font-size: 0.8125rem;
+    border-radius: 9px;
+  }
+
+  .btn-line:active,
+  .btn-line-filled:active {
+    transform: translateY(1px);
+  }
+
+  .btn-line:focus-visible,
   .btn-line-filled:focus-visible {
-    outline: 2px solid var(--color-neutral-900);
+    outline: 2px solid var(--info);
     outline-offset: 2px;
   }
 
+  .btn-line:disabled,
+  .btn-line-filled:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* Secondary */
+  .btn-line {
+    border-color: var(--border-strong);
+    background-color: transparent;
+    color: var(--text-strong);
+  }
+
+  .btn-line:hover {
+    border-color: var(--accent-hover);
+    color: var(--accent-hover);
+  }
+
+  /* Primary */
+  .btn-line-filled {
+    background-color: var(--accent-action);
+    color: var(--on-accent);
+    box-shadow: 0 6px 16px rgba(70, 52, 38, 0.12);
+  }
+
   .btn-line-filled:hover {
-    background-color: var(--color-neutral-700);
-    border-color: var(--color-neutral-700);
+    background-color: var(--accent-action-hover);
   }
 
-  .dark .btn-line-filled {
-    border-color: var(--color-neutral-100);
-    background-color: var(--color-neutral-100);
-    color: var(--color-neutral-900);
+  /* Tabs: DM Sans 600, underline accent on the selected tab (Seder navigation tone) */
+  .tab-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-5);
+    border-bottom: 1px solid var(--border);
   }
 
-  .dark .btn-line-filled:hover {
-    background-color: var(--color-neutral-300);
-    border-color: var(--color-neutral-300);
+  .tab-list-scroll {
+    flex-wrap: nowrap;
+    gap: var(--space-3);
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
-  /* Inputs */
+  .tab-line {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    white-space: nowrap;
+    margin-bottom: -1px;
+    padding: 0 0 var(--space-3);
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: var(--type-ui);
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 150ms ease, border-color 150ms ease;
+  }
+
+  .tab-line:hover {
+    color: var(--text-strong);
+  }
+
+  .tab-line[aria-selected="true"] {
+    color: var(--text-strong);
+    border-bottom-color: var(--accent);
+  }
+
+  .tab-line:focus-visible {
+    outline: 2px solid var(--info);
+    outline-offset: 2px;
+  }
+
+  /* Eyebrow: mono uppercase label in the accent (Seder brand and page headers) */
+  .eyebrow {
+    margin-bottom: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--type-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent-hover);
+  }
+
+  /* Form label: DM Sans 600, sentence case, 12px (foundations.md, field labels) */
+  .form-label {
+    display: block;
+    margin-bottom: var(--space-2);
+    font-size: var(--type-xs);
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  /* Inputs: bordered 9px field, accent ring on focus (components.md, Focus) */
   .input-line {
     width: 100%;
-    padding: 0.75rem 0;
-    border: 0;
-    border-bottom: 1px solid var(--color-neutral-300);
-    background-color: transparent;
-    color: var(--color-neutral-900);
-    transition: border-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+    min-height: 2.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    background-color: var(--surface-raised);
+    color: var(--text-strong);
+    font-family: var(--font-sans);
+    font-size: var(--type-body);
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .input-line-sm {
+    min-height: 2rem;
+    padding: 0.25rem 0.625rem;
+    font-size: var(--type-small, 0.75rem);
   }
 
   .input-line::placeholder {
-    color: var(--color-neutral-400);
+    color: var(--muted);
+    opacity: 1;
   }
 
   .input-line:focus {
     outline: none;
-    border-bottom-color: var(--color-neutral-900);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
   }
 
-  .dark .input-line {
-    border-bottom-color: var(--color-neutral-600);
-    color: var(--color-neutral-100);
+  .input-line:disabled {
+    opacity: 0.55;
   }
 
-  .dark .input-line::placeholder {
-    color: var(--color-neutral-500);
-  }
-
-  .dark .input-line:focus {
-    border-bottom-color: var(--color-neutral-300);
-  }
-
-  /* Cards */
+  /* Cards: surface, 14px radius, subtle shadow; borders stay quiet */
   .card-line {
-    border: 1px solid var(--color-neutral-200);
-    padding: 2rem;
-    transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: var(--space-5);
   }
 
-  .card-line:hover {
-    border-color: var(--color-neutral-900);
+  /* Stat tile (summary + filter tab) */
+  .stat-tile {
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: var(--space-5);
+    cursor: pointer;
+    transition: border-color 150ms, background-color 150ms;
   }
+  .stat-tile:hover { border-color: var(--border-strong); }
+  .stat-tile[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .stat-tile:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
 
-  .dark .card-line {
-    border-color: var(--color-neutral-700);
+  /* Data table inside a card */
+  .table-line { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
+  .table-line th {
+    padding: 0.75rem 1rem;
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
   }
+  .table-line td {
+    padding: 0.625rem 1rem;
+    color: var(--text);
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  .table-line tbody tr:last-child td { border-bottom: 0; }
+  .table-line tbody tr:hover td { background: var(--surface-raised); }
+  .table-line tbody tr[data-selected="true"] td { background: var(--accent-soft); }
 
-  .dark .card-line:hover {
-    border-color: var(--color-neutral-400);
+  /* Checkbox: native input, styled mark (DS.checkbox) */
+  .checkbox-ds {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    cursor: pointer;
+    position: relative;
   }
+  .checkbox-ds input[type="checkbox"] {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+  }
+  .checkbox-ds-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 4px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-raised);
+    color: var(--on-accent);
+    transition: background-color 150ms, border-color 150ms;
+  }
+  .checkbox-ds-mark svg { opacity: 0; }
+  .checkbox-ds:hover .checkbox-ds-mark { border-color: var(--muted); }
+  .checkbox-ds input:checked + .checkbox-ds-mark {
+    background: var(--accent-action);
+    border-color: var(--accent-action);
+  }
+  .checkbox-ds input:checked + .checkbox-ds-mark svg { opacity: 1; }
+  .checkbox-ds input:focus-visible + .checkbox-ds-mark {
+    outline: 2px solid var(--info);
+    outline-offset: 2px;
+  }
+  .checkbox-ds input:disabled + .checkbox-ds-mark,
+  .checkbox-ds input:disabled ~ span { opacity: 0.5; cursor: not-allowed; }
 
   /* Alerts */
   .alert-line {
@@ -446,4 +827,75 @@
   .dark .section-label {
     color: var(--color-neutral-500);
   }
+}
+
+/* Section sidebar: expanded panel or icon rail with hover tooltips */
+.section-sidebar {
+  width: 14rem;
+  transition: width 200ms ease;
+}
+html[data-sidebar="collapsed"] .section-sidebar {
+  width: 3.5rem;
+  padding-right: 0.75rem;
+}
+.section-sidebar {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  position: sticky;
+  top: 1.5rem;
+  height: fit-content;
+  min-height: calc(100vh - 8rem);
+}
+html[data-sidebar="collapsed"] .section-sidebar .side-nav-full,
+html[data-sidebar="collapsed"] .section-sidebar .side-nav-label,
+html[data-sidebar="collapsed"] .section-sidebar .side-nav-group-title { display: none; }
+html[data-sidebar="collapsed"] .section-sidebar .section-sidebar-toggle { justify-content: center; padding-inline: 0; }
+html[data-sidebar="collapsed"] .section-sidebar .section-sidebar-chevron { transform: rotate(180deg); }
+html[data-sidebar="collapsed"] .section-sidebar .side-nav-link {
+  justify-content: center;
+  position: relative;
+  padding-inline: 0;
+}
+html[data-sidebar="collapsed"] .section-sidebar .side-nav-link:hover::after,
+html[data-sidebar="collapsed"] .section-sidebar .side-nav-link:focus-visible::after {
+  content: attr(data-label);
+  position: absolute;
+  left: calc(100% + 0.5rem);
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  z-index: 50;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-md);
+  background: var(--text-strong);
+  color: var(--bg);
+  font-size: 0.75rem;
+  pointer-events: none;
+}
+
+
+/* Native form controls follow the palette accent instead of the OS blue. */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--accent-action);
+}
+
+/* App header: dark bar by default, darker royal tint in royal mode. */
+#app-header {
+  background-color: var(--header-bg, var(--bg));
+}
+
+/* Light: top navbar one step darker than the page, palette light `bg_dark` #eae8e5. */
+html:not(.dark) #app-header {
+  background-color: #eae8e5;
+}
+
+/* Footer status bar: the page footer keeps bottom padding so the bar never covers content.
+   Expanded log panel (h-56 + 2.25rem bar) adds its height via html.activity-open. */
+html {
+  --activity-bar: 2.25rem;
+}
+html.activity-open {
+  --activity-bar: 16.25rem;
 }

@@ -42,7 +42,7 @@ defmodule RavnerWeb.Components.DomainModals do
       on_close="bulk_action_cancel"
       size={:md}
     >
-      <p class="text-sm font-light text-neutral-500">
+      <p class="text-sm font-normal text-(--muted)">
         <%= case @bulk_action do %>
           <% :delete -> %>
             This action cannot be undone.
@@ -55,7 +55,7 @@ defmodule RavnerWeb.Components.DomainModals do
         <% end %>
         <%= if @bulk_include_subdomains && @bulk_action in [:delete, :scan, :security_scan] do %>
           <br />
-          <span class="text-neutral-900 font-normal dark:text-neutral-100">
+          <span class="text-(--text-strong) font-normal">
             This will also include all their subdomains.
           </span>
         <% end %>
@@ -65,7 +65,7 @@ defmodule RavnerWeb.Components.DomainModals do
           phx-click="bulk_action_execute"
           class={[
             "btn-line-filled flex-1 justify-center text-xs py-2.5",
-            @bulk_action == :delete && "!bg-red-600 !border-red-600"
+            @bulk_action == :delete && "!bg-(--danger) !border-(--danger) !text-(--on-accent)"
           ]}
         >
           Confirm
@@ -147,9 +147,9 @@ defmodule RavnerWeb.Components.DomainModals do
             </div>
           </.form>
         <% :import -> %>
-          <p class="text-sm font-light text-neutral-400 mb-8">Apex domains only, one per line.</p>
+          <p class="text-sm font-normal text-(--muted) mb-8">Apex domains only, one per line.</p>
           <%= if @import_results do %>
-            <div class="p-6 bg-neutral-50 border border-neutral-200 text-sm font-light mb-8 dark:bg-neutral-800 dark:border-neutral-700">
+            <div class="p-6 bg-(--surface-muted) border border-(--border) text-sm font-normal mb-8">
               Added: {length(@import_results.added)} | Skipped: {length(@import_results.skipped)} |
               Ignored: {length(@import_results.ignored)}
             </div>
@@ -170,7 +170,7 @@ defmodule RavnerWeb.Components.DomainModals do
               <textarea
                 name="import[domains]"
                 rows="10"
-                class="w-full p-4 border border-neutral-200 bg-transparent text-sm font-light font-mono resize-none focus:outline-none focus:border-neutral-900 dark:border-neutral-700 dark:focus:border-neutral-300"
+                class="w-full p-4 border border-(--border) bg-transparent text-sm font-normal font-mono resize-none focus:outline-none focus:border-(--border-strong)"
                 placeholder="example.com\nexample.co.uk"
                 required
               ></textarea>
@@ -205,22 +205,25 @@ defmodule RavnerWeb.Components.DomainModals do
     >
       <div class="space-y-5 text-xs">
         <span class={[
-          "text-3xs uppercase tracking-wider px-2 py-0.5 rounded font-semibold",
-          @finding.severity == "critical" && "bg-red-50 text-red-700 border border-red-200",
-          @finding.severity == "high" && "bg-orange-50 text-orange-700 border border-orange-200",
-          @finding.severity == "medium" && "bg-yellow-50 text-yellow-700 border border-yellow-200",
-          @finding.severity == "low" && "bg-blue-50 text-blue-700 border border-blue-200",
+          "text-xs px-2 py-0.5 rounded-md font-semibold",
+          @finding.severity == "critical" &&
+            "bg-(--danger-soft) text-(--danger) border border-(--danger)",
+          @finding.severity == "high" &&
+            "bg-(--warning-soft) text-(--warning) border border-(--warning)",
+          @finding.severity == "medium" &&
+            "bg-(--warning-soft) text-(--warning) border border-(--warning)",
+          @finding.severity == "low" && "bg-(--info-soft) text-(--info) border border-(--info)",
           @finding.severity == "info" &&
-            "bg-neutral-100 text-neutral-700 border border-neutral-200"
+            "bg-(--surface-muted) text-(--text) border border-(--border)"
         ]}>
           {@finding.severity}
         </span>
         <%!-- Target URL / Service --%>
         <div>
-          <h4 class="font-medium text-neutral-500 uppercase tracking-wider text-3xs mb-1">
+          <h4 class="font-medium text-(--muted) text-xs mb-1">
             Target
           </h4>
-          <div class="bg-neutral-50 border border-neutral-200 rounded p-2.5 font-mono text-2xs text-neutral-800 break-all select-all">
+          <div class="bg-(--surface-muted) border border-(--border) rounded-md p-2.5 font-mono text-2xs text-(--text) break-all select-all">
             {@finding.target}
           </div>
         </div>
@@ -228,10 +231,10 @@ defmodule RavnerWeb.Components.DomainModals do
         <%!-- Description --%>
         <%= if @detail["description"] || @detail["summary"] do %>
           <div>
-            <h4 class="font-medium text-neutral-500 uppercase tracking-wider text-3xs mb-1">
+            <h4 class="font-medium text-(--muted) text-xs mb-1">
               Description
             </h4>
-            <p class="text-neutral-700 leading-relaxed font-light text-sm">
+            <p class="text-(--text) leading-relaxed font-normal text-sm">
               {@detail["description"] || @detail["summary"]}
             </p>
           </div>
@@ -239,11 +242,11 @@ defmodule RavnerWeb.Components.DomainModals do
 
         <%!-- Remediation --%>
         <%= if @detail["remediation"] do %>
-          <div class="border-l-2 border-blue-500 pl-3 py-1 bg-blue-50/40 rounded-r">
-            <h4 class="font-medium text-blue-900 uppercase tracking-wider text-3xs mb-0.5">
+          <div class="border-l-2 border-(--info) pl-3 py-1 bg-(--info-soft) rounded-r">
+            <h4 class="font-medium text-(--info) text-xs mb-0.5">
               Recommended Remediation
             </h4>
-            <p class="text-blue-950 leading-relaxed font-light">
+            <p class="text-(--info) leading-relaxed font-normal">
               {@detail["remediation"]}
             </p>
           </div>
@@ -252,25 +255,25 @@ defmodule RavnerWeb.Components.DomainModals do
         <%!-- Evidence Snippet --%>
         <%= if @detail["evidence"] do %>
           <div>
-            <h4 class="font-medium text-neutral-500 uppercase tracking-wider text-3xs mb-1">
+            <h4 class="font-medium text-(--muted) text-xs mb-1">
               Observed Evidence
             </h4>
-            <pre class="bg-neutral-900 text-neutral-100 p-3 rounded font-mono text-2xs overflow-x-auto whitespace-pre-wrap break-all">{@detail["evidence"]}</pre>
+            <pre class="bg-(--surface) text-(--muted) p-3 rounded-md font-mono text-2xs overflow-x-auto whitespace-pre-wrap break-all">{@detail["evidence"]}</pre>
           </div>
         <% end %>
 
         <%!-- CVE Specifics --%>
         <%= if @detail["cve_id"] || @detail["package"] do %>
-          <div class="grid grid-cols-2 gap-3 bg-neutral-50 p-3 rounded border border-neutral-100">
+          <div class="grid grid-cols-2 gap-3 bg-(--surface-muted) p-3 rounded-md border border-(--border)">
             <div>
-              <span class="text-neutral-400 block text-3xs uppercase">Package Ecosystem</span>
-              <span class="font-mono text-neutral-800 font-medium">
+              <span class="text-(--muted) block text-xs">Package Ecosystem</span>
+              <span class="font-mono text-(--text) font-medium">
                 {@detail["ecosystem"]}: {@detail["package"]}
               </span>
             </div>
             <div>
-              <span class="text-neutral-400 block text-3xs uppercase">Affected Version</span>
-              <span class="font-mono text-neutral-800 font-medium">{@detail["version"]}</span>
+              <span class="text-(--muted) block text-xs">Affected Version</span>
+              <span class="font-mono text-(--text) font-medium">{@detail["version"]}</span>
             </div>
           </div>
         <% end %>
@@ -278,7 +281,7 @@ defmodule RavnerWeb.Components.DomainModals do
         <%!-- References --%>
         <%= if @detail["references"] && @detail["references"] != [] do %>
           <div>
-            <h4 class="font-medium text-neutral-500 uppercase tracking-wider text-3xs mb-2">
+            <h4 class="font-medium text-(--muted) text-xs mb-2">
               Advisories & References
             </h4>
             <ul class="space-y-1.5">
@@ -288,12 +291,12 @@ defmodule RavnerWeb.Components.DomainModals do
                     href={ref_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="text-blue-600 hover:underline font-mono text-2xs inline-flex items-center gap-1 break-all"
+                    class="text-(--info) hover:underline font-mono text-2xs inline-flex items-center gap-1 break-all"
                   >
                     {ref_url}
                     <.icon
                       name="hero-arrow-top-right-on-square"
-                      class="w-3 h-3 text-neutral-400 shrink-0"
+                      class="w-3 h-3 text-(--muted) shrink-0"
                     />
                   </a>
                 </li>
@@ -333,16 +336,16 @@ defmodule RavnerWeb.Components.DomainModals do
       <%= if @findings != [] do %>
         <div class="space-y-3">
           <%= for finding <- Enum.sort_by(@findings, & &1.severity) do %>
-            <div class="border border-neutral-100 rounded-lg p-4 hover:border-neutral-200 transition-colors">
+            <div class="border border-(--border) rounded-lg p-4 hover:border-(--border) transition-colors">
               <div class="flex items-start gap-3">
                 <span class={[
                   "shrink-0 w-3 h-3 rounded-full mt-1",
-                  finding.severity == "critical" && "bg-red-500",
-                  finding.severity == "high" && "bg-orange-500",
-                  finding.severity == "medium" && "bg-yellow-500",
-                  finding.severity == "low" && "bg-blue-500",
+                  finding.severity == "critical" && "bg-(--danger-soft)",
+                  finding.severity == "high" && "bg-(--warning-soft)",
+                  finding.severity == "medium" && "bg-(--warning-soft)",
+                  finding.severity == "low" && "bg-(--info-soft)",
                   finding.severity not in ["critical", "high", "medium", "low"] &&
-                    "bg-neutral-300"
+                    "bg-(--surface-muted)"
                 ]}>
                 </span>
                 <div class="flex-1 min-w-0">
@@ -359,36 +362,36 @@ defmodule RavnerWeb.Components.DomainModals do
                         href={primary_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="font-medium text-neutral-900 hover:text-blue-600 hover:underline inline-flex items-center gap-1.5"
+                        class="font-medium text-(--text-strong) hover:text-(--info) hover:underline inline-flex items-center gap-1.5"
                         title="Open advisory in new tab"
                       >
                         {finding.title}
                         <.icon
                           name="hero-arrow-top-right-on-square"
-                          class="w-3.5 h-3.5 text-neutral-400 shrink-0"
+                          class="w-3.5 h-3.5 text-(--muted) shrink-0"
                         />
                       </a>
                     <% else %>
-                      <p class="font-medium text-neutral-900">{finding.title}</p>
+                      <p class="font-medium text-(--text-strong)">{finding.title}</p>
                     <% end %>
                     <span class={[
-                      "text-3xs uppercase tracking-wide px-1.5 py-0.5 rounded-sm font-medium",
-                      finding.severity == "critical" && "bg-red-50 text-red-600",
-                      finding.severity == "high" && "bg-orange-50 text-orange-600",
-                      finding.severity == "medium" && "bg-yellow-50 text-yellow-600",
-                      finding.severity == "low" && "bg-blue-50 text-blue-600"
+                      "text-xs px-1.5 py-0.5 rounded-md font-medium",
+                      finding.severity == "critical" && "bg-(--danger-soft) text-(--danger)",
+                      finding.severity == "high" && "bg-(--warning-soft) text-(--warning)",
+                      finding.severity == "medium" && "bg-(--warning-soft) text-(--warning)",
+                      finding.severity == "low" && "bg-(--info-soft) text-(--info)"
                     ]}>
                       {finding.severity}
                     </span>
                   </div>
-                  <p class="text-sm text-neutral-500 mt-1 font-light break-all">
+                  <p class="text-sm text-(--muted) mt-1 font-normal break-all">
                     {finding.target}
                   </p>
                   <%= if finding.detail && is_map(finding.detail) do %>
                     <% detail = finding.detail %>
                     <div class="mt-3 text-xs space-y-2">
                       <%= if detail["description"] || detail["summary"] do %>
-                        <p class="text-neutral-600 leading-relaxed font-light">
+                        <p class="text-(--text) leading-relaxed font-normal">
                           {detail["description"] || detail["summary"]}
                         </p>
                       <% end %>
@@ -398,16 +401,16 @@ defmodule RavnerWeb.Components.DomainModals do
                           <span class={[
                             "inline-flex items-center gap-1 text-2xs font-medium px-2 py-0.5 rounded border",
                             detail["heat"] == "hot" &&
-                              "bg-red-50 text-red-700 border-red-200",
+                              "bg-(--danger-soft) text-(--danger) border-(--danger)",
                             detail["heat"] == "recent" &&
-                              "bg-orange-50 text-orange-700 border-orange-200",
+                              "bg-(--warning-soft) text-(--warning) border-(--warning)",
                             detail["heat"] == "historical" &&
-                              "bg-neutral-100 text-neutral-700 border-neutral-200",
+                              "bg-(--surface-muted) text-(--text) border-(--border)",
                             detail["heat"] == "clean" &&
-                              "bg-green-50 text-green-700 border-green-200"
+                              "bg-(--success-soft) text-(--success) border-(--success)"
                           ]}>
                             <%= if detail["heat"] == "hot" do %>
-                              <.icon name="hero-fire" class="w-3.5 h-3.5 text-red-600" />
+                              <.icon name="hero-fire" class="w-3.5 h-3.5 text-(--danger)" />
                             <% end %>
                             {detail["heat_label"]}
                           </span>
@@ -416,11 +419,11 @@ defmodule RavnerWeb.Components.DomainModals do
 
                       <%= if detail["stealer_families"] && detail["stealer_families"] != [] do %>
                         <div class="flex flex-wrap items-center gap-1.5 mt-2">
-                          <span class="text-neutral-400 font-medium text-2xs">
+                          <span class="text-(--muted) font-medium text-2xs">
                             Malware Families:
                           </span>
                           <%= for family <- detail["stealer_families"] do %>
-                            <span class="bg-red-50 text-red-700 border border-red-100 px-1.5 py-0.5 rounded text-2xs font-mono">
+                            <span class="bg-(--danger-soft) text-(--danger) border border-(--danger) px-1.5 py-0.5 rounded-md text-2xs font-mono">
                               {family}
                             </span>
                           <% end %>
@@ -428,13 +431,13 @@ defmodule RavnerWeb.Components.DomainModals do
                       <% end %>
 
                       <%= if detail["targeted_urls"] && detail["targeted_urls"] != [] do %>
-                        <div class="mt-2 pt-2 border-t border-neutral-100">
-                          <span class="text-neutral-400 font-medium block mb-1 text-2xs">
+                        <div class="mt-2 pt-2 border-t border-(--border)">
+                          <span class="text-(--muted) font-medium block mb-1 text-2xs">
                             Compromised Corporate Portals:
                           </span>
                           <div class="flex flex-col gap-1">
                             <%= for url <- detail["targeted_urls"] do %>
-                              <span class="font-mono text-2xs text-neutral-700 truncate">
+                              <span class="font-mono text-2xs text-(--text) truncate">
                                 {url}
                               </span>
                             <% end %>
@@ -444,9 +447,9 @@ defmodule RavnerWeb.Components.DomainModals do
 
                       <%= if detail["aliases"] && detail["aliases"] != [] do %>
                         <div class="flex flex-wrap items-center gap-1.5">
-                          <span class="text-neutral-400 font-medium">Aliases:</span>
+                          <span class="text-(--muted) font-medium">Aliases:</span>
                           <%= for alias_id <- detail["aliases"] do %>
-                            <span class="bg-neutral-100 text-neutral-600 px-1.5 py-0.5 rounded text-2xs font-mono">
+                            <span class="bg-(--surface-muted) text-(--text) px-1.5 py-0.5 rounded-md text-2xs font-mono">
                               {alias_id}
                             </span>
                           <% end %>
@@ -454,8 +457,8 @@ defmodule RavnerWeb.Components.DomainModals do
                       <% end %>
 
                       <%= if detail["references"] && detail["references"] != [] do %>
-                        <div class="mt-2 pt-2 border-t border-neutral-100">
-                          <span class="text-neutral-400 font-medium block mb-1">
+                        <div class="mt-2 pt-2 border-t border-(--border)">
+                          <span class="text-(--muted) font-medium block mb-1">
                             References & Advisories:
                           </span>
                           <div class="flex flex-col gap-1">
@@ -464,7 +467,7 @@ defmodule RavnerWeb.Components.DomainModals do
                                 href={ref}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="text-blue-600 hover:text-blue-800 hover:underline truncate flex items-center gap-1 font-mono text-2xs"
+                                class="text-(--info) hover:text-(--info) hover:underline truncate flex items-center gap-1 font-mono text-2xs"
                               >
                                 <.icon
                                   name="hero-arrow-top-right-on-square"
@@ -478,7 +481,7 @@ defmodule RavnerWeb.Components.DomainModals do
                       <% end %>
 
                       <%= if !detail["description"] && !detail["summary"] && (!detail["references"] || detail["references"] == []) do %>
-                        <div class="text-neutral-400 space-y-0.5">
+                        <div class="text-(--muted) space-y-0.5">
                           <%= for {key, value} <- Map.to_list(detail) |> Enum.take(3) do %>
                             <% display_value =
                               if is_binary(value),
@@ -496,9 +499,9 @@ defmodule RavnerWeb.Components.DomainModals do
           <% end %>
         </div>
       <% else %>
-        <div class="flex flex-col items-center justify-center py-8 text-neutral-400">
+        <div class="flex flex-col items-center justify-center py-8 text-(--muted)">
           <.icon name="hero-check-badge" class="w-8 h-8 mb-2" />
-          <p class="text-sm font-light">No findings</p>
+          <p class="text-sm font-normal">No findings</p>
         </div>
       <% end %>
       <:footer>
@@ -544,7 +547,7 @@ defmodule RavnerWeb.Components.DomainModals do
       size={:lg}
     >
       <%!-- Modal Mode Tabs --%>
-      <div class="flex border-b border-neutral-200 dark:border-neutral-800 mb-4 shrink-0 flex-wrap gap-y-1">
+      <div class="flex border-b border-(--border) mb-4 shrink-0 flex-wrap gap-y-1">
         <%= if @project_repos != [] do %>
           <button
             type="button"
@@ -554,10 +557,8 @@ defmodule RavnerWeb.Components.DomainModals do
             class={[
               "px-4 py-2 text-xs font-normal border-b-2 transition-colors flex items-center gap-1.5",
               if(@modal_mode == "project",
-                do:
-                  "border-neutral-900 text-neutral-900 dark:border-neutral-100 dark:text-neutral-100",
-                else:
-                  "border-transparent text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
+                do: "border-(--border-strong) text-(--text-strong)",
+                else: "border-transparent text-(--muted) hover:text-(--text)"
               )
             ]}
           >
@@ -574,10 +575,8 @@ defmodule RavnerWeb.Components.DomainModals do
             class={[
               "px-4 py-2 text-xs font-normal border-b-2 transition-colors flex items-center gap-1.5",
               if(@modal_mode == "browse",
-                do:
-                  "border-neutral-900 text-neutral-900 dark:border-neutral-100 dark:text-neutral-100",
-                else:
-                  "border-transparent text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
+                do: "border-(--border-strong) text-(--text-strong)",
+                else: "border-transparent text-(--muted) hover:text-(--text)"
               )
             ]}
           >
@@ -593,9 +592,8 @@ defmodule RavnerWeb.Components.DomainModals do
           class={[
             "px-4 py-2 text-xs font-normal border-b-2 transition-colors flex items-center gap-1.5",
             if(@modal_mode == "manual",
-              do: "border-neutral-900 text-neutral-900 dark:border-neutral-100 dark:text-neutral-100",
-              else:
-                "border-transparent text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
+              do: "border-(--border-strong) text-(--text-strong)",
+              else: "border-transparent text-(--muted) hover:text-(--text)"
             )
           ]}
         >
@@ -609,9 +607,8 @@ defmodule RavnerWeb.Components.DomainModals do
           class={[
             "px-4 py-2 text-xs font-normal border-b-2 transition-colors flex items-center gap-1.5",
             if(@modal_mode == "connect",
-              do: "border-neutral-900 text-neutral-900 dark:border-neutral-100 dark:text-neutral-100",
-              else:
-                "border-transparent text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300"
+              do: "border-(--border-strong) text-(--text-strong)",
+              else: "border-transparent text-(--muted) hover:text-(--text)"
             )
           ]}
         >
@@ -622,27 +619,27 @@ defmodule RavnerWeb.Components.DomainModals do
       <%= case @modal_mode do %>
         <% "project" -> %>
           <div class="space-y-3">
-            <p class="text-xs text-neutral-500">
+            <p class="text-xs text-(--muted)">
               Select a repository already configured in this domain's assigned project to link it directly:
             </p>
-            <div class="border border-neutral-200 bg-white divide-y divide-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:divide-neutral-700 rounded">
+            <div class="border border-(--border) bg-(--surface) divide-y divide-(--border) rounded-md">
               <%= for repo <- @project_repos do %>
                 <% is_current = @primary_repo && @primary_repo.id == repo.id %>
-                <div class="p-3 hover:bg-neutral-50/50 transition-colors flex items-center justify-between gap-3 dark:hover:bg-neutral-700/50">
+                <div class="p-3 hover:bg-(--surface-muted) transition-colors flex items-center justify-between gap-3">
                   <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2">
-                      <span class="text-xs font-medium text-neutral-900 dark:text-neutral-100 truncate">
+                      <span class="text-xs font-medium text-(--text-strong) truncate">
                         {repo.external_id || repo.url}
                       </span>
-                      <span class="text-4xs uppercase tracking-wider px-1.5 py-0.5 rounded border font-mono bg-neutral-100 dark:bg-neutral-700 text-neutral-600 dark:text-neutral-300 border-neutral-200 dark:border-neutral-600">
+                      <span class="text-4xs px-1.5 py-0.5 rounded-md border font-mono bg-(--surface-muted) text-(--text) border-(--border)">
                         {repo.provider || "git"}
                       </span>
-                      <span class="text-4xs uppercase tracking-widest text-neutral-500 border border-neutral-200 px-1.5 py-0.5 dark:text-neutral-400 dark:border-neutral-700">
+                      <span class="text-4xs text-(--muted) border border-(--border) px-1.5 py-0.5">
                         {repo.kind}
                       </span>
                     </div>
                     <%= if repo.last_commit_message do %>
-                      <p class="text-2xs text-neutral-400 truncate mt-1">
+                      <p class="text-2xs text-(--muted) truncate mt-1">
                         Last commit: {repo.last_commit_message}
                       </p>
                     <% end %>
@@ -650,7 +647,7 @@ defmodule RavnerWeb.Components.DomainModals do
 
                   <div class="shrink-0">
                     <%= if is_current do %>
-                      <span class="text-3xs text-green-700 bg-green-50 border border-green-200 px-2 py-1 rounded dark:bg-green-950 dark:text-green-300 dark:border-green-800">
+                      <span class="text-xs text-(--success) bg-(--success-soft) border border-(--success) px-2 py-1 rounded-md">
                         Currently Linked
                       </span>
                     <% else %>
@@ -682,18 +679,18 @@ defmodule RavnerWeb.Components.DomainModals do
                 phx-keyup="search_vcs"
                 phx-target={@target}
                 phx-debounce="200"
-                class="w-full px-3 py-2 border border-neutral-200 bg-white text-xs text-neutral-900 placeholder-neutral-400 focus:outline-none focus:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100 dark:placeholder-neutral-500"
+                class="w-full px-3 py-2 border border-(--border) bg-(--surface) text-xs text-(--text-strong) placeholder:text-(--muted) focus:outline-none focus:border-(--border-strong)"
               />
             </div>
 
             <%= if @vcs_loading? do %>
-              <div class="py-12 text-center text-xs text-neutral-400 flex flex-col items-center gap-2">
-                <.icon name="hero-arrow-path" class="w-5 h-5 animate-spin text-neutral-400" />
+              <div class="py-12 text-center text-xs text-(--muted) flex flex-col items-center gap-2">
+                <.icon name="hero-arrow-path" class="w-5 h-5 animate-spin text-(--muted)" />
                 <span>Fetching repositories from Bitbucket...</span>
               </div>
             <% else %>
               <%= if @vcs_error do %>
-                <div class="p-3 text-xs text-red-700 bg-red-50 border border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900 flex items-start gap-2">
+                <div class="p-3 text-xs text-(--danger) bg-(--danger-soft) border border-(--danger) flex items-start gap-2">
                   <.icon name="hero-exclamation-triangle" class="w-4 h-4 shrink-0 mt-0.5" />
                   <div class="flex-1">
                     <p class="font-medium">Error loading repositories</p>
@@ -711,7 +708,7 @@ defmodule RavnerWeb.Components.DomainModals do
                 </div>
               <% else %>
                 <%= if @vcs_filtered_repos == [] do %>
-                  <div class="py-10 text-center text-xs text-neutral-400">
+                  <div class="py-10 text-center text-xs text-(--muted)">
                     <%= if @vcs_search_query != "" do %>
                       No repositories matching "{@vcs_search_query}".
                     <% else %>
@@ -719,35 +716,35 @@ defmodule RavnerWeb.Components.DomainModals do
                     <% end %>
                   </div>
                 <% else %>
-                  <div class="border border-neutral-200 bg-white divide-y divide-neutral-100 dark:border-neutral-700 dark:bg-neutral-800 dark:divide-neutral-700 rounded">
+                  <div class="border border-(--border) bg-(--surface) divide-y divide-(--border) rounded-md">
                     <%= for repo <- @vcs_filtered_repos do %>
                       <% is_linked =
                         @primary_repo &&
                           (@primary_repo.url == repo.url ||
                              @primary_repo.external_id == repo.name) %>
-                      <div class="p-3 hover:bg-neutral-50/50 transition-colors flex items-center justify-between gap-3 dark:hover:bg-neutral-700/50">
+                      <div class="p-3 hover:bg-(--surface-muted) transition-colors flex items-center justify-between gap-3">
                         <div class="min-w-0 flex-1">
                           <div class="flex items-center gap-2">
-                            <span class="text-xs font-medium text-neutral-900 dark:text-neutral-100 truncate">
+                            <span class="text-xs font-medium text-(--text-strong) truncate">
                               {repo.name}
                             </span>
                             <%= if repo.is_private do %>
-                              <span class="text-4xs uppercase tracking-wider px-1 py-0.2 rounded border font-mono bg-neutral-100 text-neutral-600 border-neutral-200 dark:bg-neutral-700 dark:text-neutral-300 dark:border-neutral-600">
+                              <span class="text-4xs px-1 py-0.2 rounded-md border font-mono bg-(--surface-muted) text-(--text) border-(--border)">
                                 private
                               </span>
                             <% else %>
-                              <span class="text-4xs uppercase tracking-wider px-1 py-0.2 rounded border font-mono bg-green-50 text-green-700 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-800">
+                              <span class="text-4xs px-1 py-0.2 rounded-md border font-mono bg-(--success-soft) text-(--success) border-(--success)">
                                 public
                               </span>
                             <% end %>
                             <%= if repo.main_language do %>
-                              <span class="text-4xs text-neutral-400 font-mono">
+                              <span class="text-4xs text-(--muted) font-mono">
                                 {repo.main_language}
                               </span>
                             <% end %>
                           </div>
                           <%= if repo.description && repo.description != "" do %>
-                            <p class="text-2xs text-neutral-400 truncate mt-0.5">
+                            <p class="text-2xs text-(--muted) truncate mt-0.5">
                               {repo.description}
                             </p>
                           <% end %>
@@ -755,7 +752,7 @@ defmodule RavnerWeb.Components.DomainModals do
 
                         <div class="shrink-0">
                           <%= if is_linked do %>
-                            <span class="text-3xs text-green-700 bg-green-50 border border-green-200 px-2 py-1 rounded dark:bg-green-950 dark:text-green-300 dark:border-green-800">
+                            <span class="text-xs text-(--success) bg-(--success-soft) border border-(--success) px-2 py-1 rounded-md">
                               Linked
                             </span>
                           <% else %>
@@ -783,7 +780,7 @@ defmodule RavnerWeb.Components.DomainModals do
                               />
                               <select
                                 name="kind"
-                                class="text-2xs py-1 px-1.5 border border-neutral-200 bg-white text-neutral-700 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 focus:outline-none"
+                                class="text-2xs py-1 px-1.5 border border-(--border) bg-(--surface) text-(--text) focus:outline-none"
                               >
                                 <option value="website">Website</option>
                                 <option value="api">API</option>
@@ -874,8 +871,8 @@ defmodule RavnerWeb.Components.DomainModals do
 
                 <%= case current_provider do %>
                   <% "bitbucket" -> %>
-                    <div class="text-xs text-neutral-600 dark:text-neutral-400 bg-neutral-50 dark:bg-neutral-800/50 p-3 border border-neutral-200 dark:border-neutral-700 leading-relaxed rounded">
-                      <p class="font-medium text-neutral-800 dark:text-neutral-200 mb-1">
+                    <div class="text-xs text-(--text) bg-(--surface-muted) p-3 border border-(--border) leading-relaxed rounded-md">
+                      <p class="font-medium text-(--text) mb-1">
                         Bitbucket Cloud Access Token
                       </p>
                       <p class="text-2xs">
@@ -918,14 +915,14 @@ defmodule RavnerWeb.Components.DomainModals do
                       required
                     />
                   <% "github" -> %>
-                    <div class="text-xs text-neutral-600 dark:text-neutral-400 bg-neutral-50 dark:bg-neutral-800/50 p-3 border border-neutral-200 dark:border-neutral-700 leading-relaxed rounded">
-                      <p class="font-medium text-neutral-800 dark:text-neutral-200 mb-1">
+                    <div class="text-xs text-(--text) bg-(--surface-muted) p-3 border border-(--border) leading-relaxed rounded-md">
+                      <p class="font-medium text-(--text) mb-1">
                         GitHub (Personal Access Token)
                       </p>
                       <p class="text-2xs">
                         Create a Personal Access Token (classic with <code>repo</code>
                         scope, or fine-grained token with Repository permissions &rarr; Contents: Read).
-                        <span class="text-amber-700 dark:text-amber-400 font-medium">
+                        <span class="text-(--warning) font-medium">
                           Username is NOT needed.
                         </span>
                       </p>
@@ -945,8 +942,8 @@ defmodule RavnerWeb.Components.DomainModals do
                       required
                     />
                   <% "gitlab" -> %>
-                    <div class="text-xs text-neutral-600 dark:text-neutral-400 bg-neutral-50 dark:bg-neutral-800/50 p-3 border border-neutral-200 dark:border-neutral-700 leading-relaxed rounded">
-                      <p class="font-medium text-neutral-800 dark:text-neutral-200 mb-1">
+                    <div class="text-xs text-(--text) bg-(--surface-muted) p-3 border border-(--border) leading-relaxed rounded-md">
+                      <p class="font-medium text-(--text) mb-1">
                         GitLab (Project, Group, or Personal Access Token)
                       </p>
                       <p class="text-2xs">
@@ -954,7 +951,7 @@ defmodule RavnerWeb.Components.DomainModals do
                         and <code>read_repository</code>
                         scopes.
                         Supports both gitlab.com and self-hosted instances.
-                        <span class="text-amber-700 dark:text-amber-400 font-medium">
+                        <span class="text-(--warning) font-medium">
                           Username is NOT needed.
                         </span>
                       </p>
@@ -982,7 +979,7 @@ defmodule RavnerWeb.Components.DomainModals do
               </div>
 
               <%= if @vcs_error do %>
-                <div class="p-3 text-xs text-red-700 bg-red-50 border border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900">
+                <div class="p-3 text-xs text-(--danger) bg-(--danger-soft) border border-(--danger)">
                   {@vcs_error}
                 </div>
               <% end %>

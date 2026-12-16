@@ -3,24 +3,24 @@
   current_scope={@current_scope}
   current_path={assigns[:current_path]}
 >
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+  <div class="page-container py-8">
     <%!-- Page Header --%>
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
       <div>
         <div class="flex items-center gap-2">
-          <h1 class="text-2xl font-light tracking-tight text-neutral-900 dark:text-neutral-100">
+          <h1 class="text-2xl font-normal text-(--text-strong)">
             Telemetry & OTel Inspector
           </h1>
-          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-2xs font-mono font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800">
+          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-2xs font-mono font-medium bg-(--success-soft) text-(--success) border border-(--success)">
             <span class={[
               "w-2 h-2 rounded-full",
-              if(@paused?, do: "bg-amber-500", else: "bg-emerald-500 animate-pulse")
+              if(@paused?, do: "bg-(--warning)", else: "bg-(--success) animate-pulse")
             ]}>
             </span>
             {if @paused?, do: "STREAM PAUSED", else: "LIVE STREAM"}
           </span>
         </div>
-        <p class="text-xs font-light text-neutral-500 dark:text-neutral-400 mt-1">
+        <p class="text-xs font-normal text-(--muted) mt-1">
           Real-time stream of synthetic probes, latency measurements, and OpenTelemetry Semantic Conventions metadata
         </p>
       </div>
@@ -28,14 +28,14 @@
       <%!-- Action Toolbar --%>
       <div class="flex flex-wrap items-center gap-2">
         <%!-- Emit Test Buttons --%>
-        <div class="inline-flex flex-wrap rounded border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 p-0.5 shadow-2xs">
+        <div class="inline-flex flex-wrap card-line bg-(--surface) p-0.5 shadow-2xs">
           <button
             type="button"
             id="btn-emit-test-http"
             phx-click="emit_test"
             phx-value-type="http"
             title="Emit a simulated HTTP synthetic heartbeat probe"
-            class="px-2 py-1 text-xs font-medium text-neutral-700 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-neutral-100 hover:bg-neutral-50 dark:hover:bg-neutral-700/50 rounded-xs transition-colors"
+            class="px-2 py-1 text-xs font-medium text-(--muted) hover:text-(--text-strong) hover:bg-(--surface-muted) rounded-xs transition-colors"
           >
             + HTTP
           </button>
@@ -45,7 +45,7 @@
             phx-click="emit_test"
             phx-value-type="uptime"
             title="Emit a simulated Uptime probe status event"
-            class="px-2 py-1 text-xs font-medium text-emerald-700 hover:text-emerald-900 dark:text-emerald-400 dark:hover:text-emerald-200 hover:bg-neutral-50 dark:hover:bg-neutral-700/50 rounded-xs transition-colors border-l border-neutral-200 dark:border-neutral-700"
+            class="px-2 py-1 text-xs font-medium text-(--success) hover:text-(--success) hover:bg-(--surface-muted) rounded-xs transition-colors border-l border-(--border)"
           >
             + Uptime
           </button>
@@ -55,7 +55,7 @@
             phx-click="emit_test"
             phx-value-type="incident"
             title="Emit a simulated Incident transition event"
-            class="px-2 py-1 text-xs font-medium text-rose-700 hover:text-rose-900 dark:text-rose-400 dark:hover:text-rose-200 hover:bg-neutral-50 dark:hover:bg-neutral-700/50 rounded-xs transition-colors border-l border-neutral-200 dark:border-neutral-700"
+            class="px-2 py-1 text-xs font-medium text-(--danger) hover:text-(--danger) hover:bg-(--surface-muted) rounded-xs transition-colors border-l border-(--border)"
           >
             + Incident
           </button>
@@ -65,7 +65,7 @@
             phx-click="emit_test"
             phx-value-type="web_vitals"
             title="Emit a simulated Lighthouse Web Vitals scan event"
-            class="px-2 py-1 text-xs font-medium text-cyan-700 hover:text-cyan-900 dark:text-cyan-400 dark:hover:text-cyan-200 hover:bg-neutral-50 dark:hover:bg-neutral-700/50 rounded-xs transition-colors border-l border-neutral-200 dark:border-neutral-700"
+            class="px-2 py-1 text-xs font-medium text-(--info) hover:text-(--info) hover:bg-(--surface-muted) rounded-xs transition-colors border-l border-(--border)"
           >
             + Vitals
           </button>
@@ -75,7 +75,7 @@
             phx-click="emit_test"
             phx-value-type="a11y"
             title="Emit a simulated A11y WCAG scan event"
-            class="px-2 py-1 text-xs font-medium text-indigo-700 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-200 hover:bg-neutral-50 dark:hover:bg-neutral-700/50 rounded-xs transition-colors border-l border-neutral-200 dark:border-neutral-700"
+            class="px-2 py-1 text-xs font-medium text-(--info) hover:text-(--info) hover:bg-(--surface-muted) rounded-xs transition-colors border-l border-(--border)"
           >
             + A11y
           </button>
@@ -85,7 +85,7 @@
             phx-click="emit_test"
             phx-value-type="dns"
             title="Emit a simulated DNS deliverability audit event"
-            class="px-2 py-1 text-xs font-medium text-teal-700 hover:text-teal-900 dark:text-teal-400 dark:hover:text-teal-200 hover:bg-neutral-50 dark:hover:bg-neutral-700/50 rounded-xs transition-colors border-l border-neutral-200 dark:border-neutral-700"
+            class="px-2 py-1 text-xs font-medium text-teal-700 hover:text-teal-900 dark:text-teal-400 dark:hover:text-teal-200 hover:bg-(--surface-muted) rounded-xs transition-colors border-l border-(--border)"
           >
             + DNS
           </button>
@@ -95,7 +95,7 @@
             phx-click="emit_test"
             phx-value-type="security_headers"
             title="Emit a simulated Security Headers & TLS event"
-            class="px-2 py-1 text-xs font-medium text-orange-700 hover:text-orange-900 dark:text-orange-400 dark:hover:text-orange-200 hover:bg-neutral-50 dark:hover:bg-neutral-700/50 rounded-xs transition-colors border-l border-neutral-200 dark:border-neutral-700"
+            class="px-2 py-1 text-xs font-medium text-(--warning) hover:text-(--warning) hover:bg-(--surface-muted) rounded-xs transition-colors border-l border-(--border)"
           >
             + Headers
           </button>
@@ -105,7 +105,7 @@
             phx-click="emit_test"
             phx-value-type="sca"
             title="Emit a simulated SCA repository scan event"
-            class="px-2 py-1 text-xs font-medium text-purple-700 hover:text-purple-900 dark:text-purple-400 dark:hover:text-purple-200 hover:bg-neutral-50 dark:hover:bg-neutral-700/50 rounded-xs transition-colors border-l border-neutral-200 dark:border-neutral-700"
+            class="px-2 py-1 text-xs font-medium text-(--info) hover:text-(--info) hover:bg-(--surface-muted) rounded-xs transition-colors border-l border-(--border)"
           >
             + SCA
           </button>
@@ -115,7 +115,7 @@
             phx-click="emit_test"
             phx-value-type="tls"
             title="Emit a simulated TLS / SSL handshake check"
-            class="px-2 py-1 text-xs font-medium text-amber-700 hover:text-amber-900 dark:text-amber-400 dark:hover:text-amber-200 hover:bg-neutral-50 dark:hover:bg-neutral-700/50 rounded-xs transition-colors border-l border-neutral-200 dark:border-neutral-700"
+            class="px-2 py-1 text-xs font-medium text-(--warning) hover:text-(--warning) hover:bg-(--surface-muted) rounded-xs transition-colors border-l border-(--border)"
           >
             + TLS
           </button>
@@ -129,9 +129,9 @@
           class={[
             "px-3 py-1.5 text-xs font-medium rounded border transition-colors flex items-center gap-1.5",
             if(@paused?,
-              do: "bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700",
-              else:
-                "bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-700"
+              do:
+                "bg-(--success-soft) text-(--on-accent) border-(--success) hover:bg-(--success-soft)",
+              else: "bg-(--surface) text-(--muted) border-(--border) hover:bg-(--surface-muted)"
             )
           ]}
         >
@@ -145,7 +145,7 @@
           id="btn-clear-events"
           phx-click="clear_events"
           data-confirm="Clear all buffered telemetry events?"
-          class="px-3 py-1.5 text-xs font-medium text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200 border border-neutral-200 dark:border-neutral-700 rounded bg-white dark:bg-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-700 transition-colors"
+          class="btn-line btn-sm text-(--muted) hover:text-(--text-strong) bg-(--surface) text-xs"
         >
           Clear
         </button>
@@ -156,76 +156,76 @@
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-6">
       <div
         id="stat-total-events"
-        class="p-3 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800/60 rounded"
+        class="card-line p-3"
       >
-        <span class="text-3xs uppercase font-mono tracking-wider text-neutral-400">
+        <span class="text-xs font-mono text-(--muted)">
           Total Events
         </span>
-        <div class="text-xl font-light text-neutral-900 dark:text-neutral-100 mt-1">
+        <div class="text-xl font-normal text-(--text-strong) mt-1">
           {@stats.total}
         </div>
       </div>
 
       <div
         id="stat-http-events"
-        class="p-3 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800/60 rounded"
+        class="card-line p-3"
       >
-        <span class="text-3xs uppercase font-mono tracking-wider text-neutral-400">
+        <span class="text-xs font-mono text-(--muted)">
           HTTP Probes
         </span>
-        <div class="text-xl font-light text-blue-600 dark:text-blue-400 mt-1">
+        <div class="text-xl font-normal text-(--info) mt-1">
           {@stats.http_count}
         </div>
       </div>
 
       <div
         id="stat-sca-events"
-        class="p-3 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800/60 rounded"
+        class="card-line p-3"
       >
-        <span class="text-3xs uppercase font-mono tracking-wider text-neutral-400">
+        <span class="text-xs font-mono text-(--muted)">
           SCA Scans
         </span>
-        <div class="text-xl font-light text-purple-600 dark:text-purple-400 mt-1">
+        <div class="text-xl font-normal text-(--info) mt-1">
           {@stats.sca_count}
         </div>
       </div>
 
       <div
         id="stat-avg-latency"
-        class="p-3 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800/60 rounded"
+        class="card-line p-3"
       >
-        <span class="text-3xs uppercase font-mono tracking-wider text-neutral-400">
+        <span class="text-xs font-mono text-(--muted)">
           Avg HTTP Latency
         </span>
-        <div class="text-xl font-light text-neutral-900 dark:text-neutral-100 mt-1">
-          {@stats.avg_latency_ms} <span class="text-xs text-neutral-400">ms</span>
+        <div class="text-xl font-normal text-(--text-strong) mt-1">
+          {@stats.avg_latency_ms} <span class="text-xs text-(--muted)">ms</span>
         </div>
       </div>
 
       <div
         id="stat-vulnerabilities"
-        class="p-3 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800/60 rounded"
+        class="card-line p-3"
       >
-        <span class="text-3xs uppercase font-mono tracking-wider text-neutral-400">
+        <span class="text-xs font-mono text-(--muted)">
           CVEs Discovered
         </span>
-        <div class="text-xl font-light text-amber-600 dark:text-amber-400 mt-1">
+        <div class="text-xl font-normal text-(--warning) mt-1">
           {@stats.total_vulnerabilities}
         </div>
       </div>
 
       <div
         id="stat-error-events"
-        class="p-3 border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800/60 rounded"
+        class="card-line p-3"
       >
-        <span class="text-3xs uppercase font-mono tracking-wider text-neutral-400">
+        <span class="text-xs font-mono text-(--muted)">
           Probe Errors
         </span>
         <div class={[
-          "text-xl font-light mt-1",
+          "text-xl font-normal mt-1",
           if(@stats.error_count > 0,
-            do: "text-red-600 dark:text-red-400 font-normal",
-            else: "text-neutral-400"
+            do: "text-(--danger) font-normal",
+            else: "text-(--muted)"
           )
         ]}>
           {@stats.error_count}
@@ -234,10 +234,10 @@
     </div>
 
     <%!-- Filter & Documentation Bar --%>
-    <div class="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-neutral-50/70 p-3 border border-neutral-200 dark:bg-neutral-800/40 dark:border-neutral-700 rounded">
+    <div class="card-line p-3 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div class="flex items-center gap-2">
-        <span class="text-xs text-neutral-500 font-mono">Filter by type:</span>
-        <div class="inline-flex rounded border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 p-0.5 text-xs">
+        <span class="text-xs text-(--muted) font-mono">Filter by type:</span>
+        <div class="inline-flex card-line bg-(--surface) p-0.5 text-xs">
           <%= for {label, key} <- [
             {"All", "all"},
             {"HTTP", "http"},
@@ -259,9 +259,8 @@
               class={[
                 "px-2 py-1 rounded transition-colors text-xs font-medium",
                 if(@filter_type == key,
-                  do: "bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900",
-                  else:
-                    "text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+                  do: "bg-(--surface-muted) text-(--on-accent)",
+                  else: "text-(--muted) hover:text-(--text-strong)"
                 )
               ]}
             >
@@ -271,16 +270,16 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-3 text-xs text-neutral-500">
+      <div class="flex items-center gap-3 text-xs text-(--muted)">
         <.link
           navigate={~p"/admin/repositories"}
-          class="hover:text-neutral-900 dark:hover:text-neutral-200 underline decoration-neutral-300"
+          class="hover:text-(--text-strong) underline decoration-neutral-300"
         >
           Repositories &rarr;
         </.link>
         <.link
           navigate={~p"/admin/settings"}
-          class="hover:text-neutral-900 dark:hover:text-neutral-200 underline decoration-neutral-300"
+          class="hover:text-(--text-strong) underline decoration-neutral-300"
         >
           VCS Settings &rarr;
         </.link>
@@ -288,11 +287,11 @@
     </div>
 
     <%!-- Live Events Stream Table --%>
-    <div class="border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 rounded overflow-hidden shadow-2xs">
+    <div class="card-line bg-(--surface) overflow-hidden shadow-2xs">
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs border-collapse">
+        <table class="table-line w-full">
           <thead>
-            <tr class="bg-neutral-50/80 dark:bg-neutral-800/60 border-b border-neutral-200 dark:border-neutral-700 text-neutral-500 uppercase font-mono text-3xs tracking-wider">
+            <tr class="bg-(--surface-muted) border-b border-(--border) text-(--muted) font-mono text-xs">
               <th class="py-2.5 px-4 w-28">Timestamp</th>
               <th class="py-2.5 px-4 w-24">Type</th>
               <th class="py-2.5 px-4">Target / Resource</th>
@@ -304,14 +303,14 @@
           <tbody
             id="telemetry-events-stream"
             phx-update="stream"
-            class="divide-y divide-neutral-100 dark:divide-neutral-800 font-mono"
+            class="divide-y divide-(--border) font-mono"
           >
             <tr
               :for={{dom_id, ev} <- @streams.telemetry_events}
               id={dom_id}
-              class="hover:bg-neutral-50/70 dark:hover:bg-neutral-800/40 transition-colors"
+              class="hover:bg-(--surface-muted) transition-colors"
             >
-              <td class="py-3 px-4 text-neutral-400 whitespace-nowrap text-2xs">
+              <td class="py-3 px-4 text-(--muted) whitespace-nowrap text-2xs">
                 {Calendar.strftime(ev.timestamp, "%H:%M:%S")}.{String.pad_leading(
                   to_string(div(ev.timestamp.microsecond |> elem(0), 1000)),
                   3,
@@ -322,54 +321,54 @@
               <td class="py-3 px-4 whitespace-nowrap">
                 <%= case ev.type do %>
                   <% :http -> %>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-3xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-(--info-soft) text-(--info) border border-(--info)">
                       HTTP
                     </span>
                   <% :uptime -> %>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-3xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-(--success-soft) text-(--success) border border-(--success)">
                       UPTIME
                     </span>
                   <% :incident -> %>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-3xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-(--danger-soft) text-(--danger) border border-(--danger)">
                       INCIDENT
                     </span>
                   <% :web_vitals -> %>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-3xs font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-800">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-(--info-soft) text-(--info) border border-(--info)">
                       WEB VITALS
                     </span>
                   <% :a11y -> %>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-3xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-(--info-soft) text-(--info) border border-(--info)">
                       A11Y WCAG
                     </span>
                   <% :dns -> %>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-3xs font-semibold bg-teal-50 text-teal-700 border border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800">
                       DNS
                     </span>
                   <% :security_headers -> %>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-3xs font-semibold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/60 dark:text-orange-300 dark:border-orange-800">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-(--warning-soft) text-(--warning) border border-(--warning)">
                       SEC HEADERS
                     </span>
                   <% :sca -> %>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-3xs font-semibold bg-purple-50 text-purple-700 border border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-(--info-soft) text-(--info) border border-(--info)">
                       SCA REPO
                     </span>
                   <% :tls -> %>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-3xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-(--warning-soft) text-(--warning) border border-(--warning)">
                       TLS SSL
                     </span>
                   <% _ -> %>
-                    <span class="inline-flex items-center px-2 py-0.5 rounded text-3xs font-semibold bg-neutral-100 text-neutral-700 border border-neutral-300 dark:bg-neutral-800 dark:text-neutral-300">
+                    <span class="inline-flex items-center px-2 py-0.5 text-xs font-semibold bg-(--surface-muted) text-(--muted) card-line">
                       PROBE
                     </span>
                 <% end %>
               </td>
 
               <td class="py-3 px-4">
-                <div class="font-sans font-medium text-neutral-900 dark:text-neutral-100 truncate max-w-sm">
+                <div class="font-sans font-medium text-(--text-strong) truncate max-w-sm">
                   {ev.metadata["server.address"] || ev.metadata["vcs.repository.name"] ||
                     "Internal Target"}
                 </div>
-                <div class="text-3xs text-neutral-400 truncate max-w-sm">
+                <div class="text-xs text-(--muted) truncate max-w-sm">
                   {ev.metadata["url.full"] || ev.metadata["vcs.repository.url"] ||
                     Enum.join(ev.event, ".")}
                 </div>
@@ -377,48 +376,48 @@
 
               <td class="py-3 px-4 whitespace-nowrap">
                 <%= if ev.measurements[:duration_ms] do %>
-                  <span class="text-neutral-700 dark:text-neutral-300 font-medium">
+                  <span class="text-(--muted) font-medium">
                     {ev.measurements[:duration_ms]}ms
                   </span>
                 <% end %>
 
                 <%= if not is_nil(ev.measurements[:response_time_ms]) and is_nil(ev.measurements[:duration_ms]) do %>
-                  <span class="text-neutral-700 dark:text-neutral-300 font-medium">
+                  <span class="text-(--muted) font-medium">
                     {ev.measurements[:response_time_ms]}ms
                   </span>
                 <% end %>
 
                 <%= if ev.type == :web_vitals do %>
-                  <div class="text-2xs text-neutral-600 dark:text-neutral-400">
+                  <div class="text-2xs text-(--muted)">
                     LCP:
-                    <span class="font-medium text-neutral-800 dark:text-neutral-200">
+                    <span class="font-medium text-(--text-strong)">
                       {ev.measurements[:lcp_ms]}ms
                     </span>
                     | Perf:
-                    <span class="font-medium text-emerald-600 dark:text-emerald-400">
+                    <span class="font-medium text-(--success)">
                       {ev.measurements[:performance_score]}/100
                     </span>
                   </div>
                 <% end %>
 
                 <%= if ev.type == :a11y do %>
-                  <div class="text-2xs text-neutral-600 dark:text-neutral-400">
+                  <div class="text-2xs text-(--muted)">
                     <span class={
                       if((ev.measurements[:violations_count] || 0) > 0,
-                        do: "text-red-600 font-semibold",
-                        else: "text-emerald-600 font-medium"
+                        do: "text-(--danger) font-semibold",
+                        else: "text-(--success) font-medium"
                       )
                     }>
                       {ev.measurements[:violations_count]} Violations
                     </span>
-                    <span class="text-neutral-400">
+                    <span class="text-(--muted)">
                       ({ev.measurements[:warnings_count]} Warn)
                     </span>
                   </div>
                 <% end %>
 
                 <%= if ev.type == :dns do %>
-                  <div class="text-2xs text-neutral-600 dark:text-neutral-400">
+                  <div class="text-2xs text-(--muted)">
                     {ev.measurements[:record_count]} Records | SPF: {if ev.measurements[
                                                                           :spf_valid
                                                                         ] == 1, do: "✓", else: "✗"}
@@ -426,7 +425,7 @@
                 <% end %>
 
                 <%= if ev.type == :security_headers do %>
-                  <div class="text-2xs text-neutral-600 dark:text-neutral-400">
+                  <div class="text-2xs text-(--muted)">
                     {ev.measurements[:findings_count]} Findings | HSTS: {if ev.measurements[
                                                                               :hsts_present
                                                                             ] == 1,
@@ -436,12 +435,12 @@
                 <% end %>
 
                 <%= if ev.type == :incident do %>
-                  <div class="text-2xs text-neutral-600 dark:text-neutral-400">
+                  <div class="text-2xs text-(--muted)">
                     <%= if ev.measurements[:duration_seconds] do %>
                       MTTR: <span class="font-medium">{ev.measurements[:duration_seconds]}s</span>
                     <% else %>
                       Failures:
-                      <span class="font-medium text-red-600">
+                      <span class="font-medium text-(--danger)">
                         {ev.measurements[:consecutive_failures]}
                       </span>
                     <% end %>
@@ -449,10 +448,10 @@
                 <% end %>
 
                 <%= if ev.measurements[:vulnerability_count] do %>
-                  <div class="text-2xs text-neutral-500">
+                  <div class="text-2xs text-(--muted)">
                     {ev.measurements[:vulnerability_count]} CVEs
                     <%= if (ev.measurements[:critical_count] || 0) > 0 do %>
-                      <span class="text-red-600 font-semibold">
+                      <span class="text-(--danger) font-semibold">
                         ({ev.measurements[:critical_count]} Crit)
                       </span>
                     <% end %>
@@ -460,7 +459,7 @@
                 <% end %>
 
                 <%= if ev.measurements[:days_until_expiry] do %>
-                  <div class="text-2xs text-neutral-500">
+                  <div class="text-2xs text-(--muted)">
                     {ev.measurements[:days_until_expiry]} days valid
                   </div>
                 <% end %>
@@ -470,12 +469,10 @@
                 <%= if ev.metadata["incident.state"] do %>
                   <% state = ev.metadata["incident.state"] %>
                   <span class={[
-                    "inline-flex items-center px-1.5 py-0.5 rounded text-3xs font-semibold border uppercase",
+                    "inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold border",
                     if(state == "resolved",
-                      do:
-                        "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300",
-                      else:
-                        "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300"
+                      do: "bg-(--success-soft) text-(--success) border-(--success)",
+                      else: "bg-(--danger-soft) text-(--danger) border-(--danger)"
                     )
                   ]}>
                     {state}
@@ -484,12 +481,10 @@
 
                 <%= if ev.metadata["is_up"] != nil do %>
                   <span class={[
-                    "inline-flex items-center px-1.5 py-0.5 rounded text-3xs font-semibold border",
+                    "inline-flex items-center px-1.5 py-0.5 rounded text-xs font-semibold border",
                     if(ev.metadata["is_up"],
-                      do:
-                        "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300",
-                      else:
-                        "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/50 dark:text-red-300"
+                      do: "bg-(--success-soft) text-(--success) border-(--success)",
+                      else: "bg-(--danger-soft) text-(--danger) border-(--danger)"
                     )
                   ]}>
                     {if ev.metadata["is_up"], do: "UP", else: "DOWN"}
@@ -499,12 +494,10 @@
                 <%= if ev.metadata["http.response.status_code"] do %>
                   <% status = ev.metadata["http.response.status_code"] %>
                   <span class={[
-                    "inline-flex items-center px-1.5 py-0.5 rounded text-3xs font-medium border",
+                    "inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium border",
                     if(status < 400,
-                      do:
-                        "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300",
-                      else:
-                        "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/50 dark:text-red-300"
+                      do: "bg-(--success-soft) text-(--success) border-(--success)",
+                      else: "bg-(--danger-soft) text-(--danger) border-(--danger)"
                     )
                   ]}>
                     {status}
@@ -512,13 +505,13 @@
                 <% end %>
 
                 <%= if ev.metadata["error.type"] do %>
-                  <span class="inline-flex items-center px-1.5 py-0.5 rounded text-3xs font-medium bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/50 dark:text-red-300">
+                  <span class="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-(--danger-soft) text-(--danger) border border-(--danger)">
                     {ev.metadata["error.type"]}
                   </span>
                 <% end %>
 
                 <%= if is_nil(ev.metadata["http.response.status_code"]) and is_nil(ev.metadata["error.type"]) and is_nil(ev.metadata["incident.state"]) and is_nil(ev.metadata["is_up"]) do %>
-                  <span class="text-emerald-600 dark:text-emerald-400 text-2xs">
+                  <span class="text-(--success) text-2xs">
                     ✓ OK
                   </span>
                 <% end %>
@@ -529,7 +522,7 @@
                   type="button"
                   phx-click="toggle_details"
                   phx-value-id={ev.id}
-                  class="text-2xs text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100 font-sans underline"
+                  class="text-2xs text-(--muted) hover:text-(--text-strong) font-sans underline"
                 >
                   {if @expanded_id == ev.id, do: "Hide", else: "OTel JSON"}
                 </button>
@@ -540,15 +533,15 @@
       </div>
 
       <%!-- Empty State --%>
-      <div :if={@stats.total == 0} class="py-16 text-center text-neutral-400 text-xs font-light">
+      <div :if={@stats.total == 0} class="py-16 text-center text-(--muted) text-xs font-normal">
         <.icon
           name="hero-radio"
-          class="w-8 h-8 text-neutral-300 dark:text-neutral-600 mx-auto mb-3"
+          class="w-8 h-8 text-(--muted) mx-auto mb-3"
         />
-        <p class="font-normal text-neutral-600 dark:text-neutral-300">
+        <p class="font-normal text-(--muted)">
           No telemetry events captured yet
         </p>
-        <p class="mt-1 text-neutral-400">
+        <p class="mt-1 text-(--muted)">
           Synthetic probes run on scheduled intervals. Click <strong>+ Test HTTP</strong>
           or <strong>+ Test SCA</strong>
           above to preview.
@@ -562,17 +555,17 @@
       <%= if expanded_ev do %>
         <div
           id="otel-json-drawer"
-          class="mt-4 p-4 border border-neutral-300 bg-neutral-900 text-neutral-100 rounded text-xs font-mono shadow-md"
+          class="card-line p-4 mt-4 text-(--muted) text-xs font-mono shadow-md"
         >
-          <div class="flex items-center justify-between border-b border-neutral-800 pb-2 mb-3">
-            <span class="text-amber-400 font-semibold">
+          <div class="flex items-center justify-between border-b border-(--border) pb-2 mb-3">
+            <span class="text-(--warning) font-semibold">
               OpenTelemetry Event Payload (SemConv) — ID #{expanded_ev.id}
             </span>
             <button
               type="button"
               phx-click="toggle_details"
               phx-value-id={expanded_ev.id}
-              class="text-neutral-400 hover:text-white"
+              class="text-(--muted) hover:text-(--on-accent)"
             >
               ✕ Close
             </button>
@@ -580,17 +573,17 @@
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <span class="text-neutral-400 uppercase text-3xs tracking-wider block mb-1">
+              <span class="text-(--muted) text-xs block mb-1">
                 Measurements
               </span>
-              <pre class="bg-neutral-950 p-2.5 rounded text-2xs text-emerald-400 overflow-x-auto">{Jason.encode!(expanded_ev.measurements, pretty: true)}</pre>
+              <pre class="bg-(--surface-muted) p-2.5 rounded text-2xs text-(--success) overflow-x-auto">{Jason.encode!(expanded_ev.measurements, pretty: true)}</pre>
             </div>
 
             <div>
-              <span class="text-neutral-400 uppercase text-3xs tracking-wider block mb-1">
+              <span class="text-(--muted) text-xs block mb-1">
                 Metadata (OTel Attributes)
               </span>
-              <pre class="bg-neutral-950 p-2.5 rounded text-2xs text-blue-300 overflow-x-auto">{Jason.encode!(expanded_ev.metadata, pretty: true)}</pre>
+              <pre class="bg-(--surface-muted) p-2.5 rounded text-2xs text-(--info) overflow-x-auto">{Jason.encode!(expanded_ev.metadata, pretty: true)}</pre>
             </div>
           </div>
         </div>

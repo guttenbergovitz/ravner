@@ -36,9 +36,9 @@ defmodule RavnerWeb.OwnershipLive.DeliveryTest do
       conn = log_in_user(conn, admin)
       {:ok, view, html} = live(conn, ~p"/ownership/delivery")
 
-      assert html =~ "Delivery Management"
+      assert html =~ "Delivery management"
       assert has_element?(view, "span", "Samantha Supervisor")
-      assert has_element?(view, "h4", "Peter PM")
+      assert has_element?(view, "span", "Peter PM")
     end
 
     test "pm supervisor can access delivery hierarchy and see their supervised PMs", %{
@@ -50,7 +50,7 @@ defmodule RavnerWeb.OwnershipLive.DeliveryTest do
       {:ok, view, _html} = live(conn, ~p"/ownership/delivery")
 
       assert has_element?(view, "span", "Samantha Supervisor")
-      assert has_element?(view, "h4", "Peter PM")
+      assert has_element?(view, "span", "Peter PM")
     end
 
     test "regular viewer without delivery role is redirected to /ownership", %{

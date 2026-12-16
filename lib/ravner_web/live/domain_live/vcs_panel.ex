@@ -433,304 +433,202 @@ defmodule RavnerWeb.DomainLive.VcsPanel do
   def render(assigns) do
     ~H"""
     <div id="vcs-panel-component">
-      <%!-- Source Code & Repositories Card --%>
-      <div class="card-line" id="domain-repository-card">
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-sm font-normal tracking-wide uppercase flex items-center gap-2">
-            <.icon name="hero-code-bracket" class="w-4 h-4 text-neutral-500" />
-            Source Code & Repositories
-            <%= if @domain_repos != [] do %>
-              <span class="text-xs font-light text-neutral-400">
-                ({length(@domain_repos)})
-              </span>
-            <% end %>
-          </h2>
-          <%= if @can_manage? and @domain_repos != [] do %>
-            <button
-              type="button"
-              phx-click="open_link_repo"
-              phx-target={@myself}
-              id="link-domain-repo-btn"
-              class="btn-line text-2xs py-1 px-2.5 inline-flex items-center gap-1.5"
-            >
-              <.icon name="hero-plus" class="w-3.5 h-3.5" /> Link Repository
-            </button>
-          <% end %>
+      <RavnerWeb.DS.card id="domain-repository-card" class="p-6">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <RavnerWeb.DS.panel_title>
+            Source code and repositories
+            <span :if={@domain_repos != []} class="font-sans text-sm font-normal text-(--muted)">
+              ({length(@domain_repos)})
+            </span>
+          </RavnerWeb.DS.panel_title>
+          <RavnerWeb.DS.button
+            :if={@can_manage? and @domain_repos != []}
+            id="link-domain-repo-btn"
+            size={:xs}
+            phx-click="open_link_repo"
+            phx-target={@myself}
+          >
+            <.icon name="hero-plus" class="size-3.5" /> Link repository
+          </RavnerWeb.DS.button>
         </div>
 
         <%= if @domain_repos != [] do %>
-          <div class="divide-y divide-neutral-100 dark:divide-neutral-800 border border-neutral-200 dark:border-neutral-700 rounded-md">
-            <%= for repo <- @domain_repos do %>
-              <% is_primary = repo.id == (@primary_repo && @primary_repo.id) %>
-              <div
-                class="p-4 flex items-start justify-between gap-4 hover:bg-neutral-50/50 dark:hover:bg-neutral-800/40 transition-colors"
-                id={"domain-repo-row-#{repo.id}"}
-              >
-                <div class="flex items-start gap-3 min-w-0 flex-1">
-                  <div class="w-9 h-9 rounded bg-neutral-100 flex items-center justify-center shrink-0 dark:bg-neutral-700">
-                    <%= case repo.provider do %>
-                      <% "bitbucket" -> %>
-                        <.icon
-                          name="hero-code-bracket-square"
-                          class="w-5 h-5 text-blue-600 dark:text-blue-400"
-                        />
-                      <% "github" -> %>
-                        <.icon
-                          name="hero-code-bracket-square"
-                          class="w-5 h-5 text-neutral-900 dark:text-neutral-100"
-                        />
-                      <% "gitlab" -> %>
-                        <.icon
-                          name="hero-code-bracket-square"
-                          class="w-5 h-5 text-orange-600 dark:text-orange-400"
-                        />
-                      <% _ -> %>
-                        <.icon name="hero-code-bracket" class="w-5 h-5 text-neutral-400" />
-                    <% end %>
-                  </div>
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-2 flex-wrap">
-                      <a
-                        href={repo.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="text-sm font-medium text-neutral-900 hover:text-blue-600 dark:text-neutral-100 dark:hover:text-blue-400 transition-colors inline-flex items-center gap-1"
-                      >
-                        {repo.external_id || repo.url}
-                        <.icon
-                          name="hero-arrow-top-right-on-square"
-                          class="w-3.5 h-3.5 opacity-60"
-                        />
-                      </a>
-
-                      <span class={[
-                        "text-4xs uppercase tracking-wider px-1.5 py-0.5 rounded border font-mono",
-                        case repo.provider do
-                          "bitbucket" ->
-                            "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800"
-
-                          "github" ->
-                            "bg-neutral-100 text-neutral-800 border-neutral-300 dark:bg-neutral-800 dark:text-neutral-200 dark:border-neutral-700"
-
-                          "gitlab" ->
-                            "bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950 dark:text-orange-300 dark:border-orange-800"
-
-                          _ ->
-                            "bg-neutral-50 text-neutral-600 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700"
-                        end
-                      ]}>
-                        {repo.provider || "git"}
-                      </span>
-
-                      <span class="text-4xs uppercase tracking-widest text-neutral-500 border border-neutral-200 px-1.5 py-0.5 dark:text-neutral-400 dark:border-neutral-700">
-                        {repo.kind}
-                      </span>
-
-                      <%= if is_primary do %>
-                        <span
-                          class="text-4xs uppercase tracking-wider px-1.5 py-0.5 rounded border font-semibold bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800"
-                          title="Primary code repository for this domain"
-                        >
-                          Primary
-                        </span>
-                      <% else %>
-                        <%= cond do %>
-                          <% MapSet.member?(@app_repo_ids, repo.id) -> %>
-                            <span
-                              class="text-4xs uppercase tracking-wider px-1.5 py-0.5 rounded border bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950 dark:text-indigo-300 dark:border-indigo-800"
-                              title="Inherited from assigned Application"
-                            >
-                              Application Repo
-                            </span>
-                          <% repo.domain_id == @domain.id -> %>
-                            <span
-                              class="text-4xs uppercase tracking-wider px-1.5 py-0.5 rounded border bg-neutral-100 text-neutral-600 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700"
-                              title="Domain component repository"
-                            >
-                              Component
-                            </span>
-                          <% true -> %>
-                            <span
-                              class="text-4xs uppercase tracking-wider px-1.5 py-0.5 rounded border bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800"
-                              title="Shared from assigned project"
-                            >
-                              Project Repo
-                            </span>
-                        <% end %>
-                      <% end %>
-
-                      <%= if repo.default_branch do %>
-                        <span class="text-4xs text-neutral-400 font-mono flex items-center gap-1">
-                          <.icon name="hero-arrow-path" class="w-3 h-3" />
-                          {repo.default_branch}
-                        </span>
-                      <% end %>
-
-                      <%!-- Security / SCA status badge --%>
-                      <%= case repo.scan_status do %>
-                        <% "clean" -> %>
-                          <span
-                            class="text-4xs uppercase tracking-wider px-1.5 py-0.5 rounded border font-mono bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800 inline-flex items-center gap-1"
-                            title="0 known dependencies vulnerabilities discovered"
-                          >
-                            <.icon
-                              name="hero-shield-check"
-                              class="w-3 h-3 text-emerald-600"
-                            /> Clean
-                          </span>
-                        <% "vulnerable" -> %>
-                          <.link
-                            navigate={~p"/domains/#{@domain.id}/security?tab=cves"}
-                            class="text-4xs uppercase tracking-wider px-1.5 py-0.5 rounded border font-mono bg-red-50 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-800 hover:bg-red-100 dark:hover:bg-red-900 inline-flex items-center gap-1 transition-colors"
-                            title={"#{repo.vulnerability_count} vulnerabilities detected. Click to view in security report."}
-                          >
-                            <.icon
-                              name="hero-shield-exclamation"
-                              class="w-3 h-3 text-red-600"
-                            />
-                            <span>{repo.vulnerability_count} CVEs</span>
-                            <%= if repo.critical_vuln_count > 0 do %>
-                              <span class="font-bold text-4xs">
-                                ({repo.critical_vuln_count} crit)
-                              </span>
-                            <% end %>
-                          </.link>
-                        <% "scanning" -> %>
-                          <span class="text-4xs uppercase tracking-wider px-1.5 py-0.5 rounded border font-mono bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800 inline-flex items-center gap-1 animate-pulse">
-                            <.icon
-                              name="hero-arrow-path"
-                              class="w-3 h-3 animate-spin text-amber-600"
-                            /> Scanning...
-                          </span>
-                        <% _ -> %>
-                          <span
-                            class="text-4xs uppercase tracking-wider px-1.5 py-0.5 rounded border font-mono bg-neutral-100 text-neutral-500 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700 inline-flex items-center gap-1 opacity-70"
-                            title="Dependencies not yet scanned for CVEs"
-                          >
-                            <.icon
-                              name="hero-shield-exclamation"
-                              class="w-3 h-3 text-neutral-400"
-                            /> Unscanned
-                          </span>
-                      <% end %>
-                    </div>
-
-                    <%!-- Live commit pulse --%>
-                    <%= if repo.last_commit_hash do %>
-                      <div class="mt-2 flex items-center gap-2 text-xs text-neutral-600 dark:text-neutral-300 flex-wrap">
-                        <span class="font-mono text-3xs bg-neutral-100 dark:bg-neutral-700 px-1.5 py-0.2 rounded border border-neutral-200 dark:border-neutral-600">
-                          {String.slice(repo.last_commit_hash, 0, 7)}
-                        </span>
-                        <span class="font-normal text-neutral-900 dark:text-neutral-100 truncate max-w-sm sm:max-w-md">
-                          {repo.last_commit_message}
-                        </span>
-                        <span class="text-neutral-400 text-2xs flex items-center gap-1">
-                          by {repo.last_commit_author || "committer"}
-                          <%= if repo.last_commit_at do %>
-                            <span>
-                              • {format_relative_timestamp(repo.last_commit_at)}
-                            </span>
-                          <% end %>
-                        </span>
-                      </div>
-                    <% else %>
-                      <div class="mt-1.5 text-xs text-neutral-400 italic flex items-center gap-1">
-                        <.icon name="hero-clock" class="w-3 h-3" />
-                        <span>No commit history synced yet</span>
-                      </div>
-                    <% end %>
-
-                    <%!-- Tech Stack detected from repo --%>
-                    <%= if repo.technology || repo.main_language do %>
-                      <div class="mt-2.5 flex items-center gap-1.5 flex-wrap">
-                        <span class="text-4xs uppercase tracking-wider text-neutral-400 font-medium mr-1">
-                          Repo Stack:
-                        </span>
-                        <%= for tech <- String.split(repo.technology || repo.main_language || "", ",", trim: true) do %>
-                          <span class="text-3xs px-2 py-0.5 rounded border border-neutral-200 bg-neutral-50 text-neutral-700 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 font-mono">
-                            {String.trim(tech)}
-                          </span>
-                        <% end %>
-                      </div>
-                    <% end %>
-                  </div>
-                </div>
-
-                <div class="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    phx-click="scan_repo"
-                    phx-target={@myself}
-                    phx-value-id={repo.id}
-                    id={"scan-domain-repo-#{repo.id}"}
-                    class="btn-line text-2xs py-1 px-2 inline-flex items-center gap-1 text-emerald-700 border-emerald-300 hover:bg-emerald-50 dark:text-emerald-300 dark:border-emerald-700 dark:hover:bg-emerald-950"
-                    title="Scan repository dependencies for CVE vulnerabilities via OSV.dev"
+          <ul class="mt-5 flex flex-col gap-3">
+            <li
+              :for={repo <- @domain_repos}
+              id={"domain-repo-row-#{repo.id}"}
+              class="flex flex-wrap items-start justify-between gap-4 rounded-[9px] border border-(--border) p-4"
+            >
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <.icon name="hero-code-bracket-square" class="size-4 shrink-0 text-(--muted)" />
+                  <a
+                    href={repo.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1 text-sm font-medium text-(--text-strong) hover:underline"
                   >
-                    <.icon name="hero-shield-check" class="w-3.5 h-3.5" /> Scan
-                  </button>
+                    {repo.external_id || repo.url}
+                    <.icon name="hero-arrow-top-right-on-square" class="size-3 text-(--muted)" />
+                  </a>
+                  <RavnerWeb.DS.tag>{repo.provider || "git"}</RavnerWeb.DS.tag>
+                  <RavnerWeb.DS.tag>{repo.kind}</RavnerWeb.DS.tag>
 
-                  <button
-                    type="button"
-                    phx-click="sync_repo"
-                    phx-target={@myself}
-                    phx-value-id={repo.id}
-                    class="btn-line text-2xs py-1 px-2 inline-flex items-center gap-1"
-                    title="Sync latest commits and tech stack"
-                  >
-                    <.icon name="hero-arrow-path" class="w-3.5 h-3.5" /> Sync
-                  </button>
-
-                  <%= if @can_manage? do %>
-                    <%= if not is_primary do %>
-                      <button
-                        type="button"
-                        phx-click="set_primary_repo"
-                        phx-target={@myself}
-                        phx-value-id={repo.id}
-                        id={"set-primary-repo-#{repo.id}"}
-                        class="text-2xs text-neutral-500 hover:text-neutral-900 underline dark:text-neutral-400 dark:hover:text-neutral-200"
-                        title="Designate as primary repository for this domain"
+                  <%= cond do %>
+                    <% repo.id == (@primary_repo && @primary_repo.id) -> %>
+                      <RavnerWeb.DS.status_badge
+                        tone={:success}
+                        title="Primary code repository for this domain"
                       >
-                        Make Primary
-                      </button>
-                    <% end %>
+                        Primary
+                      </RavnerWeb.DS.status_badge>
+                    <% MapSet.member?(@app_repo_ids, repo.id) -> %>
+                      <RavnerWeb.DS.status_badge
+                        tone={:info}
+                        title="Inherited from an assigned application"
+                      >
+                        Application repo
+                      </RavnerWeb.DS.status_badge>
+                    <% repo.domain_id == @domain.id -> %>
+                      <RavnerWeb.DS.status_badge tone={:neutral} title="Domain component repository">
+                        Component
+                      </RavnerWeb.DS.status_badge>
+                    <% true -> %>
+                      <RavnerWeb.DS.status_badge tone={:warning} title="Shared from assigned project">
+                        Project repo
+                      </RavnerWeb.DS.status_badge>
+                  <% end %>
 
-                    <button
-                      type="button"
-                      phx-click="unlink_repo"
-                      phx-target={@myself}
-                      phx-value-id={repo.id}
-                      data-confirm="Are you sure you want to unlink this repository from the domain?"
-                      class="p-1 text-neutral-400 hover:text-red-600 transition-colors"
-                      title="Unlink repository"
-                    >
-                      <.icon name="hero-trash" class="w-4 h-4" />
-                    </button>
+                  <span
+                    :if={repo.default_branch}
+                    class="inline-flex items-center gap-1 text-xs text-(--muted)"
+                  >
+                    <.icon name="hero-arrow-path" class="size-3" />
+                    {repo.default_branch}
+                  </span>
+
+                  <%= case repo.scan_status do %>
+                    <% "clean" -> %>
+                      <RavnerWeb.DS.status_badge
+                        tone={:success}
+                        title="No known dependency vulnerabilities"
+                      >
+                        Clean
+                      </RavnerWeb.DS.status_badge>
+                    <% "vulnerable" -> %>
+                      <.link
+                        navigate={~p"/domains/#{@domain.id}/security?tab=cves"}
+                        title={"#{repo.vulnerability_count} vulnerabilities detected. Open the security report."}
+                      >
+                        <RavnerWeb.DS.status_badge tone={:danger}>
+                          {repo.vulnerability_count} CVEs{if repo.critical_vuln_count > 0,
+                            do: " (#{repo.critical_vuln_count} critical)",
+                            else: ""}
+                        </RavnerWeb.DS.status_badge>
+                      </.link>
+                    <% "scanning" -> %>
+                      <RavnerWeb.DS.status_badge tone={:info}>
+                        <.icon name="hero-arrow-path" class="size-3 animate-spin" /> Scanning
+                      </RavnerWeb.DS.status_badge>
+                    <% _ -> %>
+                      <RavnerWeb.DS.status_badge
+                        tone={:neutral}
+                        title="Dependencies not yet scanned for CVEs"
+                      >
+                        Unscanned
+                      </RavnerWeb.DS.status_badge>
                   <% end %>
                 </div>
+
+                <%= if repo.last_commit_hash do %>
+                  <div class="mt-2 flex flex-wrap items-center gap-2 text-xs text-(--muted)">
+                    <RavnerWeb.DS.tag>{String.slice(repo.last_commit_hash, 0, 7)}</RavnerWeb.DS.tag>
+                    <span class="max-w-sm truncate text-(--text)">{repo.last_commit_message}</span>
+                    <span>
+                      by {repo.last_commit_author || "committer"}<span :if={repo.last_commit_at}> · {format_relative_timestamp(repo.last_commit_at)}</span>
+                    </span>
+                  </div>
+                <% else %>
+                  <p class="mt-2 text-xs text-(--muted)">No commit history synced yet.</p>
+                <% end %>
+
+                <div
+                  :if={repo.technology || repo.main_language}
+                  class="mt-3 flex flex-wrap items-center gap-1.5"
+                >
+                  <span class="text-xs text-(--muted)">Stack</span>
+                  <RavnerWeb.DS.tag :for={
+                    tech <- String.split(repo.technology || repo.main_language || "", ",", trim: true)
+                  }>
+                    {String.trim(tech)}
+                  </RavnerWeb.DS.tag>
+                </div>
               </div>
-            <% end %>
-          </div>
+
+              <div class="flex shrink-0 flex-wrap items-center gap-2">
+                <RavnerWeb.DS.button
+                  id={"scan-domain-repo-#{repo.id}"}
+                  size={:xs}
+                  phx-click="scan_repo"
+                  phx-target={@myself}
+                  phx-value-id={repo.id}
+                  title="Scan repository dependencies for CVEs via OSV.dev"
+                >
+                  <.icon name="hero-shield-check" class="size-3.5" /> Scan
+                </RavnerWeb.DS.button>
+                <RavnerWeb.DS.button
+                  size={:xs}
+                  phx-click="sync_repo"
+                  phx-target={@myself}
+                  phx-value-id={repo.id}
+                  title="Sync latest commits and tech stack"
+                >
+                  <.icon name="hero-arrow-path" class="size-3.5" /> Sync
+                </RavnerWeb.DS.button>
+
+                <%= if @can_manage? do %>
+                  <RavnerWeb.DS.button
+                    :if={repo.id != (@primary_repo && @primary_repo.id)}
+                    id={"set-primary-repo-#{repo.id}"}
+                    size={:xs}
+                    phx-click="set_primary_repo"
+                    phx-target={@myself}
+                    phx-value-id={repo.id}
+                    title="Designate as the primary repository for this domain"
+                  >
+                    Make primary
+                  </RavnerWeb.DS.button>
+                  <RavnerWeb.DS.button
+                    size={:xs}
+                    aria-label="Unlink repository"
+                    title="Unlink repository"
+                    phx-click="unlink_repo"
+                    phx-target={@myself}
+                    phx-value-id={repo.id}
+                    data-confirm="Unlink this repository from the domain?"
+                  >
+                    <.icon name="hero-trash" class="size-3.5" />
+                  </RavnerWeb.DS.button>
+                <% end %>
+              </div>
+            </li>
+          </ul>
         <% else %>
-          <div class="py-6 text-center border border-dashed border-neutral-200 bg-neutral-50/50 dark:border-neutral-700 dark:bg-neutral-800/50 rounded">
-            <.icon name="hero-code-bracket" class="w-8 h-8 text-neutral-300 mx-auto mb-2" />
-            <p class="text-xs font-light text-neutral-400 max-w-sm mx-auto mb-3">
-              No code repository linked to this domain. Link a Bitbucket, GitHub, or GitLab repo to monitor commits, branch, and enrich technical stack evidence.
-            </p>
-            <%= if @can_manage? do %>
-              <button
-                type="button"
+          <RavnerWeb.DS.empty_block title="No code repository linked" class="mt-5">
+            Link a Bitbucket, GitHub or GitLab repository to monitor commits, branches and the tech stack.
+            <div :if={@can_manage?} class="mt-4">
+              <RavnerWeb.DS.button
+                id="link-domain-repo-btn"
+                size={:xs}
                 phx-click="open_link_repo"
                 phx-target={@myself}
-                id="link-domain-repo-btn"
-                class="btn-line text-xs py-1 px-3 inline-flex items-center gap-1"
               >
-                <.icon name="hero-plus" class="w-3.5 h-3.5" /> Link Repository
-              </button>
-            <% end %>
-          </div>
+                <.icon name="hero-plus" class="size-3.5" /> Link repository
+              </RavnerWeb.DS.button>
+            </div>
+          </RavnerWeb.DS.empty_block>
         <% end %>
-      </div>
+      </RavnerWeb.DS.card>
 
       <DomainModals.link_repo_modal
         :if={@linking_repo?}

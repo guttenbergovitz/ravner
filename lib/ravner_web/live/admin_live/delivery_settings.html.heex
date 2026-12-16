@@ -3,24 +3,24 @@
   current_scope={@current_scope}
   current_path={assigns[:current_path]}
 >
-  <div class="max-w-4xl mx-auto px-6 py-8">
+  <div class="page-container py-8">
     <div class="flex items-center justify-between mb-8">
       <div>
-        <h1 class="text-2xl font-light tracking-tight">Delivery Settings</h1>
-        <p class="text-sm font-light text-neutral-500 mt-1">
+        <h1 class="font-display text-3xl text-(--text-strong)">Delivery Settings</h1>
+        <p class="text-sm font-normal text-(--muted) mt-1">
           Configure encrypted email, SMS, and ChatOps (Slack, Teams, Discord, Telegram) delivery providers.
         </p>
       </div>
       <div class="flex items-center gap-3">
         <.link
           navigate={~p"/admin/settings/notifications"}
-          class="px-3 py-1.5 text-xs font-medium border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors dark:border-neutral-700 dark:hover:bg-neutral-800"
+          class="btn-line btn-sm text-xs"
         >
           Routing Rules &rarr;
         </.link>
         <.link
           navigate={~p"/admin/settings"}
-          class="text-xs text-neutral-400 hover:text-neutral-600 transition-colors"
+          class="text-xs text-(--muted) hover:text-(--muted) transition-colors"
         >
           &larr; Settings
         </.link>
@@ -30,7 +30,7 @@
     <%!-- Tabs --%>
     <div
       id="delivery-tabs"
-      class="flex bg-neutral-100 p-1 rounded-lg dark:bg-neutral-800 mb-8 w-fit"
+      class="flex bg-(--surface-muted) p-1 rounded-lg mb-8 w-fit"
     >
       <button
         :for={tab <- [:email, :sms, :chatops]}
@@ -38,10 +38,10 @@
         phx-click="set_tab"
         phx-value-tab={tab}
         class={[
-          "px-5 py-2 text-xs font-medium rounded-md transition-colors cursor-pointer uppercase tracking-wide",
+          "px-5 py-2 text-xs font-medium rounded-md transition-colors cursor-pointer",
           @active_tab == tab &&
-            "bg-white text-neutral-900 shadow-sm dark:bg-neutral-700 dark:text-neutral-100",
-          @active_tab != tab && "text-neutral-500 hover:text-neutral-700 dark:text-neutral-400"
+            "bg-(--surface) text-(--text-strong) shadow-sm",
+          @active_tab != tab && "text-(--muted) hover:text-(--muted)"
         ]}
       >
         {if(tab == :chatops, do: "ChatOps", else: tab)}
@@ -53,9 +53,9 @@
       <div class={[
         "mb-6 px-4 py-3 rounded-lg text-sm",
         elem(@test_result, 0) == :ok &&
-          "bg-green-50 text-green-800 border border-green-200 dark:bg-green-900/10 dark:text-green-300 dark:border-green-800",
+          "bg-(--success-soft) text-(--success) border border-(--success)",
         elem(@test_result, 0) == :error &&
-          "bg-red-50 text-red-800 border border-red-200 dark:bg-red-900/10 dark:text-red-300 dark:border-red-800"
+          "bg-(--danger-soft) text-(--danger) border border-(--danger)"
       ]}>
         {elem(@test_result, 1)}
       </div>
@@ -65,7 +65,7 @@
     <%= if @active_tab == :email do %>
       <form phx-submit="save_email" class="space-y-6">
         <%!-- Provider selector --%>
-        <div class="border border-neutral-200 p-6 dark:border-neutral-700">
+        <div class="card-line p-6">
           <h2 class="text-sm font-medium mb-4">Email Provider</h2>
 
           <div class="grid grid-cols-5 gap-2 mb-6">
@@ -75,9 +75,9 @@
               class={[
                 "border rounded-lg p-3 text-center cursor-pointer transition-colors",
                 current_email == id &&
-                  "border-neutral-900 bg-neutral-50 dark:border-neutral-300 dark:bg-neutral-800",
+                  "border-(--border-strong) bg-(--surface-muted)",
                 current_email != id &&
-                  "border-neutral-200 hover:border-neutral-400 dark:border-neutral-700 dark:hover:border-neutral-500"
+                  "border-(--border) hover:border-(--border-strong)"
               ]}
             >
               <input
@@ -95,18 +95,18 @@
           <%!-- Common fields --%>
           <div class="grid grid-cols-2 gap-4 mb-6">
             <div>
-              <label class="text-3xs uppercase tracking-wide text-neutral-500">
+              <label class="text-xs text-(--muted)">
                 From Name
               </label>
               <input
                 type="text"
                 name="from_name"
                 value={Map.get(@settings, "email_from_name", "Ravner")}
-                class="block w-full text-sm border border-neutral-200 rounded px-3 py-2 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+                class="input-line w-full mt-1"
               />
             </div>
             <div>
-              <label class="text-3xs uppercase tracking-wide text-neutral-500">
+              <label class="text-xs text-(--muted)">
                 From Address
               </label>
               <input
@@ -114,7 +114,7 @@
                 name="from_address"
                 value={Map.get(@settings, "email_from_address", "")}
                 placeholder="noreply@yourdomain.com"
-                class="block w-full text-sm border border-neutral-200 rounded px-3 py-2 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+                class="input-line w-full mt-1"
               />
             </div>
           </div>
@@ -127,7 +127,7 @@
             <%= if current_email == "smtp" do %>
               <div class="grid grid-cols-2 gap-4">
                 <div>
-                  <label class="text-3xs uppercase tracking-wide text-neutral-500">
+                  <label class="text-xs text-(--muted)">
                     SMTP Host
                   </label>
                   <input
@@ -135,11 +135,11 @@
                     name="smtp_host"
                     value={Map.get(@settings, "email_smtp_host", "")}
                     placeholder="smtp.example.com"
-                    class="block w-full text-sm border border-neutral-200 rounded px-3 py-2 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+                    class="input-line w-full mt-1"
                   />
                 </div>
                 <div>
-                  <label class="text-3xs uppercase tracking-wide text-neutral-500">
+                  <label class="text-xs text-(--muted)">
                     SMTP Port
                   </label>
                   <input
@@ -147,29 +147,29 @@
                     name="smtp_port"
                     value={Map.get(@settings, "email_smtp_port", "587")}
                     placeholder="587"
-                    class="block w-full text-sm border border-neutral-200 rounded px-3 py-2 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+                    class="input-line w-full mt-1"
                   />
                 </div>
                 <div>
-                  <label class="text-3xs uppercase tracking-wide text-neutral-500">
+                  <label class="text-xs text-(--muted)">
                     Username
                   </label>
                   <input
                     type="text"
                     name="smtp_username"
                     value={Map.get(@settings, "email_smtp_username", "")}
-                    class="block w-full text-sm border border-neutral-200 rounded px-3 py-2 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+                    class="input-line w-full mt-1"
                   />
                 </div>
                 <div>
-                  <label class="text-3xs uppercase tracking-wide text-neutral-500">
+                  <label class="text-xs text-(--muted)">
                     Password
                   </label>
                   <input
                     type="password"
                     name="smtp_password"
                     placeholder="••••••••"
-                    class="block w-full text-sm border border-neutral-200 rounded px-3 py-2 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+                    class="input-line w-full mt-1"
                   />
                 </div>
               </div>
@@ -179,7 +179,7 @@
             <%= if current_email == "aws_ses" do %>
               <div class="grid grid-cols-3 gap-4">
                 <div>
-                  <label class="text-3xs uppercase tracking-wide text-neutral-500">
+                  <label class="text-xs text-(--muted)">
                     Region
                   </label>
                   <input
@@ -187,29 +187,29 @@
                     name="ses_region"
                     value={Map.get(@settings, "email_ses_region", "eu-central-1")}
                     placeholder="eu-central-1"
-                    class="block w-full text-sm border border-neutral-200 rounded px-3 py-2 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+                    class="input-line w-full mt-1"
                   />
                 </div>
                 <div>
-                  <label class="text-3xs uppercase tracking-wide text-neutral-500">
+                  <label class="text-xs text-(--muted)">
                     Access Key
                   </label>
                   <input
                     type="text"
                     name="ses_access_key"
                     value={Map.get(@settings, "email_ses_access_key", "")}
-                    class="block w-full text-sm border border-neutral-200 rounded px-3 py-2 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+                    class="input-line w-full mt-1"
                   />
                 </div>
                 <div>
-                  <label class="text-3xs uppercase tracking-wide text-neutral-500">
+                  <label class="text-xs text-(--muted)">
                     Secret Key
                   </label>
                   <input
                     type="password"
                     name="ses_secret_key"
                     placeholder="••••••••"
-                    class="block w-full text-sm border border-neutral-200 rounded px-3 py-2 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+                    class="input-line w-full mt-1"
                   />
                 </div>
               </div>
@@ -218,14 +218,14 @@
             <%!-- SendGrid --%>
             <%= if current_email == "sendgrid" do %>
               <div>
-                <label class="text-3xs uppercase tracking-wide text-neutral-500">
+                <label class="text-xs text-(--muted)">
                   API Key
                 </label>
                 <input
                   type="password"
                   name="sendgrid_api_key"
                   placeholder="SG.xxxx..."
-                  class="block w-full text-sm border border-neutral-200 rounded px-3 py-2 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+                  class="input-line w-full mt-1"
                 />
               </div>
             <% end %>
@@ -234,18 +234,18 @@
             <%= if current_email == "mailgun" do %>
               <div class="grid grid-cols-2 gap-4">
                 <div>
-                  <label class="text-3xs uppercase tracking-wide text-neutral-500">
+                  <label class="text-xs text-(--muted)">
                     API Key
                   </label>
                   <input
                     type="password"
                     name="mailgun_api_key"
                     placeholder="key-xxxx..."
-                    class="block w-full text-sm border border-neutral-200 rounded px-3 py-2 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+                    class="input-line w-full mt-1"
                   />
                 </div>
                 <div>
-                  <label class="text-3xs uppercase tracking-wide text-neutral-500">
+                  <label class="text-xs text-(--muted)">
                     Domain
                   </label>
                   <input
@@ -253,7 +253,7 @@
                     name="mailgun_domain"
                     value={Map.get(@settings, "email_mailgun_domain", "")}
                     placeholder="mg.yourdomain.com"
-                    class="block w-full text-sm border border-neutral-200 rounded px-3 py-2 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+                    class="input-line w-full mt-1"
                   />
                 </div>
               </div>
@@ -262,14 +262,14 @@
             <%!-- Postmark --%>
             <%= if current_email == "postmark" do %>
               <div>
-                <label class="text-3xs uppercase tracking-wide text-neutral-500">
+                <label class="text-xs text-(--muted)">
                   Server Token
                 </label>
                 <input
                   type="password"
                   name="postmark_api_key"
                   placeholder="xxxx-xxxx-xxxx..."
-                  class="block w-full text-sm border border-neutral-200 rounded px-3 py-2 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+                  class="input-line w-full mt-1"
                 />
               </div>
             <% end %>
@@ -279,7 +279,7 @@
         <div class="flex items-center justify-between">
           <button
             type="submit"
-            class="px-5 py-2 text-xs font-medium bg-neutral-900 text-white rounded-lg hover:bg-neutral-800 transition-colors dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200 cursor-pointer"
+            class="px-5 py-2 text-xs font-medium bg-(--surface-muted) text-(--on-accent) rounded-lg hover:bg-(--surface-muted) transition-colors cursor-pointer"
           >
             Save Email Settings
           </button>
@@ -287,7 +287,7 @@
       </form>
 
       <%!-- Test email --%>
-      <div class="border border-neutral-200 p-6 mt-6 dark:border-neutral-700">
+      <div class="card-line p-6 mt-6">
         <h3 class="text-sm font-medium mb-3">Send Test Email</h3>
         <form phx-submit="test_email" class="flex gap-3">
           <input
@@ -295,11 +295,11 @@
             name="to"
             placeholder="recipient@example.com"
             required
-            class="flex-1 text-sm border border-neutral-200 rounded px-3 py-2 dark:border-neutral-700 dark:bg-neutral-800"
+            class="input-line w-full flex-1"
           />
           <button
             type="submit"
-            class="px-4 py-2 text-xs font-medium border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors dark:border-neutral-700 dark:hover:bg-neutral-800 cursor-pointer"
+            class="btn-line btn-sm text-xs"
           >
             Send Test
           </button>
@@ -310,7 +310,7 @@
     <%!-- SMS TAB --%>
     <%= if @active_tab == :sms do %>
       <form phx-submit="save_sms" class="space-y-6">
-        <div class="border border-neutral-200 p-6 dark:border-neutral-700">
+        <div class="card-line p-6">
           <h2 class="text-sm font-medium mb-4">SMS Provider</h2>
 
           <div class="grid grid-cols-3 gap-3 mb-6">
@@ -320,9 +320,9 @@
               class={[
                 "border rounded-lg p-4 text-center cursor-pointer transition-colors",
                 current_sms == id &&
-                  "border-neutral-900 bg-neutral-50 dark:border-neutral-300 dark:bg-neutral-800",
+                  "border-(--border-strong) bg-(--surface-muted)",
                 current_sms != id &&
-                  "border-neutral-200 hover:border-neutral-400 dark:border-neutral-700 dark:hover:border-neutral-500"
+                  "border-(--border) hover:border-(--border-strong)"
               ]}
             >
               <input
@@ -343,17 +343,17 @@
           <%= if current_sms == "aws_sns" do %>
             <div class="grid grid-cols-2 gap-4">
               <div>
-                <label class="text-3xs uppercase tracking-wide text-neutral-500">Region</label>
+                <label class="text-xs text-(--muted)">Region</label>
                 <input
                   type="text"
                   name="sns_region"
                   value={Map.get(@settings, "sms_sns_region", "eu-central-1")}
                   placeholder="eu-central-1"
-                  class="block w-full text-sm border border-neutral-200 rounded px-3 py-2 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+                  class="input-line w-full mt-1"
                 />
               </div>
               <div>
-                <label class="text-3xs uppercase tracking-wide text-neutral-500">
+                <label class="text-xs text-(--muted)">
                   Sender ID
                 </label>
                 <input
@@ -361,29 +361,29 @@
                   name="sns_sender_id"
                   value={Map.get(@settings, "sms_sns_sender_id", "Ravner")}
                   placeholder="Ravner"
-                  class="block w-full text-sm border border-neutral-200 rounded px-3 py-2 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+                  class="input-line w-full mt-1"
                 />
               </div>
               <div>
-                <label class="text-3xs uppercase tracking-wide text-neutral-500">
+                <label class="text-xs text-(--muted)">
                   Access Key
                 </label>
                 <input
                   type="text"
                   name="sns_access_key"
                   value={Map.get(@settings, "sms_sns_access_key", "")}
-                  class="block w-full text-sm border border-neutral-200 rounded px-3 py-2 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+                  class="input-line w-full mt-1"
                 />
               </div>
               <div>
-                <label class="text-3xs uppercase tracking-wide text-neutral-500">
+                <label class="text-xs text-(--muted)">
                   Secret Key
                 </label>
                 <input
                   type="password"
                   name="sns_secret_key"
                   placeholder="••••••••"
-                  class="block w-full text-sm border border-neutral-200 rounded px-3 py-2 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+                  class="input-line w-full mt-1"
                 />
               </div>
             </div>
@@ -393,29 +393,29 @@
           <%= if current_sms == "twilio" do %>
             <div class="grid grid-cols-3 gap-4">
               <div>
-                <label class="text-3xs uppercase tracking-wide text-neutral-500">
+                <label class="text-xs text-(--muted)">
                   Account SID
                 </label>
                 <input
                   type="text"
                   name="twilio_account_sid"
                   value={Map.get(@settings, "sms_twilio_account_sid", "")}
-                  class="block w-full text-sm border border-neutral-200 rounded px-3 py-2 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+                  class="input-line w-full mt-1"
                 />
               </div>
               <div>
-                <label class="text-3xs uppercase tracking-wide text-neutral-500">
+                <label class="text-xs text-(--muted)">
                   Auth Token
                 </label>
                 <input
                   type="password"
                   name="twilio_auth_token"
                   placeholder="••••••••"
-                  class="block w-full text-sm border border-neutral-200 rounded px-3 py-2 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+                  class="input-line w-full mt-1"
                 />
               </div>
               <div>
-                <label class="text-3xs uppercase tracking-wide text-neutral-500">
+                <label class="text-xs text-(--muted)">
                   From Number
                 </label>
                 <input
@@ -423,7 +423,7 @@
                   name="twilio_from_number"
                   value={Map.get(@settings, "sms_twilio_from_number", "")}
                   placeholder="+1234567890"
-                  class="block w-full text-sm border border-neutral-200 rounded px-3 py-2 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+                  class="input-line w-full mt-1"
                 />
               </div>
             </div>
@@ -431,7 +431,7 @@
 
           <%!-- Log (no fields) --%>
           <%= if current_sms == "log" do %>
-            <p class="text-sm text-neutral-500">
+            <p class="text-sm text-(--muted)">
               Log adapter prints SMS messages to the console. No configuration needed. Use for development/testing.
             </p>
           <% end %>
@@ -439,14 +439,14 @@
 
         <button
           type="submit"
-          class="px-5 py-2 text-xs font-medium bg-neutral-900 text-white rounded-lg hover:bg-neutral-800 transition-colors dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200 cursor-pointer"
+          class="px-5 py-2 text-xs font-medium bg-(--surface-muted) text-(--on-accent) rounded-lg hover:bg-(--surface-muted) transition-colors cursor-pointer"
         >
           Save SMS Settings
         </button>
       </form>
 
       <%!-- Test SMS --%>
-      <div class="border border-neutral-200 p-6 mt-6 dark:border-neutral-700">
+      <div class="card-line p-6 mt-6">
         <h3 class="text-sm font-medium mb-3">Send Test SMS</h3>
         <form phx-submit="test_sms" class="flex gap-3">
           <input
@@ -454,11 +454,11 @@
             name="to"
             placeholder="+48123456789"
             required
-            class="flex-1 text-sm border border-neutral-200 rounded px-3 py-2 dark:border-neutral-700 dark:bg-neutral-800"
+            class="input-line w-full flex-1"
           />
           <button
             type="submit"
-            class="px-4 py-2 text-xs font-medium border border-neutral-200 rounded-lg hover:bg-neutral-50 transition-colors dark:border-neutral-700 dark:hover:bg-neutral-800 cursor-pointer"
+            class="btn-line btn-sm text-xs"
           >
             Send Test
           </button>
@@ -469,7 +469,7 @@
     <%!-- CHATOPS TAB --%>
     <%= if @active_tab == :chatops do %>
       <div id="chatops-settings-panel" class="space-y-6">
-        <div class="border border-neutral-200 bg-neutral-50/70 px-5 py-4 text-xs text-neutral-600 dark:border-neutral-700 dark:bg-neutral-800/40 dark:text-neutral-300">
+        <div class="card-line bg-(--surface-muted) px-5 py-4 text-xs text-(--muted)">
           Webhook URLs and bot tokens are encrypted at rest with AES-256-GCM and are never displayed again after saving.
           Leave a secret input blank when updating other fields to preserve the stored credential.
         </div>
@@ -477,7 +477,7 @@
         <div
           :for={channel <- @chatops_channels}
           id={"chatops-card-#{channel.id}"}
-          class="border border-neutral-200 p-6 dark:border-neutral-700"
+          class="card-line p-6"
         >
           <% status =
             Map.get(@chatops_status, channel.id, %{
@@ -489,21 +489,21 @@
 
           <div class="flex items-start justify-between gap-4 mb-5">
             <div>
-              <h2 class="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+              <h2 class="text-sm font-medium text-(--text-strong)">
                 {channel.label}
               </h2>
-              <p class="text-xs text-neutral-500 mt-0.5">{channel.description}</p>
+              <p class="text-xs text-(--muted) mt-0.5">{channel.description}</p>
             </div>
             <span
               id={"chatops-status-#{channel.id}"}
               class={[
                 "inline-flex items-center px-2.5 py-0.5 rounded-full text-2xs font-medium border",
                 status.enabled? && status.ready? &&
-                  "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-300 dark:border-emerald-800",
+                  "bg-(--success-soft) text-(--success) border-(--success)",
                 status.secret_configured? && !(status.enabled? && status.ready?) &&
-                  "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-900/20 dark:text-amber-300 dark:border-amber-800",
+                  "bg-(--warning-soft) text-(--warning) border-(--warning)",
                 !status.secret_configured? &&
-                  "bg-neutral-100 text-neutral-500 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700"
+                  "bg-(--surface-muted) text-(--muted) border-(--border)"
               ]}
             >
               <%= cond do %>
@@ -520,13 +520,13 @@
           <form id={"chatops-form-#{channel.id}"} phx-submit="save_chatops" class="space-y-4">
             <input type="hidden" name="channel" value={channel.id} />
 
-            <label class="inline-flex items-center gap-2 text-xs text-neutral-700 dark:text-neutral-300 cursor-pointer">
+            <label class="inline-flex items-center gap-2 text-xs text-(--muted) cursor-pointer">
               <input
                 type="checkbox"
                 name="enabled"
                 value="true"
                 checked={status.enabled?}
-                class="rounded border-neutral-300 text-neutral-900 focus:ring-neutral-500 dark:border-neutral-600 dark:bg-neutral-800"
+                class="rounded-sm border-(--border) text-(--accent-action) focus:ring-(--info)"
               />
               <span>Enable {channel.label} delivery</span>
             </label>
@@ -539,7 +539,7 @@
               )
             ]}>
               <div>
-                <label class="text-3xs uppercase tracking-wide text-neutral-500">
+                <label class="text-xs text-(--muted)">
                   {channel.secret_label}
                 </label>
                 <input
@@ -553,12 +553,12 @@
                       else: channel.secret_placeholder
                     )
                   }
-                  class="block w-full text-sm border border-neutral-200 rounded px-3 py-2 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+                  class="input-line w-full mt-1"
                 />
               </div>
 
               <div :for={field <- channel.extra_fields}>
-                <label class="text-3xs uppercase tracking-wide text-neutral-500">
+                <label class="text-xs text-(--muted)">
                   {field.label}
                 </label>
                 <input
@@ -567,7 +567,7 @@
                   name={field.name}
                   value={Map.get(status.extra, field.name, "")}
                   placeholder={field.placeholder}
-                  class="block w-full text-sm border border-neutral-200 rounded px-3 py-2 mt-1 dark:border-neutral-700 dark:bg-neutral-800"
+                  class="input-line w-full mt-1"
                 />
               </div>
             </div>
@@ -577,7 +577,7 @@
                 <button
                   id={"chatops-save-#{channel.id}"}
                   type="submit"
-                  class="px-4 py-2 text-xs font-medium bg-neutral-900 text-white rounded-lg hover:bg-neutral-800 transition-colors dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200 cursor-pointer"
+                  class="px-4 py-2 text-xs font-medium bg-(--surface-muted) text-(--on-accent) rounded-lg hover:bg-(--surface-muted) transition-colors cursor-pointer"
                 >
                   Save {channel.label}
                 </button>
@@ -591,9 +591,9 @@
                   class={[
                     "px-4 py-2 text-xs font-medium border rounded-lg transition-colors",
                     status.ready? &&
-                      "border-neutral-200 hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800 cursor-pointer",
+                      "border-(--border) hover:bg-(--surface-muted) cursor-pointer",
                     !status.ready? &&
-                      "border-neutral-200 text-neutral-400 cursor-not-allowed opacity-60 dark:border-neutral-800"
+                      "border-(--border) text-(--muted) cursor-not-allowed opacity-60"
                   ]}
                 >
                   Send Test
@@ -606,7 +606,7 @@
                   type="button"
                   phx-click="clear_chatops"
                   phx-value-channel={channel.id}
-                  class="text-xs text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 cursor-pointer"
+                  class="text-xs text-(--danger) hover:text-(--danger) cursor-pointer"
                 >
                   Clear credentials
                 </button>

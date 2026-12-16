@@ -28,7 +28,11 @@ defmodule RavnerWeb.Layouts do
     assigns = assign(assigns, :resolved_path, assigns.current_path || "/")
 
     ~H"""
-    <.top_nav current_scope={@current_scope} current_path={@resolved_path} />
+    <%= if @current_scope && @current_scope.user do %>
+      <.app_header current_scope={@current_scope} current_path={@resolved_path} />
+    <% else %>
+      <.anonymous_header current_scope={@current_scope} current_path={@resolved_path} />
+    <% end %>
     <main class="flex-1 pb-8">
       <.flash_group flash={@flash} />
       {render_slot(@inner_block)}
@@ -36,177 +40,97 @@ defmodule RavnerWeb.Layouts do
     """
   end
 
-  attr(:current_scope, :map, default: nil)
+  attr(:current_scope, :map, required: true)
   attr(:current_path, :string, required: true)
 
-  defp top_nav(assigns) do
+  defp app_header(assigns) do
+    groups = nav_groups(assigns.current_scope)
+
+    assigns =
+      assigns
+      |> assign(:groups, groups)
+      |> assign(:active_path, active_nav_path(groups, assigns.current_path))
+
     ~H"""
     <header
       id="app-header"
-      class="border-b border-neutral-200 dark:border-neutral-700 dark:bg-neutral-900"
+      class="sticky top-0 z-40 text-(--text) border-b border-(--border)"
     >
-      <nav
-        aria-label="Main navigation"
-        class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between"
-      >
-        <div class="flex items-center gap-10">
-          <.link
-            navigate={~p"/"}
-            class="text-lg font-light tracking-[0.2em] uppercase shrink-0"
+      <div class="page-container flex items-center justify-between gap-8 h-16">
+        <div class="flex items-center gap-10 min-w-0">
+          <RavnerWeb.DS.wordmark navigate={~p"/"} class="shrink-0" />
+
+          <nav
+            id="app-nav"
+            phx-hook=".TopNav"
+            aria-label="Main navigation"
+            class="hidden xl:flex items-center gap-0.5"
           >
-            ravner
-          </.link>
+            <%= for group <- @groups do %>
+              <.nav_group group={group} active_path={@active_path} ids?={true} />
+            <% end %>
+          </nav>
+        </div>
 
-          <%= if @current_scope && @current_scope.user do %>
-            <ul class="flex items-center gap-6 text-sm font-light tracking-wide">
-              <li>
-                <.link
-                  id="nav-dashboard"
-                  navigate={~p"/dashboard"}
-                  class={nav_link_class(@current_path == "/dashboard")}
+        <div class="flex items-center gap-1 shrink-0">
+          <.account_controls current_scope={@current_scope} ids?={true} />
+        </div>
+      </div>
+
+      <details id="app-header-mobile" class="xl:hidden border-t border-(--border)">
+        <summary class="flex items-center justify-between px-6 py-3 cursor-pointer list-none text-sm text-(--muted)">
+          Menu <RavnerWeb.CoreComponents.icon name="hero-bars-3" class="size-4" />
+        </summary>
+        <nav
+          id="app-nav-mobile"
+          aria-label="Main navigation (mobile)"
+          class="px-4 pb-4 space-y-4"
+        >
+          <%= for group <- @groups do %>
+            <div>
+              <p class="eyebrow px-3 mb-1 text-(--accent-hover)">{group.title}</p>
+              <%= for item <- group.items do %>
+                <RavnerWeb.DS.nav_item
+                  navigate={if !item[:external], do: item.path}
+                  href={if item[:external], do: item.path}
+                  icon={item.icon}
+                  active={item.path == @active_path}
                 >
-                  Dashboard
-                </.link>
-              </li>
-
-              <.inventory_dropdown
-                current_scope={@current_scope}
-                active?={inventory_active?(@current_path)}
-              />
-
-              <.governance_dropdown
-                current_scope={@current_scope}
-                active?={governance_active?(@current_path)}
-              />
-
-              <li>
-                <.link
-                  id="nav-uptime"
-                  navigate={~p"/uptime"}
-                  class={nav_link_class(String.starts_with?(@current_path, "/uptime"))}
-                >
-                  Uptime
-                </.link>
-              </li>
-
-              <%= if @current_scope.user.role == :admin do %>
-                <.admin_dropdown />
+                  {item.label}
+                </RavnerWeb.DS.nav_item>
               <% end %>
-            </ul>
+            </div>
           <% end %>
-        </div>
+          <.account_controls current_scope={@current_scope} ids?={false} />
+        </nav>
+      </details>
 
-        <div class="flex items-center gap-5 text-sm font-light tracking-wide">
-          <button
-            id="theme-toggle"
-            phx-hook=".ThemeToggle"
-            type="button"
-            class="text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 transition-colors"
-            title="Toggle theme"
-            aria-label="Toggle dark mode"
-          >
-            <.icon name="hero-moon" class="w-4 h-4 block dark:hidden" />
-            <.icon name="hero-sun" class="w-4 h-4 hidden dark:block" />
-          </button>
-          <%= if @current_scope && @current_scope.user do %>
-            <.link
-              href={~p"/users/settings"}
-              class="flex items-center gap-1.5 text-neutral-400 hover:text-neutral-700 transition-colors"
-              title="Account settings"
-            >
-              <.icon name="hero-user-circle" class="w-4 h-4" />
-              <span class="hidden sm:inline">Account</span>
-            </.link>
-            <.link
-              href={~p"/users/log-out"}
-              method="delete"
-              class="flex items-center gap-2 text-neutral-400 hover:text-neutral-700 transition-colors"
-              title={"Log out #{@current_scope.user.email}"}
-            >
-              <.icon name="hero-arrow-right-on-rectangle" class="w-4 h-4" />
-            </.link>
-          <% else %>
-            <.link href={~p"/users/log-in"} class="btn-line text-xs">
-              Log in
-            </.link>
-          <% end %>
-        </div>
-      </nav>
-
-      <script :type={Phoenix.LiveView.ColocatedHook} name=".ThemeToggle">
+      <script :type={Phoenix.LiveView.ColocatedHook} name=".TopNav">
         export default {
           mounted() {
-            this.onClick = () => {
-              const html = document.documentElement;
-              const isDark = html.classList.toggle("dark");
-              localStorage.setItem("theme", isDark ? "dark" : "light");
-            };
-            this.el.addEventListener("click", this.onClick);
-          },
-          destroyed() {
-            if (this.onClick) this.el.removeEventListener("click", this.onClick);
-          }
-        }
-      </script>
-
-      <script :type={Phoenix.LiveView.ColocatedHook} name=".Dropdown">
-        export default {
-          mounted() {
-            const btn = this.el.querySelector("button");
-            const menu = this.el.querySelector("[role=menu]");
-            const items = () => menu.querySelectorAll("[role=menuitem]");
-
-            const open = () => {
-              menu.classList.remove("opacity-0", "invisible");
-              menu.classList.add("opacity-100", "visible");
-              btn.setAttribute("aria-expanded", "true");
-            };
-
-            const close = () => {
-              menu.classList.add("opacity-0", "invisible");
-              menu.classList.remove("opacity-100", "visible");
-              btn.setAttribute("aria-expanded", "false");
-            };
-
-            btn.addEventListener("click", () => {
-              btn.getAttribute("aria-expanded") === "true" ? close() : open();
-            });
-
-            btn.addEventListener("keydown", (e) => {
-              if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                open();
-                items()[0]?.focus();
-              }
-            });
-
-            menu.addEventListener("click", (e) => {
-              if (e.target.closest("[role=menuitem]")) close();
-            });
-
-            menu.addEventListener("keydown", (e) => {
-              const all = [...items()];
-              const idx = all.indexOf(e.target);
-              if (e.key === "Escape") { close(); btn.focus(); }
-              else if (e.key === "ArrowDown") { e.preventDefault(); (all[idx + 1] || all[0]).focus(); }
-              else if (e.key === "ArrowUp") { e.preventDefault(); idx > 0 ? all[idx - 1].focus() : btn.focus(); }
-              else if (e.key === "Home") { e.preventDefault(); all[0]?.focus(); }
-              else if (e.key === "End") { e.preventDefault(); all[all.length - 1]?.focus(); }
-            });
-
-            this.el.addEventListener("focusout", () => {
-              requestAnimationFrame(() => {
-                if (!this.el.contains(document.activeElement)) close();
+            const closeAll = (except) =>
+              this.el.querySelectorAll("details[open]").forEach((d) => {
+                if (d !== except) d.open = false;
               });
-            });
-
-            this.onDocClick = (e) => {
-              if (!this.el.contains(e.target)) close();
+            this.onToggle = (e) => {
+              if (e.target.tagName === "DETAILS" && e.target.open) closeAll(e.target);
             };
+            this.onDocClick = (e) => {
+              this.el.querySelectorAll("details[open]").forEach((d) => {
+                if (!d.contains(e.target)) d.open = false;
+              });
+            };
+            this.onKey = (e) => {
+              if (e.key === "Escape") closeAll(null);
+            };
+            this.el.addEventListener("toggle", this.onToggle, true);
             document.addEventListener("click", this.onDocClick);
+            document.addEventListener("keydown", this.onKey);
           },
           destroyed() {
-            if (this.onDocClick) document.removeEventListener("click", this.onDocClick);
+            this.el.removeEventListener("toggle", this.onToggle, true);
+            document.removeEventListener("click", this.onDocClick);
+            document.removeEventListener("keydown", this.onKey);
           }
         }
       </script>
@@ -214,333 +138,399 @@ defmodule RavnerWeb.Layouts do
     """
   end
 
+  attr(:group, :map, required: true)
+  attr(:active_path, :string, default: nil)
+  attr(:ids?, :boolean, default: true)
+
+  defp nav_group(%{group: %{items: [item]}} = assigns) do
+    assigns = assign(assigns, :item, item)
+
+    ~H"""
+    <RavnerWeb.DS.top_nav_link
+      id={if @ids?, do: @item.id}
+      navigate={if !@item[:external], do: @item.path}
+      href={if @item[:external], do: @item.path}
+      active={@item.path == @active_path}
+    >
+      {@item.label}
+    </RavnerWeb.DS.top_nav_link>
+    """
+  end
+
+  defp nav_group(assigns) do
+    assigns =
+      assign(assigns, :active?, Enum.any?(assigns.group.items, &(&1.path == assigns.active_path)))
+
+    ~H"""
+    <details class="relative group">
+      <summary class={[
+        "flex items-center gap-1 px-3 py-2 rounded-md text-sm cursor-pointer list-none select-none transition-colors [&::-webkit-details-marker]:hidden",
+        @active? && "text-(--text-strong) font-normal",
+        !@active? && "text-(--muted) hover:text-(--text-strong) hover:bg-(--surface-muted)"
+      ]}>
+        {@group.title}
+        <RavnerWeb.CoreComponents.icon
+          name="hero-chevron-down"
+          class="size-3 transition-transform group-open:rotate-180"
+        />
+      </summary>
+      <div class="absolute left-0 top-full z-50 mt-2 w-60 card-line p-2 space-y-0.5">
+        <%= for item <- @group.items do %>
+          <RavnerWeb.DS.nav_item
+            id={if @ids?, do: item.id}
+            navigate={if !item[:external], do: item.path}
+            href={if item[:external], do: item.path}
+            icon={item.icon}
+            active={item.path == @active_path}
+          >
+            {item.label}
+          </RavnerWeb.DS.nav_item>
+        <% end %>
+      </div>
+    </details>
+    """
+  end
+
   attr(:current_scope, :map, required: true)
-  attr(:active?, :boolean, required: true)
+  attr(:ids?, :boolean, default: true)
 
-  defp inventory_dropdown(assigns) do
+  defp account_controls(assigns) do
     ~H"""
-    <li class="relative" id="inventory-dropdown" phx-hook=".Dropdown">
+    <div
+      id={if @ids?, do: "theme-switch", else: "theme-switch-mobile"}
+      phx-hook=".ThemeSwitch"
+      role="group"
+      aria-label="Theme"
+      class="inline-flex items-center rounded-md border border-(--border) p-0.5"
+    >
       <button
         type="button"
-        class={[
-          "hover:text-neutral-500 transition-colors cursor-pointer flex items-center gap-1",
-          active_text_class(@active?)
-        ]}
-        aria-expanded="false"
-        aria-haspopup="true"
-        aria-controls="inventory-dropdown-menu"
+        data-theme-value="royal"
+        aria-pressed="false"
+        title="Royal (dark)"
+        aria-label="Royal theme"
+        class="theme-option inline-flex items-center justify-center size-8 rounded text-(--muted) hover:text-(--text-strong) aria-pressed:bg-(--surface-muted) aria-pressed:text-(--accent-action) transition-colors"
       >
-        Inventory <.icon name="hero-chevron-down" class="w-3 h-3" />
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="size-4"
+          aria-hidden="true"
+        >
+          <path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z" />
+          <path d="M5 21h14" />
+        </svg>
       </button>
-      <div
-        id="inventory-dropdown-menu"
-        class="absolute top-full left-0 mt-1 w-48 border border-neutral-200 bg-white opacity-0 invisible transition-all duration-150 z-50 dark:border-neutral-700 dark:bg-neutral-800 shadow-md"
-        role="menu"
+      <button
+        type="button"
+        data-theme-value="dark"
+        aria-pressed="false"
+        title="Dark"
+        aria-label="Dark theme"
+        class="theme-option inline-flex items-center justify-center size-8 rounded text-(--muted) hover:text-(--text-strong) aria-pressed:bg-(--surface-muted) aria-pressed:text-(--accent-action) transition-colors"
       >
+        <.icon name="hero-moon" class="size-4" />
+      </button>
+      <button
+        type="button"
+        data-theme-value="light"
+        aria-pressed="false"
+        title="Light"
+        aria-label="Light theme"
+        class="theme-option inline-flex items-center justify-center size-8 rounded text-(--muted) hover:text-(--text-strong) aria-pressed:bg-(--surface-muted) aria-pressed:text-(--accent-action) transition-colors"
+      >
+        <.icon name="hero-sun" class="size-4" />
+      </button>
+    </div>
+    <details class="relative group">
+      <summary class="inline-flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-(--muted) hover:bg-(--surface-muted) hover:text-(--text-strong) cursor-pointer list-none select-none transition-colors [&::-webkit-details-marker]:hidden">
+        <.icon name="hero-user-circle" class="size-5" />
+        <span class="hidden 2xl:inline truncate max-w-40">{@current_scope.user.email}</span>
+      </summary>
+      <div class="absolute right-0 top-full z-50 mt-2 w-60 card-line p-2 space-y-0.5">
+        <p class="px-3 pt-1 pb-2 text-xs text-(--muted) truncate">{@current_scope.user.email}</p>
         <.link
-          id="nav-domains"
-          navigate={~p"/domains"}
-          role="menuitem"
-          tabindex="-1"
-          class="block px-4 py-2 text-xs hover:bg-neutral-50 transition-colors border-b border-neutral-100 dark:hover:bg-neutral-700 dark:border-neutral-700"
+          href={~p"/users/settings"}
+          class="flex items-center gap-2.5 rounded-md px-3 py-1.5 text-sm text-(--text) hover:bg-(--surface-muted) transition-colors"
         >
-          <.icon name="hero-globe-alt" class="w-3.5 h-3.5 inline mr-1 text-neutral-400" /> Domains
+          <.icon name="hero-cog-6-tooth" class="size-4 text-(--muted)" /> Account settings
         </.link>
         <.link
-          navigate={~p"/ownership/landscape"}
-          role="menuitem"
-          tabindex="-1"
-          class="block px-4 py-2 text-xs hover:bg-neutral-50 transition-colors border-b border-neutral-100 dark:hover:bg-neutral-700 dark:border-neutral-700"
+          href={~p"/users/log-out"}
+          method="delete"
+          class="flex items-center gap-2.5 rounded-md px-3 py-1.5 text-sm text-(--danger) hover:bg-(--danger-soft) transition-colors"
         >
-          <.icon
-            name="hero-cube-transparent"
-            class="w-3.5 h-3.5 inline mr-1 text-neutral-400"
-          /> Applications
+          <.icon name="hero-arrow-right-on-rectangle" class="size-4" /> Log out
         </.link>
-        <%= if @current_scope.user.role in [:admin, :editor] do %>
-          <.link
-            navigate={~p"/admin/repositories"}
-            role="menuitem"
-            tabindex="-1"
-            class="block px-4 py-2 text-xs hover:bg-neutral-50 transition-colors border-b border-neutral-100 dark:hover:bg-neutral-700 dark:border-neutral-700"
-          >
-            <.icon
-              name="hero-code-bracket"
-              class="w-3.5 h-3.5 inline mr-1 text-neutral-400"
-            /> Repositories
-          </.link>
-          <.link
-            navigate={~p"/admin/triage"}
-            role="menuitem"
-            tabindex="-1"
-            class="block px-4 py-2 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
-          >
-            <.icon
-              name="hero-funnel"
-              class="w-3.5 h-3.5 inline mr-1 text-neutral-400"
-            /> Asset Triage
-          </.link>
-        <% end %>
       </div>
-    </li>
+    </details>
+    <script :type={Phoenix.LiveView.ColocatedHook} name=".ThemeSwitch">
+      export default {
+        mounted() {
+          const html = document.documentElement;
+          const current = () => html.classList.contains("royal") ? "royal" : html.classList.contains("dark") ? "dark" : "light";
+          this.sync = () => {
+            const active = current();
+            this.el.querySelectorAll("[data-theme-value]").forEach((b) =>
+              b.setAttribute("aria-pressed", String(b.dataset.themeValue === active)));
+          };
+          this.onClick = (e) => {
+            const btn = e.target.closest("[data-theme-value]");
+            if (!btn || !this.el.contains(btn)) return;
+            const value = btn.dataset.themeValue;
+            html.classList.toggle("dark", value !== "light");
+            html.classList.toggle("royal", value === "royal");
+            localStorage.setItem("theme", value);
+            this.sync();
+          };
+          this.sync();
+          this.el.addEventListener("click", this.onClick);
+        },
+        destroyed() {
+          if (this.onClick) this.el.removeEventListener("click", this.onClick);
+        }
+      }
+    </script>
     """
   end
 
-  attr(:current_scope, :any, required: true)
-  attr(:active?, :boolean, required: true)
+  @doc "Page footer: wordmark, version and the same nav groups as the top bar, role-gated."
+  attr(:current_scope, :map, default: nil)
 
-  defp governance_dropdown(assigns) do
+  def page_footer(assigns) do
+    groups =
+      case assigns.current_scope do
+        %{user: %{}} = scope -> scope |> nav_groups() |> Enum.reject(&(&1.items == []))
+        _ -> []
+      end
+
+    assigns = assign(assigns, :groups, groups)
+
     ~H"""
-    <li class="relative" id="governance-dropdown" phx-hook=".Dropdown">
-      <button
-        type="button"
-        class={[
-          "hover:text-neutral-500 transition-colors cursor-pointer flex items-center gap-1",
-          active_text_class(@active?)
-        ]}
-        aria-expanded="false"
-        aria-haspopup="true"
-        aria-controls="governance-dropdown-menu"
-      >
-        Governance <.icon name="hero-chevron-down" class="w-3 h-3" />
-      </button>
-      <div
-        id="governance-dropdown-menu"
-        class="absolute top-full left-0 mt-1 w-60 border border-neutral-200 bg-white opacity-0 invisible transition-all duration-150 z-50 dark:border-neutral-700 dark:bg-neutral-800 shadow-md py-1.5"
-        role="menu"
-      >
-        <div class="px-4 py-1 text-4xs uppercase tracking-widest text-neutral-400">
-          Ownership &amp; Architecture
+    <footer class="border-t border-(--border) bg-(--surface-muted) pb-(--activity-bar)">
+      <div class="page-container py-8 space-y-8">
+        <div class="flex items-baseline justify-between gap-4">
+          <span class="font-display text-base text-(--text-strong)">Ravner</span>
+          <span class="text-xs text-(--muted)">v{Application.spec(:ravner, :vsn)}</span>
         </div>
-        <.link
-          navigate={~p"/ownership/landscape"}
-          role="menuitem"
-          tabindex="-1"
-          class="block px-4 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
-        >
-          <.icon
-            name="hero-squares-plus"
-            class="w-3.5 h-3.5 inline mr-1.5 text-neutral-400"
-          /> Digital Landscape (BDAT)
-        </.link>
-        <.link
-          id="nav-ownership"
-          navigate={~p"/ownership"}
-          role="menuitem"
-          tabindex="-1"
-          class="block px-4 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
-        >
-          <.icon
-            name="hero-building-office"
-            class="w-3.5 h-3.5 inline mr-1.5 text-neutral-400"
-          /> Brands &amp; Organizations
-        </.link>
-        <.link
-          navigate={~p"/ownership/delivery"}
-          role="menuitem"
-          tabindex="-1"
-          class="block px-4 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
-        >
-          <.icon name="hero-briefcase" class="w-3.5 h-3.5 inline mr-1.5 text-neutral-400" />
-          Delivery &amp; PM Hierarchy
-        </.link>
-
-        <%= if @current_scope.user.role in [:admin, :editor] do %>
-          <div class="border-t border-neutral-100 dark:border-neutral-700 my-1.5"></div>
-          <div class="px-4 py-1 text-4xs uppercase tracking-widest text-neutral-400">
-            Compliance &amp; Risk
+        <nav :if={@groups != []} aria-label="Footer" class="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          <div :for={group <- @groups}>
+            <h2 class="text-sm font-medium text-(--text-strong) mb-2">{group.title}</h2>
+            <ul class="space-y-1.5">
+              <li :for={item <- group.items}>
+                <.link
+                  navigate={item.path}
+                  class="text-sm text-(--muted) hover:text-(--text-strong) transition-colors"
+                >
+                  {item.label}
+                </.link>
+              </li>
+            </ul>
           </div>
-          <.link
-            id="nav-governance-compliance"
-            navigate={~p"/admin/compliance"}
-            role="menuitem"
-            tabindex="-1"
-            class="block px-4 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
-          >
-            <.icon
-              name="hero-clipboard-document-check"
-              class="w-3.5 h-3.5 inline mr-1.5 text-neutral-400"
-            /> Compliance Readiness
-          </.link>
-          <.link
-            id="nav-governance-risk-exceptions"
-            navigate={~p"/admin/risk-exceptions"}
-            role="menuitem"
-            tabindex="-1"
-            class="block px-4 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
-          >
-            <.icon name="hero-shield-exclamation" class="w-3.5 h-3.5 inline mr-1.5 text-neutral-400" />
-            Risk Exceptions
-          </.link>
-          <.link
-            id="nav-governance-renewals"
-            navigate={~p"/admin/renewals"}
-            role="menuitem"
-            tabindex="-1"
-            class="block px-4 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
-          >
-            <.icon name="hero-calendar-days" class="w-3.5 h-3.5 inline mr-1.5 text-neutral-400" />
-            Renewal Calendar
-          </.link>
-          <.link
-            id="nav-governance-executive"
-            navigate={~p"/admin/reports/executive"}
-            role="menuitem"
-            tabindex="-1"
-            class="block px-4 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
-          >
-            <.icon name="hero-document-chart-bar" class="w-3.5 h-3.5 inline mr-1.5 text-neutral-400" />
-            Executive Report
-          </.link>
-        <% end %>
+        </nav>
       </div>
-    </li>
+    </footer>
     """
   end
 
-  defp admin_dropdown(assigns) do
+  # Navigation model. Role gates mirror the old dropdowns.
+  def nav_groups(scope) do
+    role = scope.user.role
+    editor? = role in [:admin, :editor]
+    admin? = role == :admin
+
+    [
+      %{
+        title: "Overview",
+        icon: "hero-home",
+        items: [
+          item("nav-dashboard", "Dashboard", "/dashboard", "hero-squares-2x2")
+        ]
+      },
+      %{
+        title: "Inventory",
+        icon: "hero-server-stack",
+        items:
+          [
+            item("nav-domains", "Domains", "/domains", "hero-globe-alt")
+          ] ++
+            if(editor?,
+              do: [
+                item(
+                  "nav-repositories",
+                  "Repositories",
+                  "/admin/repositories",
+                  "hero-code-bracket"
+                ),
+                item("nav-triage", "Asset triage", "/admin/triage", "hero-funnel")
+              ],
+              else: []
+            )
+      },
+      %{
+        title: "Ownership",
+        icon: "hero-user-group",
+        items: [
+          item("nav-ownership", "Brands & organizations", "/ownership", "hero-building-office"),
+          item(
+            "nav-applications",
+            "Applications",
+            "/ownership/landscape",
+            "hero-cube-transparent"
+          ),
+          item("nav-delivery", "Delivery", "/ownership/delivery", "hero-truck")
+        ]
+      },
+      %{
+        title: "Governance",
+        icon: "hero-scale",
+        items:
+          if(editor?,
+            do: [
+              item(
+                "nav-governance-compliance",
+                "Compliance",
+                "/admin/compliance",
+                "hero-shield-check"
+              ),
+              item(
+                "nav-governance-risk-exceptions",
+                "Risk exceptions",
+                "/admin/risk-exceptions",
+                "hero-exclamation-triangle"
+              ),
+              item(
+                "nav-governance-renewals",
+                "Renewals",
+                "/admin/renewals",
+                "hero-calendar-days"
+              ),
+              item(
+                "nav-governance-executive",
+                "Executive report",
+                "/admin/reports/executive",
+                "hero-document-chart-bar"
+              )
+            ],
+            else: []
+          )
+      },
+      %{
+        title: "Operations",
+        icon: "hero-wrench-screwdriver",
+        items:
+          [item("nav-uptime", "Uptime", "/uptime", "hero-signal")] ++
+            if(admin?,
+              do: [
+                item(
+                  "nav-certificates",
+                  "Certificates",
+                  "/admin/certificates",
+                  "hero-lock-closed"
+                ),
+                item("nav-jobs", "Jobs", "/admin/jobs", "hero-cog-6-tooth"),
+                item(
+                  "nav-breach-findings",
+                  "Breach findings",
+                  "/admin/breach-findings",
+                  "hero-bug-ant"
+                )
+              ],
+              else: []
+            )
+      },
+      %{
+        title: "People & access",
+        icon: "hero-users",
+        items:
+          if(admin?,
+            do: [
+              item("nav-users", "Users & logins", "/admin/users", "hero-users"),
+              item("nav-people", "People", "/admin/people", "hero-identification"),
+              item("nav-invites", "Invites", "/admin/invites", "hero-envelope-open"),
+              item("nav-api-tokens", "API tokens", "/admin/api-tokens", "hero-key")
+            ],
+            else: []
+          )
+      },
+      %{
+        title: "System",
+        icon: "hero-cpu-chip",
+        items:
+          if(admin?,
+            do: [
+              item("nav-settings", "Settings", "/admin/settings", "hero-adjustments-horizontal"),
+              item(
+                "nav-delivery-settings",
+                "Delivery channels",
+                "/admin/settings/delivery",
+                "hero-paper-airplane"
+              ),
+              item(
+                "nav-notifications",
+                "Notifications",
+                "/admin/settings/notifications",
+                "hero-bell"
+              )
+            ],
+            else: []
+          )
+      },
+      %{
+        title: "Docs",
+        icon: "hero-book-open",
+        items:
+          if(admin?,
+            do: [
+              item("nav-design-system", "Design system", "/admin/design-system", "hero-swatch"),
+              Map.put(
+                item("nav-api-docs", "API docs", "/api/swagger-ui", "hero-document-text"),
+                :external,
+                true
+              )
+            ],
+            else: []
+          )
+      }
+    ]
+    |> Enum.reject(fn group -> group.items == [] end)
+  end
+
+  defp item(id, label, path, icon), do: %{id: id, label: label, path: path, icon: icon}
+
+  # Only the most specific matching item is active, so /ownership/delivery
+  # does not also light up /ownership.
+  defp active_nav_path(groups, current_path) do
+    groups
+    |> Enum.flat_map(& &1.items)
+    |> Enum.map(& &1.path)
+    |> Enum.filter(fn path ->
+      current_path == path or String.starts_with?(current_path, path <> "/")
+    end)
+    |> Enum.max_by(&String.length/1, fn -> nil end)
+  end
+
+  attr(:current_scope, :map, default: nil)
+  attr(:current_path, :string, required: true)
+
+  defp anonymous_header(assigns) do
     ~H"""
-    <li class="relative" id="admin-dropdown" phx-hook=".Dropdown">
-      <button
-        type="button"
-        class="hover:text-neutral-500 transition-colors cursor-pointer flex items-center gap-1"
-        aria-expanded="false"
-        aria-haspopup="true"
-        aria-controls="admin-dropdown-menu"
+    <header id="app-header" class="border-b border-(--border) bg-(--bg)">
+      <nav
+        aria-label="Main navigation"
+        class="page-container py-4 flex items-center justify-between"
       >
-        Admin <.icon name="hero-chevron-down" class="w-3 h-3" />
-      </button>
-      <div
-        id="admin-dropdown-menu"
-        class="absolute top-full left-0 mt-1 w-60 border border-neutral-200 bg-white opacity-0 invisible transition-all duration-150 z-50 dark:border-neutral-700 dark:bg-neutral-800 shadow-md py-2"
-        role="menu"
-      >
-        <div class="px-3.5 py-1 text-4xs uppercase font-mono tracking-widest text-neutral-400">
-          People &amp; Access
+        <RavnerWeb.DS.wordmark navigate={~p"/"} />
+        <div class="flex items-center gap-3">
+          <.link href={~p"/users/log-in"} class="btn-line btn-sm">Log in</.link>
         </div>
-        <.link
-          navigate={~p"/admin/users"}
-          role="menuitem"
-          tabindex="-1"
-          class="flex items-center gap-2 px-3.5 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
-        >
-          <.icon name="hero-users" class="w-3.5 h-3.5 text-neutral-400" /> Users &amp; Logins
-        </.link>
-        <.link
-          navigate={~p"/admin/people"}
-          role="menuitem"
-          tabindex="-1"
-          class="flex items-center gap-2 px-3.5 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
-        >
-          <.icon name="hero-identification" class="w-3.5 h-3.5 text-neutral-400" /> People Directory
-        </.link>
-        <.link
-          navigate={~p"/admin/invites"}
-          role="menuitem"
-          tabindex="-1"
-          class="flex items-center gap-2 px-3.5 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
-        >
-          <.icon name="hero-envelope-open" class="w-3.5 h-3.5 text-neutral-400" /> Invites
-        </.link>
-
-        <div class="my-1.5 border-t border-neutral-100 dark:border-neutral-700"></div>
-        <div class="px-3.5 py-1 text-4xs uppercase font-mono tracking-widest text-neutral-400">
-          Notifications &amp; Delivery
-        </div>
-        <.link
-          navigate={~p"/admin/settings/delivery"}
-          role="menuitem"
-          tabindex="-1"
-          class="flex items-center gap-2 px-3.5 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
-        >
-          <.icon name="hero-paper-airplane" class="w-3.5 h-3.5 text-neutral-400" /> Delivery Channels
-        </.link>
-        <.link
-          navigate={~p"/admin/settings/notifications"}
-          role="menuitem"
-          tabindex="-1"
-          class="flex items-center gap-2 px-3.5 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
-        >
-          <.icon name="hero-bell-alert" class="w-3.5 h-3.5 text-neutral-400" />
-          Routing Rules &amp; Logs
-        </.link>
-
-        <div class="my-1.5 border-t border-neutral-100 dark:border-neutral-700"></div>
-        <div class="px-3.5 py-1 text-4xs uppercase font-mono tracking-widest text-neutral-400">
-          Integrations &amp; API
-        </div>
-        <.link
-          navigate={~p"/admin/settings"}
-          role="menuitem"
-          tabindex="-1"
-          class="flex items-center gap-2 px-3.5 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
-        >
-          <.icon name="hero-wrench-screwdriver" class="w-3.5 h-3.5 text-neutral-400" />
-          Integrations &amp; Keys
-        </.link>
-        <.link
-          navigate={~p"/admin/api-tokens"}
-          role="menuitem"
-          tabindex="-1"
-          class="flex items-center gap-2 px-3.5 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
-        >
-          <.icon name="hero-key" class="w-3.5 h-3.5 text-neutral-400" /> API Tokens
-        </.link>
-        <.link
-          href={~p"/api/swagger-ui"}
-          target="_blank"
-          role="menuitem"
-          tabindex="-1"
-          class="flex items-center justify-between px-3.5 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700 text-blue-600 dark:text-blue-400"
-        >
-          <span class="flex items-center gap-2">
-            <.icon name="hero-code-bracket-square" class="w-3.5 h-3.5" /> REST API
-          </span>
-          <span class="text-4xs uppercase font-mono px-1 py-0.5 bg-blue-50 dark:bg-blue-900/50">
-            OpenAPI
-          </span>
-        </.link>
-
-        <div class="my-1.5 border-t border-neutral-100 dark:border-neutral-700"></div>
-        <div class="px-3.5 py-1 text-4xs uppercase font-mono tracking-widest text-neutral-400">
-          Operations &amp; Security
-        </div>
-        <.link
-          navigate={~p"/admin/triage"}
-          role="menuitem"
-          tabindex="-1"
-          class="flex items-center gap-2 px-3.5 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
-        >
-          <.icon name="hero-funnel" class="w-3.5 h-3.5 text-neutral-400" /> Asset Triage
-        </.link>
-        <.link
-          navigate={~p"/admin/jobs"}
-          role="menuitem"
-          tabindex="-1"
-          class="flex items-center gap-2 px-3.5 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
-        >
-          <.icon name="hero-queue-list" class="w-3.5 h-3.5 text-neutral-400" /> Jobs &amp; System
-        </.link>
-        <.link
-          navigate={~p"/admin/breach-findings"}
-          role="menuitem"
-          tabindex="-1"
-          class="flex items-center gap-2 px-3.5 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
-        >
-          <.icon name="hero-shield-exclamation" class="w-3.5 h-3.5 text-neutral-400" />
-          Breach Findings
-        </.link>
-        <.link
-          navigate={~p"/admin/certificates"}
-          role="menuitem"
-          tabindex="-1"
-          class="flex items-center gap-2 px-3.5 py-1.5 text-xs hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-700"
-        >
-          <.icon name="hero-lock-closed" class="w-3.5 h-3.5 text-neutral-400" />
-          SSL &amp; Registrations
-        </.link>
-      </div>
-    </li>
+      </nav>
+    </header>
     """
   end
 
@@ -554,252 +544,161 @@ defmodule RavnerWeb.Layouts do
   slot(:inner_block, required: true)
 
   def admin_shell(assigns) do
-    path = assigns[:current_path] || ""
-    is_admin? = assigns[:current_scope] && assigns.current_scope.user.role == :admin
+    admin? = assigns[:current_scope] && assigns.current_scope.user.role == :admin
+    {section, active_path} = RavnerWeb.NavContext.resolve(assigns[:current_path])
 
     assigns =
       assigns
-      |> assign(:resolved_path, path)
-      |> assign(:is_admin?, is_admin?)
+      |> assign(:section, section)
+      |> assign(:active_path, active_path)
+      |> assign(:is_admin?, admin?)
 
     ~H"""
+    <Layouts.section_shell
+      flash={@flash}
+      current_scope={@current_scope}
+      current_path={@current_path}
+      label="Section navigation"
+      sidebar_id="admin-sidebar"
+    >
+      <:sidebar>
+        <Layouts.page_sidebar current_path={@current_path} current_scope={@current_scope} />
+      </:sidebar>
+      {render_slot(@inner_block)}
+    </Layouts.section_shell>
+    """
+  end
+
+  @doc """
+  Page shell with a left section sidebar. The sidebar content comes from the `:sidebar` slot
+  (built with `RavnerWeb.DS.side_nav_group` / `side_nav_link`).
+  """
+  attr(:flash, :map, required: true)
+  attr(:current_scope, :map, default: nil)
+  attr(:current_path, :string, default: "")
+  attr(:label, :string, required: true, doc: "accessible name of the sidebar")
+  attr(:sidebar_id, :string, default: "section-sidebar")
+  slot(:sidebar, required: true)
+  slot(:inner_block, required: true)
+
+  def section_shell(assigns) do
+    ~H"""
     <.app flash={@flash} current_scope={@current_scope} current_path={@current_path}>
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col lg:flex-row gap-8">
+      <div class="page-container flex gap-8 py-6">
         <aside
-          id="admin-sidebar"
-          class="w-full lg:w-56 shrink-0 border-b lg:border-b-0 lg:border-r border-neutral-200 dark:border-neutral-800 pb-6 lg:pb-0 lg:pr-6 space-y-6"
+          id={@sidebar_id}
+          aria-label={@label}
+          phx-hook=".SectionSidebar"
+          class="section-sidebar shrink-0 space-y-6 border-r border-(--border) pr-5"
         >
-          <%!-- 1. People & Access --%>
-          <div>
-            <div class="text-4xs uppercase font-mono tracking-widest text-neutral-400 mb-2 px-2">
-              People &amp; Access
-            </div>
-            <nav class="space-y-0.5">
-              <.admin_nav_link
-                :if={@is_admin?}
-                to={~p"/admin/users"}
-                icon="hero-users"
-                label="Users & Logins"
-                active={String.starts_with?(@resolved_path, "/admin/users")}
+          {render_slot(@sidebar)}
+          <div class="section-sidebar-foot mt-auto border-t border-(--border) pt-3">
+            <button
+              type="button"
+              data-sidebar-toggle
+              aria-controls={@sidebar_id}
+              aria-expanded="true"
+              aria-label="Collapse sidebar"
+              class="section-sidebar-toggle flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs text-(--muted) transition-colors hover:bg-(--surface-muted) hover:text-(--text-strong)"
+            >
+              <RavnerWeb.CoreComponents.icon
+                name="hero-chevron-double-left"
+                class="section-sidebar-chevron size-4 shrink-0"
               />
-              <.admin_nav_link
-                to={~p"/admin/people"}
-                icon="hero-identification"
-                label="People Directory"
-                active={String.starts_with?(@resolved_path, "/admin/people")}
-              />
-              <.admin_nav_link
-                :if={@is_admin?}
-                to={~p"/admin/invites"}
-                icon="hero-envelope-open"
-                label="Invites"
-                active={String.starts_with?(@resolved_path, "/admin/invites")}
-              />
-              <.admin_nav_link
-                :if={@is_admin?}
-                to={~p"/admin/api-tokens"}
-                icon="hero-key"
-                label="API Tokens"
-                active={String.starts_with?(@resolved_path, "/admin/api-tokens")}
-              />
-            </nav>
-          </div>
-
-          <%!-- 2. Notifications & Delivery --%>
-          <div :if={@is_admin?}>
-            <div class="text-4xs uppercase font-mono tracking-widest text-neutral-400 mb-2 px-2">
-              Notifications &amp; Delivery
-            </div>
-            <nav class="space-y-0.5">
-              <.admin_nav_link
-                to={~p"/admin/settings/delivery"}
-                icon="hero-paper-airplane"
-                label="Delivery Channels"
-                active={String.starts_with?(@resolved_path, "/admin/settings/delivery")}
-              />
-              <.admin_nav_link
-                to={~p"/admin/settings/notifications"}
-                icon="hero-bell-alert"
-                label="Routing Rules & Logs"
-                active={String.starts_with?(@resolved_path, "/admin/settings/notifications")}
-              />
-              <.admin_nav_link
-                to={~p"/admin/uptime/notifications"}
-                icon="hero-clock"
-                label="Legacy Uptime Policies"
-                active={String.starts_with?(@resolved_path, "/admin/uptime/notifications")}
-              />
-            </nav>
-          </div>
-
-          <%!-- 3. Integrations & API Keys --%>
-          <div :if={@is_admin?}>
-            <div class="text-4xs uppercase font-mono tracking-widest text-neutral-400 mb-2 px-2">
-              Integrations &amp; Keys
-            </div>
-            <nav class="space-y-0.5">
-              <.admin_nav_link
-                to={~p"/admin/settings"}
-                icon="hero-wrench-screwdriver"
-                label="Scanners & VCS Keys"
-                active={@resolved_path == "/admin/settings"}
-              />
-              <.admin_nav_link
-                to={~p"/admin/settings/sso"}
-                icon="hero-finger-print"
-                label="Single Sign-On (OIDC)"
-                active={String.starts_with?(@resolved_path, "/admin/settings/sso")}
-              />
-              <.admin_nav_link
-                to={~p"/admin/settings/ticketing"}
-                icon="hero-ticket"
-                label="Issue Trackers"
-                active={String.starts_with?(@resolved_path, "/admin/settings/ticketing")}
-              />
-            </nav>
-          </div>
-
-          <%!-- 4. Operations & System --%>
-          <div>
-            <div class="text-4xs uppercase font-mono tracking-widest text-neutral-400 mb-2 px-2">
-              Operations &amp; System
-            </div>
-            <nav class="space-y-0.5">
-              <.admin_nav_link
-                to={~p"/admin/triage"}
-                icon="hero-funnel"
-                label="Asset Triage"
-                active={String.starts_with?(@resolved_path, "/admin/triage")}
-              />
-              <.admin_nav_link
-                to={~p"/admin/renewals"}
-                icon="hero-calendar-days"
-                label="Renewal Calendar"
-                active={String.starts_with?(@resolved_path, "/admin/renewals")}
-              />
-              <.admin_nav_link
-                to={~p"/admin/risk-exceptions"}
-                icon="hero-document-check"
-                label="Risk Exceptions"
-                active={String.starts_with?(@resolved_path, "/admin/risk-exceptions")}
-              />
-              <.admin_nav_link
-                to={~p"/admin/compliance"}
-                icon="hero-clipboard-document-check"
-                label="Compliance Readiness"
-                active={String.starts_with?(@resolved_path, "/admin/compliance")}
-              />
-              <.admin_nav_link
-                to={~p"/admin/reports/executive"}
-                icon="hero-document-chart-bar"
-                label="Executive Report"
-                active={String.starts_with?(@resolved_path, "/admin/reports/executive")}
-              />
-              <.admin_nav_link
-                :if={@is_admin?}
-                to={~p"/admin/certificates"}
-                icon="hero-lock-closed"
-                label="SSL Certificates"
-                active={String.starts_with?(@resolved_path, "/admin/certificates")}
-              />
-              <.admin_nav_link
-                :if={@is_admin?}
-                to={~p"/admin/domain-registrations"}
-                icon="hero-globe-alt"
-                label="Domain Registrations"
-                active={String.starts_with?(@resolved_path, "/admin/domain-registrations")}
-              />
-              <.admin_nav_link
-                :if={@is_admin?}
-                to={~p"/admin/breach-findings"}
-                icon="hero-shield-exclamation"
-                label="Breach Findings"
-                active={String.starts_with?(@resolved_path, "/admin/breach-findings")}
-              />
-              <.admin_nav_link
-                :if={@is_admin?}
-                to={~p"/admin/jobs"}
-                icon="hero-queue-list"
-                label="Background Jobs"
-                active={String.starts_with?(@resolved_path, "/admin/jobs")}
-              />
-              <.admin_nav_link
-                to={~p"/admin/telemetry"}
-                icon="hero-chart-bar-square"
-                label="Telemetry & OTel"
-                active={String.starts_with?(@resolved_path, "/admin/telemetry")}
-              />
-              <.admin_nav_link
-                :if={@is_admin?}
-                to={~p"/admin/settings/system"}
-                icon="hero-cpu-chip"
-                label="System Status"
-                active={String.starts_with?(@resolved_path, "/admin/settings/system")}
-              />
-              <.admin_nav_link
-                :if={@is_admin?}
-                to={~p"/admin/settings/backup"}
-                icon="hero-archive-box"
-                label="Backup & Restore"
-                active={String.starts_with?(@resolved_path, "/admin/settings/backup")}
-              />
-            </nav>
+              <span class="side-nav-full">Collapse</span>
+            </button>
           </div>
         </aside>
-
-        <div class="flex-1 min-w-0">
+        <div class="min-w-0 flex-1">
           {render_slot(@inner_block)}
         </div>
       </div>
     </.app>
+    <script :type={Phoenix.LiveView.ColocatedHook} name=".SectionSidebar">
+      export default {
+        mounted() {
+          const key = "section-sidebar-collapsed";
+          const root = document.documentElement;
+          this.sync = () => {
+            const collapsed = root.dataset.sidebar === "collapsed";
+            const btn = this.el.querySelector("[data-sidebar-toggle]");
+            if (btn) {
+              btn.setAttribute("aria-expanded", String(!collapsed));
+              btn.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
+            }
+          };
+          const apply = (collapsed) => {
+            root.dataset.sidebar = collapsed ? "collapsed" : "expanded";
+            this.sync();
+          };
+          const stored = localStorage.getItem(key);
+          apply(stored === null ? window.innerWidth < 1024 : stored === "1");
+          this.onClick = (e) => {
+            if (!e.target.closest("[data-sidebar-toggle]")) return;
+            const collapsed = root.dataset.sidebar !== "collapsed";
+            localStorage.setItem(key, collapsed ? "1" : "0");
+            apply(collapsed);
+          };
+          this.el.addEventListener("click", this.onClick);
+        },
+        updated() {
+          this.sync();
+        },
+        destroyed() {
+          this.el.removeEventListener("click", this.onClick);
+        }
+      }
+    </script>
     """
   end
 
-  attr(:to, :string, required: true)
-  attr(:icon, :string, required: true)
-  attr(:label, :string, required: true)
-  attr(:active, :boolean, default: false)
+  @doc """
+  Page sidebar resolved from the request path: picks the thematic section and
+  the active link, and hides admin-only links for non-admins.
+  """
+  attr(:current_path, :string, default: nil)
+  attr(:current_scope, :map, default: nil)
 
-  defp admin_nav_link(assigns) do
+  def page_sidebar(assigns) do
+    {section, active_path} = RavnerWeb.NavContext.resolve(assigns.current_path)
+    admin? = !!(assigns.current_scope && assigns.current_scope.user.role == :admin)
+
+    assigns =
+      assigns
+      |> assign(:section, section)
+      |> assign(:active_path, active_path)
+      |> assign(:is_admin?, admin?)
+
     ~H"""
-    <.link
-      navigate={@to}
-      class={[
-        "flex items-center gap-2 px-2.5 py-1.5 text-xs rounded-md transition-colors",
-        @active &&
-          "bg-neutral-900 text-white font-medium dark:bg-neutral-100 dark:text-neutral-900",
-        !@active &&
-          "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-neutral-100"
-      ]}
-    >
-      <.icon name={@icon} class="w-3.5 h-3.5 shrink-0 opacity-80" />
-      <span class="truncate">{@label}</span>
-    </.link>
+    <Layouts.context_sidebar section={@section} active_path={@active_path} is_admin?={@is_admin?} />
     """
   end
 
-  defp inventory_active?(path) do
-    String.starts_with?(path, "/domains") ||
-      String.starts_with?(path, "/admin/repositories") ||
-      String.starts_with?(path, "/admin/triage") ||
-      String.starts_with?(path, "/ownership/applications")
-  end
+  @doc """
+  Contextual sidebar: shows only the links of one thematic section (see `RavnerWeb.NavContext`).
+  `active_path` marks the current link; `is_admin?` hides admin-only links.
+  """
+  attr(:section, :atom, required: true)
+  attr(:active_path, :string, default: nil)
+  attr(:is_admin?, :boolean, default: false)
 
-  defp governance_active?(path) do
-    (String.starts_with?(path, "/ownership") &&
-       not String.starts_with?(path, "/ownership/applications")) ||
-      String.starts_with?(path, "/admin/compliance") ||
-      String.starts_with?(path, "/admin/risk-exceptions") ||
-      String.starts_with?(path, "/admin/renewals") ||
-      String.starts_with?(path, "/admin/reports/executive")
-  end
+  def context_sidebar(assigns) do
+    section = RavnerWeb.NavContext.section(assigns.section)
+    links = RavnerWeb.NavContext.visible_links(assigns.section, assigns.is_admin?)
+    assigns = assigns |> assign(:title, section.title) |> assign(:links, links)
 
-  defp nav_link_class(active?) do
-    ["hover:text-neutral-500 transition-colors", active_text_class(active?)]
+    ~H"""
+    <RavnerWeb.DS.side_nav_group title={@title}>
+      <RavnerWeb.DS.side_nav_link
+        :for={link <- @links}
+        to={link.path}
+        icon={link.icon}
+        label={link.label}
+        active={link.path == @active_path}
+      />
+    </RavnerWeb.DS.side_nav_group>
+    """
   end
-
-  defp active_text_class(true), do: "text-neutral-900 dark:text-neutral-100 font-normal"
-  defp active_text_class(false), do: "text-neutral-600 dark:text-neutral-400"
 
   @doc """
   Shows the flash group with standard titles and content.

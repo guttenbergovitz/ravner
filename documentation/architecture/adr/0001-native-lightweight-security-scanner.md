@@ -55,7 +55,7 @@ We need an architectural strategy for security scanning that provides real, acti
 
 We will build and integrate a native BEAM security scanner into `Ravner.Scans`, making it the **primary and default** security scanner for scheduled monitoring and regular use.
 
-Nuclei and Lonkero are retained strictly as **secondary, on-demand "Heavy Scan" options**, intended for ad-hoc deep audits on individual domains when explicitly requested by an admin with sufficient system resources.
+Nuclei is retained strictly as a **secondary, on-demand "Heavy Scan" option**, intended for ad-hoc deep audits on individual domains when explicitly requested by an admin with sufficient system resources.
 
 ### Architectural Blueprint: `Ravner.Scans.NativeScanner`
 

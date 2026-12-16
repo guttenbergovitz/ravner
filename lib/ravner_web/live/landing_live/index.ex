@@ -3,6 +3,7 @@ defmodule RavnerWeb.LandingLive.Index do
 
   alias Ravner.Domains
   alias Ravner.Domains.DriftDetector
+  alias Ravner.Governance.RiskSnapshots
   alias Ravner.Inventory
   alias Ravner.SecurityScans
   alias Ravner.Uptime
@@ -10,7 +11,8 @@ defmodule RavnerWeb.LandingLive.Index do
   @impl true
   def mount(_params, _session, socket) do
     if authenticated?(socket) do
-      {:ok, assign_pulse(socket)}
+      {:ok,
+       socket |> assign_pulse() |> assign(:risk_trend, risk_trend(socket.assigns.current_scope))}
     else
       {:ok, assign(socket, :page_title, "Ravner")}
     end
@@ -45,6 +47,36 @@ defmodule RavnerWeb.LandingLive.Index do
 
   defp authenticated?(socket) do
     socket.assigns[:current_scope] && socket.assigns.current_scope.user
+  end
+
+  # Portfolio-wide composite risk history (ADR 0021), last 30 daily snapshots.
+  # Snapshots are portfolio-wide aggregates, not per scope. Show the trend only
+  # when the user can see the whole portfolio; scoped users get no global numbers.
+  defp risk_trend(%{global?: true}), do: build_risk_trend(true)
+  defp risk_trend(_scope), do: build_risk_trend(false)
+
+  defp build_risk_trend(false), do: %{available?: false, count: 0}
+
+  defp build_risk_trend(true) do
+    snaps = RiskSnapshots.list_recent_snapshots(30)
+    delta = RiskSnapshots.score_delta(snaps)
+
+    {delta_tone, delta_label} =
+      cond do
+        is_nil(delta) -> {:neutral, "No change yet"}
+        delta < 0 -> {:success, "#{delta} vs 30 days ago"}
+        delta > 0 -> {:danger, "+#{delta} vs 30 days ago"}
+        true -> {:neutral, "No change vs 30 days ago"}
+      end
+
+    %{
+      available?: true,
+      count: length(snaps),
+      values: Enum.map(snaps, & &1.composite_risk_score),
+      current: snaps |> List.last() |> then(&(&1 && &1.composite_risk_score)),
+      delta_tone: delta_tone,
+      delta_label: delta_label
+    }
   end
 
   defp assign_pulse(socket, include_under_review? \\ false) do

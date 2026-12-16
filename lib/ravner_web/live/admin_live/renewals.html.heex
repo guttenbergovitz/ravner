@@ -3,11 +3,11 @@
   current_scope={@current_scope}
   current_path={assigns[:current_path]}
 >
-  <div class="max-w-6xl mx-auto px-6 py-8">
+  <div class="page-container py-8">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
       <div>
-        <h1 class="text-2xl font-light tracking-tight">Renewal Calendar</h1>
-        <p class="text-sm font-light text-neutral-500 mt-1">
+        <h1 class="font-display text-3xl text-(--text-strong)">Renewal Calendar</h1>
+        <p class="text-sm font-normal text-(--muted) mt-1">
           Chronological schedule of upcoming Primary SSL certificates and operational WHOIS domain renewals.
         </p>
       </div>
@@ -23,35 +23,35 @@
 
     <%!-- KPI Strip --%>
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-      <div class="border border-neutral-200 dark:border-neutral-700 rounded-lg p-4">
-        <div class="text-3xs uppercase tracking-widest text-neutral-400">Overdue</div>
+      <div class="card-line p-4">
+        <div class="text-xs text-(--muted)">Overdue</div>
         <div class={[
-          "text-2xl font-light mt-1",
-          @overdue_count > 0 && "text-red-600 dark:text-red-400",
-          @overdue_count == 0 && "text-neutral-900 dark:text-neutral-100"
+          "text-2xl font-normal mt-1",
+          @overdue_count > 0 && "text-(--danger)",
+          @overdue_count == 0 && "text-(--text-strong)"
         ]}>
           {@overdue_count}
         </div>
       </div>
-      <div class="border border-neutral-200 dark:border-neutral-700 rounded-lg p-4">
-        <div class="text-3xs uppercase tracking-widest text-neutral-400">Due &le; 14d</div>
+      <div class="card-line p-4">
+        <div class="text-xs text-(--muted)">Due &le; 14d</div>
         <div class={[
-          "text-2xl font-light mt-1",
-          @due_14d_count > 0 && "text-amber-600 dark:text-amber-400",
-          @due_14d_count == 0 && "text-neutral-900 dark:text-neutral-100"
+          "text-2xl font-normal mt-1",
+          @due_14d_count > 0 && "text-(--warning)",
+          @due_14d_count == 0 && "text-(--text-strong)"
         ]}>
           {@due_14d_count}
         </div>
       </div>
-      <div class="border border-neutral-200 dark:border-neutral-700 rounded-lg p-4">
-        <div class="text-3xs uppercase tracking-widest text-neutral-400">Due &le; 30d</div>
-        <div class="text-2xl font-light mt-1 text-neutral-900 dark:text-neutral-100">
+      <div class="card-line p-4">
+        <div class="text-xs text-(--muted)">Due &le; 30d</div>
+        <div class="text-2xl font-normal mt-1 text-(--text-strong)">
           {@due_30d_count}
         </div>
       </div>
-      <div class="border border-neutral-200 dark:border-neutral-700 rounded-lg p-4">
-        <div class="text-3xs uppercase tracking-widest text-neutral-400">In Current View</div>
-        <div class="text-2xl font-light mt-1 text-neutral-900 dark:text-neutral-100">
+      <div class="card-line p-4">
+        <div class="text-xs text-(--muted)">In Current View</div>
+        <div class="text-2xl font-normal mt-1 text-(--text-strong)">
           {length(@renewals)}
         </div>
       </div>
@@ -67,9 +67,9 @@
           value={@search_query}
           phx-debounce="150"
           placeholder="Search domain, issuer, or registrar..."
-          class="w-full pl-9 pr-3 py-2 text-xs border border-neutral-200 dark:border-neutral-700 rounded bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100"
+          class="input-line w-full pl-9 pr-3 text-xs text-(--text-strong)"
         />
-        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-400">
+        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-(--muted)">
           <.icon name="hero-magnifying-glass" class="w-4 h-4" />
         </div>
       </form>
@@ -89,11 +89,11 @@
               phx-click="set_horizon"
               phx-value-horizon={id}
               class={[
-                "text-3xs uppercase font-mono px-2.5 py-1.5 rounded border transition-colors cursor-pointer",
+                "text-xs font-mono px-2.5 py-1.5 rounded border transition-colors cursor-pointer",
                 @horizon == id &&
-                  "bg-neutral-900 text-white border-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100",
+                  "bg-(--accent-soft) text-(--text-strong) border-(--accent)",
                 @horizon != id &&
-                  "bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700 hover:border-neutral-400"
+                  "bg-(--surface) text-(--muted) border-(--border) hover:border-(--border-strong)"
               ]}
             >
               {label}
@@ -114,11 +114,11 @@
               phx-click="set_kind"
               phx-value-kind={id}
               class={[
-                "text-3xs uppercase font-mono px-2.5 py-1.5 rounded border transition-colors cursor-pointer",
+                "text-xs font-mono px-2.5 py-1.5 rounded border transition-colors cursor-pointer",
                 @kind_filter == id &&
-                  "bg-neutral-900 text-white border-neutral-900 dark:bg-neutral-100 dark:text-neutral-900 dark:border-neutral-100",
+                  "bg-(--accent-soft) text-(--text-strong) border-(--accent)",
                 @kind_filter != id &&
-                  "bg-white dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700 hover:border-neutral-400"
+                  "bg-(--surface) text-(--muted) border-(--border) hover:border-(--border-strong)"
               ]}
             >
               {label}
@@ -129,15 +129,15 @@
     </div>
 
     <%!-- Chronological Renewals List --%>
-    <div class="border border-neutral-200 dark:border-neutral-700 overflow-x-auto">
+    <div class="card-line overflow-x-auto">
       <%= if @renewals == [] do %>
-        <div class="p-12 text-center text-sm font-light text-neutral-400">
+        <div class="p-12 text-center text-sm font-normal text-(--muted)">
           No renewals scheduled in this window.
         </div>
       <% else %>
-        <table class="w-full text-sm">
+        <table class="table-line w-full">
           <thead>
-            <tr class="border-b border-neutral-200 dark:border-neutral-700 text-left text-3xs font-normal text-neutral-400 uppercase tracking-wider">
+            <tr class="border-b border-(--border) text-left text-xs font-normal text-(--muted)">
               <th class="px-5 py-3.5">Type</th>
               <th class="px-5 py-3.5">Asset</th>
               <th class="px-5 py-3.5">Provider / Issuer</th>
@@ -146,24 +146,15 @@
               <th class="px-5 py-3.5">Lifecycle</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800">
+          <tbody class="divide-y divide-(--border)">
             <%= for item <- @renewals do %>
               <% expired = item.days_remaining < 0 %>
-              <% soon = item.days_remaining >= 0 and item.days_remaining <= 14 %>
               <tr
                 id={"renewal-row-#{String.replace(item.id, ":", "-")}"}
-                class="hover:bg-neutral-50 transition-colors dark:hover:bg-neutral-800/50"
+                class="hover:bg-(--surface-muted) transition-colors"
               >
                 <td class="px-5 py-3.5 whitespace-nowrap">
-                  <span class={[
-                    "inline-flex items-center gap-1 text-3xs uppercase font-mono px-2 py-0.5 rounded border",
-                    item.kind == :ssl &&
-                      "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800",
-                    item.kind == :whois &&
-                      "bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-800",
-                    item.kind == :risk_exception &&
-                      "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800"
-                  ]}>
+                  <RavnerWeb.DS.status_badge tone={kind_tone(item.kind)}>
                     <.icon
                       name={
                         case item.kind do
@@ -172,49 +163,39 @@
                           :risk_exception -> "hero-shield-exclamation"
                         end
                       }
-                      class="w-3 h-3"
+                      class="size-3"
                     />
-                    <span>
-                      {case item.kind do
-                        :ssl -> "SSL"
-                        :whois -> "WHOIS"
-                        :risk_exception -> "RISK"
-                      end}
-                    </span>
-                  </span>
+                    {case item.kind do
+                      :ssl -> "SSL"
+                      :whois -> "WHOIS"
+                      :risk_exception -> "Risk"
+                    end}
+                  </RavnerWeb.DS.status_badge>
                 </td>
                 <td class="px-5 py-3.5">
                   <.link
                     navigate={item.href}
-                    class="font-normal text-neutral-800 dark:text-neutral-100 hover:underline"
+                    class="font-normal text-(--text-strong) hover:underline"
                   >
                     {item.title}
                   </.link>
                 </td>
-                <td class="px-5 py-3.5 text-xs font-light text-neutral-500 truncate max-w-[220px]">
+                <td class="px-5 py-3.5 text-xs font-normal text-(--muted) truncate max-w-[220px]">
                   {item.subtitle}
                 </td>
-                <td class="px-5 py-3.5 text-xs font-light whitespace-nowrap text-neutral-600 dark:text-neutral-300">
+                <td class="px-5 py-3.5 text-xs font-normal whitespace-nowrap text-(--muted)">
                   {Calendar.strftime(item.expires_at, "%Y-%m-%d")}
                 </td>
                 <td class="px-5 py-3.5 whitespace-nowrap">
-                  <span class={[
-                    "text-3xs font-normal px-2 py-0.5 border uppercase tracking-wider",
-                    expired &&
-                      "text-red-700 bg-red-50 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-800",
-                    soon &&
-                      "text-amber-700 bg-amber-50 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800",
-                    (!expired and !soon) &&
-                      "text-emerald-700 bg-emerald-50 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800"
-                  ]}>
+                  <RavnerWeb.DS.status_badge tone={urgency_tone(item.days_remaining)}>
                     <%= if expired do %>
                       Overdue ({abs(item.days_remaining)}d)
                     <% else %>
                       In {item.days_remaining}d
                     <% end %>
-                  </span>
+                  </RavnerWeb.DS.status_badge>
                 </td>
-                <td class="px-5 py-3.5 text-2xs font-mono text-neutral-400 uppercase">
+                <td class="px-5 py-3.5 text-2xs font-mono text-(--muted)">
                   {item.lifecycle_state}
                 </td>
               </tr>
