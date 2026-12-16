@@ -367,7 +367,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTest do
       assert has_element?(view, "#export-archimate-btn")
     end
 
-    test "renders applications grid and Mermaid topology when applications exist", %{
+    test "renders applications grid and topology when applications exist", %{
       conn: conn,
       admin: admin,
       project: project
@@ -414,7 +414,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTest do
       {:ok, view, _html} = live(conn, ~p"/ownership/projects/#{project.id}?tab=landscape")
 
       assert has_element?(view, "h3", "Storefront Web App")
-      assert has_element?(view, "#project-landscape-mermaid")
+      assert has_element?(view, "#project-landscape-graph[phx-hook='TopologyGraph']")
       assert has_element?(view, "#export-archimate-btn")
     end
 

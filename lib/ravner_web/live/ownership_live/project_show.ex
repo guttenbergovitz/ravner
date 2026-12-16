@@ -101,8 +101,8 @@ defmodule RavnerWeb.OwnershipLive.ProjectShow do
          )
        )
        |> assign(
-         :mermaid_chart,
-         Ravner.Architecture.MermaidSerializer.serialize_project(project)
+         :landscape_graph,
+         Ravner.Architecture.ProjectGraph.build(project)
        )}
     end
   end
@@ -275,8 +275,8 @@ defmodule RavnerWeb.OwnershipLive.ProjectShow do
          |> assign(:project, updated_project)
          |> assign(:creating_app?, false)
          |> assign(
-           :mermaid_chart,
-           Ravner.Architecture.MermaidSerializer.serialize_project(updated_project)
+           :landscape_graph,
+           Ravner.Architecture.ProjectGraph.build(updated_project)
          )}
 
       {:error, changeset} ->

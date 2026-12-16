@@ -172,13 +172,13 @@ export const TopologyGraph = {
       const neighborhood = node.closedNeighborhood()
       this.cy.elements().addClass("dimmed").removeClass("highlighted")
       neighborhood.removeClass("dimmed").addClass("highlighted")
-      this.pushEvent("topology_select_node", { id: node.id() })
+      if (this.el.dataset.select !== "off") this.pushEvent("topology_select_node", { id: node.id() })
     })
 
     this.cy.on("tap", (evt) => {
       if (evt.target === this.cy) {
         this.cy.elements().removeClass("dimmed highlighted")
-        this.pushEvent("topology_select_node", { id: null })
+        if (this.el.dataset.select !== "off") this.pushEvent("topology_select_node", { id: null })
       }
     })
 

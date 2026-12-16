@@ -4,7 +4,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
   - `team_tab/1`
   - `repositories_tab/1`
   - `domains_tab/1`
-  - `landscape_tab/1` (hosts the `.MermaidRenderer` colocated hook)
+  - `landscape_tab/1` (project topology via the shared `TopologyGraph` hook)
   """
 
   use RavnerWeb, :html
@@ -464,9 +464,9 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
     """
   end
 
-  @doc "Renders the Digital Landscape tab (application grid + Mermaid topology)."
+  @doc "Renders the Digital Landscape tab (application grid + topology)."
   attr :can_manage?, :boolean, required: true
-  attr :mermaid_chart, :string, required: true
+  attr :graph, :map, required: true
   attr :project, :map, required: true
 
   def landscape_tab(assigns) do
@@ -570,63 +570,29 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
           </RavnerWeb.DS.card>
         </div>
 
-        <RavnerWeb.DS.panel title="Live topology" eyebrow="ArchiMate flowchart (Mermaid)">
+        <RavnerWeb.DS.panel title="Live topology" eyebrow="Project landscape">
           <div
-            id="project-landscape-mermaid"
-            class="w-full overflow-x-auto rounded-md bg-(--surface-muted) p-4"
-            phx-hook=".MermaidRenderer"
-            data-chart={@mermaid_chart}
+            id="project-landscape-graph"
+            phx-hook="TopologyGraph"
+            phx-update="ignore"
+            data-graph={Jason.encode!(@graph)}
+            data-layers={
+              Jason.encode!([
+                "governance",
+                "domains",
+                "infrastructure",
+                "dependencies",
+                "repositories"
+              ])
+            }
+            data-direction="LR"
+            data-select="off"
+            class="h-[480px] w-full rounded-md bg-(--surface-muted)"
           >
-            <div class="mermaid-target flex min-h-[160px] items-center justify-center text-xs text-(--muted)">
-              Rendering architecture model...
-            </div>
           </div>
         </RavnerWeb.DS.panel>
       <% end %>
     </div>
-
-    <script :type={Phoenix.LiveView.ColocatedHook} name=".MermaidRenderer">
-      export default {
-        async mounted() {
-          await this.renderChart()
-        },
-        async updated() {
-          await this.renderChart()
-        },
-        async renderChart() {
-          const chartCode = this.el.dataset.chart
-          const target = this.el.querySelector(".mermaid-target")
-          if (!chartCode || !target) return
-
-          try {
-            if (!window.mermaid) {
-              const script = document.createElement("script")
-              script.src = "https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"
-              await new Promise((resolve, reject) => {
-                script.onload = resolve
-                script.onerror = reject
-                document.head.appendChild(script)
-              })
-              window.mermaid.initialize({
-                startOnLoad: false,
-                theme: document.documentElement.classList.contains("dark") ? "dark" : "neutral",
-                securityLevel: "loose"
-              })
-            }
-
-            const id = "mermaid-svg-" + Math.random().toString(36).substring(2, 9)
-            const { svg } = await window.mermaid.render(id, chartCode)
-            target.innerHTML = svg
-          } catch (err) {
-            console.error("Failed to render Mermaid chart:", err)
-            const pre = document.createElement("pre")
-            pre.className = "overflow-x-auto whitespace-pre p-4 text-xs text-(--muted)"
-            pre.textContent = chartCode
-            target.replaceChildren(pre)
-          }
-        }
-      }
-    </script>
     """
   end
 
