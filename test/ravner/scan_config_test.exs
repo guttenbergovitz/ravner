@@ -7,7 +7,7 @@ defmodule Ravner.ScanConfigTest do
     test "get/0 returns the singleton config row with default light mode" do
       config = ScanConfig.get()
       assert config.security_scan_mode == "light"
-      assert config.security_scanner in ["nuclei", "lonkero"]
+      assert config.security_scanner == "nuclei"
     end
 
     test "update/1 updates security_scan_mode to heavy and back to light" do

@@ -450,18 +450,6 @@
             <.icon name="hero-x-circle" class="w-3.5 h-3.5" /> nuclei not found
           <% end %>
         </span>
-        <span class="text-(--muted)">·</span>
-        <span class={[
-          "flex items-center gap-1.5",
-          if(@lonkero_status.available?, do: "text-(--success)", else: "text-(--danger)")
-        ]}>
-          <%= if @lonkero_status.available? do %>
-            <.icon name="hero-check-circle" class="w-3.5 h-3.5" />
-            lonkero {@lonkero_status.version}
-          <% else %>
-            <.icon name="hero-x-circle" class="w-3.5 h-3.5" /> lonkero not found
-          <% end %>
-        </span>
       </div>
 
       <%!-- Default Scan Mode Selection --%>
@@ -524,7 +512,7 @@
               </span>
             </div>
             <span class="text-xs font-normal">
-              Full external scan: Naabu port discovery + Nuclei or Lonkero vulnerability scanning. Spawns OS processes and consumes significant server resources.
+              Full external scan: Naabu port discovery + Nuclei vulnerability scanning. Spawns OS processes and consumes significant server resources.
             </span>
           </button>
         </div>
@@ -559,32 +547,6 @@
             </div>
             <span class="text-xs font-normal">
               Highly customizable, template-driven vulnerability scanner. Good for custom signature checks, but consumes more server resources.
-            </span>
-          </button>
-
-          <button
-            phx-click="set_security_scanner"
-            phx-value-scanner="lonkero"
-            class={[
-              "flex flex-col items-start p-4 border text-left transition-all",
-              @scan_config.security_scanner == "lonkero" &&
-                "border-(--border-strong) bg-(--surface-muted)",
-              @scan_config.security_scanner != "lonkero" &&
-                "border-(--border) hover:border-(--border-strong) text-(--muted)"
-            ]}
-          >
-            <div class="flex items-center gap-2 mb-1.5">
-              <span class={[
-                "w-2 h-2 rounded-full",
-                @scan_config.security_scanner == "lonkero" && "bg-(--surface-muted)",
-                @scan_config.security_scanner != "lonkero" &&
-                  "bg-transparent border border-(--border)"
-              ]}>
-              </span>
-              <span class="font-normal text-sm text-(--text-strong)">Lonkero Scanner</span>
-            </div>
-            <span class="text-xs font-normal">
-              Rust-based, context-aware smart scanner. 5x faster, resource-efficient, and optimized to run safely on production systems.
             </span>
           </button>
         </div>
@@ -858,7 +820,7 @@
     <div class="text-xs text-(--muted) mt-6">
       <p>* Required keys must be configured for full functionality.</p>
       <p>
-        Environment variables: CHAOS_API_KEY, LONKERO_LICENSE_KEY, BITBUCKET_WORKSPACE, BITBUCKET_TOKEN
+        Environment variables: CHAOS_API_KEY, BITBUCKET_WORKSPACE, BITBUCKET_TOKEN
       </p>
     </div>
 

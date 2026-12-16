@@ -20,12 +20,6 @@ defmodule Ravner.ApiKeys do
       label: "ProjectDiscovery Chaos",
       description: "Subdomain discovery via Chaos API",
       required: true
-    },
-    %{
-      name: "lonkero",
-      label: "Lonkero License",
-      description: "Commercial license key for Lonkero vulnerability scanner (optional)",
-      required: false
     }
   ]
 
@@ -152,38 +146,6 @@ defmodule Ravner.ApiKeys do
 
       _ ->
         {:error, "Key not available"}
-    end
-  end
-
-  defp do_validate("lonkero") do
-    case get_effective_key("lonkero") do
-      {:none, _, _} ->
-        {:error, "No license key configured"}
-
-      {_, key, _} when is_binary(key) ->
-        case Ravner.SystemCommand.run_with_timeout(
-               "lonkero",
-               ["license", "status", "-L", key],
-               10_000
-             ) do
-          {output, 0} ->
-            lower_out = String.downcase(output)
-
-            if String.contains?(lower_out, "invalid") or String.contains?(lower_out, "failed") do
-              {:error, String.trim(output)}
-            else
-              :ok
-            end
-
-          {:error, :timeout} ->
-            {:error, "lonkero license check timed out"}
-
-          {:error, reason} ->
-            {:error, reason}
-
-          {output, _} ->
-            {:error, String.trim(output)}
-        end
     end
   end
 

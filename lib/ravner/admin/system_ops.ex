@@ -38,26 +38,6 @@ defmodule Ravner.Admin.SystemOps do
     end)
   end
 
-  @spec check_lonkero_status() :: %{available?: boolean(), version: String.t() | nil}
-  def check_lonkero_status do
-    available? = System.find_executable("lonkero") != nil
-
-    version =
-      if available? do
-        case SystemCommand.run_with_timeout("lonkero", ["version"], 5_000) do
-          {out, 0} ->
-            out |> String.trim() |> String.split("\n") |> List.first() || "unknown"
-
-          _ ->
-            "unknown"
-        end
-      else
-        nil
-      end
-
-    %{available?: available?, version: version}
-  end
-
   @spec check_pa11y() :: {boolean(), String.t() | nil}
   def check_pa11y do
     case System.find_executable("pa11y") do
