@@ -119,8 +119,8 @@ defmodule Ravner.Scans.Lockfile.NpmTest do
     end
   end
 
-  test "limitations state the parity gap explicitly" do
+  test "limitations state the peer dependency gap explicitly" do
     graph = parse!(~s({"lockfileVersion": 3, "packages": {"": {}}}))
-    assert Enum.any?(graph.limitations, &(&1 =~ "optionalDependencies"))
+    assert Enum.any?(graph.limitations, &(&1 =~ "peerDependencies"))
   end
 end

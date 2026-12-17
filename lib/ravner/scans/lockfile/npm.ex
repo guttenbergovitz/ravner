@@ -10,15 +10,17 @@ defmodule Ravner.Scans.Lockfile.Npm do
       instead of being picked from map iteration order;
     * dependencies that match no locked package are recorded in `unresolved`.
 
-  Parity kept with the original: edges come only from `dependencies` (not
-  `optionalDependencies` or `peerDependencies`), which is noted in `limitations`.
+  Edges come from `dependencies` and `optionalDependencies`; peer dependencies
+  are not edges. The `optionalDependencies` difference from angry-turnip is
+  deliberate (optional packages are installed on matching platforms) and
+  the peer gap is recorded in `limitations`.
 
   Lockfile v1 (nested `dependencies` tree) is not supported and returns an error.
   """
 
   alias Ravner.Scans.Lockfile.Graph
 
-  @limitation "optionalDependencies and peerDependencies are not graph edges (parity with angry-turnip)"
+  @limitation "peerDependencies are not graph edges"
 
   @doc "Parses the content of a `package-lock.json` into a `Graph`."
   @spec parse(binary()) :: {:ok, Graph.t()} | {:error, String.t()}
@@ -75,8 +77,7 @@ defmodule Ravner.Scans.Lockfile.Npm do
       case Map.fetch(path_keys, path) do
         {:ok, parent_key} ->
           pkg
-          |> Map.get("dependencies", %{})
-          |> Map.keys()
+          |> declared_names()
           |> Enum.reduce(g, fn child_name, g ->
             link(g, path, parent_key, child_name, path_keys)
           end)
@@ -92,8 +93,7 @@ defmodule Ravner.Scans.Lockfile.Npm do
 
     g =
       root
-      |> Map.get("dependencies", %{})
-      |> Map.keys()
+      |> declared_names()
       |> Enum.reduce(g, fn name, g -> mark_root(g, name, path_keys, nil) end)
 
     g =
@@ -110,6 +110,11 @@ defmodule Ravner.Scans.Lockfile.Npm do
     else
       g
     end
+  end
+
+  defp declared_names(pkg) do
+    (Map.get(pkg, "dependencies", %{}) |> Map.keys()) ++
+      (Map.get(pkg, "optionalDependencies", %{}) |> Map.keys())
   end
 
   defp mark_root(g, name, path_keys, type) do
