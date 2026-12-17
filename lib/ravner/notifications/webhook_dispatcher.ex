@@ -444,6 +444,18 @@ defmodule Ravner.Notifications.WebhookDispatcher do
     "🔥 Critical Security Vulnerability: #{cve} in #{repo}"
   end
 
+  defp event_summary("vulnerability_known_exploited", data) do
+    repo = get_value(data, [:repository_name, "repository_name"], "Repository")
+    cve = get_value(data, [:cve_id, "cve_id"], "unknown")
+    "🚨 Known exploited vulnerability in #{repo}: #{cve}"
+  end
+
+  defp event_summary("vulnerability_blocked", data) do
+    repo = get_value(data, [:repository_name, "repository_name"], "Repository")
+    cve = get_value(data, [:cve_id, "cve_id"], "unknown")
+    "⛔ Policy BLOCK in #{repo}: #{cve}"
+  end
+
   defp event_summary("secret_leak", data) do
     repo = get_value(data, [:repository_name, "repository_name"], "Repository")
     "🔑 Secret Leak Detected in #{repo}"

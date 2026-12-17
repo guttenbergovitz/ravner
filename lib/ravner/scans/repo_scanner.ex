@@ -205,6 +205,10 @@ defmodule Ravner.Scans.RepoScanner do
           )
         end
 
+        Ravner.Notifications.dispatch_policy_alerts(updated_repo, vulnerability_attrs)
+
+        open = Enum.reject(vulnerability_attrs, & &1.accepted_risk)
+
         duration_ms = System.monotonic_time(:millisecond) - scan_started_at
 
         Ravner.Telemetry.Synthetic.emit_sca_scan(
@@ -212,7 +216,10 @@ defmodule Ravner.Scans.RepoScanner do
             duration_ms: duration_ms,
             vulnerability_count: length(vulnerability_attrs),
             critical_count: critical,
-            high_count: Enum.count(vulnerability_attrs, &(&1.severity == "high"))
+            high_count: Enum.count(vulnerability_attrs, &(&1.severity == "high")),
+            known_exploited_count: Enum.count(open, & &1.known_exploited),
+            blocked_count: Enum.count(open, &(&1.policy_decision == "BLOCK")),
+            review_count: Enum.count(open, &(&1.policy_decision == "REVIEW"))
           },
           %{
             "vcs.provider" => to_string(provider),

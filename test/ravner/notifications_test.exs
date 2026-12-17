@@ -72,6 +72,59 @@ defmodule Ravner.NotificationsTest do
       assert job.args["payload"]["cve_id"] == "GHSA-1234-abcd"
     end
 
+    test "dispatch_policy_alerts sends one alert per event for known-exploited and blocked findings",
+         %{repo: repo} do
+      vulns = [
+        %{
+          known_exploited: true,
+          policy_decision: "BLOCK",
+          cve_id: "CVE-2026-7001",
+          package_name: "plug",
+          package_version: "1.14.0",
+          accepted_risk: false
+        },
+        %{
+          known_exploited: false,
+          policy_decision: "BLOCK",
+          cve_id: "CVE-2026-7002",
+          package_name: "x",
+          package_version: "1.0.0",
+          accepted_risk: false
+        },
+        %{
+          known_exploited: false,
+          policy_decision: "REVIEW",
+          cve_id: "CVE-2026-7003",
+          package_name: "y",
+          package_version: "1.0.0",
+          accepted_risk: false
+        }
+      ]
+
+      assert {:ok, jobs} = Notifications.dispatch_policy_alerts(repo, vulns)
+
+      events = Enum.map(jobs, & &1.args["event_type"]) |> Enum.sort()
+
+      assert events == ["vulnerability_blocked", "vulnerability_known_exploited"]
+
+      kev = Enum.find(jobs, &(&1.args["event_type"] == "vulnerability_known_exploited"))
+      assert kev.args["payload"]["cve_id"] == "CVE-2026-7001"
+      assert kev.args["payload"]["dedup_key"] == "kev:#{repo.id}:CVE-2026-7001"
+    end
+
+    test "dispatch_policy_alerts skips accepted findings", %{repo: repo} do
+      vulns = [
+        %{
+          known_exploited: true,
+          policy_decision: "ALLOW",
+          cve_id: "CVE-2026-8001",
+          accepted_risk: true
+        }
+      ]
+
+      assert {:ok, []} = Notifications.dispatch_policy_alerts(repo, vulns)
+    end
+
     test "dispatch_critical_vulnerabilities skips when no critical CVEs exist", %{repo: repo} do
       vulns = [
         %{
