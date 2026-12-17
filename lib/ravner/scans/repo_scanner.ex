@@ -380,6 +380,11 @@ defmodule Ravner.Scans.RepoScanner do
       dependency_direct: Map.get(dep, :direct),
       dependency_depth: Map.get(dep, :depth),
       dependency_type: Map.get(dep, :type),
+      policy_decision: row["decision"],
+      matched_rule: row["matched_rule"],
+      accepted_risk: row["accepted_risk"] == true,
+      exception_id: row["exception"],
+      decision_reasons: row["reasons"] || [],
       inserted_at: now,
       updated_at: now
     }

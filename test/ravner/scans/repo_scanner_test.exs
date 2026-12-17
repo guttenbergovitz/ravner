@@ -206,6 +206,10 @@ defmodule Ravner.Scans.RepoScannerTest do
     assert v.severity == "critical"
     assert v.fixed_version == "1.14.1"
     assert v.manifest_file == "mix.lock"
+    assert v.policy_decision == "BLOCK"
+    assert v.matched_rule == "critical-production"
+    assert v.accepted_risk == false
+    assert is_list(v.decision_reasons) and v.decision_reasons != []
 
     # Verify persisted in database
     persisted = SecurityScans.list_repository_vulnerabilities(repo.id)
