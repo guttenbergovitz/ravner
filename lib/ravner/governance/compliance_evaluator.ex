@@ -518,7 +518,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
 
         %{
           label: domain_name,
-          detail: "#{ev.drift_type} · #{ev.summary}",
+          detail: "#{ev.drift_type} · #{ev.new_value || ev.previous_value || ev.severity}",
           href: "/domains/#{ev.domain_id}",
           accept_risk_href: nil
         }

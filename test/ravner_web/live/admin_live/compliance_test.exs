@@ -123,6 +123,16 @@ defmodule RavnerWeb.AdminLive.ComplianceTest do
   end
 
   describe "AdminLive.Compliance" do
+    test "renders with unacknowledged drift events present", %{conn: conn} do
+      domain = Ravner.DomainsFixtures.domain_fixture()
+
+      {:ok, _} =
+        Ravner.Domains.DriftDetector.record_new_subdomain(domain.id, "shadow.example.com")
+
+      {:ok, view, _html} = live(conn, ~p"/admin/compliance")
+      assert has_element?(view, "#compliance-row-drift_and_trends")
+    end
+
     test "renders compliance dashboard, framework tabs, status filters, and audit pack export", %{
       conn: conn
     } do
