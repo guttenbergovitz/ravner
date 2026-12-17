@@ -139,6 +139,8 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       eval_secret_leakage(repo_stats),
       eval_sbom_coverage(repo_evidence),
       eval_kev_remediation(repo_evidence),
+      eval_license_compliance(repo_evidence),
+      eval_iac_hygiene(repo_evidence),
       eval_uptime_availability(monitors),
       eval_alert_routing(chatops),
       eval_agency_and_critical_docs(apps),
@@ -360,6 +362,59 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       evidence:
         "#{ev.kev_listed_open} open KEV-listed finding(s); " <>
           "#{ev.kev_unknown_open} with unverified KEV status.",
+      remediate_label: "Review Repos",
+      remediate_href: "/admin/repositories"
+    }
+  end
+
+  @doc false
+  def license_compliance_status(ev) do
+    cond do
+      ev.total == 0 -> :fail
+      ev.licence_checked == 0 -> :fail
+      ev.licence_checked < ev.total or ev.licence_copyleft > 0 -> :partial
+      true -> :pass
+    end
+  end
+
+  @doc false
+  def iac_hygiene_status(ev) do
+    cond do
+      ev.total == 0 -> :fail
+      ev.iac_high > 0 -> :fail
+      ev.iac_checked < ev.total -> :partial
+      true -> :pass
+    end
+  end
+
+  # Copyleft is not a breach by itself: it needs a licence review, so it is partial.
+  defp eval_license_compliance(ev) do
+    %{
+      id: "license_compliance",
+      pillar: "Supply Chain",
+      title: "Open Source Licence Compliance",
+      frameworks: %{iso27001: "A.5.32", nis2: "Art. 21(2)(d)", dora: "Art. 28"},
+      status: license_compliance_status(ev),
+      evidence:
+        "#{ev.licence_checked}/#{ev.total} repo(s) with complete licence evidence; " <>
+          "#{ev.licence_copyleft} copyleft licence(s) awaiting review.",
+      remediate_label: "Review Repos",
+      remediate_href: "/admin/repositories"
+    }
+  end
+
+  # IaC coverage is partial while workflow files are not discovered, so this control
+  # cannot pass yet. A high-severity issue is a fail regardless of coverage.
+  defp eval_iac_hygiene(ev) do
+    %{
+      id: "iac_hygiene",
+      pillar: "Configuration Management",
+      title: "Container and CI Configuration Hygiene",
+      frameworks: %{iso27001: "A.8.9", nis2: "Art. 21(2)(e)", dora: "Art. 9"},
+      status: iac_hygiene_status(ev),
+      evidence:
+        "#{ev.iac_high} high and #{ev.iac_medium} medium IaC issue(s); " <>
+          "#{ev.iac_checked}/#{ev.total} repo(s) with complete IaC coverage.",
       remediate_label: "Review Repos",
       remediate_href: "/admin/repositories"
     }

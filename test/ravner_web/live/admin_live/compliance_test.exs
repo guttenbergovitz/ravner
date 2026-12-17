@@ -35,9 +35,9 @@ defmodule RavnerWeb.AdminLive.ComplianceTest do
       assert by_id["asset_inventory"].nis2 == "Art. 21(2)(a), (i)"
     end
 
-    test "evaluates all 14 controls and filters by framework" do
+    test "evaluates all 16 controls and filters by framework" do
       all_eval = ComplianceEvaluator.evaluate()
-      assert length(all_eval.controls) == 14
+      assert length(all_eval.controls) == 16
       assert all_eval.overall_score >= 0 and all_eval.overall_score <= 100
 
       iso_eval = ComplianceEvaluator.evaluate("iso27001")
@@ -89,6 +89,36 @@ defmodule RavnerWeb.AdminLive.ComplianceTest do
       assert ComplianceEvaluator.kev_remediation_status(ev) == :partial
     end
 
+    test "licence control is partial while a repository has no complete licence evidence" do
+      ev = %{total: 2, licence_checked: 1, licence_copyleft: 0}
+      assert ComplianceEvaluator.license_compliance_status(ev) == :partial
+    end
+
+    test "licence control is partial, not pass, when copyleft licences await review" do
+      ev = %{total: 1, licence_checked: 1, licence_copyleft: 2}
+      assert ComplianceEvaluator.license_compliance_status(ev) == :partial
+    end
+
+    test "licence control fails when no repository has complete licence evidence" do
+      ev = %{total: 2, licence_checked: 0, licence_copyleft: 0}
+      assert ComplianceEvaluator.license_compliance_status(ev) == :fail
+    end
+
+    test "licence control passes only when all repositories are complete and clear" do
+      ev = %{total: 2, licence_checked: 2, licence_copyleft: 0}
+      assert ComplianceEvaluator.license_compliance_status(ev) == :pass
+    end
+
+    test "IaC control fails on a high-severity issue, whatever the coverage" do
+      ev = %{total: 1, iac_checked: 0, iac_high: 1}
+      assert ComplianceEvaluator.iac_hygiene_status(ev) == :fail
+    end
+
+    test "IaC control cannot pass while workflow discovery leaves coverage partial" do
+      ev = %{total: 1, iac_checked: 0, iac_high: 0}
+      assert ComplianceEvaluator.iac_hygiene_status(ev) == :partial
+    end
+
     test "KEV control is partial when every repository was never scanned" do
       ev = %{total: 2, kev_listed_open: 0, kev_unknown_open: 0, never_scanned: 2}
       assert ComplianceEvaluator.kev_remediation_status(ev) == :partial
@@ -109,7 +139,7 @@ defmodule RavnerWeb.AdminLive.ComplianceTest do
     end
 
     test "unassessed frameworks stay included in the all view" do
-      assert ComplianceEvaluator.evaluate("all").controls |> length() == 14
+      assert ComplianceEvaluator.evaluate("all").controls |> length() == 16
     end
 
     test "all frameworks out of scope leaves no controls in the all view" do
