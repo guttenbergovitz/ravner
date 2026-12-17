@@ -251,6 +251,24 @@ defmodule Ravner.SecurityScans do
   end
 
   @doc """
+  Coverage map of the latest completed surface scan that recorded coverage, or `nil`.
+
+  Only surface tools count, and scans without coverage (breach lookups, standalone
+  naabu or nuclei runs, legacy scans) are skipped, so they cannot hide a measured
+  CVE phase from risk scoring.
+  """
+  @spec latest_surface_coverage(integer()) :: map() | nil
+  def latest_surface_coverage(domain_id) do
+    SecurityScan
+    |> where(domain_id: ^domain_id, status: "completed")
+    |> where([s], s.tool in @security_tools and not is_nil(s.coverage))
+    |> order_by(desc: :inserted_at, desc: :id)
+    |> limit(1)
+    |> select([s], s.coverage)
+    |> Repo.one()
+  end
+
+  @doc """
   Reliability and gaps of the latest completed surface scan, for display.
 
   Returns `nil` when no surface scan has completed. Otherwise a map with

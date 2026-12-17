@@ -17,7 +17,6 @@ defmodule Ravner.Governance.RiskScore do
   alias Ravner.Inventory.ProjectRepository
   alias Ravner.Scans.ProjectRepositorySecret
   alias Ravner.Scans.Coverage
-  alias Ravner.SecurityScans.SecurityScan
 
   @type risk_result :: %{
           overall_score: integer() | nil,
@@ -172,12 +171,8 @@ defmodule Ravner.Governance.RiskScore do
   # scan recorded a successful critical phase. Scans from before coverage tracking
   # (coverage NULL) do not count: their zero was never checked.
   defp vuln_coverage_measured?(domain_id) do
-    SecurityScan
-    |> where([s], s.domain_id == ^domain_id and s.status == "completed")
-    |> order_by([s], desc: s.completed_at)
-    |> limit(1)
-    |> select([s], s.coverage)
-    |> Repo.one()
+    domain_id
+    |> Ravner.SecurityScans.latest_surface_coverage()
     |> Coverage.vulnerabilities_measured?()
   end
 

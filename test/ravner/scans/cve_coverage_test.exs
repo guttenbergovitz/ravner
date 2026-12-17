@@ -201,5 +201,27 @@ defmodule Ravner.Scans.CveCoverageTest do
 
       assert legacy.risk_coverage < measured.risk_coverage
     end
+
+    test "a newer scan without coverage (breach lookup, standalone naabu) does not hide the measured CVE phase" do
+      domain = domain_fixture()
+      completed_scan(domain, light("ok"))
+
+      Repo.insert!(%SecurityScan{
+        domain_id: domain.id,
+        tool: "breach_lookup",
+        status: "completed",
+        target: domain.name,
+        completed_at: DateTime.utc_now() |> DateTime.truncate(:second),
+        coverage: nil
+      })
+
+      with_breach = cve_risk(domain)
+
+      unmeasured_domain = domain_fixture()
+      completed_scan(unmeasured_domain, nil)
+      without = cve_risk(unmeasured_domain)
+
+      assert with_breach.risk_coverage > without.risk_coverage
+    end
   end
 end
