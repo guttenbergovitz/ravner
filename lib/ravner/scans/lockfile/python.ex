@@ -34,12 +34,14 @@ defmodule Ravner.Scans.Lockfile.Python do
       |> Enum.reject(&(&1 in [nil, ""]))
       |> Enum.reduce(Graph.new(), &requirement/2)
 
+    g = Graph.calculate_depths(g)
+
     {:ok,
      %{
-       Graph.calculate_depths(g)
-       | limitations: [
-           "requirements.txt lists direct pins only: transitive dependencies need a lock file"
-         ]
+       g
+       | limitations:
+           g.limitations ++
+             ["requirements.txt lists direct pins only: transitive dependencies need a lock file"]
      }}
   end
 
@@ -170,12 +172,16 @@ defmodule Ravner.Scans.Lockfile.Python do
             Enum.reduce(section, g, fn {name, spec}, g -> pipfile_entry(g, name, spec, type) end)
           end)
 
+        g = Graph.calculate_depths(g)
+
         {:ok,
          %{
-           Graph.calculate_depths(g)
-           | limitations: [
-               "Pipfile.lock has no edges and no direct markers: direct dependencies need the Pipfile"
-             ]
+           g
+           | limitations:
+               g.limitations ++
+                 [
+                   "Pipfile.lock has no edges and no direct markers: direct dependencies need the Pipfile"
+                 ]
          }}
 
       {:ok, _} ->
@@ -239,7 +245,8 @@ defmodule Ravner.Scans.Lockfile.Python do
 
     notes = Enum.reject([root_note, python_note(skipped)], &is_nil/1)
 
-    %{Graph.calculate_depths(g) | limitations: notes}
+    g = Graph.calculate_depths(g)
+    %{g | limitations: g.limitations ++ notes}
   end
 
   # uv.lock has no per-package dev flag: a package is development when only

@@ -138,10 +138,8 @@ defmodule Ravner.Scans.Lockfile.Maven do
       |> Enum.reverse()
       |> Enum.map(fn {name, reason} -> %{package: name, reason: reason} end)
 
-    %{
-      Graph.calculate_depths(%{g | unresolved: unresolved_entries})
-      | limitations: [@partial]
-    }
+    g = Graph.calculate_depths(%{g | unresolved: unresolved_entries})
+    %{g | limitations: g.limitations ++ [@partial]}
   end
 
   # Properties from the chain, the root ancestor first so the child overrides.

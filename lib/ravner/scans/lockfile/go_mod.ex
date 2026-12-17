@@ -98,7 +98,7 @@ defmodule Ravner.Scans.Lockfile.GoMod do
     g
     |> Graph.calculate_depths()
     |> set_direct(direct)
-    |> then(&%{&1 | limitations: notes ++ replace_note(has_replace?)})
+    |> then(&%{&1 | limitations: &1.limitations ++ notes ++ replace_note(has_replace?)})
   end
 
   defp set_direct(g, direct) do

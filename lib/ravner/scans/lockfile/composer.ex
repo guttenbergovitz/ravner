@@ -70,7 +70,12 @@ defmodule Ravner.Scans.Lockfile.Composer do
     g
     |> Graph.calculate_depths()
     |> then(fn g ->
-      %{g | limitations: Enum.reject([root_note, platform_note(skipped)], fn n -> is_nil(n) end)}
+      %{
+        g
+        | limitations:
+            g.limitations ++
+              Enum.reject([root_note, platform_note(skipped)], fn n -> is_nil(n) end)
+      }
     end)
   end
 

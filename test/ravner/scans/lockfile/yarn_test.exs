@@ -175,6 +175,7 @@ defmodule Ravner.Scans.Lockfile.YarnTest do
 
       assert g.nodes["a@1.0.0"].depth == 0
       assert g.nodes["b@1.0.0"].depth == 1
+      assert Enum.any?(g.limitations, &(&1 =~ "dependency cycle among 2 packages"))
     end
 
     test "content that is not a yarn.lock is rejected" do

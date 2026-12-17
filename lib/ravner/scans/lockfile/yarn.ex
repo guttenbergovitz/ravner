@@ -144,7 +144,7 @@ defmodule Ravner.Scans.Lockfile.Yarn do
     g
     |> mark_roots(ctx, roots)
     |> Graph.calculate_depths()
-    |> then(&%{&1 | limitations: [@peer_limitation | limitation]})
+    |> then(&%{&1 | limitations: &1.limitations ++ [@peer_limitation | limitation]})
   end
 
   defp link(g, ctx, parent, name, ref) do

@@ -109,7 +109,7 @@ defmodule Ravner.Scans.Lockfile.Cargo do
 
     g
     |> Graph.calculate_depths()
-    |> then(&%{&1 | limitations: [root_note, @no_dev]})
+    |> then(&%{&1 | limitations: &1.limitations ++ [root_note, @no_dev]})
   end
 
   defp link(g, keys_by_name, parent, ref) do
