@@ -21,4 +21,15 @@ defmodule RavnerWeb.Components.IncompleteMarkTest do
     html = render_component(&DomainComponents.incomplete_mark/1, incomplete: true, coverage: nil)
     assert html =~ "coverage 0%"
   end
+
+  test "the tooltip names the gaps when given" do
+    html =
+      render_component(&DomainComponents.incomplete_mark/1,
+        incomplete: true,
+        coverage: 0.5,
+        gaps: ["cve: unverified (no technologies detected)"]
+      )
+
+    assert html =~ "cve: unverified (no technologies detected)"
+  end
 end

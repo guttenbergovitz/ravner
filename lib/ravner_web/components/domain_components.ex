@@ -174,18 +174,25 @@ defmodule RavnerWeb.DomainComponents do
   """
   attr :incomplete, :boolean, default: false
   attr :coverage, :float, default: nil
+  attr :gaps, :list, default: []
 
   def incomplete_mark(assigns) do
     ~H"""
     <span
       :if={@incomplete}
       class="ml-0.5 cursor-help font-semibold text-(--muted)"
-      title={"Incomplete data: coverage #{coverage_pct(@coverage)}%"}
+      title={incomplete_title(@coverage, @gaps)}
       aria-label="incomplete data"
     >
       *
     </span>
     """
+  end
+
+  defp incomplete_title(coverage, []), do: "Incomplete data: coverage #{coverage_pct(coverage)}%"
+
+  defp incomplete_title(coverage, gaps) do
+    "Incomplete data: coverage #{coverage_pct(coverage)}%. " <> Enum.join(gaps, "; ")
   end
 
   defp coverage_pct(nil), do: 0

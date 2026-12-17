@@ -251,6 +251,36 @@ defmodule Ravner.SecurityScans do
   end
 
   @doc """
+  Reliability and gaps of the latest completed surface scan, for display.
+
+  Returns `nil` when no surface scan has completed. Otherwise a map with
+  `:reliability`, `:mode`, `:completed_at` and `:gaps` (human-readable strings).
+  Reads only the coverage columns, so it is cheap enough to call on every mount.
+  """
+  @spec scan_coverage_summary(integer()) :: map() | nil
+  def scan_coverage_summary(domain_id) do
+    SecurityScan
+    |> where(domain_id: ^domain_id, status: "completed")
+    |> where([s], s.tool in @security_tools)
+    |> order_by(desc: :inserted_at, desc: :id)
+    |> limit(1)
+    |> select([s], %{coverage: s.coverage, completed_at: s.completed_at})
+    |> Repo.one()
+    |> case do
+      nil ->
+        nil
+
+      %{coverage: coverage, completed_at: at} ->
+        %{
+          reliability: Ravner.Scans.Coverage.reliability(coverage),
+          mode: coverage && coverage["mode"],
+          completed_at: at,
+          gaps: Ravner.Scans.Coverage.gaps(coverage)
+        }
+    end
+  end
+
+  @doc """
   Returns the most recent completed dark web breach scan for a domain, with findings preloaded.
   """
   @spec latest_breach_scan(integer()) :: SecurityScan.t() | nil
