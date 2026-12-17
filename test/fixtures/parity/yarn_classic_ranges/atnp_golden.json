@@ -1,0 +1,1244 @@
+{
+  "source": "angry-turnip scan --output json on yarn.lock v1 with range specifiers. atnp marks unreferenced-by-name entries as direct.",
+  "resolution_scope": "graph-lockfile",
+  "dependencies": [
+    {
+      "name": "accepts",
+      "version": "1.3.9",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "mime-types@~2.1.34",
+        "negotiator@~0.6.5"
+      ]
+    },
+    {
+      "name": "ansi-colors",
+      "version": "4.1.3",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "ansi-regex",
+      "version": "5.0.1",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "ansi-styles@^4.0.0, ansi-styles",
+      "version": "4.3.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "color-convert@^2.0.1"
+      ]
+    },
+    {
+      "name": "anymatch",
+      "version": "3.1.3",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "normalize-path@^3.0.0",
+        "picomatch@^2.0.4"
+      ]
+    },
+    {
+      "name": "argparse",
+      "version": "2.0.1",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "array-flatten",
+      "version": "1.1.1",
+      "type": "production",
+      "direct": false,
+      "depends_on": []
+    },
+    {
+      "name": "balanced-match",
+      "version": "1.0.2",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "binary-extensions",
+      "version": "2.3.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "body-parser",
+      "version": "1.20.9",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "bytes@~3.1.2",
+        "content-type@~1.0.5",
+        "debug@2.6.9",
+        "depd@2.0.0",
+        "destroy@~1.2.0",
+        "http-errors@~2.0.1",
+        "iconv-lite@~0.4.24",
+        "on-finished@~2.4.1",
+        "qs@~6.16.0",
+        "raw-body@~2.5.3",
+        "type-is@~1.6.18",
+        "unpipe@~1.0.0"
+      ]
+    },
+    {
+      "name": "brace-expansion",
+      "version": "2.1.8",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "balanced-match@^1.0.0"
+      ]
+    },
+    {
+      "name": "braces",
+      "version": "3.0.3",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "fill-range@^7.1.1"
+      ]
+    },
+    {
+      "name": "browser-stdout",
+      "version": "1.3.1",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "bytes",
+      "version": "3.1.2",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "call-bind-apply-helpers@^1.0.1, call-bind-apply-helpers",
+      "version": "1.0.2",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "es-errors@^1.3.0",
+        "function-bind@^1.1.2"
+      ]
+    },
+    {
+      "name": "call-bound",
+      "version": "1.0.4",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "call-bind-apply-helpers@^1.0.2",
+        "get-intrinsic@^1.3.0"
+      ]
+    },
+    {
+      "name": "camelcase",
+      "version": "6.3.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "chalk",
+      "version": "4.1.2",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "ansi-styles@^4.1.0",
+        "supports-color@^7.1.0"
+      ]
+    },
+    {
+      "name": "chokidar",
+      "version": "3.6.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "anymatch@~3.1.2",
+        "braces@~3.0.2",
+        "glob-parent@~5.1.2",
+        "is-binary-path@~2.1.0",
+        "is-glob@~4.0.1",
+        "normalize-path@~3.0.0",
+        "readdirp@~3.6.0"
+      ]
+    },
+    {
+      "name": "cliui",
+      "version": "7.0.4",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "string-width@^4.2.0",
+        "strip-ansi@^6.0.0",
+        "wrap-ansi@^7.0.0"
+      ]
+    },
+    {
+      "name": "color-convert",
+      "version": "2.0.1",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "color-name@~1.1.4"
+      ]
+    },
+    {
+      "name": "color-name",
+      "version": "1.1.4",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "content-disposition",
+      "version": "0.5.4",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "safe-buffer@5.2.1"
+      ]
+    },
+    {
+      "name": "content-type@~1.0.4, content-type",
+      "version": "1.0.5",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "cookie",
+      "version": "0.7.2",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "cookie-signature",
+      "version": "1.0.7",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "debug",
+      "version": "2.6.9",
+      "type": "production",
+      "direct": false,
+      "depends_on": [
+        "ms@2.0.0"
+      ]
+    },
+    {
+      "name": "debug",
+      "version": "4.4.3",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "ms@^2.1.3"
+      ]
+    },
+    {
+      "name": "decamelize",
+      "version": "4.0.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "depd@2.0.0, depd",
+      "version": "2.0.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "destroy@1.2.0, destroy",
+      "version": "1.2.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "diff",
+      "version": "5.2.2",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "dunder-proto",
+      "version": "1.0.1",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "call-bind-apply-helpers@^1.0.1",
+        "es-errors@^1.3.0",
+        "gopd@^1.2.0"
+      ]
+    },
+    {
+      "name": "ee-first",
+      "version": "1.1.1",
+      "type": "production",
+      "direct": false,
+      "depends_on": []
+    },
+    {
+      "name": "emoji-regex",
+      "version": "8.0.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "encodeurl",
+      "version": "2.0.3",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "es-define-property",
+      "version": "1.0.1",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "es-errors",
+      "version": "1.3.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "es-object-atoms@^1.0.0, es-object-atoms",
+      "version": "1.1.2",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "es-errors@^1.3.0"
+      ]
+    },
+    {
+      "name": "escalade",
+      "version": "3.2.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "escape-html",
+      "version": "1.0.3",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "escape-string-regexp",
+      "version": "4.0.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "etag",
+      "version": "1.8.1",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "express",
+      "version": "4.22.3",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "accepts@~1.3.8",
+        "array-flatten@1.1.1",
+        "body-parser@~1.20.5",
+        "content-disposition@~0.5.4",
+        "content-type@~1.0.4",
+        "cookie-signature@~1.0.6",
+        "cookie@~0.7.1",
+        "debug@2.6.9",
+        "depd@2.0.0",
+        "encodeurl@~2.0.0",
+        "escape-html@~1.0.3",
+        "etag@~1.8.1",
+        "finalhandler@~1.3.1",
+        "fresh@~0.5.2",
+        "http-errors@~2.0.0",
+        "merge-descriptors@1.0.3",
+        "methods@~1.1.2",
+        "on-finished@~2.4.1",
+        "parseurl@~1.3.3",
+        "path-to-regexp@~0.1.13",
+        "proxy-addr@~2.0.7",
+        "qs@~6.16.0",
+        "range-parser@~1.2.1",
+        "safe-buffer@5.2.1",
+        "send@~0.19.0",
+        "serve-static@~1.16.2",
+        "setprototypeof@1.2.0",
+        "statuses@~2.0.1",
+        "type-is@~1.6.18",
+        "utils-merge@1.0.1",
+        "vary@~1.1.2"
+      ]
+    },
+    {
+      "name": "fill-range",
+      "version": "7.1.1",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "to-regex-range@^5.0.1"
+      ]
+    },
+    {
+      "name": "finalhandler",
+      "version": "1.3.2",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "debug@2.6.9",
+        "encodeurl@~2.0.0",
+        "escape-html@~1.0.3",
+        "on-finished@~2.4.1",
+        "parseurl@~1.3.3",
+        "statuses@~2.0.2",
+        "unpipe@~1.0.0"
+      ]
+    },
+    {
+      "name": "find-up",
+      "version": "5.0.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "locate-path@^6.0.0",
+        "path-exists@^4.0.0"
+      ]
+    },
+    {
+      "name": "flat",
+      "version": "5.0.2",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "forwarded",
+      "version": "0.2.0",
+      "type": "production",
+      "direct": false,
+      "depends_on": []
+    },
+    {
+      "name": "fresh",
+      "version": "0.5.2",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "fs.realpath",
+      "version": "1.0.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "fsevents",
+      "version": "2.3.3",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "function-bind",
+      "version": "1.1.2",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "get-caller-file",
+      "version": "2.0.5",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "get-intrinsic@^1.2.5, get-intrinsic",
+      "version": "1.3.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "call-bind-apply-helpers@^1.0.2",
+        "es-define-property@^1.0.1",
+        "es-errors@^1.3.0",
+        "es-object-atoms@^1.1.1",
+        "function-bind@^1.1.2",
+        "get-proto@^1.0.1",
+        "gopd@^1.2.0",
+        "has-symbols@^1.1.0",
+        "hasown@^2.0.2",
+        "math-intrinsics@^1.1.0"
+      ]
+    },
+    {
+      "name": "get-proto",
+      "version": "1.0.1",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "dunder-proto@^1.0.1",
+        "es-object-atoms@^1.0.0"
+      ]
+    },
+    {
+      "name": "glob",
+      "version": "8.1.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "fs.realpath@^1.0.0",
+        "inflight@^1.0.4",
+        "inherits@2",
+        "minimatch@^5.0.1",
+        "once@^1.3.0"
+      ]
+    },
+    {
+      "name": "glob-parent",
+      "version": "5.1.2",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "is-glob@^4.0.1"
+      ]
+    },
+    {
+      "name": "gopd",
+      "version": "1.2.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "has-flag",
+      "version": "4.0.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "has-symbols",
+      "version": "1.1.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "hasown",
+      "version": "2.0.4",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "function-bind@^1.1.2"
+      ]
+    },
+    {
+      "name": "he",
+      "version": "1.2.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "http-errors@~2.0.0, http-errors",
+      "version": "2.0.1",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "depd@~2.0.0",
+        "inherits@~2.0.4",
+        "setprototypeof@~1.2.0",
+        "statuses@~2.0.2",
+        "toidentifier@~1.0.1"
+      ]
+    },
+    {
+      "name": "iconv-lite",
+      "version": "0.4.24",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "safer-buffer@>="
+      ]
+    },
+    {
+      "name": "inflight",
+      "version": "1.0.6",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "once@^1.3.0",
+        "wrappy@1"
+      ]
+    },
+    {
+      "name": "inherits@2, inherits",
+      "version": "2.0.4",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "ipaddr.js",
+      "version": "1.9.1",
+      "type": "production",
+      "direct": false,
+      "depends_on": []
+    },
+    {
+      "name": "is-binary-path",
+      "version": "2.1.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "binary-extensions@^2.0.0"
+      ]
+    },
+    {
+      "name": "is-extglob",
+      "version": "2.1.1",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "is-fullwidth-code-point",
+      "version": "3.0.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "is-glob@^4.0.1, is-glob",
+      "version": "4.0.3",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "is-extglob@^2.1.1"
+      ]
+    },
+    {
+      "name": "is-number",
+      "version": "7.0.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "is-plain-obj",
+      "version": "2.1.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "is-unicode-supported",
+      "version": "0.1.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "js-yaml",
+      "version": "4.3.3",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "argparse@^2.0.1"
+      ]
+    },
+    {
+      "name": "locate-path",
+      "version": "6.0.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "p-locate@^5.0.0"
+      ]
+    },
+    {
+      "name": "lodash",
+      "version": "4.18.1",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "log-symbols",
+      "version": "4.1.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "chalk@^4.1.0",
+        "is-unicode-supported@^0.1.0"
+      ]
+    },
+    {
+      "name": "math-intrinsics",
+      "version": "1.1.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "media-typer",
+      "version": "0.3.0",
+      "type": "production",
+      "direct": false,
+      "depends_on": []
+    },
+    {
+      "name": "merge-descriptors",
+      "version": "1.0.3",
+      "type": "production",
+      "direct": false,
+      "depends_on": []
+    },
+    {
+      "name": "methods",
+      "version": "1.1.2",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "mime",
+      "version": "1.6.0",
+      "type": "production",
+      "direct": false,
+      "depends_on": []
+    },
+    {
+      "name": "mime-db",
+      "version": "1.52.0",
+      "type": "production",
+      "direct": false,
+      "depends_on": []
+    },
+    {
+      "name": "mime-types@~2.1.24, mime-types",
+      "version": "2.1.35",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "mime-db@1.52.0"
+      ]
+    },
+    {
+      "name": "minimatch@^5.0.1, minimatch",
+      "version": "5.1.9",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "brace-expansion@^2.0.1"
+      ]
+    },
+    {
+      "name": "mocha",
+      "version": "10.8.2",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "ansi-colors@^4.1.3",
+        "browser-stdout@^1.3.1",
+        "chokidar@^3.5.3",
+        "debug@^4.3.5",
+        "diff@^5.2.0",
+        "escape-string-regexp@^4.0.0",
+        "find-up@^5.0.0",
+        "glob@^8.1.0",
+        "he@^1.2.0",
+        "js-yaml@^4.1.0",
+        "log-symbols@^4.1.0",
+        "minimatch@^5.1.6",
+        "ms@^2.1.3",
+        "serialize-javascript@^6.0.2",
+        "strip-json-comments@^3.1.1",
+        "supports-color@^8.1.1",
+        "workerpool@^6.5.1",
+        "yargs-parser@^20.2.9",
+        "yargs-unparser@^2.0.0",
+        "yargs@^16.2.0"
+      ]
+    },
+    {
+      "name": "ms",
+      "version": "2.0.0",
+      "type": "production",
+      "direct": false,
+      "depends_on": []
+    },
+    {
+      "name": "ms@2.1.3, ms",
+      "version": "2.1.3",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "negotiator",
+      "version": "0.6.5",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "normalize-path@^3.0.0, normalize-path",
+      "version": "3.0.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "object-inspect@^1.13.3, object-inspect",
+      "version": "1.14.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "on-finished",
+      "version": "2.4.2",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "ee-first@1.1.1"
+      ]
+    },
+    {
+      "name": "once",
+      "version": "1.4.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "wrappy@1"
+      ]
+    },
+    {
+      "name": "p-limit",
+      "version": "3.1.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "yocto-queue@^0.1.0"
+      ]
+    },
+    {
+      "name": "p-locate",
+      "version": "5.0.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "p-limit@^3.0.2"
+      ]
+    },
+    {
+      "name": "parseurl",
+      "version": "1.3.3",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "path-exists",
+      "version": "4.0.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "path-to-regexp",
+      "version": "0.1.13",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "picomatch@^2.0.4, picomatch",
+      "version": "2.3.2",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "proxy-addr",
+      "version": "2.0.8",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "forwarded@0.2.0",
+        "ipaddr.js@1.9.1"
+      ]
+    },
+    {
+      "name": "qs",
+      "version": "6.16.3",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "es-define-property@^1.0.1",
+        "side-channel@^1.1.1"
+      ]
+    },
+    {
+      "name": "randombytes",
+      "version": "2.1.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "safe-buffer@^5.1.0"
+      ]
+    },
+    {
+      "name": "range-parser",
+      "version": "1.2.1",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "raw-body",
+      "version": "2.5.3",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "bytes@~3.1.2",
+        "http-errors@~2.0.1",
+        "iconv-lite@~0.4.24",
+        "unpipe@~1.0.0"
+      ]
+    },
+    {
+      "name": "readdirp",
+      "version": "3.6.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "picomatch@^2.2.1"
+      ]
+    },
+    {
+      "name": "require-directory",
+      "version": "2.1.1",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "safe-buffer@5.2.1, safe-buffer",
+      "version": "5.2.1",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "safer-buffer",
+      "version": "2.1.2",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "send@~0.19.0, send",
+      "version": "0.19.2",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "debug@2.6.9",
+        "depd@2.0.0",
+        "destroy@1.2.0",
+        "encodeurl@~2.0.0",
+        "escape-html@~1.0.3",
+        "etag@~1.8.1",
+        "fresh@~0.5.2",
+        "http-errors@~2.0.1",
+        "mime@1.6.0",
+        "ms@2.1.3",
+        "on-finished@~2.4.1",
+        "range-parser@~1.2.1",
+        "statuses@~2.0.2"
+      ]
+    },
+    {
+      "name": "serialize-javascript",
+      "version": "6.0.2",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "randombytes@^2.1.0"
+      ]
+    },
+    {
+      "name": "serve-static",
+      "version": "1.16.3",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "encodeurl@~2.0.0",
+        "escape-html@~1.0.3",
+        "parseurl@~1.3.3",
+        "send@~0.19.1"
+      ]
+    },
+    {
+      "name": "setprototypeof@1.2.0, setprototypeof",
+      "version": "1.2.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "side-channel",
+      "version": "1.1.1",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "es-errors@^1.3.0",
+        "object-inspect@^1.13.4",
+        "side-channel-list@^1.0.1",
+        "side-channel-map@^1.0.1",
+        "side-channel-weakmap@^1.0.2"
+      ]
+    },
+    {
+      "name": "side-channel-list",
+      "version": "1.0.1",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "es-errors@^1.3.0",
+        "object-inspect@^1.13.4"
+      ]
+    },
+    {
+      "name": "side-channel-map",
+      "version": "1.0.1",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "call-bound@^1.0.2",
+        "es-errors@^1.3.0",
+        "get-intrinsic@^1.2.5",
+        "object-inspect@^1.13.3"
+      ]
+    },
+    {
+      "name": "side-channel-weakmap",
+      "version": "1.0.2",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "call-bound@^1.0.2",
+        "es-errors@^1.3.0",
+        "get-intrinsic@^1.2.5",
+        "object-inspect@^1.13.3",
+        "side-channel-map@^1.0.1"
+      ]
+    },
+    {
+      "name": "statuses@~2.0.1, statuses",
+      "version": "2.0.2",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "string-width@^4.1.0, string-width",
+      "version": "4.2.3",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "emoji-regex@^8.0.0",
+        "is-fullwidth-code-point@^3.0.0",
+        "strip-ansi@^6.0.1"
+      ]
+    },
+    {
+      "name": "strip-ansi@^6.0.0, strip-ansi",
+      "version": "6.0.1",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "ansi-regex@^5.0.1"
+      ]
+    },
+    {
+      "name": "strip-json-comments",
+      "version": "3.1.1",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "supports-color",
+      "version": "7.2.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "has-flag@^4.0.0"
+      ]
+    },
+    {
+      "name": "supports-color",
+      "version": "8.1.1",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "has-flag@^4.0.0"
+      ]
+    },
+    {
+      "name": "to-regex-range",
+      "version": "5.0.1",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "is-number@^7.0.0"
+      ]
+    },
+    {
+      "name": "toidentifier",
+      "version": "1.0.1",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "type-is",
+      "version": "1.6.18",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "media-typer@0.3.0",
+        "mime-types@~2.1.24"
+      ]
+    },
+    {
+      "name": "unpipe",
+      "version": "1.0.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "utils-merge",
+      "version": "1.0.1",
+      "type": "production",
+      "direct": false,
+      "depends_on": []
+    },
+    {
+      "name": "vary",
+      "version": "1.1.2",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "workerpool",
+      "version": "6.5.1",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "wrap-ansi",
+      "version": "7.0.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "ansi-styles@^4.0.0",
+        "string-width@^4.1.0",
+        "strip-ansi@^6.0.0"
+      ]
+    },
+    {
+      "name": "wrappy",
+      "version": "1.0.2",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "y18n",
+      "version": "5.0.8",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "yargs",
+      "version": "16.2.2",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "cliui@^7.0.2",
+        "escalade@^3.1.1",
+        "get-caller-file@^2.0.5",
+        "require-directory@^2.1.1",
+        "string-width@^4.2.0",
+        "y18n@^5.0.5",
+        "yargs-parser@^20.2.2"
+      ]
+    },
+    {
+      "name": "yargs-parser@^20.2.2, yargs-parser",
+      "version": "20.2.9",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "yargs-unparser",
+      "version": "2.0.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "camelcase@^6.0.0",
+        "decamelize@^4.0.0",
+        "flat@^5.0.2",
+        "is-plain-obj@^2.1.0"
+      ]
+    },
+    {
+      "name": "yocto-queue",
+      "version": "0.1.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    }
+  ]
+}

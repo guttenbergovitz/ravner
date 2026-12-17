@@ -1,0 +1,30 @@
+{
+  "source": "angry-turnip scan --output json, golden for test-project/php",
+  "lockfile": "composer.lock",
+  "resolution_scope": "graph-lockfile",
+  "dependencies": [
+    {
+      "name": "guzzlehttp/guzzle",
+      "version": "7.3.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "guzzlehttp/promises@1.4.1"
+      ]
+    },
+    {
+      "name": "guzzlehttp/promises",
+      "version": "1.4.1",
+      "type": "production",
+      "direct": false,
+      "depends_on": []
+    },
+    {
+      "name": "phpunit/phpunit",
+      "version": "9.5.0",
+      "type": "development",
+      "direct": true,
+      "depends_on": []
+    }
+  ]
+}

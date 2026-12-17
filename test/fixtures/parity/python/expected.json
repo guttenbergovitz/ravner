@@ -1,0 +1,38 @@
+{
+  "source": "angry-turnip scan --output json, golden for test-project/python",
+  "lockfile": "uv.lock",
+  "resolution_scope": "graph-lockfile",
+  "dependencies": [
+    {
+      "name": "idna",
+      "version": "2.10",
+      "type": "production",
+      "direct": false,
+      "depends_on": []
+    },
+    {
+      "name": "pytest",
+      "version": "6.2.2",
+      "type": "development",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "requests",
+      "version": "2.25.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "idna@2.10",
+        "urllib3@1.26.4"
+      ]
+    },
+    {
+      "name": "urllib3",
+      "version": "1.26.4",
+      "type": "production",
+      "direct": false,
+      "depends_on": []
+    }
+  ]
+}

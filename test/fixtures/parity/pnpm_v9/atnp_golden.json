@@ -1,0 +1,27 @@
+{
+  "source": "angry-turnip scan --output json on pnpm-lock.yaml v9 (145 packages). atnp reads only the packages section and reports completeness=complete.",
+  "resolution_scope": "graph-lockfile",
+  "dependencies": [
+    {
+      "name": "express",
+      "version": "4.18.2",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "lodash",
+      "version": "4.17.21",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "mocha",
+      "version": "10.0.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    }
+  ]
+}
