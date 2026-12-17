@@ -114,6 +114,12 @@ defmodule Ravner.Notifications.TelegramDispatcher do
 
   defp event_title("test", _data), do: "Ravner Test Notification"
 
+  defp event_title("vulnerability_known_exploited", data),
+    do: "Known exploited vulnerability: #{fetch_field(data, :cve_id) || "unknown"}"
+
+  defp event_title("vulnerability_blocked", data),
+    do: "Policy BLOCK: #{fetch_field(data, :cve_id) || "unknown"}"
+
   defp event_title("domain_down", data),
     do: "Domain Down: #{fetch_field(data, :domain_name) || "Unknown"}"
 

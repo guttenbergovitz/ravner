@@ -36,6 +36,8 @@ defmodule Ravner.SecurityScans.SecurityScan do
     field :raw_output, :string
     field :summary, :string
     field :error_message, :string
+    field :coverage, :map
+    field :reliability, :string
 
     belongs_to :domain, Domain
     has_many :findings, ScanFinding
@@ -58,6 +60,8 @@ defmodule Ravner.SecurityScans.SecurityScan do
       :target,
       :raw_output,
       :summary,
+      :coverage,
+      :reliability,
       :error_message,
       :domain_id
     ])

@@ -1,7 +1,7 @@
 # NIS2 / DORA / ISO 27001 vs Ravner evidence
 
 Status: **DRAFT for review.** Bead `ravner-base-qla`.
-Method: read `ComplianceEvaluator` (12 controls, their clause mappings) and `ComplianceScope` (applicability bases). Requirement texts are from working knowledge. **Not yet checked against the official Official Journal text.** Article sub-paragraph letters marked *verify* need checking before anyone relies on them.
+Method: read `ComplianceEvaluator` (16 controls, their clause mappings) and `ComplianceScope` (applicability bases). Requirement texts are from working knowledge. **Not yet checked against the official Official Journal text.** Article sub-paragraph letters marked *verify* need checking before anyone relies on them.
 Status legend: `evidenced` = Ravner collects live or config data that proves it · `partial` = some signal, not the requirement · `manual` = tool cannot show it, needs a process or document · `n/a` = out of scope for the entity type.
 
 ## 1. Controls as implemented
@@ -20,6 +20,12 @@ Status legend: `evidenced` = Ravner collects live or config data that proves it 
 | 10 | rbac_directory_sync | Access | data (user-to-person links) | A.5.18, A.8.2 | 21(2)(i) | Art. 9(4)(c) |
 | 11 | risk_exception_hygiene | Governance | process records | A.5.1, cl. 6.1.3 | 21(2)(a) | Art. 6 |
 | 12 | drift_and_trends | Change & audit | telemetry + snapshots | A.8.9, A.8.16 | 21(2)(b) | Art. 10(2) |
+| 13 | sbom_coverage | Supply chain | repo scan telemetry (dependency evidence) | A.5.21 | 21(2)(d) | Art. 28 |
+| 14 | kev_remediation | Vulnerability | threat intel (CISA KEV) + scan | A.8.8 | 21(2)(e) | Art. 9 |
+| 15 | license_compliance | Supply chain | repo scan telemetry (licence check) | A.5.32 | 21(2)(d) | Art. 28 |
+| 16 | iac_hygiene | Configuration | repo scan telemetry (IaC check) | A.8.9 | 21(2)(e) | Art. 9 |
+
+Controls 13–16 were added with `ravner-base-ju1.18`. Their clause mappings are recorded here but have **not yet had a mapping audit** (section 2); treat them as proposed until it is done.
 
 ## 2. Mapping audit (each existing clause)
 
@@ -79,6 +85,8 @@ Also outside 21(2) but in NIS2: Art. 20 (management body accountability and trai
 | Clause | Topic | Evidence | Status |
 |---|---|---|---|
 | A.5.1 / cl. 6.1.3 | Policies, risk treatment | risk exceptions | partial |
+| A.5.21 | ICT supply chain security | repo dependency evidence (SBOM coverage) | partial (proposed, not yet audited) |
+| A.5.32 | Intellectual property rights | licence classification | partial (proposed, not yet audited) |
 | A.5.2 | Information security roles | owner fields | partial |
 | A.5.9, A.5.10 | Asset inventory, acceptable use | inventory, classification | partial (no acceptable-use evidence) |
 | A.5.15, A.5.18 | Access control, access rights | SSO, RBAC sync | partial |

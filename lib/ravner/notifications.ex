@@ -188,6 +188,56 @@ defmodule Ravner.Notifications do
   end
 
   @doc """
+  Alerts on repository findings the policy cares about, beyond critical severity:
+
+    * `vulnerability_known_exploited`: open finding listed in CISA KEV.
+    * `vulnerability_blocked`: open finding the policy decided BLOCK.
+
+  Accepted findings (`accepted_risk: true`) are skipped. One alert per event,
+  for the first finding, with the count; deduplicated per CVE like critical alerts.
+  """
+  @spec dispatch_policy_alerts(map(), [map()], keyword()) :: {:ok, [Oban.Job.t()]}
+  def dispatch_policy_alerts(repo, vulnerability_attrs, opts \\ []) do
+    open = Enum.reject(vulnerability_attrs, &(Map.get(&1, :accepted_risk) == true))
+
+    known_exploited = Enum.filter(open, &(Map.get(&1, :known_exploited) == true))
+    blocked = Enum.filter(open, &(Map.get(&1, :policy_decision) == "BLOCK"))
+
+    [
+      {"vulnerability_known_exploited", "kev", known_exploited},
+      {"vulnerability_blocked", "block", blocked}
+    ]
+    |> Enum.reject(fn {_event, _prefix, items} -> items == [] end)
+    |> Enum.flat_map(fn {event, prefix, items} ->
+      first = hd(items)
+      cve_id = Map.get(first, :cve_id)
+
+      payload = %{
+        event: event,
+        repository_id: repo.id,
+        repository_name: Map.get(repo, :name) || Map.get(repo, :external_id) || repo.url,
+        repository_url: repo.url,
+        project_id: repo.project_id,
+        domain_id: repo.domain_id,
+        count: length(items),
+        cve_id: cve_id,
+        package_name: Map.get(first, :package_name),
+        package_version: Map.get(first, :package_version),
+        title: Map.get(first, :summary) || Map.get(first, :title),
+        decision: Map.get(first, :policy_decision),
+        dedup_key: "#{prefix}:#{repo.id}:#{cve_id}",
+        ravner_url: build_repo_url(repo)
+      }
+
+      case dispatch_security_event(String.to_atom(event), payload, opts) do
+        {:ok, jobs} -> jobs
+        _ -> []
+      end
+    end)
+    |> then(&{:ok, &1})
+  end
+
+  @doc """
   Dispatches an alert when active leaked secrets or credentials are discovered in VCS.
   """
   @spec dispatch_secret_leaks(map(), [map()], keyword()) ::

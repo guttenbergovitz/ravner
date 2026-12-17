@@ -1,0 +1,38 @@
+{
+  "source": "angry-turnip scan --output json, golden for test-project/rust",
+  "lockfile": "Cargo.lock",
+  "resolution_scope": "graph-lockfile",
+  "dependencies": [
+    {
+      "name": "bytes",
+      "version": "1.0.1",
+      "type": "production",
+      "direct": false,
+      "depends_on": []
+    },
+    {
+      "name": "pin-project-lite",
+      "version": "0.2.7",
+      "type": "production",
+      "direct": false,
+      "depends_on": []
+    },
+    {
+      "name": "smallvec",
+      "version": "1.6.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "tokio",
+      "version": "1.8.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "bytes@1.0.1",
+        "pin-project-lite@0.2.7"
+      ]
+    }
+  ]
+}

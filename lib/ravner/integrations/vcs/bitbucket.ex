@@ -192,6 +192,33 @@ defmodule Ravner.Integrations.VCS.Bitbucket do
   end
 
   @impl true
+  def list_directory(credentials, repo_slug, dir, branch) do
+    workspace = get_workspace(credentials)
+    client = build_client(credentials)
+
+    case Req.get(client,
+           url: "/repositories/#{workspace}/#{repo_slug}/src/#{branch}/#{dir}/",
+           params: [pagelen: 100]
+         ) do
+      {:ok, %Req.Response{status: 200, body: %{"values" => values} = body}} ->
+        if Map.has_key?(body, "next") do
+          {:error, "listing of '#{dir}' is truncated: more than 100 entries"}
+        else
+          {:ok, for(%{"type" => "commit_file", "path" => path} <- values, do: path)}
+        end
+
+      {:ok, %Req.Response{status: 404}} ->
+        {:ok, []}
+
+      {:ok, %Req.Response{status: status, body: body}} ->
+        {:error, extract_error_message(body) || "Failed to list '#{dir}' (HTTP #{status})"}
+
+      {:error, reason} ->
+        {:error, "Bitbucket connection error: #{inspect(reason)}"}
+    end
+  end
+
+  @impl true
   def fetch_file(credentials, repo_slug, path, branch \\ "main") do
     workspace = get_workspace(credentials)
     client = build_client(credentials)

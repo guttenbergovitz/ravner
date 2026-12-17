@@ -87,7 +87,9 @@ defmodule Ravner.Domains.DomainMetadata do
         :risk_score,
         :risk_grade,
         :risk_deductions,
-        :risk_drivers
+        :risk_drivers,
+        :risk_coverage,
+        :risk_incomplete
       ])
     end
 
@@ -146,7 +148,9 @@ defmodule Ravner.Domains.DomainMetadata do
         :risk_score,
         :risk_grade,
         :risk_deductions,
-        :risk_drivers
+        :risk_drivers,
+        :risk_coverage,
+        :risk_incomplete
       ])
     end
   end
@@ -260,6 +264,13 @@ defmodule Ravner.Domains.DomainMetadata do
       default([])
     end
 
+    # Share of score dimensions measured. Below the threshold the grade is capped.
+    attribute :risk_coverage, :float
+
+    attribute :risk_incomplete, :boolean do
+      default(false)
+    end
+
     create_timestamp(:inserted_at, type: :utc_datetime)
     update_timestamp(:updated_at, type: :utc_datetime)
   end
@@ -325,7 +336,9 @@ defmodule Ravner.Domains.DomainMetadata do
       :risk_score,
       :risk_grade,
       :risk_deductions,
-      :risk_drivers
+      :risk_drivers,
+      :risk_coverage,
+      :risk_incomplete
     ])
     |> validate_required([:domain_id])
     |> foreign_key_constraint(:domain_id)

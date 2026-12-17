@@ -32,6 +32,17 @@ defmodule Ravner.Integrations.VCS.Adapter do
             ) ::
               {:ok, [String.t()]} | {:error, String.t()}
 
+  @doc """
+  Lists the file paths directly inside `dir` on `branch`. A missing directory is
+  `{:ok, []}`; a listing cut short by pagination is an error, never a partial list.
+  """
+  @callback list_directory(
+              credentials(),
+              repo_slug :: String.t(),
+              dir :: String.t(),
+              branch :: String.t()
+            ) :: {:ok, [String.t()]} | {:error, String.t()}
+
   @callback fetch_file(
               credentials(),
               repo_slug :: String.t(),

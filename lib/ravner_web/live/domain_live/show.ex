@@ -492,6 +492,7 @@ defmodule RavnerWeb.DomainLive.Show do
     |> assign(:domain, domain)
     |> assign(:primary_repo, primary_repo)
     |> assign(:domain_repos, domain_repos)
+    |> assign(:scan_coverage, Ravner.SecurityScans.scan_coverage_summary(domain.id))
     |> assign(:project_repos, project_repos)
     |> assign(:versions, Domains.list_domain_versions(domain.id))
     |> assign(:project_team, Domains.project_team_candidates(domain))

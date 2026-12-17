@@ -234,6 +234,10 @@ defmodule RavnerWeb.DomainLive.IndexRow do
                   <.icon name="hero-shield-check" class="size-3.5" />
                   {meta.risk_grade} · {meta.risk_score}
                 </RavnerWeb.DS.status_badge>
+                <RavnerWeb.DomainComponents.incomplete_mark
+                  incomplete={meta.risk_incomplete}
+                  coverage={meta.risk_coverage}
+                />
               <% end %>
             </div>
 

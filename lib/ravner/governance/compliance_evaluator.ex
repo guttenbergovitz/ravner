@@ -7,7 +7,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
 
   alias Ravner.{Accounts, DeliverySettings, Domains, Inventory, SecurityScans, Uptime}
   alias Ravner.Domains.DriftDetector
-  alias Ravner.Governance.{ComplianceScope, RiskExceptions, RiskSnapshots}
+  alias Ravner.Governance.{ComplianceScope, RepositoryEvidence, RiskExceptions, RiskSnapshots}
   alias Ravner.Notifications.Rules
 
   @type status :: :pass | :partial | :fail
@@ -65,7 +65,12 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       end
 
     eval = summarize(controls, framework)
-    Map.merge(eval, %{scope: scope, out_of_scope: out_of_scope})
+
+    Map.merge(eval, %{
+      scope: scope,
+      out_of_scope: out_of_scope,
+      risk_exceptions: risk_exception_summary()
+    })
   end
 
   @doc """
@@ -104,6 +109,9 @@ defmodule Ravner.Governance.ComplianceEvaluator do
     ## Regulatory Scope
     #{scope_rows}
 
+    ## Risk Exceptions
+    #{exception_block(eval[:risk_exceptions])}
+
     ## Control Evidence Matrix
 
     | Status | Control | Framework Clauses | Live Evidence |
@@ -126,6 +134,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
     users = Accounts.list_users(preload: [:person])
     drift_events = DriftDetector.list_unacknowledged(50)
     snapshots = RiskSnapshots.list_recent_snapshots(14)
+    repo_evidence = RepositoryEvidence.summary()
 
     _ = RiskExceptions.expire_overdue_exceptions()
     all_exceptions = RiskExceptions.list_risk_exceptions()
@@ -136,6 +145,10 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       eval_ssl_hygiene(stats.ssl),
       eval_vulnerability_remediation(sec, repo_stats),
       eval_secret_leakage(repo_stats),
+      eval_sbom_coverage(repo_evidence),
+      eval_kev_remediation(repo_evidence),
+      eval_license_compliance(repo_evidence),
+      eval_iac_hygiene(repo_evidence),
       eval_uptime_availability(monitors),
       eval_alert_routing(chatops),
       eval_agency_and_critical_docs(apps),
@@ -287,6 +300,132 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       status: if(secrets == 0, do: :pass, else: :fail),
       evidence:
         "#{secrets} active secret(s) detected across #{repo_stats.total} tracked repo(s).",
+      remediate_label: "Review Repos",
+      remediate_href: "/admin/repositories"
+    }
+  end
+
+  # Partial evidence is never a pass: a repository whose last scan was partial or
+  # unverified, or that was never scanned, keeps the control below pass.
+  @doc false
+  def sbom_coverage_status(ev) do
+    cond do
+      ev.complete == ev.total -> :pass
+      ev.complete == 0 -> :fail
+      true -> :partial
+    end
+  end
+
+  # Overdue KEV finding is a fail. A KEV finding still inside its deadline is only
+  # partial: it is open, but CISA's window has not closed.
+  @doc false
+  def kev_remediation_status(ev) do
+    cond do
+      Map.get(ev, :kev_overdue, 0) > 0 -> :fail
+      ev.kev_listed_open > 0 -> :partial
+      ev.kev_unknown_open > 0 -> :partial
+      ev.total > 0 and ev.never_scanned == ev.total -> :partial
+      true -> :pass
+    end
+  end
+
+  defp eval_sbom_coverage(%{total: 0}) do
+    %{
+      id: "sbom_coverage",
+      pillar: "Supply Chain",
+      title: "Software Bill of Materials Coverage",
+      frameworks: %{iso27001: "A.5.21", nis2: "Art. 21(2)(d)", dora: "Art. 28"},
+      status: :fail,
+      evidence: "No repositories tracked, so no dependency inventory exists.",
+      remediate_label: "Add Repositories",
+      remediate_href: "/admin/repositories"
+    }
+  end
+
+  defp eval_sbom_coverage(ev) do
+    status = sbom_coverage_status(ev)
+
+    %{
+      id: "sbom_coverage",
+      pillar: "Supply Chain",
+      title: "Software Bill of Materials Coverage",
+      frameworks: %{iso27001: "A.5.21", nis2: "Art. 21(2)(d)", dora: "Art. 28"},
+      status: status,
+      evidence:
+        "#{ev.complete}/#{ev.total} repo(s) with complete dependency evidence; " <>
+          "#{ev.partial} partial, #{ev.unverified} unverified, #{ev.never_scanned} never scanned.",
+      remediate_label: "Review Repos",
+      remediate_href: "/admin/repositories"
+    }
+  end
+
+  # Known-exploited findings still open are a fail. An unverified KEV status is only
+  # partial: the catalogue could not be checked, which is not the same as not listed.
+  defp eval_kev_remediation(ev) do
+    status = kev_remediation_status(ev)
+
+    %{
+      id: "kev_remediation",
+      pillar: "Vulnerability Management",
+      title: "Known Exploited Vulnerabilities Remediated",
+      frameworks: %{iso27001: "A.8.8", nis2: "Art. 21(2)(e)", dora: "Art. 9"},
+      status: status,
+      evidence:
+        "#{ev.kev_listed_open} open KEV-listed finding(s), #{ev.kev_overdue} past CISA's deadline; " <>
+          "#{ev.kev_unknown_open} with unverified KEV status.",
+      remediate_label: "Review Repos",
+      remediate_href: "/admin/repositories"
+    }
+  end
+
+  @doc false
+  def license_compliance_status(ev) do
+    cond do
+      ev.total == 0 -> :fail
+      ev.licence_checked == 0 -> :fail
+      ev.licence_checked < ev.total or ev.licence_copyleft > 0 -> :partial
+      true -> :pass
+    end
+  end
+
+  @doc false
+  def iac_hygiene_status(ev) do
+    cond do
+      ev.total == 0 -> :fail
+      ev.iac_high > 0 -> :fail
+      ev.iac_checked < ev.total -> :partial
+      true -> :pass
+    end
+  end
+
+  # Copyleft is not a breach by itself: it needs a licence review, so it is partial.
+  defp eval_license_compliance(ev) do
+    %{
+      id: "license_compliance",
+      pillar: "Supply Chain",
+      title: "Open Source Licence Compliance",
+      frameworks: %{iso27001: "A.5.32", nis2: "Art. 21(2)(d)", dora: "Art. 28"},
+      status: license_compliance_status(ev),
+      evidence:
+        "#{ev.licence_checked}/#{ev.total} repo(s) with complete licence evidence; " <>
+          "#{ev.licence_copyleft} copyleft licence(s) awaiting review.",
+      remediate_label: "Review Repos",
+      remediate_href: "/admin/repositories"
+    }
+  end
+
+  # IaC coverage is partial while workflow files are not discovered, so this control
+  # cannot pass yet. A high-severity issue is a fail regardless of coverage.
+  defp eval_iac_hygiene(ev) do
+    %{
+      id: "iac_hygiene",
+      pillar: "Configuration Management",
+      title: "Container and CI Configuration Hygiene",
+      frameworks: %{iso27001: "A.8.9", nis2: "Art. 21(2)(e)", dora: "Art. 9"},
+      status: iac_hygiene_status(ev),
+      evidence:
+        "#{ev.iac_high} high and #{ev.iac_medium} medium IaC issue(s); " <>
+          "#{ev.iac_checked}/#{ev.total} repo(s) with complete IaC coverage.",
       remediate_label: "Review Repos",
       remediate_href: "/admin/repositories"
     }
@@ -603,4 +742,38 @@ defmodule Ravner.Governance.ComplianceEvaluator do
   defp framework_label("nis2"), do: "NIS2"
   defp framework_label("dora"), do: "DORA"
   defp framework_label(_), do: "ISO 27001 / NIS2 / DORA"
+
+  @doc false
+  def risk_exception_summary(now \\ DateTime.utc_now()) do
+    all = RiskExceptions.list_risk_exceptions(status: "all")
+    soon = DateTime.add(now, 30 * 86_400, :second)
+
+    active = Enum.filter(all, &(&1.status == "active"))
+
+    %{
+      total: length(all),
+      active: length(active),
+      without_approver: Enum.count(active, &is_nil(&1.approved_by_id)),
+      expiring_30_days:
+        Enum.count(
+          active,
+          &(DateTime.compare(&1.expires_at, now) == :gt and
+              DateTime.compare(&1.expires_at, soon) != :gt)
+        ),
+      expired: Enum.count(all, &(&1.status == "expired")),
+      revoked: Enum.count(all, &(&1.status == "revoked"))
+    }
+  end
+
+  defp exception_block(nil), do: "No risk exception data was collected."
+
+  defp exception_block(r) do
+    """
+    - **Total recorded**: #{r.total}
+    - **Active**: #{r.active} (without an approver: #{r.without_approver})
+    - **Expiring within 30 days**: #{r.expiring_30_days}
+    - **Expired**: #{r.expired}
+    - **Revoked**: #{r.revoked}
+    """
+  end
 end

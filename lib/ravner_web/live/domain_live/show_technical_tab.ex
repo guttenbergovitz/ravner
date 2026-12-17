@@ -15,6 +15,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
   attr :primary_repo, :map, default: nil
   attr :domain_repos, :list, default: []
   attr :project_repos, :list, default: []
+  attr :scan_coverage, :map, default: nil
 
   def domain_technical_tab(assigns) do
     ~H"""
@@ -181,10 +182,24 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
             true -> []
           end %>
 
+        <div :if={@scan_coverage} id="scan-reliability" class="mt-5 text-sm text-(--muted)">
+          Last surface scan: <span class="font-semibold">{@scan_coverage.reliability}</span>
+          <span :if={@scan_coverage.mode}>({@scan_coverage.mode} mode)</span>
+          <ul :if={@scan_coverage.gaps != []} class="mt-1 list-disc pl-5">
+            <li :for={gap <- @scan_coverage.gaps}>{gap}</li>
+          </ul>
+        </div>
+
         <div class="mt-5 grid gap-6 lg:grid-cols-12">
           <div class="flex flex-col gap-4 lg:col-span-4">
             <div class="flex items-end gap-4">
-              <p class="font-display text-5xl text-(--text-strong)">{grade}</p>
+              <p class="font-display text-5xl text-(--text-strong)">
+                {grade}<RavnerWeb.DomainComponents.incomplete_mark
+                  incomplete={meta.risk_incomplete}
+                  coverage={meta.risk_coverage}
+                  gaps={(@scan_coverage && @scan_coverage.gaps) || []}
+                />
+              </p>
               <div class="min-w-0">
                 <p class="font-display text-3xl text-(--text-strong)">
                   {score || "—"}

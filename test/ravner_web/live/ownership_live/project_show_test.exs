@@ -355,7 +355,13 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTest do
 
       assert html =~ "Risk posture"
       assert html =~ "100"
-      assert html =~ "A+"
+      # Vulnerability and uptime dimensions were never measured: coverage is
+      # below the threshold, so the grade is capped at B and marked incomplete.
+      assert html =~ "B"
+      refute html =~ "A+"
+      # Incomplete grade is marked with an asterisk; its tooltip carries the coverage.
+      assert html =~ ~s(aria-label="incomplete data")
+      assert html =~ "Incomplete data: coverage"
     end
   end
 

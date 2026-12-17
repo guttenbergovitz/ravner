@@ -405,4 +405,64 @@ defmodule Ravner.SecurityScansTest do
       assert "Dark Web Leak: admin@alpha-corp.com" in titles
     end
   end
+
+  describe "scan_coverage_summary/1" do
+    defp insert_scan(domain, attrs) do
+      Ravner.Repo.insert!(
+        struct(
+          SecurityScan,
+          Map.merge(
+            %{
+              domain_id: domain.id,
+              tool: "light_scan",
+              status: "completed",
+              target: domain.name,
+              completed_at: DateTime.utc_now() |> DateTime.truncate(:second)
+            },
+            attrs
+          )
+        )
+      )
+    end
+
+    test "nil when no surface scan has completed" do
+      domain = domain_fixture()
+      assert SecurityScans.scan_coverage_summary(domain.id) == nil
+    end
+
+    test "legacy scan (no coverage) reports legacy with its gap" do
+      domain = domain_fixture()
+      insert_scan(domain, %{coverage: nil, reliability: "legacy"})
+
+      summary = SecurityScans.scan_coverage_summary(domain.id)
+      assert summary.reliability == "legacy"
+      assert summary.mode == nil
+      assert ["scan recorded before coverage tracking"] = summary.gaps
+    end
+
+    test "recorded coverage reports mode, reliability and the unverified phase" do
+      domain = domain_fixture()
+
+      coverage = %{
+        "mode" => "light",
+        "phases" => %{
+          "cve" => %{
+            "status" => "unverified",
+            "checked" => 0,
+            "unmeasured" => [],
+            "reason" => "no technologies detected"
+          }
+        }
+      }
+
+      insert_scan(domain, %{coverage: coverage, reliability: "unverified"})
+
+      summary = SecurityScans.scan_coverage_summary(domain.id)
+      assert summary.reliability == "unverified"
+      assert summary.mode == "light"
+      assert [gap] = summary.gaps
+      assert gap =~ "cve: unverified"
+      assert gap =~ "no technologies detected"
+    end
+  end
 end

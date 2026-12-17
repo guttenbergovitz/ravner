@@ -1,0 +1,35 @@
+{
+  "source": "angry-turnip scan --output json, golden for test-project/go",
+  "lockfile": "go.mod",
+  "resolution_scope": "go-mod-manifest",
+  "dependencies": [
+    {
+      "name": "github.com/gin-gonic/gin",
+      "version": "v1.7.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "github.com/gofiber/fiber/v2",
+      "version": "v2.20.0",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "github.com/valyala/fasthttp",
+      "version": "v1.30.0",
+      "type": "production",
+      "direct": false,
+      "depends_on": []
+    },
+    {
+      "name": "golang.org/x/crypto",
+      "version": "v0.0.0-20201221181555-eec23a3978ad",
+      "type": "production",
+      "direct": false,
+      "depends_on": []
+    }
+  ]
+}

@@ -237,6 +237,27 @@ defmodule Ravner.Integrations.VCS.GitHub do
   end
 
   @impl true
+  def list_directory(credentials, repo_slug, dir, branch) do
+    workspace = get_workspace(credentials)
+    client = build_client(credentials)
+    repo_path = resolve_repo_path(workspace, repo_slug)
+
+    case Req.get(client, url: "/repos/#{repo_path}/contents/#{dir}", params: [ref: branch]) do
+      {:ok, %Req.Response{status: 200, body: items}} when is_list(items) ->
+        {:ok, for(%{"type" => "file", "path" => path} <- items, do: path)}
+
+      {:ok, %Req.Response{status: 404}} ->
+        {:ok, []}
+
+      {:ok, %Req.Response{status: status, body: body}} ->
+        {:error, Http.extract_error_message(body) || "Failed to list '#{dir}' (HTTP #{status})"}
+
+      {:error, reason} ->
+        {:error, "GitHub connection error: #{inspect(reason)}"}
+    end
+  end
+
+  @impl true
   def fetch_file(credentials, repo_slug, path, branch \\ "main") do
     workspace = get_workspace(credentials)
     client = build_client(credentials)

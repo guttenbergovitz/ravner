@@ -8,10 +8,23 @@ defmodule Ravner.Governance.RiskScoreTest do
   alias Ravner.Repo
   alias Ravner.Scans.ProjectRepositorySecret
 
+  # Every dimension measured and clean. Tests override only what they vary.
+  @clean_measured %{
+    critical_vulns: 0,
+    high_vulns: 0,
+    medium_vulns: 0,
+    active_secrets: 0,
+    is_up: true,
+    uptime_ratio: 0.9995,
+    open_ports: [80, 443]
+  }
+
+  defp calc(input), do: RiskScore.calculate(Map.merge(@clean_measured, Map.new(input)))
+
   describe "calculate/1 pure formula" do
     test "returns perfect 100 A+ for clean baseline" do
       result =
-        RiskScore.calculate(%{
+        calc(%{
           critical_vulns: 0,
           high_vulns: 0,
           medium_vulns: 0,
@@ -41,7 +54,7 @@ defmodule Ravner.Governance.RiskScoreTest do
 
     test "deducts points for critical, high, and medium CVEs" do
       result =
-        RiskScore.calculate(%{
+        calc(%{
           critical_vulns: 1,
           high_vulns: 2,
           medium_vulns: 3,
@@ -65,7 +78,7 @@ defmodule Ravner.Governance.RiskScoreTest do
 
     test "deducts points for active leaked secrets" do
       result =
-        RiskScore.calculate(%{
+        calc(%{
           active_secrets: 2,
           ssl_days_remaining: 60,
           security_headers: %{
@@ -86,7 +99,7 @@ defmodule Ravner.Governance.RiskScoreTest do
     test "evaluates SSL certificate expiration brackets" do
       # Expired: -30 pts
       expired =
-        RiskScore.calculate(%{
+        calc(%{
           ssl_days_remaining: -2,
           ssl_expired?: true,
           security_headers: %{
@@ -102,7 +115,7 @@ defmodule Ravner.Governance.RiskScoreTest do
 
       # Urgent expiry (<= 14 days): -15 pts
       urgent =
-        RiskScore.calculate(%{
+        calc(%{
           ssl_days_remaining: 7,
           security_headers: %{
             "strict-transport-security" => "max-age=31536000",
@@ -117,7 +130,7 @@ defmodule Ravner.Governance.RiskScoreTest do
 
       # Warning expiry (<= 30 days): -5 pts
       warning =
-        RiskScore.calculate(%{
+        calc(%{
           ssl_days_remaining: 25,
           security_headers: %{
             "strict-transport-security" => "max-age=31536000",
@@ -134,7 +147,7 @@ defmodule Ravner.Governance.RiskScoreTest do
     test "evaluates missing security headers" do
       # Missing all 3 headers: -15 pts (score 85, grade B)
       no_headers =
-        RiskScore.calculate(%{
+        calc(%{
           security_headers: %{},
           ssl_days_remaining: 100,
           is_up: true
@@ -146,7 +159,7 @@ defmodule Ravner.Governance.RiskScoreTest do
 
       # Frame ancestors in CSP satisfies clickjacking requirement
       csp_frame =
-        RiskScore.calculate(%{
+        calc(%{
           security_headers: %{
             "strict-transport-security" => "max-age=31536000",
             "content-security-policy" => "frame-ancestors 'self'"
@@ -161,7 +174,7 @@ defmodule Ravner.Governance.RiskScoreTest do
 
     test "evaluates downtime and availability SLA ratios" do
       down =
-        RiskScore.calculate(%{
+        calc(%{
           is_up: false,
           uptime_ratio: 0.92,
           ssl_days_remaining: 90,
@@ -180,7 +193,7 @@ defmodule Ravner.Governance.RiskScoreTest do
 
     test "evaluates exposed sensitive database and administration ports" do
       exposed =
-        RiskScore.calculate(%{
+        calc(%{
           open_ports: [22, 3306, 5432, 6379],
           ssl_days_remaining: 90,
           security_headers: %{
@@ -203,7 +216,7 @@ defmodule Ravner.Governance.RiskScoreTest do
 
     test "clamps total score between 0 and 100" do
       catastrophic =
-        RiskScore.calculate(%{
+        calc(%{
           critical_vulns: 10,
           active_secrets: 5,
           ssl_expired?: true,
@@ -354,6 +367,9 @@ defmodule Ravner.Governance.RiskScoreTest do
       reloaded = Domains.get_domain_with_preloads!(domain.id)
       assert reloaded.domain_metadata.risk_score == 45
       assert reloaded.domain_metadata.risk_grade == "F"
+      # 5 of 6 dimensions measured (uptime missing) = 0.83, above the 0.8 threshold.
+      assert reloaded.domain_metadata.risk_incomplete == false
+      assert_in_delta reloaded.domain_metadata.risk_coverage, 5 / 6, 0.01
       assert is_map(reloaded.domain_metadata.risk_deductions)
       assert length(reloaded.domain_metadata.risk_drivers) >= 3
     end
@@ -366,6 +382,7 @@ defmodule Ravner.Governance.RiskScoreTest do
       # Setup clean metadata for domain
       Domains.upsert_domain_metadata(domain.id, %{
         ssl_days_remaining: 120,
+        is_up: true,
         security_headers: %{
           "strict-transport-security" => "max-age=31536000",
           "content-security-policy" => "default-src 'self'",
@@ -384,11 +401,13 @@ defmodule Ravner.Governance.RiskScoreTest do
             external_id: "example/clean-repo",
             provider: "bitbucket",
             critical_vuln_count: 0,
-            high_vuln_count: 0
+            high_vuln_count: 0,
+            last_scanned_at: DateTime.utc_now() |> DateTime.truncate(:second)
           },
           actor: admin
         )
 
+      # A repo that was never scanned is unmeasured, not clean; this one was scanned.
       result = RiskScore.calculate_for_project(project.id)
       assert result.overall_score == 100
       assert result.grade == "A+"

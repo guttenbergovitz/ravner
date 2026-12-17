@@ -7,8 +7,9 @@ defmodule Ravner.Scans.RepoScanner do
   and correlates them with Google OSV.dev via `CveCache`.
 
   Results are persisted in `project_repository_vulnerabilities`, roll-up counters
-  are updated on `project_repositories`, and if attached to a domain, a corresponding
-  `SecurityScan` with tool `repo_sca` is registered in `security_scans` / `scan_findings`.
+  are updated on `project_repositories`, and the attached domains' risk is recalculated.
+  No shadow `SecurityScan` rows are written; the findings reach a domain's report through
+  `SecurityScans.unified_findings_for_domain/1` (ADR 0026).
   """
 
   require Logger
@@ -18,9 +19,14 @@ defmodule Ravner.Scans.RepoScanner do
   alias Ravner.Integrations.VCS
   alias Ravner.Inventory.ProjectRepository
   alias Ravner.Repo
-  alias Ravner.Scans.CveCache
-  alias Ravner.Scans.CveLookup
+  alias Ravner.Scans.Assessment
+  alias Ravner.Scans.LicenseRegistry
+  alias Ravner.Scans.SupplyChecks
+
+  alias Ravner.Vulns.Osv
   alias Ravner.Scans.ManifestParser
+  alias Ravner.Scans.ProjectRepositoryDependency
+  alias Ravner.Scans.ProjectRepositoryScan
   alias Ravner.Scans.ProjectRepositoryVulnerability
 
   @doc """
@@ -149,48 +155,64 @@ defmodule Ravner.Scans.RepoScanner do
     end
   end
 
+  # Repository scan: lockfiles → Assessment (graph, lookup, policy, evidence) → persisted
+  # scan, dependency graph and vulnerability rows. Replaces the former manifest and
+  # OSV-only path. A repository with no assessable lockfile is `unverified`, not clean.
   defp do_scan(repo, provider, repo_slug, branch, creds, opts) do
     scan_started_at = System.monotonic_time(:millisecond)
-    # Mark status as scanning
     set_scan_status(repo.id, "scanning")
-
-    # 1. Discover and fetch dependencies from manifest files
-    extracted_deps_result = fetch_extracted_dependencies(provider, repo_slug, branch, creds)
-
     now = DateTime.utc_now() |> DateTime.truncate(:second)
 
-    case extracted_deps_result do
+    case fetch_lockfiles(provider, repo_slug, branch, creds) do
       {:error, reason} ->
         mark_scan_error(repo, reason)
         {:error, reason}
 
-      {:ok, []} ->
-        # Clean state: no dependencies found or all lockfiles empty
-        clear_existing_vulnerabilities(repo.id)
+      {:ok, files} ->
+        result =
+          Assessment.run(files,
+            policy: Assessment.default_policy(),
+            now: now,
+            lookup: Application.get_env(:ravner, :repo_scan_lookup, [])
+          )
 
-        updated_repo =
-          update_repo_scan_results(repo.id, %{
-            scan_status: "clean",
-            last_scanned_at: now,
-            vulnerability_count: 0,
-            critical_vuln_count: 0,
-            high_vuln_count: 0,
-            medium_vuln_count: 0,
-            low_vuln_count: 0
-          })
+        {iac_files, iac_gaps} = fetch_iac_files(provider, repo_slug, branch, creds)
 
-        # Clean state: repository vulnerabilities live solely in project_repository_vulnerabilities (ADR 0026)
+        lockfiles =
+          Enum.filter(files, fn {name, _} -> name in Assessment.supported_lockfiles() end)
+
+        supply_checks =
+          SupplyChecks.build(lockfiles, iac_files, iac_gaps, registry: registry_fun())
+
+        vulnerability_attrs = persist_assessment(repo, files, result, now, supply_checks)
+        updated_repo = Repo.get!(ProjectRepository, repo.id)
+
         recalculate_affected_domain_risks(updated_repo)
 
-        # Emit synthetic SCA telemetry event
+        critical = Enum.count(vulnerability_attrs, &(&1.severity == "critical"))
+
+        if critical > 0 do
+          Ravner.Notifications.dispatch_critical_vulnerabilities(
+            updated_repo,
+            vulnerability_attrs
+          )
+        end
+
+        Ravner.Notifications.dispatch_policy_alerts(updated_repo, vulnerability_attrs)
+
+        open = Enum.reject(vulnerability_attrs, & &1.accepted_risk)
+
         duration_ms = System.monotonic_time(:millisecond) - scan_started_at
 
         Ravner.Telemetry.Synthetic.emit_sca_scan(
           %{
             duration_ms: duration_ms,
-            vulnerability_count: 0,
-            critical_count: 0,
-            high_count: 0
+            vulnerability_count: length(vulnerability_attrs),
+            critical_count: critical,
+            high_count: Enum.count(vulnerability_attrs, &(&1.severity == "high")),
+            known_exploited_count: Enum.count(open, & &1.known_exploited),
+            blocked_count: Enum.count(open, &(&1.policy_decision == "BLOCK")),
+            review_count: Enum.count(open, &(&1.policy_decision == "REVIEW"))
           },
           %{
             "vcs.provider" => to_string(provider),
@@ -201,7 +223,7 @@ defmodule Ravner.Scans.RepoScanner do
           }
         )
 
-        # 2. Scan repository configuration files for secrets & credentials
+        # Scan repository configuration files for secrets & credentials
         Ravner.Scans.SecretsScanner.scan_repository_files(
           repo,
           provider,
@@ -211,106 +233,7 @@ defmodule Ravner.Scans.RepoScanner do
           opts
         )
 
-        final_repo = Repo.get!(ProjectRepository, repo.id)
-
-        {:ok, %{repository: final_repo, vulnerabilities: []}}
-
-      {:ok, extracted_deps} ->
-        # 2. Correlate against OSV.dev via CveCache
-        queries =
-          Enum.map(extracted_deps, fn {pkg, ver, eco, _file} ->
-            {pkg, ver, eco, pkg}
-          end)
-
-        vulns_by_key = CveCache.fetch_batch(queries, &CveLookup.fetch_osv/1)
-
-        if match?({:error, _}, vulns_by_key) do
-          {:error, reason} = vulns_by_key
-          mark_scan_error(repo, reason)
-          {:error, reason}
-        else
-          # 3. Extract actionable vulnerabilities
-          vulnerability_attrs =
-            Enum.flat_map(extracted_deps, fn {pkg, ver, eco, manifest_file} ->
-              vulns_by_key
-              |> Map.get({pkg, ver}, [])
-              |> Enum.filter(&CveLookup.actionable_vuln?/1)
-              |> Enum.map(
-                &build_vulnerability_record(&1, pkg, ver, eco, manifest_file, repo.id, now)
-              )
-            end)
-
-          # 4. Persist to project_repository_vulnerabilities
-          clear_existing_vulnerabilities(repo.id)
-
-          if vulnerability_attrs != [] do
-            Repo.insert_all(ProjectRepositoryVulnerability, vulnerability_attrs)
-          end
-
-          # 5. Compute stats and update project_repository
-          total = length(vulnerability_attrs)
-          critical = Enum.count(vulnerability_attrs, &(&1.severity == "critical"))
-          high = Enum.count(vulnerability_attrs, &(&1.severity == "high"))
-          medium = Enum.count(vulnerability_attrs, &(&1.severity == "medium"))
-          low = Enum.count(vulnerability_attrs, &(&1.severity == "low"))
-          status = if total > 0, do: "vulnerable", else: "clean"
-
-          updated_repo =
-            update_repo_scan_results(repo.id, %{
-              scan_status: status,
-              last_scanned_at: now,
-              vulnerability_count: total,
-              critical_vuln_count: critical,
-              high_vuln_count: high,
-              medium_vuln_count: medium,
-              low_vuln_count: low
-            })
-
-          # 6. Recalculate risk posture for all affected domains (direct + application-linked).
-          # Repository vulnerabilities live solely in `project_repository_vulnerabilities` (ADR 0026).
-          recalculate_affected_domain_risks(updated_repo)
-
-          # 7. Dispatch security alerts if critical CVEs were detected
-          if critical > 0 do
-            Ravner.Notifications.dispatch_critical_vulnerabilities(
-              updated_repo,
-              vulnerability_attrs
-            )
-          end
-
-          # Emit synthetic SCA telemetry event
-          duration_ms = System.monotonic_time(:millisecond) - scan_started_at
-
-          Ravner.Telemetry.Synthetic.emit_sca_scan(
-            %{
-              duration_ms: duration_ms,
-              vulnerability_count: total,
-              critical_count: critical,
-              high_count: high
-            },
-            %{
-              "vcs.provider" => to_string(provider),
-              "vcs.repository.name" => repo_slug,
-              "vcs.repository.url" => repo.url,
-              "ravner.project_id" => repo.project_id,
-              "ravner.domain_id" => repo.domain_id
-            }
-          )
-
-          # 8. Scan repository configuration files for secrets & credentials
-          Ravner.Scans.SecretsScanner.scan_repository_files(
-            repo,
-            provider,
-            repo_slug,
-            branch,
-            creds,
-            opts
-          )
-
-          final_repo = Repo.get!(ProjectRepository, repo.id)
-
-          {:ok, %{repository: final_repo, vulnerabilities: vulnerability_attrs}}
-        end
+        {:ok, %{repository: updated_repo, vulnerabilities: vulnerability_attrs}}
     end
   rescue
     e ->
@@ -319,97 +242,229 @@ defmodule Ravner.Scans.RepoScanner do
       {:error, Exception.message(e)}
   end
 
-  defp build_vulnerability_record(vuln, pkg, ver, eco, manifest_file, repo_id, now) do
-    id = vuln["id"] || "OSV-UNKNOWN"
+  # Every lockfile Assessment understands, plus the known manifests it cannot assess
+  # (for example Gemfile.lock). package.json is only reported when no JavaScript lockfile
+  # exists, since the lockfile is what pins the versions.
+  # Outbound npm licence lookups only when switched on (see LicenseRegistry).
+  defp registry_fun do
+    if LicenseRegistry.enabled?(), do: &LicenseRegistry.fill/2, else: nil
+  end
 
-    cve_id =
-      Enum.find(vuln["aliases"] || [], &String.starts_with?(&1, "CVE-")) ||
-        case Regex.run(~r/(\d{4}-\d+)/, id) do
-          [_, num] -> "CVE-#{num}"
-          _ -> id
-        end
+  # IaC inputs: the root Dockerfile, the root Bitbucket Pipelines config, and every
+  # GitHub Actions workflow under .github/workflows. Missing files are not gaps; a
+  # failed fetch or listing is, so the IaC check stays partial.
+  defp fetch_iac_files(provider, repo_slug, branch, creds) do
+    {workflows, list_gaps} =
+      case VCS.list_directory(provider, repo_slug, ".github/workflows", branch, creds) do
+        {:ok, paths} ->
+          {Enum.filter(paths, &String.ends_with?(&1, [".yml", ".yaml"])), []}
 
-    summary =
-      cond do
-        vuln["summary"] && vuln["summary"] != "" ->
-          vuln["summary"]
-
-        vuln["details"] && vuln["details"] != "" ->
-          vuln["details"] |> String.split("\n") |> hd() |> String.slice(0, 160)
-
-        true ->
-          "Vulnerability in #{pkg}"
+        {:error, reason} ->
+          {[], [".github/workflows: could not be listed (#{reason})"]}
       end
 
-    cvss_severity =
-      get_in(vuln, ["database_specific", "severity"]) ||
-        CveLookup.extract_cvss_severity(vuln)
+    candidates = ["Dockerfile", "bitbucket-pipelines.yml"] ++ workflows
 
-    severity = CveLookup.map_severity(cvss_severity)
-    fixed_version = extract_fixed_version(vuln)
-    references = extract_references(vuln, cve_id, id)
+    {files, fetch_gaps} =
+      Enum.reduce(candidates, {[], []}, fn path, {files, gaps} ->
+        case VCS.fetch_file(provider, repo_slug, path, branch, creds) do
+          {:ok, content} when is_binary(content) ->
+            {[{path, content} | files], gaps}
+
+          {:error, reason} ->
+            if String.contains?(reason, "not found") do
+              {files, gaps}
+            else
+              {files, gaps ++ ["#{path}: could not be fetched (#{reason})"]}
+            end
+        end
+      end)
+
+    {Enum.reverse(files), list_gaps ++ fetch_gaps}
+  end
+
+  defp fetch_lockfiles(provider, repo_slug, branch, creds) do
+    candidates =
+      Enum.uniq(Assessment.supported_lockfiles() ++ ManifestParser.known_manifest_files())
+
+    Enum.reduce_while(candidates, {:ok, []}, fn filename, {:ok, acc} ->
+      case VCS.fetch_file(provider, repo_slug, filename, branch, creds) do
+        {:ok, content} when is_binary(content) ->
+          {:cont, {:ok, [{filename, content} | acc]}}
+
+        {:error, reason} ->
+          if String.contains?(reason, "not found") do
+            {:cont, {:ok, acc}}
+          else
+            {:halt, {:error, reason}}
+          end
+      end
+    end)
+    |> case do
+      {:ok, files} -> {:ok, drop_manifests_covered_by_lockfiles(Enum.reverse(files))}
+      error -> error
+    end
+  end
+
+  @js_lockfiles ["package-lock.json", "yarn.lock", "pnpm-lock.yaml"]
+
+  defp drop_manifests_covered_by_lockfiles(files) do
+    names = Enum.map(files, fn {name, _} -> name end)
+
+    if Enum.any?(@js_lockfiles, &(&1 in names)) do
+      Enum.reject(files, fn {name, _} -> name == "package.json" end)
+    else
+      files
+    end
+  end
+
+  # Writes the scan, its dependency graph and its vulnerability rows, replacing the
+  # previous ones, and updates the repository counters. Returns the vulnerability attrs.
+  defp persist_assessment(repo, files, result, now, supply_checks) do
+    evaluation = result.evaluation
+    evidence = evaluation.evidence_state
+    findings = result.rows
+
+    dependency_index =
+      Map.new(result.dependencies, &{{&1.ecosystem, &1.name, &1.version}, &1})
+
+    vulnerability_attrs =
+      Enum.map(findings, &vulnerability_attrs(&1, repo.id, dependency_index, now))
+
+    Repo.transaction(fn ->
+      Repo.delete_all(
+        from v in ProjectRepositoryVulnerability, where: v.project_repository_id == ^repo.id
+      )
+
+      Repo.delete_all(
+        from d in ProjectRepositoryDependency, where: d.project_repository_id == ^repo.id
+      )
+
+      Repo.delete_all(from s in ProjectRepositoryScan, where: s.project_repository_id == ^repo.id)
+
+      scan =
+        Repo.insert!(%ProjectRepositoryScan{
+          project_repository_id: repo.id,
+          lock_file: files |> Enum.map(&elem(&1, 0)) |> Enum.join(", "),
+          lock_file_hash: lock_hash(files),
+          input_kind: "lockfile",
+          completeness: to_string(evidence),
+          resolution: %{"notes" => result.notes},
+          coverage: result.scan,
+          supply_checks: supply_checks,
+          threat_intel: %{},
+          totals: %{
+            "packages" => length(result.dependencies),
+            "findings" => length(findings),
+            "block" => evaluation.counts.block,
+            "review" => evaluation.counts.review,
+            "allow" => evaluation.counts.allow
+          },
+          policy_decision: evaluation.overall,
+          scanned_at: now
+        })
+
+      dependency_rows =
+        Enum.map(result.dependencies, fn d ->
+          %{
+            project_repository_id: repo.id,
+            scan_id: scan.id,
+            name: d.name,
+            version: d.version,
+            ecosystem: Osv.ecosystem_name(d.ecosystem),
+            dependency_type: d.type,
+            direct: d.direct,
+            depth: d.depth,
+            depends_on: d.depends_on,
+            parents: d.parents,
+            ambiguous: false,
+            scan_status: "scanned",
+            manifest_file: d.file,
+            inserted_at: now,
+            updated_at: now
+          }
+        end)
+
+      Repo.insert_all(ProjectRepositoryDependency, dependency_rows)
+
+      if vulnerability_attrs != [] do
+        Repo.insert_all(ProjectRepositoryVulnerability, vulnerability_attrs)
+      end
+
+      status =
+        cond do
+          vulnerability_attrs != [] -> "vulnerable"
+          evidence == :complete -> "clean"
+          true -> "unverified"
+        end
+
+      update_repo_scan_results(repo.id, %{
+        scan_status: status,
+        last_scanned_at: now,
+        vulnerability_count: length(vulnerability_attrs),
+        critical_vuln_count: Enum.count(vulnerability_attrs, &(&1.severity == "critical")),
+        high_vuln_count: Enum.count(vulnerability_attrs, &(&1.severity == "high")),
+        medium_vuln_count: Enum.count(vulnerability_attrs, &(&1.severity == "medium")),
+        low_vuln_count: Enum.count(vulnerability_attrs, &(&1.severity == "low"))
+      })
+    end)
+
+    vulnerability_attrs
+  end
+
+  defp parse_date(value) when is_binary(value) do
+    case Date.from_iso8601(value) do
+      {:ok, date} -> date
+      _ -> nil
+    end
+  end
+
+  defp parse_date(_), do: nil
+
+  defp vulnerability_attrs(row, repo_id, dependency_index, now) do
+    dep = Map.get(dependency_index, {row["ecosystem"], row["package"], row["version"]}, %{})
+    fixed = row["fixed_versions"] || []
 
     %{
       project_repository_id: repo_id,
-      ecosystem: eco,
-      package_name: pkg,
-      package_version: ver,
-      cve_id: cve_id,
-      osv_id: id,
-      severity: severity,
-      summary: summary,
-      details: vuln["details"],
-      fixed_version: fixed_version,
-      manifest_file: manifest_file,
-      references: references,
+      ecosystem: Osv.ecosystem_name(row["ecosystem"]),
+      package_name: row["package"],
+      package_version: row["version"],
+      cve_id: row["cve"] || row["id"],
+      osv_id: row["id"],
+      severity: row["severity"] || "medium",
+      summary: row["summary"] || "Vulnerability in #{row["package"]}",
+      details: nil,
+      fixed_version: List.first(fixed),
+      fixed_versions: fixed,
+      manifest_file: Map.get(dep, :file),
+      references: [],
+      cvss_score: row["cvss_score"],
+      known_exploited: row["kev"] == "listed",
+      kev_status: row["kev"],
+      kev_due_date: parse_date(row["kev_due_date"]),
+      epss_score: row["epss_score"],
+      sources: row["sources"] || [],
+      dependency_direct: Map.get(dep, :direct),
+      dependency_depth: Map.get(dep, :depth),
+      dependency_type: Map.get(dep, :type),
+      policy_decision: row["decision"],
+      matched_rule: row["matched_rule"],
+      accepted_risk: row["accepted_risk"] == true,
+      exception_id: row["exception"],
+      decision_reasons: row["reasons"] || [],
       inserted_at: now,
       updated_at: now
     }
   end
 
-  defp extract_fixed_version(vuln) do
-    fixed_versions =
-      for aff <- List.wrap(vuln["affected"]),
-          range <- List.wrap(aff["ranges"]),
-          event <- List.wrap(range["events"]),
-          fixed = event["fixed"],
-          is_binary(fixed) do
-        fixed
-      end
-
-    case fixed_versions do
-      [v | _] -> v
-      _ -> nil
-    end
-  end
-
-  defp extract_references(vuln, cve_id, id) do
-    raw_refs =
-      vuln
-      |> Map.get("references", [])
-      |> Enum.map(fn
-        %{"url" => url} -> url
-        url when is_binary(url) -> url
-        _ -> nil
-      end)
-      |> Enum.reject(&is_nil/1)
-
-    direct_refs =
-      [
-        if(String.starts_with?(cve_id, "CVE-"),
-          do: "https://nvd.nist.gov/vuln/detail/#{cve_id}"
-        ),
-        "https://osv.dev/vulnerability/#{id}"
-      ]
-      |> Enum.reject(&is_nil/1)
-
-    Enum.uniq(direct_refs ++ raw_refs) |> Enum.take(10)
-  end
-
-  defp clear_existing_vulnerabilities(repo_id) do
-    ProjectRepositoryVulnerability
-    |> where([v], v.project_repository_id == ^repo_id)
-    |> Repo.delete_all()
+  defp lock_hash(files) do
+    files
+    |> Enum.sort()
+    |> Enum.map(fn {name, content} -> [name, content] end)
+    |> :erlang.term_to_binary()
+    |> then(&:crypto.hash(:sha256, &1))
+    |> Base.encode16(case: :lower)
   end
 
   defp set_scan_status(repo_id, status) do

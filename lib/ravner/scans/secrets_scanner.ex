@@ -82,8 +82,16 @@ defmodule Ravner.Scans.SecretsScanner do
     %{
       id: "db_connection_uri",
       name: "Database Connection URI with Credentials",
-      regex: ~r/\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?):\/\/[^:\s\/]+:[^@\s\/]+@[^\s\/]+/,
+      regex:
+        ~r/\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\/[^:\s\/]*:[^@\s\/]+@[^\s\/]+/,
       severity: "critical"
+    },
+    %{
+      # Ported from angry-turnip. JWTs are often public tokens, so medium, not critical.
+      id: "jwt",
+      name: "JSON Web Token",
+      regex: ~r/eyJh[a-zA-Z0-9_-]+\.eyJh[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+/,
+      severity: "medium"
     }
   ]
 
