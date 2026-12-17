@@ -98,4 +98,32 @@ defmodule Ravner.Governance.RepositoryEvidenceTest do
     assert ev.iac_medium == 1
     assert ev.iac_checked == 0
   end
+
+  describe "KEV deadlines" do
+    defp kev_vuln!(repo, cve, due) do
+      Repo.insert!(%Ravner.Scans.ProjectRepositoryVulnerability{
+        project_repository_id: repo.id,
+        ecosystem: "Hex",
+        package_name: "plug",
+        package_version: "1.14.0",
+        cve_id: cve,
+        osv_id: "GHSA-#{cve}",
+        severity: "critical",
+        kev_status: "listed",
+        kev_due_date: due,
+        accepted_risk: false
+      })
+    end
+
+    test "counts only open KEV findings past their due date as overdue" do
+      repo = repo!("deadlines")
+      kev_vuln!(repo, "CVE-2026-9001", ~D[2026-01-01])
+      kev_vuln!(repo, "CVE-2026-9002", ~D[2099-01-01])
+
+      ev = RepositoryEvidence.summary()
+
+      assert ev.kev_listed_open == 2
+      assert ev.kev_overdue == 1
+    end
+  end
 end

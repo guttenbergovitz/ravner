@@ -22,6 +22,7 @@ defmodule Ravner.Governance.RepositoryEvidence do
           never_scanned: non_neg_integer(),
           kev_listed_open: non_neg_integer(),
           kev_unknown_open: non_neg_integer(),
+          kev_overdue: non_neg_integer(),
           licence_checked: non_neg_integer(),
           licence_copyleft: non_neg_integer(),
           iac_checked: non_neg_integer(),
@@ -52,6 +53,7 @@ defmodule Ravner.Governance.RepositoryEvidence do
       never_scanned: max(total - length(latest), 0),
       kev_listed_open: open_kev_count("listed"),
       kev_unknown_open: open_kev_count("unknown"),
+      kev_overdue: open_kev_overdue_count(),
       licence_checked: Enum.count(supply, &(get_in(&1, ["license", "coverage"]) == "complete")),
       licence_copyleft: Enum.sum(Enum.map(supply, &category_count(&1, "license", "copyleft"))),
       iac_checked: Enum.count(supply, &(get_in(&1, ["iac", "coverage"]) == "complete")),
@@ -63,6 +65,16 @@ defmodule Ravner.Governance.RepositoryEvidence do
   defp open_kev_count(status) do
     ProjectRepositoryVulnerability
     |> where([v], v.kev_status == ^status and v.accepted_risk == false)
+    |> Repo.aggregate(:count, :id)
+  end
+
+  # Listed in KEV, open, and past CISA's remediation deadline.
+  defp open_kev_overdue_count do
+    today = Date.utc_today()
+
+    ProjectRepositoryVulnerability
+    |> where([v], v.kev_status == "listed" and v.accepted_risk == false)
+    |> where([v], not is_nil(v.kev_due_date) and v.kev_due_date < ^today)
     |> Repo.aggregate(:count, :id)
   end
 

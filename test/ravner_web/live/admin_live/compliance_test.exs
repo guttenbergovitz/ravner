@@ -79,9 +79,22 @@ defmodule RavnerWeb.AdminLive.ComplianceTest do
       assert ComplianceEvaluator.sbom_coverage_status(ev) == :fail
     end
 
-    test "KEV control fails on an open KEV-listed finding" do
-      ev = %{total: 1, kev_listed_open: 1, kev_unknown_open: 0, never_scanned: 0}
+    test "KEV control fails on a KEV-listed finding past CISA's deadline" do
+      ev = %{total: 1, kev_listed_open: 1, kev_overdue: 1, kev_unknown_open: 0, never_scanned: 0}
       assert ComplianceEvaluator.kev_remediation_status(ev) == :fail
+    end
+
+    test "KEV control is partial while an open KEV finding is still within its deadline" do
+      ev = %{total: 1, kev_listed_open: 1, kev_overdue: 0, kev_unknown_open: 0, never_scanned: 0}
+      assert ComplianceEvaluator.kev_remediation_status(ev) == :partial
+    end
+
+    test "the audit pack carries a risk exception section" do
+      md = ComplianceEvaluator.to_markdown(ComplianceEvaluator.evaluate())
+
+      assert md =~ "## Risk Exceptions"
+      assert md =~ "**Active**:"
+      assert md =~ "**Expiring within 30 days**:"
     end
 
     test "KEV control is partial, not pass, when KEV status could not be verified" do

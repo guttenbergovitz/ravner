@@ -61,6 +61,7 @@ defmodule Ravner.Export do
       "version" => f.version,
       "cvss_score" => f.cvss_score,
       "kev" => f.kev_status,
+      "kev_due_date" => kev_due_date(f),
       "epss_score" => f.epss_score,
       "matched_rule" => rule,
       "accepted_risk" => accepted,
@@ -234,4 +235,8 @@ defmodule Ravner.Export do
     "#{r["decision"]}: #{rule_id(r)} in #{r["package"]}@#{r["version"]}" <>
       if(r["reasons"] != [], do: " (#{List.first(r["reasons"])})", else: "")
   end
+
+  # CISA's remediation deadline as an ISO date string, nil when not KEV-listed.
+  defp kev_due_date(%{kev_entry: %{due_date: due}}) when is_binary(due), do: due
+  defp kev_due_date(_), do: nil
 end

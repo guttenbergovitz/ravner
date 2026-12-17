@@ -65,7 +65,12 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       end
 
     eval = summarize(controls, framework)
-    Map.merge(eval, %{scope: scope, out_of_scope: out_of_scope})
+
+    Map.merge(eval, %{
+      scope: scope,
+      out_of_scope: out_of_scope,
+      risk_exceptions: risk_exception_summary()
+    })
   end
 
   @doc """
@@ -103,6 +108,9 @@ defmodule Ravner.Governance.ComplianceEvaluator do
 
     ## Regulatory Scope
     #{scope_rows}
+
+    ## Risk Exceptions
+    #{exception_block(eval[:risk_exceptions])}
 
     ## Control Evidence Matrix
 
@@ -308,10 +316,13 @@ defmodule Ravner.Governance.ComplianceEvaluator do
     end
   end
 
+  # Overdue KEV finding is a fail. A KEV finding still inside its deadline is only
+  # partial: it is open, but CISA's window has not closed.
   @doc false
   def kev_remediation_status(ev) do
     cond do
-      ev.kev_listed_open > 0 -> :fail
+      Map.get(ev, :kev_overdue, 0) > 0 -> :fail
+      ev.kev_listed_open > 0 -> :partial
       ev.kev_unknown_open > 0 -> :partial
       ev.total > 0 and ev.never_scanned == ev.total -> :partial
       true -> :pass
@@ -360,7 +371,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       frameworks: %{iso27001: "A.8.8", nis2: "Art. 21(2)(e)", dora: "Art. 9"},
       status: status,
       evidence:
-        "#{ev.kev_listed_open} open KEV-listed finding(s); " <>
+        "#{ev.kev_listed_open} open KEV-listed finding(s), #{ev.kev_overdue} past CISA's deadline; " <>
           "#{ev.kev_unknown_open} with unverified KEV status.",
       remediate_label: "Review Repos",
       remediate_href: "/admin/repositories"
@@ -731,4 +742,38 @@ defmodule Ravner.Governance.ComplianceEvaluator do
   defp framework_label("nis2"), do: "NIS2"
   defp framework_label("dora"), do: "DORA"
   defp framework_label(_), do: "ISO 27001 / NIS2 / DORA"
+
+  @doc false
+  def risk_exception_summary(now \\ DateTime.utc_now()) do
+    all = RiskExceptions.list_risk_exceptions(status: "all")
+    soon = DateTime.add(now, 30 * 86_400, :second)
+
+    active = Enum.filter(all, &(&1.status == "active"))
+
+    %{
+      total: length(all),
+      active: length(active),
+      without_approver: Enum.count(active, &is_nil(&1.approved_by_id)),
+      expiring_30_days:
+        Enum.count(
+          active,
+          &(DateTime.compare(&1.expires_at, now) == :gt and
+              DateTime.compare(&1.expires_at, soon) != :gt)
+        ),
+      expired: Enum.count(all, &(&1.status == "expired")),
+      revoked: Enum.count(all, &(&1.status == "revoked"))
+    }
+  end
+
+  defp exception_block(nil), do: "No risk exception data was collected."
+
+  defp exception_block(r) do
+    """
+    - **Total recorded**: #{r.total}
+    - **Active**: #{r.active} (without an approver: #{r.without_approver})
+    - **Expiring within 30 days**: #{r.expiring_30_days}
+    - **Expired**: #{r.expired}
+    - **Revoked**: #{r.revoked}
+    """
+  end
 end

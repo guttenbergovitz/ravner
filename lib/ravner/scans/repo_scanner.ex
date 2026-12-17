@@ -411,6 +411,15 @@ defmodule Ravner.Scans.RepoScanner do
     vulnerability_attrs
   end
 
+  defp parse_date(value) when is_binary(value) do
+    case Date.from_iso8601(value) do
+      {:ok, date} -> date
+      _ -> nil
+    end
+  end
+
+  defp parse_date(_), do: nil
+
   defp vulnerability_attrs(row, repo_id, dependency_index, now) do
     dep = Map.get(dependency_index, {row["ecosystem"], row["package"], row["version"]}, %{})
     fixed = row["fixed_versions"] || []
@@ -432,6 +441,7 @@ defmodule Ravner.Scans.RepoScanner do
       cvss_score: row["cvss_score"],
       known_exploited: row["kev"] == "listed",
       kev_status: row["kev"],
+      kev_due_date: parse_date(row["kev_due_date"]),
       epss_score: row["epss_score"],
       sources: row["sources"] || [],
       dependency_direct: Map.get(dep, :direct),
