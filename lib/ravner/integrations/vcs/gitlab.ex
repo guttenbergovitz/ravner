@@ -228,6 +228,34 @@ defmodule Ravner.Integrations.VCS.GitLab do
   end
 
   @impl true
+  def list_directory(credentials, repo_slug, dir, branch) do
+    workspace = get_workspace(credentials)
+    client = build_client(credentials)
+    encoded_project = URI.encode_www_form(resolve_project_path(workspace, repo_slug))
+
+    case Req.get(client,
+           url: "/projects/#{encoded_project}/repository/tree",
+           params: [path: dir, ref: branch, per_page: 100]
+         ) do
+      {:ok, %Req.Response{status: 200, body: items}} when is_list(items) ->
+        if length(items) == 100 do
+          {:error, "listing of '#{dir}' is truncated: more than 100 entries"}
+        else
+          {:ok, for(%{"type" => "blob", "path" => path} <- items, do: path)}
+        end
+
+      {:ok, %Req.Response{status: 404}} ->
+        {:ok, []}
+
+      {:ok, %Req.Response{status: status, body: body}} ->
+        {:error, Http.extract_error_message(body) || "Failed to list '#{dir}' (HTTP #{status})"}
+
+      {:error, reason} ->
+        {:error, "GitLab connection error: #{inspect(reason)}"}
+    end
+  end
+
+  @impl true
   def fetch_file(credentials, repo_slug, path, branch \\ "main") do
     workspace = get_workspace(credentials)
     client = build_client(credentials)

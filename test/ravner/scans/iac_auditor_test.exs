@@ -153,4 +153,41 @@ defmodule Ravner.Scans.IacAuditorTest do
       assert "GHA-001" in rules(issues)
     end
   end
+
+  describe "Bitbucket Pipelines" do
+    test "flags an image without a tag and a pipe on latest" do
+      content = """
+      image: node
+      pipelines:
+        default:
+          - step:
+              script:
+                - pipe: atlassian/aws-s3-deploy:latest
+      """
+
+      rules = IacAuditor.audit("bitbucket-pipelines.yml", content) |> Enum.map(& &1.rule_id)
+
+      assert "BITBUCKET-001" in rules
+      assert "BITBUCKET-002" in rules
+    end
+
+    test "pinned images and pipes raise nothing" do
+      content = """
+      image: node:20.11.1
+      pipelines:
+        default:
+          - step:
+              image: python:3.12@sha256:abc123
+              script:
+                - pipe: atlassian/aws-s3-deploy:1.4.0
+      """
+
+      assert IacAuditor.audit("bitbucket-pipelines.yml", content) == []
+    end
+
+    test "is auditable at the repository root only" do
+      assert IacAuditor.auditable?("bitbucket-pipelines.yml")
+      refute IacAuditor.auditable?("services/api/bitbucket-pipelines.yml")
+    end
+  end
 end

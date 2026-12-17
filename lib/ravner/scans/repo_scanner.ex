@@ -22,12 +22,6 @@ defmodule Ravner.Scans.RepoScanner do
   alias Ravner.Scans.LicenseRegistry
   alias Ravner.Scans.SupplyChecks
 
-  # Workflow files are not discovered: only the GitHub adapter lists a tree, and the
-  # other providers fetch by path. Recorded as a gap so the IaC check never reads complete.
-  @workflow_discovery_gap [
-    "GitHub Actions workflows: not discovered (provider file listing not implemented)"
-  ]
-
   alias Ravner.Vulns.Osv
   alias Ravner.Scans.ManifestParser
   alias Ravner.Scans.ProjectRepositoryDependency
@@ -187,9 +181,7 @@ defmodule Ravner.Scans.RepoScanner do
           Enum.filter(files, fn {name, _} -> name in Assessment.supported_lockfiles() end)
 
         supply_checks =
-          SupplyChecks.build(lockfiles, iac_files, iac_gaps ++ @workflow_discovery_gap,
-            registry: registry_fun()
-          )
+          SupplyChecks.build(lockfiles, iac_files, iac_gaps, registry: registry_fun())
 
         vulnerability_attrs = persist_assessment(repo, files, result, now, supply_checks)
         updated_repo = Repo.get!(ProjectRepository, repo.id)
@@ -257,18 +249,37 @@ defmodule Ravner.Scans.RepoScanner do
     if LicenseRegistry.enabled?(), do: &LicenseRegistry.fill/2, else: nil
   end
 
+  # IaC inputs: the root Dockerfile, the root Bitbucket Pipelines config, and every
+  # GitHub Actions workflow under .github/workflows. Missing files are not gaps; a
+  # failed fetch or listing is, so the IaC check stays partial.
   defp fetch_iac_files(provider, repo_slug, branch, creds) do
-    case VCS.fetch_file(provider, repo_slug, "Dockerfile", branch, creds) do
-      {:ok, content} when is_binary(content) ->
-        {[{"Dockerfile", content}], []}
+    {workflows, list_gaps} =
+      case VCS.list_directory(provider, repo_slug, ".github/workflows", branch, creds) do
+        {:ok, paths} ->
+          {Enum.filter(paths, &String.ends_with?(&1, [".yml", ".yaml"])), []}
 
-      {:error, reason} ->
-        if String.contains?(reason, "not found") do
-          {[], []}
-        else
-          {[], ["Dockerfile: could not be fetched (#{reason})"]}
+        {:error, reason} ->
+          {[], [".github/workflows: could not be listed (#{reason})"]}
+      end
+
+    candidates = ["Dockerfile", "bitbucket-pipelines.yml"] ++ workflows
+
+    {files, fetch_gaps} =
+      Enum.reduce(candidates, {[], []}, fn path, {files, gaps} ->
+        case VCS.fetch_file(provider, repo_slug, path, branch, creds) do
+          {:ok, content} when is_binary(content) ->
+            {[{path, content} | files], gaps}
+
+          {:error, reason} ->
+            if String.contains?(reason, "not found") do
+              {files, gaps}
+            else
+              {files, gaps ++ ["#{path}: could not be fetched (#{reason})"]}
+            end
         end
-    end
+      end)
+
+    {Enum.reverse(files), list_gaps ++ fetch_gaps}
   end
 
   defp fetch_lockfiles(provider, repo_slug, branch, creds) do

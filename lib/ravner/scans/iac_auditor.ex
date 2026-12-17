@@ -13,6 +13,8 @@ defmodule Ravner.Scans.IacAuditor do
     * `DOCKER-004` (low): base image is a build argument, so it cannot be verified.
     * `GHA-001` (medium): action pinned to a mutable ref instead of a 40-char SHA.
     * `GHA-002` (high): `pull_request_target` trigger.
+    * `BITBUCKET-001` (medium): pipeline image has no tag, or uses `:latest`.
+    * `BITBUCKET-002` (medium): `pipe:` has no version, or uses `:latest`.
 
   ## Differences from angry-turnip
 
@@ -57,7 +59,7 @@ defmodule Ravner.Scans.IacAuditor do
     workflow? =
       String.contains?(path, ".github/workflows/") and String.ends_with?(path, [".yml", ".yaml"])
 
-    dockerfile? or workflow?
+    dockerfile? or workflow? or pipelines?(path)
   end
 
   @doc """
@@ -78,11 +80,17 @@ defmodule Ravner.Scans.IacAuditor do
     cond do
       dockerfile?(path) -> audit_dockerfile(path, content)
       workflow?(path) -> audit_workflow(path, content)
+      pipelines?(path) -> audit_pipelines(path, content)
       true -> []
     end
   end
 
-  defp dockerfile?(path), do: auditable?(path) and not workflow?(path)
+  defp dockerfile?(path),
+    do: auditable?(path) and not workflow?(path) and not pipelines?(path)
+
+  # Bitbucket Pipelines config lives at the repository root only.
+  defp pipelines?(path),
+    do: path in ["bitbucket-pipelines.yml", "bitbucket-pipelines.yaml"]
 
   defp workflow?(path),
     do:
@@ -251,6 +259,80 @@ defmodule Ravner.Scans.IacAuditor do
   end
 
   # ── GitHub Actions ─────────────────────────────────────────────────────────
+
+  @pipe ~r/pipe:\s*["']?([A-Za-z0-9_\-\.]+\/[A-Za-z0-9_\-\.]+)(?::([^\s"']+))?/
+  @pipeline_image ~r/^\s*(?:-\s*)?image:\s*["']?([^\s"']+)/
+
+  defp audit_pipelines(path, content) do
+    content
+    |> String.split(["\r\n", "\n"])
+    |> Enum.with_index(1)
+    |> Enum.flat_map(fn {raw, n} ->
+      line = raw |> String.trim() |> strip_comment()
+
+      cond do
+        line == "" ->
+          []
+
+        match = Regex.run(@pipe, line) ->
+          pipe = Enum.at(match, 1)
+          version = Enum.at(match, 2)
+
+          if pinned_version?(version) do
+            []
+          else
+            [
+              issue(
+                path,
+                n,
+                "BITBUCKET-002",
+                "Unpinned Pipeline Pipe",
+                "Pipe #{inspect(pipe)} has no version or uses latest. Pin it to a released version.",
+                "medium"
+              )
+            ]
+          end
+
+        match = Regex.run(@pipeline_image, line) ->
+          [_, image] = match
+
+          if pinned_image?(image) do
+            []
+          else
+            [
+              issue(
+                path,
+                n,
+                "BITBUCKET-001",
+                "Unpinned Pipeline Image",
+                "Image #{inspect(image)} has no tag or uses latest. Pin it to a tag or digest.",
+                "medium"
+              )
+            ]
+          end
+
+        true ->
+          []
+      end
+    end)
+  end
+
+  # An image is pinned when it has a digest, or a tag other than latest. A port-only
+  # registry host (registry:5000/app) has no tag, so the tag is read after the last slash.
+  defp pinned_image?(image) do
+    if String.contains?(image, "@") do
+      true
+    else
+      last = image |> String.split("/") |> List.last()
+
+      case String.split(last, ":", parts: 2) do
+        [_, tag] -> pinned_version?(tag)
+        _ -> false
+      end
+    end
+  end
+
+  defp pinned_version?(version), do: is_binary(version) and version not in ["", "latest"]
 
   defp audit_workflow(path, content) do
     content

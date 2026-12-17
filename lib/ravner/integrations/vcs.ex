@@ -384,6 +384,19 @@ defmodule Ravner.Integrations.VCS do
     end
   end
 
+  @doc "Lists file paths directly inside a directory. See `Adapter.list_directory/4`."
+  @spec list_directory(String.t(), String.t(), String.t(), String.t(), map() | nil) ::
+          {:ok, [String.t()]} | {:error, String.t()}
+  def list_directory(provider, repo_slug, dir, branch \\ "main", credentials \\ nil) do
+    creds = credentials || resolve_credentials(provider)
+
+    if is_nil(creds) do
+      {:error, "No active #{provider} integration found"}
+    else
+      adapter_for(provider).list_directory(creds, repo_slug, dir, branch)
+    end
+  end
+
   @doc """
   Fetches file content from a repository branch.
   """

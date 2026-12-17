@@ -198,13 +198,13 @@ defmodule Ravner.Scans.RepoScannerTest do
     assert updated_repo.critical_vuln_count == 1
     assert length(vulns) == 1
 
-    # Supply checks are stored with the scan and never read complete on partial input:
-    # mix.lock carries no licences, and workflow files are not discovered.
+    # Supply checks are stored with the scan. mix.lock carries no licences, so the
+    # licence check stays partial. IaC was listed and found nothing to audit.
     scan = Repo.get_by!(Ravner.Scans.ProjectRepositoryScan, project_repository_id: repo.id)
     assert scan.supply_checks["license"]["coverage"] == "partial"
     assert Enum.any?(scan.supply_checks["license"]["gaps"], &(&1 =~ "mix.lock"))
-    assert scan.supply_checks["iac"]["coverage"] == "partial"
-    assert Enum.any?(scan.supply_checks["iac"]["gaps"], &(&1 =~ "workflows"))
+    assert scan.supply_checks["iac"]["coverage"] == "complete"
+    assert scan.supply_checks["iac"]["gaps"] == []
 
     [v] = vulns
     assert v.cve_id == "CVE-2023-99999"
