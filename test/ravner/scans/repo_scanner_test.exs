@@ -238,6 +238,12 @@ defmodule Ravner.Scans.RepoScannerTest do
     assert hd(unified).severity == "critical"
     assert hd(unified).detail["source"] == "repo_sca"
     assert hd(unified).detail["cve"] == "CVE-2023-99999"
+
+    # The domain risk is recalculated from the new repository counters, so the critical
+    # finding is reflected in the stored posture.
+    meta = Repo.get_by!(Ravner.Domains.DomainMetadata, domain_id: domain.id)
+    assert meta.risk_grade != nil
+    assert Enum.any?(meta.risk_drivers || [], &(&1 =~ ~r/critical/i))
   end
 
   test "returns error when repository cannot be resolved" do

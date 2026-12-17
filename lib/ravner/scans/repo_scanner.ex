@@ -7,8 +7,9 @@ defmodule Ravner.Scans.RepoScanner do
   and correlates them with Google OSV.dev via `CveCache`.
 
   Results are persisted in `project_repository_vulnerabilities`, roll-up counters
-  are updated on `project_repositories`, and if attached to a domain, a corresponding
-  `SecurityScan` with tool `repo_sca` is registered in `security_scans` / `scan_findings`.
+  are updated on `project_repositories`, and the attached domains' risk is recalculated.
+  No shadow `SecurityScan` rows are written; the findings reach a domain's report through
+  `SecurityScans.unified_findings_for_domain/1` (ADR 0026).
   """
 
   require Logger
