@@ -200,6 +200,14 @@ defmodule RavnerWeb.Components.ProjectModals do
                   <.synergy_badge tone={severity_tone(v.severity)} class="font-semibold">
                     {v.severity}
                   </.synergy_badge>
+                  <.synergy_badge
+                    :if={v.policy_decision}
+                    tone={decision_tone(v)}
+                    class="font-semibold"
+                    title={decision_title(v)}
+                  >
+                    {decision_label(v)}
+                  </.synergy_badge>
                   <a
                     href={"https://osv.dev/vulnerability/#{v.osv_id || v.cve_id}"}
                     target="_blank"
@@ -226,6 +234,10 @@ defmodule RavnerWeb.Components.ProjectModals do
 
               <p class="text-xs text-(--text) leading-relaxed font-normal">
                 {v.summary}
+              </p>
+
+              <p :if={v.policy_decision && v.decision_reasons != []} class="text-2xs text-(--muted)">
+                {Enum.join(v.decision_reasons, "; ")}
               </p>
 
               <div
@@ -349,6 +361,22 @@ defmodule RavnerWeb.Components.ProjectModals do
       </:footer>
     </.synergy_modal>
     """
+  end
+
+  # Policy outcome for a repository vulnerability. An accepted exception is shown as
+  # accepted, not as a plain allow, so the risk owner stays visible.
+  defp decision_label(%{accepted_risk: true}), do: "ACCEPTED"
+  defp decision_label(%{policy_decision: decision}), do: decision
+
+  defp decision_tone(%{accepted_risk: true}), do: :neutral
+  defp decision_tone(%{policy_decision: "BLOCK"}), do: :danger
+  defp decision_tone(%{policy_decision: "REVIEW"}), do: :warning
+  defp decision_tone(_), do: :success
+
+  defp decision_title(%{matched_rule: rule, exception_id: exception}) do
+    ["rule: #{rule || "none"}", if(exception, do: "exception: #{exception}")]
+    |> Enum.reject(&is_nil/1)
+    |> Enum.join(", ")
   end
 
   defp severity_tone(sev) do
