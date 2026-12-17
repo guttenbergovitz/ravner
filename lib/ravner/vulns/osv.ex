@@ -29,10 +29,15 @@ defmodule Ravner.Vulns.Osv do
     "cargo" => "crates.io",
     "composer" => "Packagist",
     "go" => "Go",
-    "maven" => "Maven"
+    "maven" => "Maven",
+    "hex" => "Hex"
   }
 
   @type query :: {String.t(), String.t(), String.t()}
+
+  @doc "The OSV name for one of our lockfile ecosystem keys (`\"pypi\"` → `\"PyPI\"`)."
+  @spec ecosystem_name(String.t()) :: String.t()
+  def ecosystem_name(eco), do: Map.get(@ecosystems, eco, eco)
 
   @doc """
   Queries OSV for all `queries`. Returns `{:ok, %{query => [Finding]}, truncated}`
@@ -138,10 +143,13 @@ defmodule Ravner.Vulns.Osv do
     }
   end
 
+  # The OSV schema allows `severity` on the vulnerability and on each affected entry.
+  # Use the first CVSS v3 vector found at either level.
   defp cvss_v3(v) do
-    v
-    |> Map.get("severity", [])
-    |> List.wrap()
+    affected_severities =
+      v |> Map.get("affected", []) |> List.wrap() |> Enum.flat_map(&List.wrap(&1["severity"]))
+
+    (List.wrap(Map.get(v, "severity", [])) ++ affected_severities)
     |> Enum.find(&(&1["type"] == "CVSS_V3"))
     |> case do
       %{"score" => vector} when is_binary(vector) ->
