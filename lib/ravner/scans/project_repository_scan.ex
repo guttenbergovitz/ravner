@@ -20,6 +20,7 @@ defmodule Ravner.Scans.ProjectRepositoryScan do
     field :completeness, :string, default: "unknown"
     field :resolution, :map, default: %{}
     field :coverage, :map, default: %{}
+    field :supply_checks, :map, default: %{}
     field :threat_intel, :map, default: %{}
     field :totals, :map, default: %{}
     field :policy_decision, :string
@@ -32,6 +33,7 @@ defmodule Ravner.Scans.ProjectRepositoryScan do
   def changeset(scan, attrs) do
     scan
     |> cast(attrs, [
+      :supply_checks,
       :project_repository_id,
       :lock_file,
       :lock_file_hash,

@@ -19,6 +19,14 @@ defmodule Ravner.Scans.RepoScanner do
   alias Ravner.Inventory.ProjectRepository
   alias Ravner.Repo
   alias Ravner.Scans.Assessment
+  alias Ravner.Scans.SupplyChecks
+
+  # Workflow files are not discovered: only the GitHub adapter lists a tree, and the
+  # other providers fetch by path. Recorded as a gap so the IaC check never reads complete.
+  @workflow_discovery_gap [
+    "GitHub Actions workflows: not discovered (provider file listing not implemented)"
+  ]
+
   alias Ravner.Vulns.Osv
   alias Ravner.Scans.ManifestParser
   alias Ravner.Scans.ProjectRepositoryDependency
@@ -172,7 +180,15 @@ defmodule Ravner.Scans.RepoScanner do
             lookup: Application.get_env(:ravner, :repo_scan_lookup, [])
           )
 
-        vulnerability_attrs = persist_assessment(repo, files, result, now)
+        {iac_files, iac_gaps} = fetch_iac_files(provider, repo_slug, branch, creds)
+
+        lockfiles =
+          Enum.filter(files, fn {name, _} -> name in Assessment.supported_lockfiles() end)
+
+        supply_checks =
+          SupplyChecks.build(lockfiles, iac_files, iac_gaps ++ @workflow_discovery_gap)
+
+        vulnerability_attrs = persist_assessment(repo, files, result, now, supply_checks)
         updated_repo = Repo.get!(ProjectRepository, repo.id)
 
         recalculate_affected_domain_risks(updated_repo)
@@ -226,6 +242,20 @@ defmodule Ravner.Scans.RepoScanner do
   # Every lockfile Assessment understands, plus the known manifests it cannot assess
   # (for example Gemfile.lock). package.json is only reported when no JavaScript lockfile
   # exists, since the lockfile is what pins the versions.
+  defp fetch_iac_files(provider, repo_slug, branch, creds) do
+    case VCS.fetch_file(provider, repo_slug, "Dockerfile", branch, creds) do
+      {:ok, content} when is_binary(content) ->
+        {[{"Dockerfile", content}], []}
+
+      {:error, reason} ->
+        if String.contains?(reason, "not found") do
+          {[], []}
+        else
+          {[], ["Dockerfile: could not be fetched (#{reason})"]}
+        end
+    end
+  end
+
   defp fetch_lockfiles(provider, repo_slug, branch, creds) do
     candidates =
       Enum.uniq(Assessment.supported_lockfiles() ++ ManifestParser.known_manifest_files())
@@ -263,7 +293,7 @@ defmodule Ravner.Scans.RepoScanner do
 
   # Writes the scan, its dependency graph and its vulnerability rows, replacing the
   # previous ones, and updates the repository counters. Returns the vulnerability attrs.
-  defp persist_assessment(repo, files, result, now) do
+  defp persist_assessment(repo, files, result, now, supply_checks) do
     evaluation = result.evaluation
     evidence = evaluation.evidence_state
     findings = result.rows
@@ -294,6 +324,7 @@ defmodule Ravner.Scans.RepoScanner do
           completeness: to_string(evidence),
           resolution: %{"notes" => result.notes},
           coverage: result.scan,
+          supply_checks: supply_checks,
           threat_intel: %{},
           totals: %{
             "packages" => length(result.dependencies),
