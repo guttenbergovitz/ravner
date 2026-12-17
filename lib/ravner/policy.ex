@@ -474,5 +474,7 @@ defmodule Ravner.Policy do
     do:
       Map.fetch!(%{"unknown" => 0, "low" => 1, "medium" => 2, "high" => 3, "critical" => 4}, sev)
 
-  defp finding_key(f), do: "#{f.ecosystem}:#{f.package}@#{f.version}:#{f.cve || f.id}"
+  @doc "Stable key for a finding; used by `:new` in `evaluate/3` and by `Ravner.Policy.Baseline`."
+  @spec finding_key(Finding.t()) :: String.t()
+  def finding_key(f), do: "#{f.ecosystem}:#{f.package}@#{f.version}:#{f.cve || f.id}"
 end
