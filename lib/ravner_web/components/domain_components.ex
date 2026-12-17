@@ -169,6 +169,29 @@ defmodule RavnerWeb.DomainComponents do
   end
 
   @doc """
+  Small asterisk marking a risk grade computed from incomplete data.
+  Renders nothing when the data is complete. The tooltip gives the coverage.
+  """
+  attr :incomplete, :boolean, default: false
+  attr :coverage, :float, default: nil
+
+  def incomplete_mark(assigns) do
+    ~H"""
+    <span
+      :if={@incomplete}
+      class="ml-0.5 cursor-help font-semibold text-(--muted)"
+      title={"Incomplete data: coverage #{coverage_pct(@coverage)}%"}
+      aria-label="incomplete data"
+    >
+      *
+    </span>
+    """
+  end
+
+  defp coverage_pct(nil), do: 0
+  defp coverage_pct(coverage), do: round(coverage * 100)
+
+  @doc """
   Renders the cyber risk posture badge.
   """
   attr :risk_grade, :string, default: nil

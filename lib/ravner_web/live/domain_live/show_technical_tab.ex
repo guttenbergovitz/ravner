@@ -184,7 +184,12 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
         <div class="mt-5 grid gap-6 lg:grid-cols-12">
           <div class="flex flex-col gap-4 lg:col-span-4">
             <div class="flex items-end gap-4">
-              <p class="font-display text-5xl text-(--text-strong)">{grade}</p>
+              <p class="font-display text-5xl text-(--text-strong)">
+                {grade}<RavnerWeb.DomainComponents.incomplete_mark
+                  incomplete={meta.risk_incomplete}
+                  coverage={meta.risk_coverage}
+                />
+              </p>
               <div class="min-w-0">
                 <p class="font-display text-3xl text-(--text-strong)">
                   {score || "—"}

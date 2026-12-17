@@ -359,7 +359,9 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTest do
       # below the threshold, so the grade is capped at B and marked incomplete.
       assert html =~ "B"
       refute html =~ "A+"
-      assert html =~ "niepełne dane"
+      # Incomplete grade is marked with an asterisk; its tooltip carries the coverage.
+      assert html =~ ~s(aria-label="incomplete data")
+      assert html =~ "Incomplete data: coverage"
     end
   end
 

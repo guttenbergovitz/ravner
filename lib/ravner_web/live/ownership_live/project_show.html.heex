@@ -34,13 +34,10 @@
             }>
               {@risk_posture.grade}
             </RavnerWeb.DS.status_badge>
-            <span
-              :if={@risk_posture[:incomplete?]}
-              class="text-xs text-(--muted)"
-              title={"Coverage #{round((@risk_posture.coverage || 0) * 100)}%"}
-            >
-              niepełne dane
-            </span>
+            <RavnerWeb.DomainComponents.incomplete_mark
+              incomplete={@risk_posture[:incomplete?] || false}
+              coverage={@risk_posture[:coverage]}
+            />
           </:badge>
         </RavnerWeb.DS.stat>
       </:stats>
