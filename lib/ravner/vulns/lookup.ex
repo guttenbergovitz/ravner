@@ -17,7 +17,7 @@ defmodule Ravner.Vulns.Lookup do
   (default true; GHSA needs no token but is rate limited without one).
   """
 
-  alias Ravner.Vulns.{Epss, Finding, Ghsa, Kev, Nvd, Osv, Threat}
+  alias Ravner.Vulns.{Finding, Ghsa, Nvd, Osv, Threat, ThreatCache}
 
   @type query :: {String.t(), String.t(), String.t()}
 
@@ -54,8 +54,8 @@ defmodule Ravner.Vulns.Lookup do
         |> Enum.reject(&is_nil/1)
         |> Enum.uniq()
 
-      kev = Kev.fetch(Keyword.get(opts, :kev, []))
-      epss = Epss.fetch(cves, Keyword.get(opts, :epss, []))
+      kev = ThreatCache.kev(Keyword.get(opts, :kev, []))
+      epss = ThreatCache.epss(cves, Keyword.get(opts, :epss, []))
 
       enriched = Map.new(merged, fn {q, fs} -> {q, Threat.enrich(fs, kev, epss)} end)
       {enriched, Threat.notes(kev, epss)}

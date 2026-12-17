@@ -37,13 +37,30 @@ defmodule Ravner.Vulns.Kev do
   @doc "Downloads and parses the catalogue. Options: `:get` (`fn url -> {:ok, status, body} | {:error, r}`), `:url`."
   @spec fetch(keyword()) :: {:ok, t()} | {:error, term()}
   def fetch(opts \\ []) do
+    with {:ok, raw} <- fetch_raw(opts), do: parse(raw)
+  end
+
+  @doc "Downloads the decoded catalogue JSON, without parsing it. Same options as `fetch/1`."
+  @spec fetch_raw(keyword()) :: {:ok, map()} | {:error, term()}
+  def fetch_raw(opts \\ []) do
     get = Keyword.get(opts, :get, &default_get/1)
     url = Keyword.get(opts, :url, @url)
 
     case get.(url) do
-      {:ok, 200, body} -> parse(body)
-      {:ok, status, _} -> {:error, {:http, status}}
-      {:error, reason} -> {:error, reason}
+      {:ok, 200, body} when is_binary(body) ->
+        case Jason.decode(body) do
+          {:ok, %{} = map} -> {:ok, map}
+          _ -> {:error, :invalid_catalogue}
+        end
+
+      {:ok, 200, %{} = map} ->
+        {:ok, map}
+
+      {:ok, status, _} ->
+        {:error, {:http, status}}
+
+      {:error, reason} ->
+        {:error, reason}
     end
   end
 
