@@ -167,6 +167,22 @@ defmodule Ravner.Scans.SecretsScannerTest do
       assert hd(findings).severity == "critical"
     end
 
+    test "detects Redis connection URIs with credentials" do
+      findings =
+        SecretsScanner.scan_content(
+          ~s(REDIS_URL=redis://:cache_pw_123@cache.internal:6379/0\n),
+          ".env"
+        )
+
+      assert [%{rule_id: "db_connection_uri"}] = findings
+    end
+
+    test "detects JWTs at medium severity" do
+      jwt = "eyJhbGciOiJIUzI1NiJ9.eyJhbGciOiJub25lIn0.c2lnbmF0dXJl"
+      findings = SecretsScanner.scan_content("token = #{jwt}\n", "app/session.ex")
+      assert [%{rule_id: "jwt", severity: "medium"}] = findings
+    end
+
     test "detects high-entropy assigned API keys and ignores mock/sample placeholders" do
       content = """
       api_key = "YOUR_API_KEY_HERE_SAMPLE"
