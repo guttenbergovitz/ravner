@@ -32,6 +32,7 @@ defmodule Ravner.Policy do
   counts as production. That is the stricter reading, not a silent pass.
   """
 
+  alias Ravner.Policy.Evidence
   alias Ravner.Vulns.Finding
 
   @decisions ~w(ALLOW REVIEW BLOCK)
@@ -70,7 +71,14 @@ defmodule Ravner.Policy do
     ]
   end
 
-  defstruct version: 1, strict_exceptions: false, rules: [], exceptions: []
+  defstruct version: 1,
+            strict_exceptions: false,
+            rules: [],
+            exceptions: [],
+            fail_on_scan_error: true,
+            fail_on_unsupported: true,
+            on_threat_intel_unavailable: nil,
+            on_resolution_incomplete: nil
 
   @type t :: %__MODULE__{}
 
@@ -82,6 +90,10 @@ defmodule Ravner.Policy do
     with {:ok, doc} <- decode(yaml),
          :ok <- check_version(doc["version"]),
          {:ok, strict?} <- bool(doc, "strict_exceptions", false),
+         {:ok, fail_scan} <- bool(doc, "fail_on_scan_error", true),
+         {:ok, fail_unsupported} <- bool(doc, "fail_on_unsupported", true),
+         {:ok, on_ti} <- optional_decision(doc, "on_threat_intel_unavailable"),
+         {:ok, on_res} <- optional_decision(doc, "on_resolution_incomplete"),
          {:ok, rules} <- parse_rules(doc["rules"]),
          {:ok, exceptions} <- parse_exceptions(doc["exceptions"] || [], strict?) do
       {:ok,
@@ -89,7 +101,11 @@ defmodule Ravner.Policy do
          version: 1,
          strict_exceptions: strict?,
          rules: rules,
-         exceptions: exceptions
+         exceptions: exceptions,
+         fail_on_scan_error: fail_scan,
+         fail_on_unsupported: fail_unsupported,
+         on_threat_intel_unavailable: on_ti,
+         on_resolution_incomplete: on_res
        }}
     end
   end
@@ -104,6 +120,23 @@ defmodule Ravner.Policy do
 
   defp check_version(1), do: :ok
   defp check_version(v), do: {:error, "unsupported policy version #{inspect(v)}, expected 1"}
+
+  defp optional_decision(doc, key) do
+    case Map.get(doc, key) do
+      nil ->
+        {:ok, nil}
+
+      v when is_binary(v) ->
+        up = v |> String.trim() |> String.upcase()
+
+        if up in @decisions,
+          do: {:ok, up},
+          else: {:error, "#{key} must be ALLOW, REVIEW or BLOCK, got #{inspect(v)}"}
+
+      other ->
+        {:error, "#{key} must be ALLOW, REVIEW or BLOCK, got #{inspect(other)}"}
+    end
+  end
 
   defp bool(doc, key, default) do
     case Map.get(doc, key, default) do
@@ -330,19 +363,34 @@ defmodule Ravner.Policy do
     now = Keyword.get(opts, :now, Date.utc_today())
     production = Keyword.get(opts, :production)
     new_keys = Keyword.get(opts, :new)
+    scan = Keyword.get(opts, :scan)
+    needs = needs(policy)
 
-    decisions = Enum.map(findings, &decide(&1, policy, now, production, new_keys))
+    decisions =
+      findings
+      |> Enum.map(&decide(&1, policy, now, production, new_keys))
+      |> Enum.zip(findings)
+      |> Enum.map(fn {d, f} -> threat_fallback(d, f, policy, needs) end)
+
+    {evidence_state, evidence_notes} = Evidence.assess(scan)
+    scan_incomplete = scan_incomplete?(scan, policy)
 
     overall =
-      cond do
-        Enum.any?(decisions, &(&1.decision == "BLOCK")) -> "BLOCK"
-        Enum.any?(decisions, &(&1.decision == "REVIEW")) -> "REVIEW"
-        true -> "ALLOW"
-      end
+      decisions
+      |> Enum.map(& &1.decision)
+      |> Enum.max_by(&rank_of/1, fn -> "ALLOW" end)
+      |> resolution_floor(Keyword.get(opts, :resolution), policy)
+
+    # Incomplete, unverified or invalid evidence overrides ALLOW and exceptions.
+    overall =
+      if scan_incomplete or evidence_state in [:invalid, :unverified], do: "BLOCK", else: overall
 
     %{
       overall: overall,
       decisions: decisions,
+      evidence_state: evidence_state,
+      evidence_notes: evidence_notes,
+      scan_incomplete: scan_incomplete,
       counts: %{
         block: Enum.count(decisions, &(&1.decision == "BLOCK")),
         review: Enum.count(decisions, &(&1.decision == "REVIEW")),
@@ -351,6 +399,61 @@ defmodule Ravner.Policy do
       }
     }
   end
+
+  defp needs(policy) do
+    %{
+      kev: Enum.any?(policy.rules, &(&1.known_exploited != nil)),
+      epss: Enum.any?(policy.rules, &(&1.min_epss != nil))
+    }
+  end
+
+  # Threat intelligence the rules depend on, but that could not be verified, must not
+  # read as a clean ALLOW. An exception that accepted the finding still stands.
+  defp threat_fallback(d, f, policy, needs) do
+    unverified? =
+      (needs.kev and f.kev_status == "unknown") or
+        (needs.epss and f.epss_status == "unavailable")
+
+    if unverified? and not d.accepted_risk do
+      fallback = policy.on_threat_intel_unavailable || "REVIEW"
+
+      d = %{
+        d
+        | reasons:
+            d.reasons ++
+              [
+                "threat intelligence unverified (KEV: #{f.kev_status || "n/a"}, EPSS: #{f.epss_status || "n/a"}); a failed lookup is not negative proof"
+              ]
+      }
+
+      if rank_of(fallback) > rank_of(d.decision),
+        do: %{d | decision: fallback, matched_rule: "threat-intel/unavailable"},
+        else: d
+    else
+      d
+    end
+  end
+
+  defp scan_incomplete?(nil, _policy), do: false
+
+  defp scan_incomplete?(scan, policy) do
+    (policy.fail_on_scan_error and Map.get(scan, :failed, 0) > 0) or
+      (policy.fail_on_unsupported and Map.get(scan, :unsupported, 0) > 0)
+  end
+
+  # Ambiguous or unresolved dependency edges: raise to on_resolution_incomplete, or REVIEW.
+  defp resolution_floor(overall, nil, _policy), do: overall
+
+  defp resolution_floor(overall, %{defects: true}, policy) do
+    floor = policy.on_resolution_incomplete || "REVIEW"
+    if rank_of(floor) > rank_of(overall), do: floor, else: overall
+  end
+
+  defp resolution_floor(overall, _, _policy), do: overall
+
+  defp rank_of("BLOCK"), do: 2
+  defp rank_of("REVIEW"), do: 1
+  defp rank_of(_), do: 0
 
   defp decide(f, policy, now, production, new_keys) do
     key = finding_key(f)
