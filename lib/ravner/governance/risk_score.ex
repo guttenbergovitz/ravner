@@ -1,23 +1,29 @@
 defmodule Ravner.Governance.RiskScore do
   @moduledoc """
-  Deterministic Cyber Risk & Executive Posture Scoring Engine.
-  Evaluates multi-factor risk across known vulnerabilities, hardcoded secret leaks,
-  TLS/SSL certificate hygiene, HTTP security headers, and uptime availability.
+  Domain and project posture score. Delegates the weighting to
+  `Ravner.Governance.Scoring`, so a domain without a repository and a
+  repository scan use the same weight table.
 
-  Calculates a normalized 0–100 health index and letter grade (A+ through F)
-  with actionable deduction drivers for CISOs and Project Managers.
+  Inputs are measured or unmeasured. A `nil` value means the dimension was not
+  measured: it deducts nothing and lowers `coverage`. It never counts as clean.
+  See `Ravner.Governance.Scoring` for the weights and the incomplete-data cap.
   """
 
   import Ecto.Query
 
   alias Ravner.Repo
   alias Ravner.Domains.{Domain, DomainMetadata}
+  alias Ravner.Governance.Scoring
   alias Ravner.Inventory.ProjectRepository
   alias Ravner.Scans.ProjectRepositorySecret
 
   @type risk_result :: %{
           overall_score: integer() | nil,
           grade: String.t(),
+          coverage: float(),
+          incomplete?: boolean(),
+          measured: [atom()],
+          unmeasured: [atom()],
           deductions: %{
             vulnerabilities: integer(),
             secrets: integer(),
@@ -29,87 +35,48 @@ defmodule Ravner.Governance.RiskScore do
           drivers: [String.t()]
         }
 
+  @not_applicable %{
+    overall_score: nil,
+    grade: "N/A",
+    coverage: 0.0,
+    incomplete?: false,
+    measured: [],
+    unmeasured: Scoring.dimensions(),
+    deductions: %{vulnerabilities: 0, secrets: 0, ssl: 0, headers: 0, uptime: 0, ports: 0},
+    drivers: []
+  }
+
   # ── Public API ─────────────────────────────────────────────────────────────
 
   @doc """
-  Calculates risk score and breakdown from raw metrics and findings.
-  Accepts a map or keyword list with:
-  * `:critical_vulns` (integer, default 0)
-  * `:high_vulns` (integer, default 0)
-  * `:medium_vulns` (integer, default 0)
-  * `:active_secrets` (integer, default 0)
-  * `:ssl_days_remaining` (integer or nil)
-  * `:ssl_expired?` (boolean or inferred)
-  * `:security_headers` (map of header strings)
-  * `:uptime_ratio` (float between 0.0 and 1.0 or nil)
-  * `:is_up` (boolean or nil)
-  * `:open_ports` (list of integers)
+  Scores raw metrics. A key that is absent or `nil` marks its dimension as
+  unmeasured.
+
+    * `:critical_vulns`, `:high_vulns`, `:medium_vulns` (integers)
+    * `:active_secrets` (integer)
+    * `:ssl_days_remaining` (integer or nil), `:ssl_expired?` (boolean)
+    * `:security_headers` (map)
+    * `:uptime_ratio` (float or nil), `:is_up` (boolean or nil)
+    * `:open_ports` (list of integers)
   """
   @spec calculate(map() | keyword()) :: risk_result()
   def calculate(input) do
     data = normalize_input(input)
 
-    # 1. Vulnerabilities deduction
-    crit_count = Map.get(data, :critical_vulns, 0)
-    high_count = Map.get(data, :high_vulns, 0)
-    med_count = Map.get(data, :medium_vulns, 0)
-
-    {vuln_pts, vuln_drivers} =
-      compute_vuln_deductions(crit_count, high_count, med_count)
-
-    # 2. Secret leaks deduction
-    secrets_count = Map.get(data, :active_secrets, 0)
-    {secret_pts, secret_drivers} = compute_secret_deductions(secrets_count)
-
-    # 3. SSL/TLS deduction
-    ssl_days = Map.get(data, :ssl_days_remaining)
-    ssl_expired? = Map.get(data, :ssl_expired?, false)
-    {ssl_pts, ssl_drivers} = compute_ssl_deductions(ssl_days, ssl_expired?)
-
-    # 4. Security headers deduction
-    headers = Map.get(data, :security_headers, %{})
-    {header_pts, header_drivers} = compute_header_deductions(headers)
-
-    # 5. Uptime & availability deduction
-    uptime_ratio = Map.get(data, :uptime_ratio)
-    is_up = Map.get(data, :is_up, true)
-    {uptime_pts, uptime_drivers} = compute_uptime_deductions(uptime_ratio, is_up)
-
-    # 6. Dangerous open ports deduction
-    open_ports = Map.get(data, :open_ports, [])
-    {port_pts, port_drivers} = compute_port_deductions(open_ports)
-
-    total_deductions = vuln_pts + secret_pts + ssl_pts + header_pts + uptime_pts + port_pts
-    raw_score = 100 - total_deductions
-    score = Enum.max([0, Enum.min([100, raw_score])])
-    grade = score_to_grade(score)
-
-    drivers =
-      vuln_drivers ++
-        secret_drivers ++
-        ssl_drivers ++
-        header_drivers ++
-        uptime_drivers ++
-        port_drivers
-
-    %{
-      overall_score: score,
-      grade: grade,
-      deductions: %{
-        vulnerabilities: vuln_pts,
-        secrets: secret_pts,
-        ssl: ssl_pts,
-        headers: header_pts,
-        uptime: uptime_pts,
-        ports: port_pts
-      },
-      drivers: drivers
-    }
+    Scoring.score(%{
+      vulnerabilities: vulnerability_input(data),
+      secrets: Map.get(data, :active_secrets),
+      ssl: ssl_input(data),
+      headers: Map.get(data, :security_headers),
+      uptime: uptime_input(data),
+      ports: Map.get(data, :open_ports)
+    })
+    |> to_result()
   end
 
   @doc """
-  Recalculates risk score for a domain by querying its metadata and attached repositories,
-  and updates `domain_metadata` with the result.
+  Recalculates the score for a domain from its metadata, attached repositories
+  and security findings, and persists it into `domain_metadata`.
   """
   @spec recalculate_for_domain(integer() | Domain.t()) :: {:ok, risk_result()} | {:error, term()}
   def recalculate_for_domain(domain_or_id)
@@ -122,163 +89,212 @@ defmodule Ravner.Governance.RiskScore do
   end
 
   def recalculate_for_domain(%Domain{} = domain) do
-    # Skip scoring for placeholder and redirect domains
     if Domain.hide_scoring?(domain) do
-      result = %{
-        overall_score: nil,
-        grade: "N/A",
-        deductions: %{
-          vulnerabilities: 0,
-          secrets: 0,
-          ssl: 0,
-          headers: 0,
-          uptime: 0,
-          ports: 0
-        },
-        drivers: ["Risk scoring not applicable for #{domain.lifecycle_state} domains."]
-      }
+      result =
+        Map.put(@not_applicable, :drivers, [
+          "Risk scoring not applicable for #{domain.lifecycle_state} domains."
+        ])
 
-      Ravner.Domains.upsert_domain_metadata(domain.id, %{
-        risk_score: nil,
-        risk_grade: "N/A",
-        risk_deductions: result.deductions,
-        risk_drivers: result.drivers
-      })
-
+      persist(domain.id, result)
       {:ok, result}
     else
       recalculate_for_domain_internal(domain)
     end
   end
 
-  defp recalculate_for_domain_internal(%Domain{} = domain) do
-    meta =
-      Repo.get_by(DomainMetadata, domain_id: domain.id) || %DomainMetadata{domain_id: domain.id}
-
-    # Fetch all repositories resolved for this domain (Application M:N -> Domain -> Project fallback)
-    repos = Ravner.Inventory.resolve_repositories_for_domain(domain)
-
-    repo_crit = Enum.sum(Enum.map(repos, &(&1.critical_vuln_count || 0)))
-    repo_high = Enum.sum(Enum.map(repos, &(&1.high_vuln_count || 0)))
-    repo_med = Enum.sum(Enum.map(repos, &(&1.medium_vuln_count || 0)))
-
-    # Fetch active domain security scan findings (CVEs, sensitive exposures, breach intel)
-    # Exclude findings already evaluated under ports, SSL, headers, or repo SCA to avoid double-counting.
-    domain_findings = Ravner.SecurityScans.list_all_active_findings_for_domain(domain.id)
-
-    domain_vuln_findings =
-      Enum.reject(domain_findings, fn f ->
-        detail = f.detail || %{}
-        detail["source"] in ["tls_audit", "headers_audit", "port_probe", "repo_sca"]
-      end)
-
-    domain_crit = Enum.count(domain_vuln_findings, &(&1.severity == "critical"))
-    domain_high = Enum.count(domain_vuln_findings, &(&1.severity == "high"))
-    domain_med = Enum.count(domain_vuln_findings, &(&1.severity == "medium"))
-
-    crit_vulns = repo_crit + domain_crit
-    high_vulns = repo_high + domain_high
-    med_vulns = repo_med + domain_med
-
-    # Fetch active secret leaks across attached repos
+  @doc """
+  Aggregated posture across every domain and repository of a project.
+  """
+  @spec calculate_for_project(integer()) :: risk_result()
+  def calculate_for_project(project_id) when is_integer(project_id) do
+    repos = ProjectRepository |> where(project_id: ^project_id) |> Repo.all()
     repo_ids = Enum.map(repos, & &1.id)
+    domain_ids = Domain |> where(project_id: ^project_id) |> select([d], d.id) |> Repo.all()
 
-    active_secrets =
-      if repo_ids != [] do
-        ProjectRepositorySecret
-        |> where([s], s.project_repository_id in ^repo_ids and s.status == "active")
-        |> Repo.aggregate(:count)
-      else
-        0
-      end
+    domain_findings = list_project_domain_vuln_findings(domain_ids)
+    metas = fetch_domain_metas(domain_ids)
 
-    if has_readings?(meta, repos, domain_findings) do
-      input = %{
-        critical_vulns: crit_vulns,
-        high_vulns: high_vulns,
-        medium_vulns: med_vulns,
-        active_secrets: active_secrets,
-        ssl_days_remaining: meta.ssl_days_remaining,
-        security_headers: meta.security_headers || %{},
-        is_up: meta.is_up,
-        open_ports: meta.open_ports || []
-      }
+    if project_has_readings?(metas, repos, domain_findings) do
+      counts = count_by_severity(repos, domain_findings)
 
-      result = calculate(input)
+      repo_scanned? = repos_measured?(repos)
 
-      # Persist updated risk score into domain_metadata
-      Ravner.Domains.upsert_domain_metadata(domain.id, %{
-        risk_score: result.overall_score,
-        risk_grade: result.grade,
-        risk_deductions: result.deductions,
-        risk_drivers: result.drivers
+      vuln_measured? =
+        repo_scanned? or Enum.any?(metas, &(not is_nil(&1.last_security_scan_at))) or
+          domain_findings != []
+
+      secrets = if repo_scanned?, do: count_active_repo_secrets(repo_ids)
+
+      calculate(%{
+        critical_vulns: if(vuln_measured?, do: counts.critical),
+        high_vulns: if(vuln_measured?, do: counts.high),
+        medium_vulns: if(vuln_measured?, do: counts.medium),
+        active_secrets: secrets,
+        ssl_days_remaining: min_ssl_days(metas),
+        security_headers: combined_headers(metas),
+        is_up: combined_up(metas),
+        open_ports: combined_ports(metas)
       })
-
-      {:ok, result}
     else
-      result = %{
-        overall_score: nil,
-        grade: "N/A",
-        deductions: %{
-          vulnerabilities: 0,
-          secrets: 0,
-          ssl: 0,
-          headers: 0,
-          uptime: 0,
-          ports: 0
-        },
-        drivers: [
-          "No scans or probes have been recorded yet — cyber risk scoring pending initial scan."
-        ]
-      }
-
-      Ravner.Domains.upsert_domain_metadata(domain.id, %{
-        risk_score: nil,
-        risk_grade: "N/A",
-        risk_deductions: result.deductions,
-        risk_drivers: result.drivers
-      })
-
-      {:ok, result}
+      Map.put(@not_applicable, :drivers, [
+        "No scans or probes have been recorded yet — project posture pending initial scan."
+      ])
     end
   end
 
   @doc """
-  Calculates aggregate cyber risk score across all domains and repositories
-  belonging to a specific Project.
+  Checks whether metadata, repositories or findings contain any recorded
+  reading. `false` means nothing has been scanned yet.
   """
-  @spec calculate_for_project(integer()) :: risk_result()
-  def calculate_for_project(project_id) when is_integer(project_id) do
-    # Fetch all repositories belonging to project
-    repos =
-      ProjectRepository
-      |> where(project_id: ^project_id)
-      |> Repo.all()
+  @spec has_readings?(DomainMetadata.t() | nil, [ProjectRepository.t()], [term()]) :: boolean()
+  def has_readings?(meta, repos \\ [], findings \\ []) do
+    meta_has_readings?(meta) or any_repo_readings?(repos) or findings != []
+  end
 
-    repo_crit = Enum.sum(Enum.map(repos, &(&1.critical_vuln_count || 0)))
-    repo_high = Enum.sum(Enum.map(repos, &(&1.high_vuln_count || 0)))
-    repo_med = Enum.sum(Enum.map(repos, &(&1.medium_vuln_count || 0)))
+  @doc "Converts a 0–100 score into a letter grade (A+ through F). `nil` gives N/A."
+  @spec score_to_grade(integer() | nil) :: String.t()
+  def score_to_grade(nil), do: "N/A"
+  def score_to_grade(score) when is_integer(score), do: Scoring.letter(score)
 
-    repo_ids = Enum.map(repos, & &1.id)
+  @doc "Status tone for a risk grade, for `RavnerWeb.DS.status_badge`."
+  @spec tone(String.t()) :: :success | :info | :warning | :danger | :neutral
+  def tone(grade) when grade in ["A+", "A"], do: :success
+  def tone("B"), do: :info
+  def tone(grade) when grade in ["C", "D"], do: :warning
+  def tone("F"), do: :danger
+  def tone(_), do: :neutral
 
-    active_secrets = count_active_repo_secrets(repo_ids)
-    domain_ids = Domain |> where(project_id: ^project_id) |> select([d], d.id) |> Repo.all()
-    domain_vuln_findings = list_project_domain_vuln_findings(domain_ids)
+  # ── Domain path ────────────────────────────────────────────────────────────
 
-    crit_vulns = repo_crit + Enum.count(domain_vuln_findings, &(&1.severity == "critical"))
-    high_vulns = repo_high + Enum.count(domain_vuln_findings, &(&1.severity == "high"))
-    med_vulns = repo_med + Enum.count(domain_vuln_findings, &(&1.severity == "medium"))
+  defp recalculate_for_domain_internal(%Domain{} = domain) do
+    meta =
+      Repo.get_by(DomainMetadata, domain_id: domain.id) || %DomainMetadata{domain_id: domain.id}
 
-    metas = fetch_domain_metas(domain_ids)
+    repos = Ravner.Inventory.resolve_repositories_for_domain(domain)
+    findings = domain_vuln_findings(domain.id)
 
-    if project_has_readings?(metas, repos, domain_vuln_findings) do
-      calculate(
-        build_project_risk_input(metas, crit_vulns, high_vulns, med_vulns, active_secrets)
-      )
+    if has_readings?(meta, repos, findings) do
+      repo_scanned? = repos_measured?(repos)
+      vuln_measured? = repo_scanned? or not is_nil(meta.last_security_scan_at) or findings != []
+
+      counts = count_by_severity(repos, findings)
+
+      input = %{
+        critical_vulns: if(vuln_measured?, do: counts.critical),
+        high_vulns: if(vuln_measured?, do: counts.high),
+        medium_vulns: if(vuln_measured?, do: counts.medium),
+        active_secrets:
+          if(repo_scanned?, do: count_active_repo_secrets(Enum.map(repos, & &1.id))),
+        ssl_days_remaining: meta.ssl_days_remaining,
+        security_headers: if(headers_measured?(meta), do: meta.security_headers || %{}),
+        is_up: meta.is_up,
+        open_ports: if(ports_measured?(meta), do: meta.open_ports || [])
+      }
+
+      result = calculate(input)
+      persist(domain.id, result)
+      {:ok, result}
     else
-      pending_project_risk_result()
+      result =
+        Map.put(@not_applicable, :drivers, [
+          "No scans or probes have been recorded yet — cyber risk scoring pending initial scan."
+        ])
+
+      persist(domain.id, result)
+      {:ok, result}
     end
   end
+
+  defp persist(domain_id, result) do
+    Ravner.Domains.upsert_domain_metadata(domain_id, %{
+      risk_score: result.overall_score,
+      risk_grade: result.grade,
+      risk_deductions: result.deductions,
+      risk_drivers: result.drivers
+    })
+  end
+
+  defp domain_vuln_findings(domain_id) do
+    domain_id
+    |> Ravner.SecurityScans.list_all_active_findings_for_domain()
+    |> Enum.reject(fn f ->
+      (f.detail || %{})["source"] in ["tls_audit", "headers_audit", "port_probe", "repo_sca"]
+    end)
+  end
+
+  # ── Measurement rules ──────────────────────────────────────────────────────
+
+  # A repository counts as measured when a scan ran or it already carries counts.
+  defp repos_measured?(repos) do
+    Enum.any?(repos, fn r ->
+      not is_nil(r.last_scanned_at) or (r.critical_vuln_count || 0) > 0 or
+        (r.high_vuln_count || 0) > 0 or (r.medium_vuln_count || 0) > 0
+    end)
+  end
+
+  # A header map counts as measured once the HTTP probe ran or headers exist.
+  defp headers_measured?(%DomainMetadata{} = m),
+    do:
+      not is_nil(m.http_scanned_at) or
+        (is_map(m.security_headers) and map_size(m.security_headers) > 0)
+
+  defp headers_measured?(_), do: false
+
+  # Measured when a port probe ran (`scanned_at`) or ports were recorded. Recorded
+  # ports are evidence a probe ran even if `scanned_at` was never written.
+  # ASSUMPTION: `scanned_at` is the port-probe timestamp; verify against port_probe.ex.
+  defp ports_measured?(%DomainMetadata{} = m),
+    do: not is_nil(m.scanned_at) or (is_list(m.open_ports) and m.open_ports != [])
+
+  defp ports_measured?(_), do: false
+
+  defp count_by_severity(repos, findings) do
+    repo = %{
+      critical: Enum.sum(Enum.map(repos, &(&1.critical_vuln_count || 0))),
+      high: Enum.sum(Enum.map(repos, &(&1.high_vuln_count || 0))),
+      medium: Enum.sum(Enum.map(repos, &(&1.medium_vuln_count || 0)))
+    }
+
+    %{
+      critical: repo.critical + Enum.count(findings, &(&1.severity == "critical")),
+      high: repo.high + Enum.count(findings, &(&1.severity == "high")),
+      medium: repo.medium + Enum.count(findings, &(&1.severity == "medium"))
+    }
+  end
+
+  # ── Scoring input builders ─────────────────────────────────────────────────
+
+  defp vulnerability_input(data) do
+    keys = [:critical_vulns, :high_vulns, :medium_vulns]
+
+    if Enum.all?(keys, &is_nil(Map.get(data, &1))) do
+      :unmeasured
+    else
+      sev = fn key, severity ->
+        for i <- 1..max(Map.get(data, key, 0) || 0, 0)//1,
+            do: %{key: "#{severity}-#{i}", severity: severity, direct: true}
+      end
+
+      sev.(:critical_vulns, "critical") ++
+        sev.(:high_vulns, "high") ++ sev.(:medium_vulns, "medium")
+    end
+  end
+
+  defp ssl_input(data) do
+    days = Map.get(data, :ssl_days_remaining)
+    expired? = Map.get(data, :ssl_expired?, false) == true
+
+    if is_nil(days) and not expired?, do: :unmeasured, else: %{days: days, expired?: expired?}
+  end
+
+  defp uptime_input(data) do
+    up = Map.get(data, :is_up)
+    ratio = Map.get(data, :uptime_ratio)
+
+    if is_nil(up) and is_nil(ratio), do: :unmeasured, else: %{up: up, ratio: ratio}
+  end
+
+  # ── Project aggregation ────────────────────────────────────────────────────
 
   defp count_active_repo_secrets([]), do: 0
 
@@ -289,13 +305,7 @@ defmodule Ravner.Governance.RiskScore do
   end
 
   defp list_project_domain_vuln_findings(domain_ids) do
-    Enum.flat_map(domain_ids, fn d_id ->
-      Ravner.SecurityScans.list_all_active_findings_for_domain(d_id)
-      |> Enum.reject(fn f ->
-        detail = f.detail || %{}
-        detail["source"] in ["tls_audit", "headers_audit", "port_probe", "repo_sca"]
-      end)
-    end)
+    Enum.flat_map(domain_ids, &domain_vuln_findings/1)
   end
 
   defp fetch_domain_metas([]), do: []
@@ -308,69 +318,40 @@ defmodule Ravner.Governance.RiskScore do
     Enum.any?(metas, &has_readings?(&1)) or any_repo_readings?(repos) or findings != []
   end
 
-  defp build_project_risk_input(metas, crit_vulns, high_vulns, med_vulns, active_secrets) do
-    min_ssl_days =
-      metas
-      |> Enum.map(& &1.ssl_days_remaining)
-      |> Enum.reject(&is_nil/1)
-      |> Enum.min(fn -> nil end)
-
-    any_down? = Enum.any?(metas, &(&1.is_up == false))
-
-    combined_headers =
-      if metas == [] do
-        %{
-          "strict-transport-security" => "present",
-          "content-security-policy" => "present",
-          "x-frame-options" => "present"
-        }
-      else
-        Enum.reduce(metas, %{}, fn m, acc -> Map.merge(acc, m.security_headers || %{}) end)
-      end
-
-    combined_ports =
-      metas
-      |> Enum.flat_map(&(&1.open_ports || []))
-      |> Enum.uniq()
-
-    %{
-      critical_vulns: crit_vulns,
-      high_vulns: high_vulns,
-      medium_vulns: med_vulns,
-      active_secrets: active_secrets,
-      ssl_days_remaining: min_ssl_days,
-      security_headers: combined_headers,
-      is_up: !any_down?,
-      open_ports: combined_ports
-    }
+  defp min_ssl_days(metas) do
+    metas
+    |> Enum.map(& &1.ssl_days_remaining)
+    |> Enum.reject(&is_nil/1)
+    |> Enum.min(fn -> nil end)
   end
 
-  defp pending_project_risk_result do
-    %{
-      overall_score: nil,
-      grade: "N/A",
-      deductions: %{
-        vulnerabilities: 0,
-        secrets: 0,
-        ssl: 0,
-        headers: 0,
-        uptime: 0,
-        ports: 0
-      },
-      drivers: [
-        "No scans or probes have been recorded yet — project posture pending initial scan."
-      ]
-    }
+  defp combined_headers(metas) do
+    measured = Enum.filter(metas, &headers_measured?/1)
+
+    if measured == [],
+      do: nil,
+      else: Enum.reduce(measured, %{}, fn m, acc -> Map.merge(acc, m.security_headers || %{}) end)
   end
 
-  @doc """
-  Checks whether domain metadata, attached repositories, or security scan findings
-  contain active readings/telemetry. Returns `false` when no scans or probes have run.
-  """
-  @spec has_readings?(DomainMetadata.t() | nil, [ProjectRepository.t()], [term()]) :: boolean()
-  def has_readings?(meta, repos \\ [], findings \\ []) do
-    meta_has_readings?(meta) or any_repo_readings?(repos) or findings != []
+  defp combined_up(metas) do
+    known = Enum.reject(metas, &is_nil(&1.is_up))
+
+    cond do
+      known == [] -> nil
+      Enum.any?(known, &(&1.is_up == false)) -> false
+      true -> true
+    end
   end
+
+  defp combined_ports(metas) do
+    measured = Enum.filter(metas, &ports_measured?/1)
+
+    if measured == [],
+      do: nil,
+      else: measured |> Enum.flat_map(&(&1.open_ports || [])) |> Enum.uniq()
+  end
+
+  # ── Helpers ────────────────────────────────────────────────────────────────
 
   defp meta_has_readings?(nil), do: false
 
@@ -393,202 +374,22 @@ defmodule Ravner.Governance.RiskScore do
 
   defp any_repo_readings?(repos) do
     Enum.any?(repos, fn r ->
-      not is_nil(r.last_scanned_at) or
-        (r.critical_vuln_count || 0) > 0 or
-        (r.high_vuln_count || 0) > 0 or
-        (r.medium_vuln_count || 0) > 0
+      not is_nil(r.last_scanned_at) or (r.critical_vuln_count || 0) > 0 or
+        (r.high_vuln_count || 0) > 0 or (r.medium_vuln_count || 0) > 0
     end)
   end
 
-  @doc """
-  Converts a 0–100 integer score into an executive letter grade (A+ through F).
-  Returns "N/A" when score is nil (pending initial scans).
-  """
-  @spec score_to_grade(integer() | nil) :: String.t()
-  def score_to_grade(nil), do: "N/A"
-
-  def score_to_grade(score) when is_integer(score) do
-    cond do
-      score >= 95 -> "A+"
-      score >= 90 -> "A"
-      score >= 80 -> "B"
-      score >= 65 -> "C"
-      score >= 50 -> "D"
-      true -> "F"
-    end
-  end
-
-  @doc "Status tone for a risk grade, for `RavnerWeb.DS.status_badge`."
-  @spec tone(String.t()) :: :success | :info | :warning | :danger | :neutral
-  def tone(grade) when grade in ["A+", "A"], do: :success
-  def tone("B"), do: :info
-  def tone(grade) when grade in ["C", "D"], do: :warning
-  def tone("F"), do: :danger
-  def tone(_), do: :neutral
-
-  # ── Deduction Calculation Helpers ──────────────────────────────────────────
-
-  defp compute_vuln_deductions(crit, high, med) do
-    crit_pts = crit * 25
-    high_pts = high * 10
-    med_pts = med * 3
-
-    total_pts = crit_pts + high_pts + med_pts
-
-    drivers = []
-
-    drivers =
-      if crit > 0,
-        do:
-          drivers ++
-            ["#{crit} Critical CVE / vulnerability finding(s) detected (-#{crit_pts} pts)"],
-        else: drivers
-
-    drivers =
-      if high > 0,
-        do:
-          drivers ++
-            ["#{high} High-severity CVE / vulnerability finding(s) detected (-#{high_pts} pts)"],
-        else: drivers
-
-    drivers =
-      if med > 0,
-        do:
-          drivers ++
-            ["#{med} Medium-severity CVE / vulnerability finding(s) detected (-#{med_pts} pts)"],
-        else: drivers
-
-    {total_pts, drivers}
-  end
-
-  defp compute_secret_deductions(count) when count > 0 do
-    pts = count * 20
-    drivers = ["#{count} Active hardcoded secret/credential leak(s) in repository (-#{pts} pts)"]
-    {pts, drivers}
-  end
-
-  defp compute_secret_deductions(_), do: {0, []}
-
-  defp compute_ssl_deductions(days, expired?) do
-    cond do
-      expired? or (is_integer(days) and days < 0) ->
-        {30, ["SSL/TLS Certificate is EXPIRED (-30 pts)"]}
-
-      is_integer(days) and days <= 14 ->
-        {15, ["SSL/TLS Certificate expiring in #{days} days (-15 pts)"]}
-
-      is_integer(days) and days <= 30 ->
-        {5, ["SSL/TLS Certificate renewal recommended within #{days} days (-5 pts)"]}
-
-      true ->
-        {0, []}
-    end
-  end
-
-  defp compute_header_deductions(headers) when is_map(headers) do
-    normalized =
-      Map.new(headers, fn {k, v} ->
-        {to_string(k) |> String.downcase(), v}
-      end)
-
-    hsts? = Map.has_key?(normalized, "strict-transport-security")
-    csp? = Map.has_key?(normalized, "content-security-policy")
-
-    frame? =
-      Map.has_key?(normalized, "x-frame-options") or
-        String.contains?(Map.get(normalized, "content-security-policy", ""), "frame-ancestors")
-
-    pts = 0
-    drivers = []
-
-    {pts, drivers} =
-      if hsts? do
-        {pts, drivers}
-      else
-        {pts + 5, drivers ++ ["Missing HTTP Strict Transport Security (HSTS) header (-5 pts)"]}
-      end
-
-    {pts, drivers} =
-      if csp? do
-        {pts, drivers}
-      else
-        {pts + 5, drivers ++ ["Missing Content-Security-Policy (CSP) header (-5 pts)"]}
-      end
-
-    {pts, drivers} =
-      if frame? do
-        {pts, drivers}
-      else
-        {pts + 5,
-         drivers ++
-           ["Missing clickjacking protection (X-Frame-Options or frame-ancestors) (-5 pts)"]}
-      end
-
-    {pts, drivers}
-  end
-
-  defp compute_uptime_deductions(ratio, is_up) do
-    pts = 0
-    drivers = []
-
-    {pts, drivers} =
-      if is_up == false do
-        {pts + 15, drivers ++ ["Target domain is currently DOWN / unreachable (-15 pts)"]}
-      else
-        {pts, drivers}
-      end
-
-    {pts, drivers} =
-      cond do
-        is_float(ratio) and ratio < 0.95 ->
-          p = 10
-
-          {pts + p,
-           drivers ++
-             [
-               "30-day uptime availability (#{Float.round(ratio * 100, 2)}%) is below 95% SLA target (-#{p} pts)"
-             ]}
-
-        is_float(ratio) and ratio < 0.999 ->
-          p = 5
-
-          {pts + p,
-           drivers ++
-             [
-               "30-day uptime availability (#{Float.round(ratio * 100, 2)}%) is below 99.9% target (-#{p} pts)"
-             ]}
-
-        true ->
-          {pts, drivers}
-      end
-
-    {pts, drivers}
-  end
-
-  defp compute_port_deductions(open_ports) when is_list(open_ports) do
-    risky_ports = [
-      {21, "FTP (21)"},
-      {22, "SSH (22)"},
-      {23, "Telnet (23)"},
-      {3306, "MySQL (3306)"},
-      {5432, "PostgreSQL (5432)"},
-      {6379, "Redis (6379)"},
-      {27_017, "MongoDB (27017)"}
-    ]
-
-    exposed =
-      Enum.filter(risky_ports, fn {port, _desc} ->
-        port in open_ports
-      end)
-
-    if exposed != [] do
-      pts = Enum.min([15, length(exposed) * 5])
-      port_names = Enum.map_join(exposed, ", ", fn {_p, desc} -> desc end)
-      drivers = ["Exposed sensitive/administrative port(s): #{port_names} (-#{pts} pts)"]
-      {pts, drivers}
-    else
-      {0, []}
-    end
+  defp to_result(r) do
+    %{
+      overall_score: r.score,
+      grade: r.grade,
+      coverage: r.coverage,
+      incomplete?: r.incomplete?,
+      measured: r.measured,
+      unmeasured: r.unmeasured,
+      deductions: r.deductions,
+      drivers: r.drivers
+    }
   end
 
   defp normalize_input(list) when is_list(list), do: Map.new(list)

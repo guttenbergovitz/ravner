@@ -355,7 +355,11 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTest do
 
       assert html =~ "Risk posture"
       assert html =~ "100"
-      assert html =~ "A+"
+      # Vulnerability and uptime dimensions were never measured: coverage is
+      # below the threshold, so the grade is capped at B and marked incomplete.
+      assert html =~ "B"
+      refute html =~ "A+"
+      assert html =~ "niepełne dane"
     end
   end
 
