@@ -17,7 +17,7 @@ defmodule Ravner.Vulns.Lookup do
   (default true; GHSA needs no token but is rate limited without one).
   """
 
-  alias Ravner.Vulns.{Finding, Ghsa, Nvd, Osv}
+  alias Ravner.Vulns.{Epss, Finding, Ghsa, Kev, Nvd, Osv, Threat}
 
   @type query :: {String.t(), String.t(), String.t()}
 
@@ -37,7 +37,30 @@ defmodule Ravner.Vulns.Lookup do
           {q, Finding.merge(Map.get(osv_findings, q, []) ++ Map.get(ghsa_findings, q, []))}
         end)
 
-      {:ok, merged, notes ++ nvd_notes ++ ghsa_notes}
+      {merged, threat_notes} = threat(merged, opts)
+
+      {:ok, merged, notes ++ nvd_notes ++ ghsa_notes ++ threat_notes}
+    end
+  end
+
+  # KEV and EPSS. A failure here degrades the exploitation fields; it does not fail the run.
+  defp threat(merged, opts) do
+    if Keyword.get(opts, :threat_enabled, true) do
+      cves =
+        merged
+        |> Map.values()
+        |> List.flatten()
+        |> Enum.map(& &1.cve)
+        |> Enum.reject(&is_nil/1)
+        |> Enum.uniq()
+
+      kev = Kev.fetch(Keyword.get(opts, :kev, []))
+      epss = Epss.fetch(cves, Keyword.get(opts, :epss, []))
+
+      enriched = Map.new(merged, fn {q, fs} -> {q, Threat.enrich(fs, kev, epss)} end)
+      {enriched, Threat.notes(kev, epss)}
+    else
+      {merged, ["exploitation data (KEV, EPSS) not checked"]}
     end
   end
 

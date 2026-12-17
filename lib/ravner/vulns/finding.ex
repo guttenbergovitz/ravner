@@ -26,7 +26,13 @@ defmodule Ravner.Vulns.Finding do
             score_source: nil,
             fixed_versions: [],
             sources: [],
-            references: []
+            references: [],
+            kev_status: nil,
+            kev_entry: nil,
+            epss_score: nil,
+            epss_percentile: nil,
+            epss_date: nil,
+            epss_status: nil
 
   @type t :: %__MODULE__{}
 

@@ -42,6 +42,7 @@ defmodule Ravner.Vulns.LookupTest do
   test "OSV + NVD + GHSA merge into one finding with all sources and no notes" do
     {:ok, out, notes} =
       Lookup.run([@query],
+        threat_enabled: false,
         osv: [post: osv_ok([@vuln])],
         nvd: [get: nvd_ok(), sleep: fn _ -> :ok end],
         ghsa: [get: ghsa_empty(), token: ""]
@@ -51,12 +52,13 @@ defmodule Ravner.Vulns.LookupTest do
     assert Enum.sort(f.sources) == ["nvd", "osv"]
     assert f.score_source == "nvd"
     assert f.fixed_versions == ["4.17.21"]
-    assert notes == []
+    assert notes == ["exploitation data (KEV, EPSS) not checked"]
   end
 
   test "an OSV failure fails the whole run" do
     assert {:error, {:osv_unavailable, :timeout}} =
              Lookup.run([@query],
+               threat_enabled: false,
                osv: [post: fn _ -> {:error, :timeout} end],
                ghsa_enabled: false,
                nvd_enabled: false
@@ -68,6 +70,7 @@ defmodule Ravner.Vulns.LookupTest do
 
     {:ok, out, notes} =
       Lookup.run([@query],
+        threat_enabled: false,
         osv: [post: osv_ok([@vuln])],
         nvd: [get: get, sleep: fn _ -> :ok end],
         ghsa: [get: ghsa_empty(), token: ""]
@@ -81,6 +84,7 @@ defmodule Ravner.Vulns.LookupTest do
   test "GHSA rate limit is reported, OSV results kept" do
     {:ok, out, notes} =
       Lookup.run([@query],
+        threat_enabled: false,
         osv: [post: osv_ok([@vuln])],
         nvd_enabled: false,
         ghsa: [get: fn _, _ -> {:ok, 403, []} end, token: ""]
@@ -97,6 +101,7 @@ defmodule Ravner.Vulns.LookupTest do
 
     {:ok, _out, notes} =
       Lookup.run([@query],
+        threat_enabled: false,
         osv: [post: always_more],
         nvd_enabled: false,
         ghsa_enabled: false
@@ -108,6 +113,7 @@ defmodule Ravner.Vulns.LookupTest do
   test "a query with no findings still appears with an empty list" do
     {:ok, out, _} =
       Lookup.run([@query],
+        threat_enabled: false,
         osv: [post: osv_ok([])],
         nvd_enabled: false,
         ghsa: [get: ghsa_empty(), token: ""]
