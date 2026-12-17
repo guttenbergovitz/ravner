@@ -172,4 +172,60 @@ defmodule Ravner.Scans.AssessmentTest do
     assert {:ok, decoded} = Jason.decode(json)
     assert decoded["overall"] == "BLOCK"
   end
+
+  describe "ecosystems and dependency output" do
+    test "mix.lock is assessed as hex and its packages come back as dependencies" do
+      lock = ~S"""
+      %{
+        "jason": {:hex, :jason, "1.4.1", "a", [:mix], [], "hexpm", "b"},
+      }
+      """
+
+      result =
+        Assessment.run([{"mix.lock", lock}], policy: policy(), now: @now, lookup_fun: lookup(%{}))
+
+      assert [%{ecosystem: "hex", name: "jason", version: "1.4.1", type: "production"}] =
+               result.dependencies
+    end
+
+    test "requirements.txt is assessed as pypi" do
+      result =
+        Assessment.run([{"requirements.txt", "requests==2.25.0\n"}],
+          policy: policy(),
+          now: @now,
+          lookup_fun: lookup(%{})
+        )
+
+      assert [%{ecosystem: "pypi", name: "requests", version: "2.25.0"}] = result.dependencies
+    end
+
+    test "the built-in policy blocks a known-exploited finding even when it is not production" do
+      hits = %{
+        {"npm", "mocha", "10.0.0"} => [
+          finding("npm", "mocha", "10.0.0", kev_status: "listed", severity: "low")
+        ]
+      }
+
+      result =
+        Assessment.run([npm()],
+          policy: Assessment.default_policy(),
+          now: @now,
+          lookup_fun: lookup(hits)
+        )
+
+      assert result.evaluation.overall == "BLOCK"
+    end
+
+    test "a package.json with no lockfile is unsupported, so the scan is incomplete" do
+      result =
+        Assessment.run([{"package.json", "{}"}],
+          policy: Assessment.default_policy(),
+          now: @now,
+          lookup_fun: lookup(%{})
+        )
+
+      assert result.scan.unsupported == 1
+      assert result.evaluation.scan_incomplete
+    end
+  end
 end

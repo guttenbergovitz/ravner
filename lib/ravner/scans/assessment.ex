@@ -20,7 +20,7 @@ defmodule Ravner.Scans.Assessment do
   """
 
   alias Ravner.Policy
-  alias Ravner.Scans.Lockfile.{Cargo, Composer, GoMod, Maven, Npm, Pnpm, Python, Yarn}
+  alias Ravner.Scans.Lockfile.{Cargo, Composer, GoMod, Hex, Maven, Npm, Pnpm, Python, Yarn}
   alias Ravner.Vulns.Lookup
   alias Ravner.Export
 
@@ -34,14 +34,49 @@ defmodule Ravner.Scans.Assessment do
     "go.mod" => {"go", &GoMod.parse/1},
     "pom.xml" => {"maven", &Maven.parse/1},
     "composer.lock" => {"composer", &Composer.parse/1},
-    "Cargo.lock" => {"cargo", &Cargo.parse/1}
+    "Cargo.lock" => {"cargo", &Cargo.parse/1},
+    "mix.lock" => {"hex", &Hex.parse/1},
+    "requirements.txt" => {"pypi", &Python.parse_requirements/1},
+    "poetry.lock" => {"pypi", &Python.parse_poetry/1},
+    "Pipfile.lock" => {"pypi", &Python.parse_pipfile_lock/1}
   }
 
   @doc "Lockfile names this assessment understands."
   def supported_lockfiles, do: Map.keys(@parsers)
 
+  # Production policy used by surface-repository scans. It is built in, not loaded
+  # from the scanned repository: an exception in a repo-supplied policy would let the
+  # repo hide its own findings.
+  @default_policy """
+  version: 1
+  rules:
+    - name: known-exploited
+      decision: BLOCK
+      known_exploited: true
+    - name: critical-production
+      decision: BLOCK
+      min_severity: critical
+      production_only: true
+    - name: high-production
+      decision: REVIEW
+      min_severity: high
+      production_only: true
+    - name: medium-production
+      decision: REVIEW
+      min_severity: medium
+      production_only: true
+  """
+
+  @doc "The built-in policy applied to repository scans."
+  @spec default_policy() :: Policy.t()
+  def default_policy do
+    {:ok, policy} = Policy.parse(@default_policy)
+    policy
+  end
+
   @doc """
-  Runs the assessment.
+  Runs the assessment. Result keys: `:evaluation`, `:rows`, `:scan`, `:graphs`,
+  `:dependencies` (one map per resolved package), `:notes`.
 
   Options:
     * `:policy` — `Ravner.Policy` struct (required).
@@ -100,8 +135,26 @@ defmodule Ravner.Scans.Assessment do
       rows: Export.rows(findings, evaluation),
       scan: scan,
       graphs: graphs,
+      dependencies: dependencies(ok),
       notes: parse_notes(parse_failures) ++ lookup_notes ++ resolution_notes(resolution, ok)
     }
+  end
+
+  # One entry per resolved package per lockfile, for persisting the dependency graph.
+  defp dependencies(ok) do
+    for {meta, graph} <- ok, node <- Map.values(graph.nodes) do
+      %{
+        file: meta.file,
+        ecosystem: meta.ecosystem,
+        name: node.name,
+        version: node.version,
+        type: Atom.to_string(node.type),
+        direct: node.direct,
+        depth: node.depth,
+        depends_on: node.children |> Enum.sort(),
+        parents: node.parents |> Enum.sort()
+      }
+    end
   end
 
   # ─── Parsing ──────────────────────────────────────────────────────────────────

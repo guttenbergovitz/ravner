@@ -13,6 +13,7 @@ defmodule Ravner.Scans.RepoScannerTest do
   setup do
     original_cve_opts = Application.get_env(:ravner, :cve_lookup_req_opts)
     original_bb_opts = Application.get_env(:ravner, :bitbucket_req_opts)
+    original_repo_lookup = Application.get_env(:ravner, :repo_scan_lookup)
 
     Repo.delete_all(CveCacheEntry)
 
@@ -23,6 +24,7 @@ defmodule Ravner.Scans.RepoScannerTest do
     on_exit(fn ->
       restore_env(:cve_lookup_req_opts, original_cve_opts)
       restore_env(:bitbucket_req_opts, original_bb_opts)
+      restore_env(:repo_scan_lookup, original_repo_lookup)
     end)
 
     # Set up test admin user for Ash actions
@@ -78,28 +80,40 @@ defmodule Ravner.Scans.RepoScannerTest do
     Application.put_env(:ravner, :bitbucket_req_opts, plug: plug)
   end
 
+  # Stubs OSV for the repository scan (Vulns.Lookup) and for the domain CVE lookup. Only
+  # OSV is enabled in tests: NVD, GHSA and KEV/EPSS would otherwise reach the network.
   defp stub_osv_responses(vuln_map) do
+    results_for = fn queries ->
+      Enum.map(queries || [], fn q ->
+        pkg = get_in(q, ["package", "name"])
+        ver = q["version"]
+        %{"vulns" => Map.get(vuln_map, {pkg, ver}, [])}
+      end)
+    end
+
     plug = fn conn ->
       {:ok, body, conn} = Plug.Conn.read_body(conn)
       decoded = Jason.decode!(body)
 
-      results =
-        Enum.map(decoded["queries"] || [], fn q ->
-          pkg = get_in(q, ["package", "name"])
-          ver = q["version"]
-          vulns = Map.get(vuln_map, {pkg, ver}, [])
-          %{"vulns" => vulns}
-        end)
-
       conn
       |> Plug.Conn.put_resp_content_type("application/json")
-      |> Plug.Conn.send_resp(200, Jason.encode!(%{"results" => results}))
+      |> Plug.Conn.send_resp(200, Jason.encode!(%{"results" => results_for.(decoded["queries"])}))
     end
 
+    # Osv.fetch/2 calls post with %{queries: [...]} and expects the decoded body back.
+    post = fn body -> {:ok, %{"results" => results_for.(body.queries)}} end
+
     Application.put_env(:ravner, :cve_lookup_req_opts, plug: plug)
+
+    Application.put_env(:ravner, :repo_scan_lookup,
+      nvd_enabled: false,
+      ghsa_enabled: false,
+      threat_enabled: false,
+      osv: [post: post]
+    )
   end
 
-  test "marks repository clean when no manifest files exist", %{admin: admin, domain: domain} do
+  test "a repository with no lockfile is unverified, never clean", %{admin: admin, domain: domain} do
     {:ok, repo} =
       Inventory.create_project_repository(
         %{
@@ -118,7 +132,8 @@ defmodule Ravner.Scans.RepoScannerTest do
     assert {:ok, %{repository: updated_repo, vulnerabilities: []}} =
              RepoScanner.scan_repository(repo.id)
 
-    assert updated_repo.scan_status == "clean"
+    # No assessable lockfile means no evidence, so the repo is unverified, not clean.
+    assert updated_repo.scan_status == "unverified"
     assert updated_repo.vulnerability_count == 0
     assert updated_repo.last_scanned_at != nil
     assert SecurityScans.list_repository_vulnerabilities(repo.id) == []
