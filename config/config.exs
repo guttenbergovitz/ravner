@@ -73,6 +73,7 @@ config :ravner, Oban,
        {"* * * * *", Ravner.Workers.HeartbeatDispatcher},
        {"0 * * * *", Ravner.Workers.SecurityScanDispatcher},
        {"0 3 * * *", Ravner.Workers.SslCheckDispatcher},
+       {"20 4 * * *", Ravner.Workers.ThreatIntelRefreshWorker},
        {"15 3 * * *", Ravner.Workers.PortfolioRiskSnapshotWorker},
        {"30 7 * * 1", Ravner.Workers.WeeklyExecutiveDigestWorker},
        {"30 * * * *", Ravner.Workers.HttpxScanDispatcher},
@@ -104,6 +105,10 @@ config :ravner,
 
 # Surface-level CVE analysis against OSV.dev (set to false to disable)
 config :ravner, :cve_lookup_enabled, true
+
+# npm licences missing from the lockfile are looked up at registry.npmjs.org.
+# Tests turn this off in config/test.exs so no request leaves the test run.
+config :ravner, :npm_license_registry, true
 
 # Configure Ash
 config :ravner,

@@ -29,7 +29,7 @@ defmodule Ravner.Scans.LicenseRegistryTest do
     on_exit(fn -> Application.delete_env(:ravner, :npm_license_req_opts) end)
   end
 
-  test "is off by default, so no request leaves the process" do
+  test "is off in the test environment, so no request leaves the process" do
     refute LicenseRegistry.enabled?()
   end
 

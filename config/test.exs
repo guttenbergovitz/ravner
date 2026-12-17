@@ -84,3 +84,6 @@ config :ravner, :allow_private_webhooks, true
 
 # MCP testing secret
 config :ravner, :mcp_api_key, "test-mcp-secret-token"
+
+# No outbound npm registry lookups in tests; they stub the client explicitly.
+config :ravner, :npm_license_registry, false
