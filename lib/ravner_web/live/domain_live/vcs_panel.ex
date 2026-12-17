@@ -530,6 +530,13 @@ defmodule RavnerWeb.DomainLive.VcsPanel do
                       <RavnerWeb.DS.status_badge tone={:info}>
                         <.icon name="hero-arrow-path" class="size-3 animate-spin" /> Scanning
                       </RavnerWeb.DS.status_badge>
+                    <% "unverified" -> %>
+                      <RavnerWeb.DS.status_badge
+                        tone={:warning}
+                        title="Scanned, but not enough evidence to call it clean. Add or fix the lockfile."
+                      >
+                        Unverified
+                      </RavnerWeb.DS.status_badge>
                     <% _ -> %>
                       <RavnerWeb.DS.status_badge
                         tone={:neutral}
