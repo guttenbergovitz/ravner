@@ -7,7 +7,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
 
   alias Ravner.{Accounts, DeliverySettings, Domains, Inventory, SecurityScans, Uptime}
   alias Ravner.Domains.DriftDetector
-  alias Ravner.Governance.{ComplianceScope, RiskExceptions, RiskSnapshots}
+  alias Ravner.Governance.{ComplianceScope, RepositoryEvidence, RiskExceptions, RiskSnapshots}
   alias Ravner.Notifications.Rules
 
   @type status :: :pass | :partial | :fail
@@ -126,6 +126,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
     users = Accounts.list_users(preload: [:person])
     drift_events = DriftDetector.list_unacknowledged(50)
     snapshots = RiskSnapshots.list_recent_snapshots(14)
+    repo_evidence = RepositoryEvidence.summary()
 
     _ = RiskExceptions.expire_overdue_exceptions()
     all_exceptions = RiskExceptions.list_risk_exceptions()
@@ -136,6 +137,8 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       eval_ssl_hygiene(stats.ssl),
       eval_vulnerability_remediation(sec, repo_stats),
       eval_secret_leakage(repo_stats),
+      eval_sbom_coverage(repo_evidence),
+      eval_kev_remediation(repo_evidence),
       eval_uptime_availability(monitors),
       eval_alert_routing(chatops),
       eval_agency_and_critical_docs(apps),
@@ -287,6 +290,76 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       status: if(secrets == 0, do: :pass, else: :fail),
       evidence:
         "#{secrets} active secret(s) detected across #{repo_stats.total} tracked repo(s).",
+      remediate_label: "Review Repos",
+      remediate_href: "/admin/repositories"
+    }
+  end
+
+  # Partial evidence is never a pass: a repository whose last scan was partial or
+  # unverified, or that was never scanned, keeps the control below pass.
+  @doc false
+  def sbom_coverage_status(ev) do
+    cond do
+      ev.complete == ev.total -> :pass
+      ev.complete == 0 -> :fail
+      true -> :partial
+    end
+  end
+
+  @doc false
+  def kev_remediation_status(ev) do
+    cond do
+      ev.kev_listed_open > 0 -> :fail
+      ev.kev_unknown_open > 0 -> :partial
+      ev.total > 0 and ev.never_scanned == ev.total -> :partial
+      true -> :pass
+    end
+  end
+
+  defp eval_sbom_coverage(%{total: 0}) do
+    %{
+      id: "sbom_coverage",
+      pillar: "Supply Chain",
+      title: "Software Bill of Materials Coverage",
+      frameworks: %{iso27001: "A.5.21", nis2: "Art. 21(2)(d)", dora: "Art. 28"},
+      status: :fail,
+      evidence: "No repositories tracked, so no dependency inventory exists.",
+      remediate_label: "Add Repositories",
+      remediate_href: "/admin/repositories"
+    }
+  end
+
+  defp eval_sbom_coverage(ev) do
+    status = sbom_coverage_status(ev)
+
+    %{
+      id: "sbom_coverage",
+      pillar: "Supply Chain",
+      title: "Software Bill of Materials Coverage",
+      frameworks: %{iso27001: "A.5.21", nis2: "Art. 21(2)(d)", dora: "Art. 28"},
+      status: status,
+      evidence:
+        "#{ev.complete}/#{ev.total} repo(s) with complete dependency evidence; " <>
+          "#{ev.partial} partial, #{ev.unverified} unverified, #{ev.never_scanned} never scanned.",
+      remediate_label: "Review Repos",
+      remediate_href: "/admin/repositories"
+    }
+  end
+
+  # Known-exploited findings still open are a fail. An unverified KEV status is only
+  # partial: the catalogue could not be checked, which is not the same as not listed.
+  defp eval_kev_remediation(ev) do
+    status = kev_remediation_status(ev)
+
+    %{
+      id: "kev_remediation",
+      pillar: "Vulnerability Management",
+      title: "Known Exploited Vulnerabilities Remediated",
+      frameworks: %{iso27001: "A.8.8", nis2: "Art. 21(2)(e)", dora: "Art. 9"},
+      status: status,
+      evidence:
+        "#{ev.kev_listed_open} open KEV-listed finding(s); " <>
+          "#{ev.kev_unknown_open} with unverified KEV status.",
       remediate_label: "Review Repos",
       remediate_href: "/admin/repositories"
     }

@@ -35,9 +35,9 @@ defmodule RavnerWeb.AdminLive.ComplianceTest do
       assert by_id["asset_inventory"].nis2 == "Art. 21(2)(a), (i)"
     end
 
-    test "evaluates all 12 controls and filters by framework" do
+    test "evaluates all 14 controls and filters by framework" do
       all_eval = ComplianceEvaluator.evaluate()
-      assert length(all_eval.controls) == 12
+      assert length(all_eval.controls) == 14
       assert all_eval.overall_score >= 0 and all_eval.overall_score <= 100
 
       iso_eval = ComplianceEvaluator.evaluate("iso27001")
@@ -63,6 +63,38 @@ defmodule RavnerWeb.AdminLive.ComplianceTest do
     end
   end
 
+  describe "repository SCA controls" do
+    test "SBOM coverage passes only when every repository has complete evidence" do
+      ev = %{total: 2, complete: 2, partial: 0, unverified: 0, never_scanned: 0}
+      assert ComplianceEvaluator.sbom_coverage_status(ev) == :pass
+    end
+
+    test "SBOM coverage is partial when some but not all repositories are complete" do
+      ev = %{total: 3, complete: 1, partial: 1, unverified: 1, never_scanned: 0}
+      assert ComplianceEvaluator.sbom_coverage_status(ev) == :partial
+    end
+
+    test "SBOM coverage fails when no repository has complete evidence" do
+      ev = %{total: 2, complete: 0, partial: 0, unverified: 2, never_scanned: 0}
+      assert ComplianceEvaluator.sbom_coverage_status(ev) == :fail
+    end
+
+    test "KEV control fails on an open KEV-listed finding" do
+      ev = %{total: 1, kev_listed_open: 1, kev_unknown_open: 0, never_scanned: 0}
+      assert ComplianceEvaluator.kev_remediation_status(ev) == :fail
+    end
+
+    test "KEV control is partial, not pass, when KEV status could not be verified" do
+      ev = %{total: 1, kev_listed_open: 0, kev_unknown_open: 2, never_scanned: 0}
+      assert ComplianceEvaluator.kev_remediation_status(ev) == :partial
+    end
+
+    test "KEV control is partial when every repository was never scanned" do
+      ev = %{total: 2, kev_listed_open: 0, kev_unknown_open: 0, never_scanned: 2}
+      assert ComplianceEvaluator.kev_remediation_status(ev) == :partial
+    end
+  end
+
   describe "regulatory scope" do
     test "out-of-scope framework has no controls and is flagged" do
       ComplianceScope.put("nis2", false, "below_size_threshold", "12 staff, EUR 2M turnover")
@@ -77,7 +109,7 @@ defmodule RavnerWeb.AdminLive.ComplianceTest do
     end
 
     test "unassessed frameworks stay included in the all view" do
-      assert ComplianceEvaluator.evaluate("all").controls |> length() == 12
+      assert ComplianceEvaluator.evaluate("all").controls |> length() == 14
     end
 
     test "all frameworks out of scope leaves no controls in the all view" do
