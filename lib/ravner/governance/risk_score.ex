@@ -16,6 +16,8 @@ defmodule Ravner.Governance.RiskScore do
   alias Ravner.Governance.Scoring
   alias Ravner.Inventory.ProjectRepository
   alias Ravner.Scans.ProjectRepositorySecret
+  alias Ravner.Scans.Coverage
+  alias Ravner.SecurityScans.SecurityScan
 
   @type risk_result :: %{
           overall_score: integer() | nil,
@@ -120,7 +122,7 @@ defmodule Ravner.Governance.RiskScore do
       repo_scanned? = repos_measured?(repos)
 
       vuln_measured? =
-        repo_scanned? or Enum.any?(metas, &(not is_nil(&1.last_security_scan_at))) or
+        repo_scanned? or Enum.any?(domain_ids, &vuln_coverage_measured?/1) or
           domain_findings != []
 
       secrets = if repo_scanned?, do: count_active_repo_secrets(repo_ids)
@@ -166,6 +168,19 @@ defmodule Ravner.Governance.RiskScore do
 
   # ── Domain path ────────────────────────────────────────────────────────────
 
+  # A zero vulnerability count is a measurement only when the latest completed surface
+  # scan recorded a successful critical phase. Scans from before coverage tracking
+  # (coverage NULL) do not count: their zero was never checked.
+  defp vuln_coverage_measured?(domain_id) do
+    SecurityScan
+    |> where([s], s.domain_id == ^domain_id and s.status == "completed")
+    |> order_by([s], desc: s.completed_at)
+    |> limit(1)
+    |> select([s], s.coverage)
+    |> Repo.one()
+    |> Coverage.vulnerabilities_measured?()
+  end
+
   defp recalculate_for_domain_internal(%Domain{} = domain) do
     meta =
       Repo.get_by(DomainMetadata, domain_id: domain.id) || %DomainMetadata{domain_id: domain.id}
@@ -175,7 +190,7 @@ defmodule Ravner.Governance.RiskScore do
 
     if has_readings?(meta, repos, findings) do
       repo_scanned? = repos_measured?(repos)
-      vuln_measured? = repo_scanned? or not is_nil(meta.last_security_scan_at) or findings != []
+      vuln_measured? = repo_scanned? or vuln_coverage_measured?(domain.id) or findings != []
 
       counts = count_by_severity(repos, findings)
 

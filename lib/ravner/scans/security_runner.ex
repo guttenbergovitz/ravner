@@ -255,7 +255,7 @@ defmodule Ravner.Scans.SecurityRunner do
          :ok <- check_deadline(deadline),
          {:ok, curated_findings} <- light_phase_curated_probes(scan, target_url, liveview_pid),
          :ok <- check_deadline(deadline),
-         {:ok, cve_findings} <- light_phase_cve_lookup(scan, domain_name, liveview_pid),
+         {:ok, cve_findings, cve_phase} <- light_phase_cve_lookup(scan, domain_name, liveview_pid),
          :ok <- check_deadline(deadline),
          {:ok, tls_header_findings} <-
            light_phase_tls_headers(scan, domain_name, probe_metadata, target_url, liveview_pid),
@@ -272,9 +272,12 @@ defmodule Ravner.Scans.SecurityRunner do
 
       persist_metadata(scan.domain_id, metadata_attrs)
 
+      coverage = light_coverage(cve_phase)
+
       summary_parts =
         [
           if(cve_findings != [], do: "#{length(cve_findings)} CVEs", else: nil),
+          if(cve_phase["status"] != "ok", do: "CVE check #{cve_phase["status"]}", else: nil),
           if(curated_findings != [], do: "#{length(curated_findings)} exposures", else: nil),
           if(port_findings != [], do: "#{length(port_findings)} exposed services", else: nil),
           if(tls_header_findings != [],
@@ -290,7 +293,7 @@ defmodule Ravner.Scans.SecurityRunner do
           do: "Clean: no vulnerabilities detected",
           else: Enum.join(summary_parts, ", ")
 
-      finalize_scan(scan, all_findings, probe_output, summary, liveview_pid)
+      finalize_scan(scan, all_findings, probe_output, summary, liveview_pid, coverage)
     else
       {:error, :deadline_exceeded} ->
         fail_scan(scan, "scan exceeded 5 minute deadline", liveview_pid)
@@ -332,8 +335,8 @@ defmodule Ravner.Scans.SecurityRunner do
     Ravner.ActivityLog.emit(:step, "Security (light) — CVE lookup via OSV.dev…")
     send_progress(scan.id, 65, liveview_pid)
 
-    case Ravner.Scans.CveLookup.lookup(scan.domain_id, domain_name) do
-      {:ok, cve_findings} ->
+    case Ravner.Scans.CveLookup.lookup_with_coverage(scan.domain_id, domain_name) do
+      {:ok, cve_findings, cve_phase} ->
         if cve_findings != [] do
           Enum.each(Enum.take(cve_findings, 5), fn f ->
             Ravner.ActivityLog.emit(:step, "  [#{f.severity}] #{f.title}")
@@ -343,16 +346,39 @@ defmodule Ravner.Scans.SecurityRunner do
             Ravner.ActivityLog.emit(:step, "  … and #{length(cve_findings) - 5} more findings")
           end
         else
-          Ravner.ActivityLog.emit(:step, "No known CVEs for detected technology versions")
+          Ravner.ActivityLog.emit(:step, cve_phase_message(cve_phase))
         end
 
-        {:ok, cve_findings}
+        {:ok, cve_findings, cve_phase}
 
-      {:error, reason} ->
+      {:error, reason, cve_phase} ->
         Logger.warning("CVE lookup unavailable for #{domain_name}: #{inspect(reason)}")
-        Ravner.ActivityLog.emit(:step, "OSV.dev CVE lookup temporarily unavailable — skipped")
-        {:ok, []}
+        Ravner.ActivityLog.emit(:step, "OSV.dev CVE lookup failed — result unverified")
+        {:ok, [], cve_phase}
     end
+  end
+
+  defp cve_phase_message(%{"status" => "ok"}),
+    do: "No known CVEs for detected technology versions"
+
+  defp cve_phase_message(%{"status" => status, "reason" => reason}),
+    do: "CVE check #{status}: #{reason}"
+
+  defp cve_phase_message(%{"status" => status}), do: "CVE check #{status}"
+
+  # Phases other than CVE are recorded as ok: the runner does not yet record their
+  # internal failures per phase, so a gap there is not visible in the coverage record.
+  defp light_coverage(cve_phase) do
+    %{
+      "mode" => "light",
+      "phases" => %{
+        "http_probe" => %{"status" => "ok"},
+        "curated_probes" => %{"status" => "ok"},
+        "cve" => cve_phase,
+        "tls_headers" => %{"status" => "ok"},
+        "port_probe" => %{"status" => "ok"}
+      }
+    }
   end
 
   defp light_phase_tls_headers(scan, domain_name, probe_metadata, target_url, liveview_pid) do
@@ -472,12 +498,21 @@ defmodule Ravner.Scans.SecurityRunner do
 
       persist_metadata(scan.domain_id, metadata_attrs)
 
+      coverage = %{
+        "mode" => "heavy",
+        "phases" => %{
+          "naabu" => %{"status" => "ok"},
+          "scanner" => %{"status" => "ok", "name" => active_scanner}
+        }
+      }
+
       finalize_scan(
         scan,
         all_findings,
         naabu_output <> "\n---\n" <> httpx_output,
         summary,
-        liveview_pid
+        liveview_pid,
+        coverage
       )
     else
       {:error, :deadline_exceeded} ->
@@ -702,17 +737,23 @@ defmodule Ravner.Scans.SecurityRunner do
 
   # ─── Scan lifecycle helpers ───────────────────────────────────────────────
 
-  defp finalize_scan(scan, findings, raw_output, summary, liveview_pid) do
+  defp finalize_scan(scan, findings, raw_output, summary, liveview_pid, coverage \\ nil) do
     # Wrap update + findings insert in a transaction to ensure atomicity
     result =
       Repo.transaction(fn ->
-        case SecurityScans.update_scan(scan, %{
-               status: "completed",
-               completed_at: DateTime.utc_now(),
-               progress: 100,
-               raw_output: raw_output,
-               summary: summary
-             }) do
+        case SecurityScans.update_scan(
+               scan,
+               Map.merge(
+                 %{
+                   status: "completed",
+                   completed_at: DateTime.utc_now(),
+                   progress: 100,
+                   raw_output: raw_output,
+                   summary: summary
+                 },
+                 coverage_attrs(coverage)
+               )
+             ) do
           {:ok, updated_scan} ->
             case SecurityScans.create_findings_batch(scan.id, findings) do
               {:ok, _count} -> updated_scan
@@ -745,6 +786,12 @@ defmodule Ravner.Scans.SecurityRunner do
         Logger.error("Failed to finalize scan #{scan.id}: #{inspect(reason)}")
         fail_scan(scan, "Failed to save scan results", liveview_pid)
     end
+  end
+
+  defp coverage_attrs(nil), do: %{}
+
+  defp coverage_attrs(coverage) do
+    %{coverage: coverage, reliability: Ravner.Scans.Coverage.reliability(coverage)}
   end
 
   defp fail_scan(scan, message, liveview_pid) do

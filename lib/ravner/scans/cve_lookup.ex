@@ -84,13 +84,36 @@ defmodule Ravner.Scans.CveLookup do
 
   Disabled feature and no mappable evidence yield `{:ok, []}`. External source
   failures are returned so callers do not record a false clean result.
+
+  Use `lookup_with_coverage/2` when the caller needs to know what was checked.
   """
   @spec lookup(integer(), String.t()) :: {:ok, [map()]} | {:error, term()}
   def lookup(domain_id, domain_name) do
+    case lookup_with_coverage(domain_id, domain_name) do
+      {:ok, findings, _phase} -> {:ok, findings}
+      {:error, reason, _phase} -> {:error, reason}
+    end
+  end
+
+  @doc """
+  Like `lookup/2`, plus the CVE phase record for `Ravner.Scans.Coverage`:
+
+      %{"status" => "ok" | "unverified" | "skipped" | "error",
+        "checked" => n, "unmeasured" => [%{"name" => _, "reason" => _}], "reason" => _}
+
+    * `ok` — at least one technology was checked against OSV.
+    * `unverified` — nothing checkable: no technologies, or none with a usable version
+      and a mapped ecosystem. The empty findings list is not a clean result.
+    * `skipped` — the feature is disabled by configuration.
+    * `error` — OSV or the database failed.
+  """
+  @spec lookup_with_coverage(integer(), String.t()) ::
+          {:ok, [map()], map()} | {:error, term(), map()}
+  def lookup_with_coverage(domain_id, domain_name) do
     if enabled?() do
       do_lookup(domain_id, domain_name)
     else
-      {:ok, []}
+      {:ok, [], phase("skipped", 0, [], "CVE lookup disabled by configuration")}
     end
   rescue
     e in [
@@ -101,35 +124,32 @@ defmodule Ravner.Scans.CveLookup do
       RuntimeError
     ] ->
       Logger.warning("CVE lookup failed for #{domain_name}: #{inspect(e)}")
-      {:error, {:lookup_failed, Exception.message(e)}}
+      reason = {:lookup_failed, Exception.message(e)}
+      {:error, reason, phase("error", 0, [], inspect(reason))}
   end
 
   defp do_lookup(domain_id, domain_name) do
-    queries =
+    rows =
       Ravner.Domains.TechEvidence
       |> where([e], e.domain_id == ^domain_id)
-      |> where([e], not is_nil(e.version) and e.version != "")
-      |> where([e], is_nil(e.confidence) or e.confidence >= 70)
-      |> where([e], is_nil(e.source) or not like(e.source, "%implied%"))
-      |> select([e], {e.name, e.version})
+      |> select([e], {e.name, e.version, e.confidence, e.source})
       |> Repo.all()
-      |> Enum.filter(fn {_name, version} -> valid_version?(version) end)
-      |> Enum.flat_map(fn {name, version} ->
-        case Map.get(@ecosystem_map, String.downcase(name)) do
-          nil -> []
-          {ecosystem, package} -> [{name, version, ecosystem, package}]
-        end
-      end)
-      |> Enum.uniq()
+
+    {queries, unmeasured} = classify(rows)
 
     case queries do
       [] ->
-        {:ok, []}
+        reason =
+          if rows == [],
+            do: "no technologies detected",
+            else: "no technology with a usable version and a known OSV ecosystem"
+
+        {:ok, [], phase("unverified", 0, unmeasured, reason)}
 
       _ ->
         case CveCache.fetch_batch(queries, &fetch_osv/1) do
           {:error, reason} ->
-            {:error, reason}
+            {:error, reason, phase("error", 0, unmeasured, inspect(reason))}
 
           vulns_by_key ->
             findings =
@@ -140,9 +160,42 @@ defmodule Ravner.Scans.CveLookup do
                 |> Enum.map(&finding_for(&1, name, version, domain_name, ecosystem))
               end)
 
-            {:ok, findings}
+            {:ok, findings, phase("ok", length(queries), unmeasured, nil)}
         end
     end
+  end
+
+  # Splits evidence rows into checkable `{name, version, ecosystem, package}` queries
+  # and the rows that could not be checked, each with the reason.
+  defp classify(rows) do
+    {queries, unmeasured} =
+      Enum.reduce(rows, {[], []}, fn {name, version, confidence, source}, {qs, um} ->
+        cond do
+          implied_source?(source) or (not is_nil(confidence) and confidence < 70) ->
+            {qs, [%{"name" => name, "reason" => "low confidence or implied"} | um]}
+
+          not (is_binary(version) and version != "" and valid_version?(version)) ->
+            {qs, [%{"name" => name, "reason" => "no usable version"} | um]}
+
+          true ->
+            case Map.get(@ecosystem_map, String.downcase(name)) do
+              nil ->
+                {qs, [%{"name" => name, "reason" => "no known OSV ecosystem"} | um]}
+
+              {ecosystem, package} ->
+                {[{name, version, ecosystem, package} | qs], um}
+            end
+        end
+      end)
+
+    {Enum.uniq(queries), Enum.reverse(unmeasured)}
+  end
+
+  defp implied_source?(source), do: is_binary(source) and String.contains?(source, "implied")
+
+  defp phase(status, checked, unmeasured, reason) do
+    base = %{"status" => status, "checked" => checked, "unmeasured" => unmeasured}
+    if reason, do: Map.put(base, "reason", reason), else: base
   end
 
   @doc """
