@@ -209,6 +209,8 @@ defmodule Ravner.Governance.RiskScore do
     Ravner.Domains.upsert_domain_metadata(domain_id, %{
       risk_score: result.overall_score,
       risk_grade: result.grade,
+      risk_coverage: result.coverage,
+      risk_incomplete: result.incomplete?,
       risk_deductions: result.deductions,
       risk_drivers: result.drivers
     })

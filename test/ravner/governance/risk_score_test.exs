@@ -367,6 +367,9 @@ defmodule Ravner.Governance.RiskScoreTest do
       reloaded = Domains.get_domain_with_preloads!(domain.id)
       assert reloaded.domain_metadata.risk_score == 45
       assert reloaded.domain_metadata.risk_grade == "F"
+      # 5 of 6 dimensions measured (uptime missing) = 0.83, above the 0.8 threshold.
+      assert reloaded.domain_metadata.risk_incomplete == false
+      assert_in_delta reloaded.domain_metadata.risk_coverage, 5 / 6, 0.01
       assert is_map(reloaded.domain_metadata.risk_deductions)
       assert length(reloaded.domain_metadata.risk_drivers) >= 3
     end
