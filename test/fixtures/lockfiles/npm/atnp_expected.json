@@ -1,0 +1,43 @@
+{
+  "source": "angry-turnip atnp scan --output json (test-project, npm lockfile v2)",
+  "dependencies": [
+    {
+      "name": "body-parser",
+      "version": "1.20.1",
+      "type": "production",
+      "direct": false,
+      "depends_on": []
+    },
+    {
+      "name": "debug",
+      "version": "2.6.9",
+      "type": "production",
+      "direct": false,
+      "depends_on": []
+    },
+    {
+      "name": "express",
+      "version": "4.18.2",
+      "type": "production",
+      "direct": true,
+      "depends_on": [
+        "body-parser@1.20.1",
+        "debug@2.6.9"
+      ]
+    },
+    {
+      "name": "lodash",
+      "version": "4.17.21",
+      "type": "production",
+      "direct": true,
+      "depends_on": []
+    },
+    {
+      "name": "mocha",
+      "version": "10.0.0",
+      "type": "development",
+      "direct": true,
+      "depends_on": []
+    }
+  ]
+}
