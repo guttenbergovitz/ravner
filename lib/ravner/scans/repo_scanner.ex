@@ -19,6 +19,7 @@ defmodule Ravner.Scans.RepoScanner do
   alias Ravner.Inventory.ProjectRepository
   alias Ravner.Repo
   alias Ravner.Scans.Assessment
+  alias Ravner.Scans.LicenseRegistry
   alias Ravner.Scans.SupplyChecks
 
   # Workflow files are not discovered: only the GitHub adapter lists a tree, and the
@@ -186,7 +187,9 @@ defmodule Ravner.Scans.RepoScanner do
           Enum.filter(files, fn {name, _} -> name in Assessment.supported_lockfiles() end)
 
         supply_checks =
-          SupplyChecks.build(lockfiles, iac_files, iac_gaps ++ @workflow_discovery_gap)
+          SupplyChecks.build(lockfiles, iac_files, iac_gaps ++ @workflow_discovery_gap,
+            registry: registry_fun()
+          )
 
         vulnerability_attrs = persist_assessment(repo, files, result, now, supply_checks)
         updated_repo = Repo.get!(ProjectRepository, repo.id)
@@ -242,6 +245,11 @@ defmodule Ravner.Scans.RepoScanner do
   # Every lockfile Assessment understands, plus the known manifests it cannot assess
   # (for example Gemfile.lock). package.json is only reported when no JavaScript lockfile
   # exists, since the lockfile is what pins the versions.
+  # Outbound npm licence lookups only when switched on (see LicenseRegistry).
+  defp registry_fun do
+    if LicenseRegistry.enabled?(), do: &LicenseRegistry.fill/2, else: nil
+  end
+
   defp fetch_iac_files(provider, repo_slug, branch, creds) do
     case VCS.fetch_file(provider, repo_slug, "Dockerfile", branch, creds) do
       {:ok, content} when is_binary(content) ->

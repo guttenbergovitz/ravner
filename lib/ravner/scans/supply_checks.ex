@@ -20,17 +20,26 @@ defmodule Ravner.Scans.SupplyChecks do
   Builds the `supply_checks` map from `[{filename, content}]` lockfiles.
   Returns `%{"license" => ..., "iac" => ...}`.
   """
-  @spec build([{String.t(), String.t()}], [{String.t(), String.t()}], [String.t()]) :: map()
-  def build(lockfiles, iac_files, iac_gaps) do
+  @spec build([{String.t(), String.t()}], [{String.t(), String.t()}], [String.t()], keyword()) ::
+          map()
+  def build(lockfiles, iac_files, iac_gaps, opts \\ []) do
     %{
-      "license" => license(lockfiles),
+      "license" => license(lockfiles, opts),
       "iac" => iac(iac_files, iac_gaps)
     }
   end
 
-  @doc "Licence check over lockfile contents."
-  @spec license([{String.t(), String.t()}]) :: map()
-  def license(lockfiles) do
+  @doc """
+  Licence check over lockfile contents.
+
+  `:registry` is a `fn name, version -> {:ok, licence | nil} | {:error, reason} end`
+  used for npm packages whose lockfile has no licence. Without it, those packages
+  stay `missing` and the check is partial.
+  """
+  @spec license([{String.t(), String.t()}], keyword()) :: map()
+  def license(lockfiles, opts \\ []) do
+    registry = Keyword.get(opts, :registry)
+
     {components, gaps} =
       Enum.reduce(lockfiles, {[], []}, fn {name, content}, {acc, gaps} ->
         case {Map.get(@licence_lockfiles, name), decode(content)} do
@@ -44,8 +53,14 @@ defmodule Ravner.Scans.SupplyChecks do
             {acc ++ License.from_composer_lock(lock), gaps}
 
           {:npm, {:ok, lock}} ->
-            {acc ++ License.from_npm_lock(lock),
-             gaps ++ ["package-lock.json: lockfile does not record licences"]}
+            {filled, lookup_gaps} = fill_npm(License.from_npm_lock(lock), registry)
+
+            file_gap =
+              if registry,
+                do: [],
+                else: ["package-lock.json: lockfile does not record licences"]
+
+            {acc ++ filled, gaps ++ file_gap ++ lookup_gaps}
         end
       end)
 
@@ -105,6 +120,37 @@ defmodule Ravner.Scans.SupplyChecks do
           }
         end)
     }
+  end
+
+  # npm lockfiles carry no licence. With a registry, fill the missing ones; failures
+  # are summarised as one gap, so a long list of errors stays readable.
+  defp fill_npm(components, nil), do: {components, []}
+
+  defp fill_npm(components, registry) do
+    {filled, errors} =
+      Enum.map_reduce(components, [], fn
+        %{license: nil} = c, errors ->
+          case registry.(c.name, c.version) do
+            {:ok, license} -> {%{c | license: license}, errors}
+            {:error, reason} -> {c, [reason | errors]}
+          end
+
+        c, errors ->
+          {c, errors}
+      end)
+
+    gaps =
+      case Enum.uniq(errors) do
+        [] ->
+          []
+
+        [first | _] = reasons ->
+          [
+            "#{length(errors)} npm licence lookup(s) failed (e.g. #{first}); #{length(reasons)} distinct reason(s)"
+          ]
+      end
+
+    {filled, gaps}
   end
 
   defp decode(content) when is_binary(content) do

@@ -65,3 +65,54 @@ defmodule Ravner.Scans.SupplyChecksTest do
     assert result["iac"]["coverage"] == "complete"
   end
 end
+
+defmodule Ravner.Scans.SupplyChecksRegistryTest do
+  use ExUnit.Case, async: true
+
+  alias Ravner.Scans.SupplyChecks
+
+  @npm ~s({"lockfileVersion": 3, "packages": {
+    "node_modules/left-pad": {"version": "1.3.0"},
+    "node_modules/ghost": {"version": "0.0.1"}
+  }})
+
+  test "registry licences fill npm packages and make the check complete" do
+    registry = fn
+      "left-pad", "1.3.0" -> {:ok, "MIT"}
+    end
+
+    check =
+      SupplyChecks.license(
+        [
+          {"package-lock.json", ~s({"packages": {"node_modules/left-pad": {"version": "1.3.0"}}})}
+        ],
+        registry: registry
+      )
+
+    assert check["summary"]["permissive"] == 1
+    assert check["coverage"] == "complete"
+    assert check["gaps"] == []
+  end
+
+  test "failed registry lookups stay gaps and are summarised once" do
+    registry = fn _, _ -> {:error, "npm registry returned 503"} end
+
+    check = SupplyChecks.license([{"package-lock.json", @npm}], registry: registry)
+
+    assert check["coverage"] == "partial"
+    assert check["summary"]["missing"] == 2
+    assert Enum.any?(check["gaps"], &(&1 =~ "2 npm licence lookup(s) failed"))
+    refute Enum.any?(check["gaps"], &(&1 =~ "does not record licences"))
+  end
+
+  test "without a registry the npm file gap is reported as before" do
+    check = SupplyChecks.license([{"package-lock.json", @npm}])
+
+    assert check["coverage"] == "partial"
+
+    assert Enum.any?(
+             check["gaps"],
+             &(&1 =~ "package-lock.json: lockfile does not record licences")
+           )
+  end
+end
