@@ -192,7 +192,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
 
         <div class="mt-5 grid gap-6 lg:grid-cols-12">
           <div class="flex flex-col gap-4 lg:col-span-4">
-            <div class="flex items-end gap-4">
+            <div class="flex flex-wrap items-end gap-4">
               <p class="font-display text-5xl text-(--text-strong)">
                 {grade}<RavnerWeb.DomainComponents.incomplete_mark
                   incomplete={meta.risk_incomplete}
@@ -200,7 +200,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
                   gaps={(@scan_coverage && @scan_coverage.gaps) || []}
                 />
               </p>
-              <div class="min-w-0">
+              <div class="min-w-0 break-words">
                 <p class="font-display text-3xl text-(--text-strong)">
                   {score || "—"}
                   <span class="text-sm text-(--muted)">/ 100</span>
@@ -216,7 +216,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:col-span-8">
+          <div class="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-3 min-w-0 lg:col-span-8">
             <RavnerWeb.DS.metric
               label="CVE vulnerabilities"
               value={deduction_value(score, deductions, "vulnerabilities", "Clean")}

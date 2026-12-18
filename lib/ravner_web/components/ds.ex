@@ -164,7 +164,7 @@ defmodule RavnerWeb.DS do
     >
       <.metric_body label={@label} value={@value} note={@note} meter={@meter} />
     </.link>
-    <div :if={!@navigate} class={["card-line", @class]}>
+    <div :if={!@navigate} class={["card-line min-w-0", @class]}>
       <.metric_body label={@label} value={@value} note={@note} meter={@meter} />
     </div>
     """
@@ -178,8 +178,8 @@ defmodule RavnerWeb.DS do
   defp metric_body(assigns) do
     ~H"""
     <p class="font-display text-3xl tabular-nums text-(--text-strong)">{@value}</p>
-    <p class="text-sm font-medium text-(--text)">{@label}</p>
-    <p :if={@note} class="mt-1 text-xs text-(--muted)">{@note}</p>
+    <p class="text-sm font-medium text-(--text) break-words">{@label}</p>
+    <p :if={@note} class="mt-1 text-xs text-(--muted) break-words">{@note}</p>
     <.meter :if={@meter} value={@meter} class="mt-3" />
     """
   end

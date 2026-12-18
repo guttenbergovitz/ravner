@@ -249,4 +249,98 @@ defmodule Ravner.Scans.RepoScannerTest do
   test "returns error when repository cannot be resolved" do
     assert {:error, "Repository 999999 not found"} = RepoScanner.scan_repository(999_999)
   end
+
+  test "repeated repo and surface scans neither overwrite nor duplicate findings",
+       %{admin: admin, domain: domain} do
+    {:ok, repo} =
+      Inventory.create_project_repository(
+        %{
+          domain_id: domain.id,
+          url: "https://bitbucket.org/testorg/stable-app",
+          provider: "bitbucket",
+          external_id: "stable-app",
+          kind: "api"
+        },
+        actor: admin
+      )
+
+    stub_bitbucket_files(%{
+      "mix.lock" => ~s(%{"plug": {:hex, :plug, "1.14.0", "hash", [:mix], [], "hexpm", "hash"}})
+    })
+
+    stub_osv_responses(%{
+      {"plug", "1.14.0"} => [
+        %{
+          "id" => "GHSA-stable-0001",
+          "aliases" => ["CVE-2024-00001"],
+          "summary" => "Test vulnerability",
+          "affected" => [
+            %{
+              "package" => %{"name" => "plug", "ecosystem" => "Hex"},
+              "ranges" => [
+                %{
+                  "type" => "ECOSYSTEM",
+                  "events" => [%{"introduced" => "1.0.0"}, %{"fixed" => "1.14.1"}]
+                }
+              ],
+              "severity" => [
+                %{"type" => "CVSS_V3", "score" => "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}
+              ]
+            }
+          ]
+        }
+      ]
+    })
+
+    repo_cves = fn ->
+      domain.id
+      |> SecurityScans.unified_findings_for_domain()
+      |> Enum.filter(&(&1.detail["source"] == "repo_sca"))
+      |> Enum.map(& &1.detail["cve"])
+    end
+
+    surface_scan = fn cve ->
+      {:ok, scan} =
+        SecurityScans.create_scan(%{
+          domain_id: domain.id,
+          tool: "security_scan",
+          status: "completed",
+          progress: 100
+        })
+
+      {:ok, _} =
+        SecurityScans.create_finding(%{
+          security_scan_id: scan.id,
+          severity: "high",
+          title: "Surface finding",
+          target: domain.name,
+          detail: %{"source" => "osv.dev", "cve" => cve}
+        })
+
+      scan
+    end
+
+    # 1. Repo scan creates one repo CVE.
+    assert {:ok, _} = RepoScanner.scan_repository(repo.id)
+    assert repo_cves.() == ["CVE-2024-00001"]
+
+    # 2. Surface scan does not remove the repo finding.
+    surface_scan.("CVE-2024-99999")
+    findings = SecurityScans.unified_findings_for_domain(domain.id)
+    assert Enum.count(findings, &(&1.detail["source"] == "repo_sca")) == 1
+    assert Enum.count(findings, &(&1.detail["cve"] == "CVE-2024-99999")) == 1
+    assert SecurityScans.repository_finding_count(domain.id) == 1
+
+    # 3. A second surface scan replaces the first one, not adds to it.
+    surface_scan.("CVE-2024-99998")
+    findings = SecurityScans.unified_findings_for_domain(domain.id)
+    assert Enum.count(findings, &(&1.detail["source"] == "repo_sca")) == 1
+    assert Enum.count(findings, &(&1.detail["cve"] == "CVE-2024-99999")) == 0
+    assert Enum.count(findings, &(&1.detail["cve"] == "CVE-2024-99998")) == 1
+
+    # 4. Repeating the repo scan keeps one stored row per CVE.
+    assert {:ok, _} = RepoScanner.scan_repository(repo.id)
+    assert length(SecurityScans.list_repository_vulnerabilities(repo.id)) == 1
+    assert repo_cves.() == ["CVE-2024-00001"]
+  end
 end

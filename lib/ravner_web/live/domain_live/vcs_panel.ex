@@ -31,6 +31,7 @@ defmodule RavnerWeb.DomainLive.VcsPanel do
      |> assign(:vcs_loading?, false)
      |> assign(:vcs_search_query, "")
      |> assign(:vcs_error, nil)
+     |> assign(:repo_busy, %{})
      |> assign(:manual_form, to_form(%{}, as: :manual_repo))
      |> assign(
        :connect_form,
@@ -279,11 +280,7 @@ defmodule RavnerWeb.DomainLive.VcsPanel do
   @impl true
   def handle_event("sync_repo", %{"id" => id}, socket) do
     if can_manage?(socket) do
-      VcsCoordinator.handle_sync_repo(socket, id, &notify_flash/3, fn socket, _synced ->
-        Domains.sync_all_vcs_tech_evidence_for_domain(socket.assigns.domain.id)
-        send(self(), {:vcs_repo_changed, socket.assigns.domain.id})
-        socket
-      end)
+      start_repo_action(socket, id, :sync)
     else
       {:noreply, notify_flash(socket, :error, "You do not have permission.")}
     end
@@ -292,10 +289,7 @@ defmodule RavnerWeb.DomainLive.VcsPanel do
   @impl true
   def handle_event("scan_repo", %{"id" => id}, socket) do
     if can_scan?(socket) do
-      VcsCoordinator.handle_scan_repo(socket, id, &notify_flash/3, fn socket, _repo, _vulns ->
-        send(self(), {:vcs_repo_changed, socket.assigns.domain.id})
-        socket
-      end)
+      start_repo_action(socket, id, :scan)
     else
       {:noreply, notify_flash(socket, :error, "You do not have permission to scan repositories.")}
     end
@@ -579,18 +573,32 @@ defmodule RavnerWeb.DomainLive.VcsPanel do
                   phx-click="scan_repo"
                   phx-target={@myself}
                   phx-value-id={repo.id}
+                  disabled={Map.has_key?(@repo_busy, repo.id)}
                   title="Scan repository dependencies for CVEs via OSV.dev"
                 >
-                  <.icon name="hero-shield-check" class="size-3.5" /> Scan
+                  <.icon
+                    name={
+                      if @repo_busy[repo.id] == :scan,
+                        do: "hero-arrow-path",
+                        else: "hero-shield-check"
+                    }
+                    class={["size-3.5", @repo_busy[repo.id] == :scan && "animate-spin"]}
+                  />
+                  {if @repo_busy[repo.id] == :scan, do: "Scanning…", else: "Scan"}
                 </RavnerWeb.DS.button>
                 <RavnerWeb.DS.button
                   size={:xs}
                   phx-click="sync_repo"
                   phx-target={@myself}
                   phx-value-id={repo.id}
+                  disabled={Map.has_key?(@repo_busy, repo.id)}
                   title="Sync latest commits and tech stack"
                 >
-                  <.icon name="hero-arrow-path" class="size-3.5" /> Sync
+                  <.icon
+                    name="hero-arrow-path"
+                    class={["size-3.5", @repo_busy[repo.id] == :sync && "animate-spin"]}
+                  />
+                  {if @repo_busy[repo.id] == :sync, do: "Syncing…", else: "Sync"}
                 </RavnerWeb.DS.button>
 
                 <%= if @can_manage? do %>
@@ -655,5 +663,60 @@ defmodule RavnerWeb.DomainLive.VcsPanel do
       />
     </div>
     """
+  end
+
+  @impl true
+  def handle_async({:repo_action, repo_id, action}, result, socket) do
+    socket = update(socket, :repo_busy, &Map.delete(&1, repo_id))
+    domain_id = socket.assigns.domain.id
+
+    case {action, result} do
+      {:scan, {:ok, {:ok, %{repository: updated, vulnerabilities: vulns}}}} ->
+        msg =
+          if vulns == [] do
+            "Repository '#{updated.external_id || updated.url}' scanned — 0 vulnerabilities found (Clean)."
+          else
+            "Repository '#{updated.external_id || updated.url}' scanned — #{length(vulns)} vulnerabilities (#{updated.critical_vuln_count} critical, #{updated.high_vuln_count} high)."
+          end
+
+        send(self(), {:vcs_repo_changed, domain_id})
+        {:noreply, notify_flash(socket, if(vulns == [], do: :info, else: :warning), msg)}
+
+      {:sync, {:ok, {:ok, synced}}} ->
+        Domains.sync_all_vcs_tech_evidence_for_domain(domain_id)
+        send(self(), {:vcs_repo_changed, domain_id})
+
+        msg = "Repository '#{synced.external_id || synced.url}' synced successfully."
+        {:noreply, notify_flash(socket, :info, msg)}
+
+      {:scan, {:ok, {:error, reason}}} ->
+        {:noreply, notify_flash(socket, :error, "Repository scan failed: #{reason}")}
+
+      {:sync, {:ok, {:error, reason}}} ->
+        {:noreply, notify_flash(socket, :error, "Sync failed: #{reason}")}
+
+      {_action, {:exit, _reason}} ->
+        {:noreply, notify_flash(socket, :error, "Repository action crashed. Check the logs.")}
+    end
+  end
+
+  defp start_repo_action(socket, repo_id, action) do
+    if Map.has_key?(socket.assigns.repo_busy, repo_id) do
+      {:noreply, socket}
+    else
+      repo = Inventory.get_project_repository!(repo_id)
+      actor = socket.assigns.current_scope.user
+
+      work =
+        case action do
+          :scan -> fn -> Inventory.scan_project_repository(repo) end
+          :sync -> fn -> VCS.sync_repository_metadata(repo, actor: actor) end
+        end
+
+      {:noreply,
+       socket
+       |> update(:repo_busy, &Map.put(&1, repo_id, action))
+       |> start_async({:repo_action, repo_id, action}, work)}
+    end
   end
 end

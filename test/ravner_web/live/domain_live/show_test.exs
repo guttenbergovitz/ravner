@@ -643,7 +643,10 @@ defmodule RavnerWeb.DomainLive.ShowTest do
       |> element("#scan-domain-repo-#{repo.id}")
       |> render_click()
 
+      # The scan runs in the background and reports back when it finishes.
+      render_async(view)
       assert render(view) =~ "Repository scan"
+      refute render(view) =~ "Scanning…"
     end
   end
 
