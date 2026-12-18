@@ -535,6 +535,7 @@ defmodule RavnerWeb.DomainLive.Show do
     |> assign(:running_security_scan, running)
     |> assign(:latest_failed_security_scan, failed)
     |> assign(:severity_counts, SecurityScans.severity_counts_for_domain(domain_id))
+    |> assign(:repo_finding_count, SecurityScans.repository_finding_count(domain_id))
   end
 
   defp compute_domain_class(domain) do

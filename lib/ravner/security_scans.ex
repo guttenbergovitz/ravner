@@ -536,6 +536,18 @@ defmodule Ravner.SecurityScans do
     end)
   end
 
+  @doc """
+  Number of repository findings (dependency CVEs and secrets from linked repositories).
+
+  They are part of the unified totals but not of the latest surface scan.
+  """
+  @spec repository_finding_count(integer()) :: non_neg_integer()
+  def repository_finding_count(domain_id) do
+    domain_id
+    |> unified_findings_for_domain()
+    |> Enum.count(&(&1.detail["source"] in ["repo_sca", "repo_secrets"]))
+  end
+
   defp maybe_preload_findings(nil), do: nil
 
   defp maybe_preload_findings(%SecurityScan{} = scan),

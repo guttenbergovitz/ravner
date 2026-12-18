@@ -126,6 +126,14 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
                   do: @latest_security_scan.findings,
                   else: [] %>
               <RavnerWeb.DS.card class="p-4">
+                <p
+                  :if={@repo_finding_count > 0}
+                  id="repo-findings-note"
+                  class="mb-3 text-xs text-(--muted)"
+                >
+                  This surface scan does not list the {@repo_finding_count} repository finding(s).
+                  They are counted in the totals above and listed in the security report.
+                </p>
                 <div class="flex flex-wrap items-center justify-between gap-3">
                   <div class="flex items-center gap-2">
                     <span class="text-sm font-semibold text-(--text-strong)">
