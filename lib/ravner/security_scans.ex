@@ -318,10 +318,8 @@ defmodule Ravner.SecurityScans do
   """
   @spec list_all_active_findings_for_domain(integer()) :: [ScanFinding.t()]
   def list_all_active_findings_for_domain(domain_id) do
-    sec_scan = latest_security_scan(domain_id)
+    sec_findings = surface_findings_for_domain(domain_id)
     breach_scan = latest_breach_scan(domain_id)
-
-    sec_findings = if sec_scan && is_list(sec_scan.findings), do: sec_scan.findings, else: []
 
     breach_findings =
       if breach_scan && is_list(breach_scan.findings), do: breach_scan.findings, else: []
@@ -534,6 +532,86 @@ defmodule Ravner.SecurityScans do
         _ -> acc
       end
     end)
+  end
+
+  @doc """
+  Surface findings merged across recent completed scans, phase by phase.
+
+  For each phase, the newest scan that measured it (coverage status `ok`) decides that
+  phase's findings. A later scan that skipped, errored or did not run a phase does not
+  remove that phase's earlier results. Scans recorded before coverage tracking are used
+  only for phases no measured scan covers.
+  """
+  @spec surface_findings_for_domain(integer()) :: [ScanFinding.t()]
+  def surface_findings_for_domain(domain_id) do
+    scans = recent_surface_scans(domain_id)
+
+    scans
+    |> Enum.flat_map(fn scan -> Enum.map(scan.findings, &{scan, &1}) end)
+    |> Enum.group_by(fn {_scan, finding} -> finding_phase(finding) end)
+    |> Enum.flat_map(fn {phase, pairs} ->
+      winner = winning_scan(scans, pairs, phase)
+      for {%{id: id}, finding} <- pairs, id == winner, do: finding
+    end)
+  end
+
+  defp recent_surface_scans(domain_id) do
+    SecurityScan
+    |> where(domain_id: ^domain_id, status: "completed")
+    |> where([s], s.tool in @security_tools)
+    |> order_by(desc: :inserted_at, desc: :id)
+    |> limit(10)
+    |> Repo.all()
+    |> Repo.preload([:findings], in_parallel: false)
+  end
+
+  # Newest scan that measured the phase; otherwise the newest scan that reported it at all.
+  defp winning_scan(scans, pairs, phase) do
+    measured = Enum.find(scans, &phase_measured?(&1, phase))
+
+    case measured do
+      %{id: id} ->
+        id
+
+      nil ->
+        {newest, _} = Enum.max_by(pairs, fn {scan, _} -> {scan.inserted_at, scan.id} end)
+        newest.id
+    end
+  end
+
+  defp phase_measured?(%SecurityScan{coverage: %{"phases" => phases}}, phase)
+       when is_map(phases) do
+    get_in(phases, [phase, "status"]) == "ok"
+  end
+
+  defp phase_measured?(_scan, _phase), do: false
+
+  @finding_phases %{
+    "osv.dev" => "cve",
+    "osv_cve" => "cve",
+    "tls_audit" => "tls_headers",
+    "headers_audit" => "tls_headers",
+    "port_probe" => "port_probe",
+    "curated_probes" => "curated_probes",
+    "katana" => "http_probe",
+    "naabu" => "naabu"
+  }
+
+  defp finding_phase(%ScanFinding{detail: %{"source" => source}}) do
+    Map.get(@finding_phases, source, "scanner")
+  end
+
+  defp finding_phase(_finding), do: "scanner"
+
+  @doc """
+  Findings shown on the security posture card: merged surface results plus repository
+  findings. Breach findings have their own card and are left out.
+  """
+  @spec card_findings_for_domain(integer()) :: [map()]
+  def card_findings_for_domain(domain_id) do
+    domain_id
+    |> unified_findings_for_domain()
+    |> Enum.reject(&(&1.detail && &1.detail["source"] == "hudson_rock"))
   end
 
   @doc """

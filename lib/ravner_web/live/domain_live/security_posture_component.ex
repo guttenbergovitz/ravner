@@ -121,18 +121,11 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
             </RavnerWeb.DS.card>
 
             <%= if @latest_security_scan do %>
-              <% findings =
-                if Ecto.assoc_loaded?(@latest_security_scan.findings),
-                  do: @latest_security_scan.findings,
-                  else: [] %>
+              <% findings = @card_findings %>
               <RavnerWeb.DS.card class="p-4">
-                <p
-                  :if={@repo_finding_count > 0}
-                  id="repo-findings-note"
-                  class="mb-3 text-xs text-(--muted)"
-                >
-                  This surface scan does not list the {@repo_finding_count} repository finding(s).
-                  They are counted in the totals above and listed in the security report.
+                <p id="combined-findings-note" class="mb-3 text-xs text-(--muted)">
+                  Combined from recent scans and linked repositories. Each check uses its newest
+                  measured result, so a later partial scan does not remove earlier results.
                 </p>
                 <div class="flex flex-wrap items-center justify-between gap-3">
                   <div class="flex items-center gap-2">
@@ -283,12 +276,7 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
 
         <DomainModals.security_findings_modal
           :if={@show_findings_modal && @latest_security_scan}
-          findings={
-            if(Ecto.assoc_loaded?(@latest_security_scan.findings),
-              do: @latest_security_scan.findings,
-              else: []
-            )
-          }
+          findings={@card_findings}
           target={@myself}
         />
       <% end %>
