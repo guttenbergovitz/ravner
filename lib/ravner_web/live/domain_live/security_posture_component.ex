@@ -180,14 +180,27 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
                 </p>
 
                 <%= if findings != [] do %>
-                  <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    <RavnerWeb.DS.metric
+                  <div id="severity-chips" class="mt-4 flex flex-wrap gap-2">
+                    <.severity_chip
                       label="Critical"
                       value={severity_count(findings, "critical")}
+                      dot="bg-(--danger)"
                     />
-                    <RavnerWeb.DS.metric label="High" value={severity_count(findings, "high")} />
-                    <RavnerWeb.DS.metric label="Medium" value={severity_count(findings, "medium")} />
-                    <RavnerWeb.DS.metric label="Low" value={severity_count(findings, "low")} />
+                    <.severity_chip
+                      label="High"
+                      value={severity_count(findings, "high")}
+                      dot="bg-(--warning)"
+                    />
+                    <.severity_chip
+                      label="Medium"
+                      value={severity_count(findings, "medium")}
+                      dot="bg-(--accent)"
+                    />
+                    <.severity_chip
+                      label="Low"
+                      value={severity_count(findings, "low")}
+                      dot="bg-(--muted)"
+                    />
                   </div>
                 <% else %>
                   <div class="mt-3">
@@ -467,4 +480,14 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
   defp check_label("curated_probes"), do: "Probes"
   defp check_label("scanner"), do: "Scanner"
   defp check_label(other), do: other
+
+  defp severity_chip(assigns) do
+    ~H"""
+    <span class="inline-flex items-center gap-1.5 rounded-md border border-(--border) px-2 py-1 text-xs text-(--muted)">
+      <span class={["size-2 rounded-full", @dot]} />
+      <span class="font-semibold tabular-nums text-(--text-strong)">{@value}</span>
+      {@label}
+    </span>
+    """
+  end
 end
