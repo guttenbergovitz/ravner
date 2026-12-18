@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-18
+
+### Added
+
+- **Assessment pipeline**: repository scans parse lockfiles (npm, pnpm, yarn, Go, Cargo, Composer, Python, Maven, Hex), record coverage and supply checks, and attach a policy decision per finding (ALLOW / REVIEW / BLOCK) with matched rule and reasons.
+- **Threat intelligence**: CISA KEV and EPSS cached with daily refresh; KEV due dates stored per finding and exported.
+- **Compliance controls**: `sbom_coverage`, `kev_remediation`, `license_compliance`, `iac_hygiene` (16 controls in total). Audit pack gains a Risk Exceptions section.
+- **IaC discovery**: GitHub Actions workflows and Bitbucket Pipelines (`bitbucket-pipelines.yml`) audited for unpinned images and pipes.
+- **Licence check**: SPDX classifier and optional npm registry lookup (`:npm_license_registry`, on by default, off in tests).
+- **Notifications**: alerts for known-exploited and policy-blocked repository findings.
+
 ## [0.40.0] - 2026-12-16
 
 ### Added
