@@ -146,9 +146,9 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
     <RavnerWeb.DS.card id="cyber-risk-posture-card" class="mt-6 p-6">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <RavnerWeb.DS.panel_title>Cyber risk and executive posture</RavnerWeb.DS.panel_title>
+          <RavnerWeb.DS.panel_title>Cyber risk</RavnerWeb.DS.panel_title>
           <p class="mt-1 text-sm text-(--muted)">
-            Risk index from web and network scans (CVEs, exposures, TLS, headers, ports, uptime) and linked repositories.
+            Executive summary of the risk index, built from web, network and repository scans.
           </p>
         </div>
         <RavnerWeb.DS.button
@@ -193,7 +193,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
         <div class="mt-5 grid gap-6 lg:grid-cols-12">
           <div class="flex flex-col gap-4 lg:col-span-4">
             <div class="flex flex-wrap items-end gap-4">
-              <p class="font-display text-5xl text-(--text-strong)">
+              <p class="font-display text-4xl text-(--text-strong)">
                 {grade}<RavnerWeb.DomainComponents.incomplete_mark
                   incomplete={meta.risk_incomplete}
                   coverage={meta.risk_coverage}
@@ -201,7 +201,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
                 />
               </p>
               <div class="min-w-0 break-words">
-                <p class="font-display text-3xl text-(--text-strong)">
+                <p class="font-display text-2xl text-(--text-strong)">
                   {score || "—"}
                   <span class="text-sm text-(--muted)">/ 100</span>
                 </p>
@@ -216,34 +216,40 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
             </div>
           </div>
 
-          <div class="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-3 min-w-0 lg:col-span-8">
+          <div class="grid grid-cols-2 gap-3 min-w-0 xl:grid-cols-3 lg:col-span-8">
             <RavnerWeb.DS.metric
               label="CVE vulnerabilities"
+              size="sm"
               value={deduction_value(score, deductions, "vulnerabilities", "Clean")}
               note={deduction_note(score)}
             />
             <RavnerWeb.DS.metric
               label="VCS secret leaks"
+              size="sm"
               value={deduction_value(score, deductions, "secrets", "Clean")}
               note={deduction_note(score)}
             />
             <RavnerWeb.DS.metric
               label="TLS and SSL hygiene"
+              size="sm"
               value={deduction_value(score, deductions, "ssl", "Valid")}
               note={deduction_note(score)}
             />
             <RavnerWeb.DS.metric
               label="HTTP headers"
+              size="sm"
               value={deduction_value(score, deductions, "headers", "Hardened")}
               note={deduction_note(score)}
             />
             <RavnerWeb.DS.metric
               label="Uptime availability"
+              size="sm"
               value={deduction_value(score, deductions, "uptime", "Healthy")}
               note={deduction_note(score)}
             />
             <RavnerWeb.DS.metric
               label="Open admin ports"
+              size="sm"
               value={deduction_value(score, deductions, "ports", "Filtered")}
               note={deduction_note(score)}
             />
