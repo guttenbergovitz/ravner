@@ -605,9 +605,11 @@ defmodule Ravner.SecurityScans do
 
   @doc """
   For each measured check, the time of the newest scan whose result is shown for it.
-  Returns `[{phase, inserted_at}]` sorted by phase name.
+  Returns `[{phase, inserted_at, mode}]` sorted by phase name. `mode` is the scan mode
+  (`"light"` or `"heavy"`), or `nil` for scans recorded without coverage.
   """
-  @spec phase_sources_for_domain(integer()) :: [{String.t(), NaiveDateTime.t() | DateTime.t()}]
+  @spec phase_sources_for_domain(integer()) ::
+          [{String.t(), NaiveDateTime.t() | DateTime.t(), String.t() | nil}]
   def phase_sources_for_domain(domain_id) do
     scans = recent_surface_scans(domain_id)
 
@@ -618,10 +620,13 @@ defmodule Ravner.SecurityScans do
     |> Enum.flat_map(fn phase ->
       case Enum.find(scans, &phase_measured?(&1, phase)) do
         nil -> []
-        scan -> [{phase, scan.inserted_at}]
+        scan -> [{phase, scan.inserted_at, scan_mode(scan)}]
       end
     end)
   end
+
+  defp scan_mode(%SecurityScan{coverage: %{"mode" => mode}}), do: mode
+  defp scan_mode(_scan), do: nil
 
   defp measured_phases(%SecurityScan{coverage: %{"phases" => phases}}) when is_map(phases) do
     for {phase, %{"status" => "ok"}} <- phases, into: %{}, do: {phase, true}

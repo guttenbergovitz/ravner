@@ -71,6 +71,7 @@ defmodule Ravner.SecurityScansMergeTest do
     # Each measured check reports the scan it came from, not only the newest scan.
     sources = SecurityScans.phase_sources_for_domain(domain.id)
     assert Enum.map(sources, &elem(&1, 0)) == ["cve", "tls_headers"]
+    assert Enum.map(sources, &elem(&1, 2)) == ["heavy", "heavy"]
   end
 
   test "newest measured scan replaces the same phase from an older scan", %{domain: domain} do

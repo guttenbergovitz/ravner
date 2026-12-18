@@ -132,11 +132,18 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
                   id="check-sources"
                   class="mb-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-(--muted)"
                 >
-                  <span :for={{phase, at} <- @check_sources} class="whitespace-nowrap">
+                  <span :for={{phase, at, mode} <- @check_sources} class="whitespace-nowrap">
                     {check_label(phase)}
                     <span class="tabular-nums opacity-75">
                       {Calendar.strftime(at, "%d %b %H:%M")}
                     </span>
+                    <abbr
+                      :if={mode}
+                      title={"#{String.capitalize(mode)} scan"}
+                      class="ml-0.5 rounded bg-(--surface-muted) px-1 text-[10px] uppercase no-underline opacity-80"
+                    >
+                      {String.slice(mode, 0, 1)}
+                    </abbr>
                   </span>
                 </p>
                 <div class="flex flex-wrap items-center justify-between gap-3">
