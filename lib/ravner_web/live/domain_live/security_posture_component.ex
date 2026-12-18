@@ -127,6 +127,18 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
                   Combined from recent scans and linked repositories. Each check uses its newest
                   measured result, so a later partial scan does not remove earlier results.
                 </p>
+                <p
+                  :if={@check_sources != []}
+                  id="check-sources"
+                  class="mb-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-(--muted)"
+                >
+                  <span :for={{phase, at} <- @check_sources} class="whitespace-nowrap">
+                    {check_label(phase)}
+                    <span class="tabular-nums opacity-75">
+                      {Calendar.strftime(at, "%d %b %H:%M")}
+                    </span>
+                  </span>
+                </p>
                 <div class="flex flex-wrap items-center justify-between gap-3">
                   <div class="flex items-center gap-2">
                     <span class="text-sm font-semibold text-(--text-strong)">
@@ -439,4 +451,13 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
   end
 
   defp scan_phase_label(_, _), do: "Starting"
+
+  defp check_label("cve"), do: "CVE"
+  defp check_label("tls_headers"), do: "TLS and headers"
+  defp check_label("port_probe"), do: "Ports"
+  defp check_label("naabu"), do: "Port scan"
+  defp check_label("http_probe"), do: "HTTP"
+  defp check_label("curated_probes"), do: "Probes"
+  defp check_label("scanner"), do: "Scanner"
+  defp check_label(other), do: other
 end

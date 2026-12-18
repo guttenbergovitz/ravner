@@ -604,6 +604,32 @@ defmodule Ravner.SecurityScans do
   defp finding_phase(_finding), do: "scanner"
 
   @doc """
+  For each measured check, the time of the newest scan whose result is shown for it.
+  Returns `[{phase, inserted_at}]` sorted by phase name.
+  """
+  @spec phase_sources_for_domain(integer()) :: [{String.t(), NaiveDateTime.t() | DateTime.t()}]
+  def phase_sources_for_domain(domain_id) do
+    scans = recent_surface_scans(domain_id)
+
+    scans
+    |> Enum.flat_map(&Map.keys(measured_phases(&1)))
+    |> Enum.uniq()
+    |> Enum.sort()
+    |> Enum.flat_map(fn phase ->
+      case Enum.find(scans, &phase_measured?(&1, phase)) do
+        nil -> []
+        scan -> [{phase, scan.inserted_at}]
+      end
+    end)
+  end
+
+  defp measured_phases(%SecurityScan{coverage: %{"phases" => phases}}) when is_map(phases) do
+    for {phase, %{"status" => "ok"}} <- phases, into: %{}, do: {phase, true}
+  end
+
+  defp measured_phases(_scan), do: %{}
+
+  @doc """
   Findings shown on the security posture card: merged surface results plus repository
   findings. Breach findings have their own card and are left out.
   """

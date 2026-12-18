@@ -67,6 +67,10 @@ defmodule Ravner.SecurityScansMergeTest do
     refute "CVE-2024-BBBB" in cves
     # tls_headers: the earlier measured result survives the later skip and error.
     assert "TLS-1" in cves
+
+    # Each measured check reports the scan it came from, not only the newest scan.
+    sources = SecurityScans.phase_sources_for_domain(domain.id)
+    assert Enum.map(sources, &elem(&1, 0)) == ["cve", "tls_headers"]
   end
 
   test "newest measured scan replaces the same phase from an older scan", %{domain: domain} do
