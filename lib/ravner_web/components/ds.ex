@@ -12,7 +12,34 @@ defmodule RavnerWeb.DS do
   """
   use Phoenix.Component
 
-  @doc "Text wordmark in DM Serif Text. No monogram; the name is the brand."
+  @mark_path Path.expand("../../../assets/design/ravner-mark.svg", __DIR__)
+  @external_resource @mark_path
+  @mark_inner @mark_path
+              |> File.read!()
+              |> then(&Regex.run(~r{<svg[^>]*>(.*)</svg>}s, &1, capture: :all_but_first))
+              |> hd()
+              |> String.replace(~r{<title[^>]*>.*?</title>}s, "")
+              |> String.trim()
+
+  @doc "Ravner rune mark. Colour comes from the surrounding text colour (currentColor)."
+  attr :class, :any, default: nil
+
+  def brand_mark(assigns) do
+    assigns = assign(assigns, :inner, @mark_inner)
+
+    ~H"""
+    <svg
+      viewBox="7 7 114 114"
+      fill="currentColor"
+      aria-hidden="true"
+      class={["shrink-0", @class]}
+    >
+      {Phoenix.HTML.raw(@inner)}
+    </svg>
+    """
+  end
+
+  @doc "Rune mark with the Ravner name in DM Serif Text. The accent colour marks the symbol."
   attr :navigate, :string, default: "/"
   attr :class, :any, default: nil
 
@@ -20,9 +47,12 @@ defmodule RavnerWeb.DS do
     ~H"""
     <.link
       navigate={@navigate}
-      class={["font-display text-xl text-(--text-strong) no-underline", @class]}
+      class={[
+        "inline-flex items-center gap-2 font-display text-xl text-(--text-strong) no-underline",
+        @class
+      ]}
     >
-      Ravner
+      <.brand_mark class="size-7 text-(--accent)" /> Ravner
     </.link>
     """
   end
