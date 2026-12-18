@@ -314,9 +314,9 @@ defmodule RavnerWeb.Layouts do
     ~H"""
     <footer class="border-t border-(--border) bg-(--surface-muted) pb-(--activity-bar)">
       <div class="page-container py-8 space-y-8">
-        <div class="flex items-baseline justify-between gap-4">
-          <span class="inline-flex items-center gap-2 font-display text-base text-(--text-strong)">
-            <RavnerWeb.DS.brand_mark class="size-4 text-(--accent) opacity-70" /> Ravner
+        <div class="flex items-center justify-between gap-4">
+          <span role="img" aria-label="Ravner" class="inline-flex">
+            <RavnerWeb.DS.brand_mark class="size-12 text-(--accent)" />
           </span>
           <span class="text-xs text-(--muted)">v{Application.spec(:ravner, :vsn)}</span>
         </div>
