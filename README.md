@@ -1,5 +1,12 @@
 # Ravner
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/design/ravner-mark-dark.svg">
+    <img src="assets/design/ravner-mark-light.svg" alt="Ravner rune" width="96">
+  </picture>
+</p>
+
 **Open-source Attack Surface Management, Domain Inventory, and Infrastructure Governance.**
 
 Ravner helps engineering, security, and platform teams keep track of every domain, application, and repository they own — continuously checking DNS, SSL certificates, exposed ports, CVEs, web performance, accessibility, and supply-chain risks in one place.
