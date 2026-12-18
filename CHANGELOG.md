@@ -9,6 +9,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.42.0] - 2026-12-18
 
+### Changed
+
+- **Repository scans** run in the background. Scan and sync buttons show progress and are disabled while running; the card refreshes on completion.
+- **Surface findings** are merged per check across recent scans. A later scan that skipped or failed a check keeps that check's earlier measured results.
+- **Security posture card** shows combined surface and repository findings, the time and mode (light or heavy) of the scan behind each check, and severity counts as compact chips.
+- **Cyber risk** section: executive heading, two-column metric grid with compact values.
+
+### Fixed
+
+- Repository findings no longer look removed after a surface scan.
+- Risk metric labels stay inside their tiles on mid-width screens.
+
+
+
+### Added
+
+- **Assessment pipeline**: repository scans parse lockfiles (npm, pnpm, yarn, Go, Cargo, Composer, Python, Maven, Hex), record coverage and supply checks, and attach a policy decision per finding (ALLOW / REVIEW / BLOCK) with matched rule and reasons.
+- **Threat intelligence**: CISA KEV and EPSS cached with daily refresh; KEV due dates stored per finding and exported.
+- **Compliance controls**: `sbom_coverage`, `kev_remediation`, `license_compliance`, `iac_hygiene` (16 controls in total). Audit pack gains a Risk Exceptions section.
+- **IaC discovery**: GitHub Actions workflows and Bitbucket Pipelines (`bitbucket-pipelines.yml`) audited for unpinned images and pipes.
+- **Licence check**: SPDX classifier and optional npm registry lookup (`:npm_license_registry`, on by default, off in tests).
+- **Notifications**: alerts for known-exploited and policy-blocked repository findings.
+
+## [0.41.0] - 2026-12-18
+
 ### Added
 
 - **Assessment pipeline**: repository scans parse lockfiles (npm, pnpm, yarn, Go, Cargo, Composer, Python, Maven, Hex), record coverage and supply checks, and attach a policy decision per finding (ALLOW / REVIEW / BLOCK) with matched rule and reasons.
