@@ -316,7 +316,7 @@ defmodule RavnerWeb.Layouts do
       <div class="page-container py-8 space-y-8">
         <div class="flex items-baseline justify-between gap-4">
           <span class="inline-flex items-center gap-2 font-display text-base text-(--text-strong)">
-            <RavnerWeb.DS.brand_mark class="size-5 text-(--accent)" /> Ravner
+            <RavnerWeb.DS.brand_mark class="size-4 text-(--accent) opacity-70" /> Ravner
           </span>
           <span class="text-xs text-(--muted)">v{Application.spec(:ravner, :vsn)}</span>
         </div>
