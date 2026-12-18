@@ -153,6 +153,7 @@ defmodule RavnerWeb.DS do
   attr :note, :string, default: nil
   attr :navigate, :string, default: nil
   attr :meter, :integer, default: nil
+  attr :size, :string, default: "lg", values: ["lg", "sm"]
   attr :class, :any, default: nil
 
   def metric(assigns) do
@@ -162,10 +163,10 @@ defmodule RavnerWeb.DS do
       navigate={@navigate}
       class={["card-line block transition-colors hover:border-(--border-strong)", @class]}
     >
-      <.metric_body label={@label} value={@value} note={@note} meter={@meter} />
+      <.metric_body label={@label} value={@value} note={@note} meter={@meter} size={@size} />
     </.link>
     <div :if={!@navigate} class={["card-line min-w-0", @class]}>
-      <.metric_body label={@label} value={@value} note={@note} meter={@meter} />
+      <.metric_body label={@label} value={@value} note={@note} meter={@meter} size={@size} />
     </div>
     """
   end
@@ -174,10 +175,17 @@ defmodule RavnerWeb.DS do
   attr :value, :any, required: true
   attr :note, :string, default: nil
   attr :meter, :integer, default: nil
+  attr :size, :string, default: "lg"
 
   defp metric_body(assigns) do
     ~H"""
-    <p class="font-display text-3xl tabular-nums text-(--text-strong)">{@value}</p>
+    <p class={[
+      "font-display tabular-nums text-(--text-strong) break-words",
+      @size == "sm" && "text-xl",
+      @size != "sm" && "text-3xl"
+    ]}>
+      {@value}
+    </p>
     <p class="text-sm font-medium text-(--text) break-words">{@label}</p>
     <p :if={@note} class="mt-1 text-xs text-(--muted) break-words">{@note}</p>
     <.meter :if={@meter} value={@meter} class="mt-3" />
