@@ -315,7 +315,9 @@ defmodule RavnerWeb.Layouts do
     <footer class="border-t border-(--border) bg-(--surface-muted) pb-(--activity-bar)">
       <div class="page-container py-8 space-y-8">
         <div class="flex items-baseline justify-between gap-4">
-          <span class="font-display text-base text-(--text-strong)">Ravner</span>
+          <span class="inline-flex items-center gap-2 font-display text-base text-(--text-strong)">
+            <RavnerWeb.DS.brand_mark class="size-5 text-(--accent)" /> Ravner
+          </span>
           <span class="text-xs text-(--muted)">v{Application.spec(:ravner, :vsn)}</span>
         </div>
         <nav :if={@groups != []} aria-label="Footer" class="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
