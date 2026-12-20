@@ -75,6 +75,10 @@ defmodule RavnerWeb.UserAuth do
     masquerading? = not is_nil(masquerading_admin_token)
     masquerading_admin_email = get_session(conn, :masquerading_admin_email)
 
+    Ravner.Governance.Impersonation.put(
+      if(masquerading?, do: get_session(conn, :masquerading_admin_id))
+    )
+
     with {token, conn} <- ensure_user_token(conn),
          {user, token_inserted_at} <- Accounts.get_user_by_session_token(token) do
       conn
@@ -303,6 +307,8 @@ defmodule RavnerWeb.UserAuth do
     masquerading_admin_token = session["masquerading_admin_token"]
     masquerading? = not is_nil(masquerading_admin_token)
     masquerading_admin_email = session["masquerading_admin_email"]
+
+    Ravner.Governance.Impersonation.put(if(masquerading?, do: session["masquerading_admin_id"]))
 
     socket =
       socket
