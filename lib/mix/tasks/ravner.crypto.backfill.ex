@@ -21,6 +21,9 @@ defmodule Mix.Tasks.Ravner.Crypto.Backfill do
 
       {:error, :no_key} ->
         Mix.shell().error("No data key: set RAVNER_ENCRYPTION_KEY. Nothing changed.")
+
+      {:error, reason} ->
+        Mix.shell().error("Backfill refused (#{inspect(reason)}). Nothing changed.")
     end
   end
 end

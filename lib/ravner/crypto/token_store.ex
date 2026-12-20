@@ -50,8 +50,14 @@ defmodule Ravner.Crypto.TokenStore do
     case Ecto.Changeset.get_change(changeset, :token) do
       token when is_binary(token) and token != "" ->
         case Keyring.encrypt(token) do
-          {:ok, enc} -> Ecto.Changeset.put_change(changeset, :token_enc, enc)
-          {:error, :no_key} -> changeset
+          {:ok, enc} ->
+            Ecto.Changeset.put_change(changeset, :token_enc, enc)
+
+          {:error, reason} ->
+            if reason != :no_key,
+              do: Logger.warning("VCS token saved without encrypted copy: #{inspect(reason)}")
+
+            changeset
         end
 
       _ ->
