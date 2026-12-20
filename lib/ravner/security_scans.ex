@@ -14,6 +14,55 @@ defmodule Ravner.SecurityScans do
   alias Ravner.SecurityScans.ScanFinding
   alias Ravner.SecurityScans.SecurityScan
 
+  # Watchdog window: a running scan older than this is stale and no longer blocks a start.
+  @stale_after_minutes 20
+  @security_tools ["light_scan", "security_scan"]
+
+  @doc """
+  Starts a security scan unless one is already running for the domain.
+
+  The domain row is locked for the duration of the check and insert, so two concurrent
+  starts (UI, API, background job) cannot both pass the check. Returns
+  `{:error, :already_running}` when a live scan exists. On success, subscribers of the
+  domain are told so an open card shows the new scan without a reload.
+  """
+  @spec start_scan(map()) ::
+          {:ok, SecurityScan.t()} | {:error, :already_running | Ecto.Changeset.t()}
+  def start_scan(%{domain_id: domain_id} = attrs) do
+    result =
+      Repo.transaction(fn ->
+        from(d in Domain, where: d.id == ^domain_id, lock: "FOR UPDATE")
+        |> Repo.one()
+
+        if live_security_scan_exists?(domain_id) do
+          Repo.rollback(:already_running)
+        else
+          case create_scan(attrs) do
+            {:ok, scan} -> scan
+            {:error, changeset} -> Repo.rollback(changeset)
+          end
+        end
+      end)
+
+    case result do
+      {:ok, scan} ->
+        broadcast_scan_changed(domain_id)
+        {:ok, scan}
+
+      {:error, reason} ->
+        {:error, reason}
+    end
+  end
+
+  defp live_security_scan_exists?(domain_id) do
+    stale_before = DateTime.add(DateTime.utc_now(), -@stale_after_minutes, :minute)
+
+    SecurityScan
+    |> where([s], s.domain_id == ^domain_id and s.status == "running")
+    |> where([s], s.tool in ^@security_tools and s.inserted_at >= ^stale_before)
+    |> Repo.exists?()
+  end
+
   @doc """
   Creates a new security scan.
   """
