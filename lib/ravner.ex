@@ -23,6 +23,7 @@ defmodule Ravner do
       Accounts.OidcClient,
       Accounts.Scope,
       Accounts.ScopeResolver,
+      Accounts.SsoPolicy,
       Accounts.User,
       Accounts.UserResource,
       ActivityLog,

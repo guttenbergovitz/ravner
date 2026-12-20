@@ -54,6 +54,9 @@ defmodule Ravner.Accounts do
     Repo.get_by(User, email: email)
   end
 
+  @doc "True when the user must log in through SSO and may not use a password."
+  defdelegate sso_enforced?(user), to: Ravner.Accounts.SsoPolicy, as: :enforced?
+
   @doc """
   Gets a user by email and password.
 
