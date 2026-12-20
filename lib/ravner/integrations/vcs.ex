@@ -112,8 +112,8 @@ defmodule Ravner.Integrations.VCS do
           token_type: db_integration.token_type || "workspace",
           repo_slug: db_integration.repo_slug,
           active_integration_id: db_integration.id,
-          token_configured?: is_binary(db_integration.token) and db_integration.token != "",
-          token_preview: mask_token(db_integration.token),
+          token_configured?: token_present?(db_integration),
+          token_preview: mask_token(Ravner.Crypto.TokenStore.read(db_integration)),
           active_integration: %{db_integration | token: nil}
         }
 
@@ -145,6 +145,11 @@ defmodule Ravner.Integrations.VCS do
           active_integration: nil
         }
     end
+  end
+
+  defp token_present?(integration) do
+    token = Ravner.Crypto.TokenStore.read(integration)
+    is_binary(token) and token != ""
   end
 
   @doc """
@@ -181,23 +186,17 @@ defmodule Ravner.Integrations.VCS do
       )
       |> Repo.one()
 
-    cond do
-      db_integration ->
-        %{
-          workspace: db_integration.workspace,
-          token: db_integration.token,
-          token_type: db_integration.token_type || "workspace",
-          repo_slug: db_integration.repo_slug,
-          app_password: db_integration.token,
-          settings: db_integration.settings || %{}
-        }
-
-      # 2. Env config fallback
-      env_config = get_env_credentials(provider_str) ->
-        env_config
-
-      true ->
-        nil
+    if db_integration do
+      %{
+        workspace: db_integration.workspace,
+        token: Ravner.Crypto.TokenStore.read(db_integration),
+        token_type: db_integration.token_type || "workspace",
+        repo_slug: db_integration.repo_slug,
+        app_password: Ravner.Crypto.TokenStore.read(db_integration),
+        settings: db_integration.settings || %{}
+      }
+    else
+      get_env_credentials(provider_str)
     end
   end
 

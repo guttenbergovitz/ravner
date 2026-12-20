@@ -51,6 +51,7 @@ defmodule RavnerWeb.AdminLive.SystemStatus do
     %{
       mailer: check_mailer(),
       database: check_database(),
+      token_encryption: Ravner.Crypto.TokenStore.status(),
       oban: check_oban(),
       tools: check_tools()
     }

@@ -394,4 +394,27 @@ defmodule RavnerWeb.DomainLive.IndexTest do
              |> render_change()
     end
   end
+
+  describe "single-row delete" do
+    test "an administrator deletes the domain", %{conn: conn} do
+      domain = DomainsFixtures.domain_fixture()
+      {:ok, view, _html} = live(conn, ~p"/domains")
+
+      render_hook(view, "delete", %{"id" => to_string(domain.id)})
+
+      assert Ravner.Repo.get(Ravner.Domains.Domain, domain.id) == nil
+    end
+
+    test "an editor gets a refusal and the domain stays", %{conn: _conn} do
+      domain = DomainsFixtures.domain_fixture()
+      editor = AccountsFixtures.user_fixture(%{role: :editor})
+      conn = build_conn() |> log_in_user(editor)
+
+      {:ok, view, _html} = live(conn, ~p"/domains")
+      html = render_hook(view, "delete", %{"id" => to_string(domain.id)})
+
+      assert html =~ "Only administrators can delete domains."
+      assert Ravner.Repo.get(Ravner.Domains.Domain, domain.id) != nil
+    end
+  end
 end

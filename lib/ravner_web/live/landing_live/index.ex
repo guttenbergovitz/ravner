@@ -100,8 +100,7 @@ defmodule RavnerWeb.LandingLive.Index do
 
     %{
       a11y_scanned: a11y_scanned,
-      a11y_compliant: a11y_compliant,
-      security_findings: security_findings
+      a11y_compliant: a11y_compliant
     } =
       Domains.landing_pulse_counts(
         Domains.dashboard_scannable_lifecycle_states(include_under_review?),
@@ -145,6 +144,9 @@ defmodule RavnerWeb.LandingLive.Index do
         [lifecycle_states: Domains.dashboard_scannable_lifecycle_states(include_under_review?)] ++
           scope_opts
       )
+
+    # Same canonical set the portfolio, compliance and domain views use.
+    security_findings = security.critical + security.high
 
     drift =
       DriftDetector.list_unacknowledged(5, [lifecycle_states: lifecycle_states] ++ scope_opts)

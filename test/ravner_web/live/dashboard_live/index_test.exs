@@ -141,4 +141,48 @@ defmodule RavnerWeb.DashboardLive.IndexTest do
       assert content =~ "Avg Uptime (30d)"
     end
   end
+
+  describe "critical threats tile" do
+    setup %{conn: conn} do
+      admin = AccountsFixtures.user_fixture(%{role: :admin})
+      {:ok, conn: log_in_user(conn, admin)}
+    end
+
+    test "says no critical threats only once the summary is loaded and empty", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/dashboard")
+      html = render_async(view)
+
+      assert html =~ "No critical threats"
+      refute html =~ "Checking threat data"
+      refute html =~ "Threat data unavailable"
+    end
+
+    test "a critical finding is shown as a review item, not as no threats", %{conn: conn} do
+      domain = DomainsFixtures.domain_fixture()
+
+      {:ok, scan} =
+        SecurityScans.create_scan(%{
+          domain_id: domain.id,
+          tool: "light_scan",
+          status: "completed",
+          target: domain.name,
+          summary: "1 finding detected"
+        })
+
+      {:ok, _} =
+        SecurityScans.create_finding(%{
+          security_scan_id: scan.id,
+          severity: "critical",
+          title: "Exposed secret",
+          target: "https://#{domain.name}/.env",
+          detail: %{"source" => "curated_probes", "category" => "secrets", "description" => "x"}
+        })
+
+      {:ok, view, _html} = live(conn, ~p"/dashboard")
+      html = render_async(view, 2_000)
+
+      assert html =~ "Review critical findings"
+      refute html =~ "No critical threats"
+    end
+  end
 end
