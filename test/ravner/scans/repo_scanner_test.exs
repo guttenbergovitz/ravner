@@ -343,4 +343,120 @@ defmodule Ravner.Scans.RepoScannerTest do
     assert length(SecurityScans.list_repository_vulnerabilities(repo.id)) == 1
     assert repo_cves.() == ["CVE-2024-00001"]
   end
+
+  describe "partial or failed manifest fetch never replaces prior results" do
+    @plug_vuln %{
+      {"plug", "1.14.0"} => [
+        %{
+          "id" => "GHSA-plug-partial-1",
+          "aliases" => ["CVE-2023-88888"],
+          "summary" => "Plug issue",
+          "affected" => [
+            %{
+              "package" => %{"name" => "plug", "ecosystem" => "Hex"},
+              "ranges" => [
+                %{
+                  "type" => "ECOSYSTEM",
+                  "events" => [%{"introduced" => "1.0.0"}, %{"fixed" => "1.14.1"}]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+
+    @good_lock ~s|%{\n  "plug": {:hex, :plug, "1.14.0", "hash", [:mix], [], "hexpm", "hash"}\n}\n|
+
+    defp stub_bitbucket_with_failing(files_map, failing_suffix, status) do
+      plug = fn conn ->
+        path = conn.request_path
+
+        cond do
+          String.ends_with?(path, "/" <> failing_suffix) ->
+            conn
+            |> Plug.Conn.put_resp_content_type("application/json")
+            |> Plug.Conn.send_resp(status, Jason.encode!(%{"error" => %{"message" => "boom"}}))
+
+          true ->
+            case Enum.find(files_map, fn {f, _} -> String.ends_with?(path, "/" <> f) end) do
+              {_, content} ->
+                conn
+                |> Plug.Conn.put_resp_content_type("text/plain")
+                |> Plug.Conn.send_resp(200, content)
+
+              nil ->
+                conn
+                |> Plug.Conn.put_resp_content_type("application/json")
+                |> Plug.Conn.send_resp(
+                  404,
+                  Jason.encode!(%{"error" => %{"message" => "Not found"}})
+                )
+            end
+        end
+      end
+
+      Application.put_env(:ravner, :bitbucket_req_opts, plug: plug)
+    end
+
+    defp create_partial_test_repo(admin, domain, slug) do
+      {:ok, repo} =
+        Inventory.create_project_repository(
+          %{
+            domain_id: domain.id,
+            url: "https://bitbucket.org/testorg/#{slug}",
+            provider: "bitbucket",
+            external_id: slug,
+            kind: "api"
+          },
+          actor: admin
+        )
+
+      repo
+    end
+
+    test "a failed lockfile fetch keeps prior CVEs and reports an error", %{
+      admin: admin,
+      domain: domain
+    } do
+      repo = create_partial_test_repo(admin, domain, "partial-fetch")
+
+      stub_bitbucket_files(%{"mix.lock" => @good_lock})
+      stub_osv_responses(@plug_vuln)
+      assert {:ok, _} = RepoScanner.scan_repository(repo.id)
+      assert [_] = SecurityScans.list_repository_vulnerabilities(repo.id)
+
+      stub_bitbucket_with_failing(%{}, "mix.lock", 500)
+      assert {:error, _} = RepoScanner.scan_repository(repo.id)
+
+      assert [_] = SecurityScans.list_repository_vulnerabilities(repo.id)
+      assert Repo.get!(Ravner.Inventory.ProjectRepository, repo.id).scan_status == "error"
+    end
+
+    test "an unparsable lockfile is not a clean result and keeps prior CVEs", %{
+      admin: admin,
+      domain: domain
+    } do
+      repo = create_partial_test_repo(admin, domain, "partial-parse")
+
+      stub_bitbucket_files(%{"mix.lock" => @good_lock})
+      stub_osv_responses(@plug_vuln)
+      assert {:ok, _} = RepoScanner.scan_repository(repo.id)
+      assert [_] = SecurityScans.list_repository_vulnerabilities(repo.id)
+
+      stub_bitbucket_files(%{"mix.lock" => "<<<garbage that is not a lockfile>>>"})
+      assert {:ok, _} = RepoScanner.scan_repository(repo.id)
+
+      # The unparsed lockfile makes the scan incomplete: it must never read as complete.
+      latest_scan =
+        Repo.one!(
+          from s in Ravner.Scans.ProjectRepositoryScan,
+            where: s.project_repository_id == ^repo.id,
+            order_by: [desc: s.id],
+            limit: 1
+        )
+
+      refute latest_scan.completeness == "complete"
+    end
+  end
 end

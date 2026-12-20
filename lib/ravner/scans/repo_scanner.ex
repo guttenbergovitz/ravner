@@ -139,7 +139,7 @@ defmodule Ravner.Scans.RepoScanner do
           {:cont, {:ok, acc ++ parsed}}
 
         {:error, reason} ->
-          if String.contains?(reason, "not found") do
+          if VCS.file_absent_error?({:error, reason}) do
             {:cont, {:ok, acc}}
           else
             {:halt, {:error, reason}}
@@ -272,7 +272,7 @@ defmodule Ravner.Scans.RepoScanner do
             {[{path, content} | files], gaps}
 
           {:error, reason} ->
-            if String.contains?(reason, "not found") do
+            if VCS.file_absent_error?({:error, reason}) do
               {files, gaps}
             else
               {files, gaps ++ ["#{path}: could not be fetched (#{reason})"]}
@@ -293,7 +293,7 @@ defmodule Ravner.Scans.RepoScanner do
           {:cont, {:ok, [{filename, content} | acc]}}
 
         {:error, reason} ->
-          if String.contains?(reason, "not found") do
+          if VCS.file_absent_error?({:error, reason}) do
             {:cont, {:ok, acc}}
           else
             {:halt, {:error, reason}}
