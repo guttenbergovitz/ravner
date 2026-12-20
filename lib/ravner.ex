@@ -55,6 +55,7 @@ defmodule Ravner do
       Governance.RiskScore,
       Governance.RiskSnapshots,
       Governance.VersionActor,
+      Governance.Impersonation,
       Workers.WeeklyExecutiveDigestWorker,
       Integrations.ExternalTicket,
       Integrations.IssueTracker,
