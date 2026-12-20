@@ -1,10 +1,11 @@
 defmodule Ravner.Scans.Http do
-  # Probe responses are capped so a huge body cannot exhaust memory.
-  @max_probe_body_bytes 1_000_000
   @moduledoc """
   HTTP/Deep scanning using Req, Katana and native Wappalyzer fingerprinting
   (`Ravner.Scans.TechFingerprint`).
   """
+
+  # Probe responses are capped so a huge body cannot exhaust memory.
+  @max_probe_body_bytes 1_000_000
 
   require Logger
 
