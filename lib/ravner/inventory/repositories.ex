@@ -149,7 +149,8 @@ defmodule Ravner.Inventory.Repositories do
   @spec list_affected_domain_ids_for_repository(ProjectRepository.t() | integer()) :: [integer()]
   def list_affected_domain_ids_for_repository(%ProjectRepository{
         id: repo_id,
-        domain_id: direct_id
+        domain_id: direct_id,
+        project_id: project_id
       }) do
     app_ids_query =
       from(ar in ApplicationRepository,
@@ -169,7 +170,22 @@ defmodule Ravner.Inventory.Repositories do
       |> select([d], d.id)
       |> Repo.all()
 
-    ([direct_id] ++ m2m_domain_ids ++ legacy_domain_ids)
+    # Project fallback (ADR 0012): a repo with no domain and no application link is
+    # resolved onto every domain of its project, so it affects all of them.
+    fallback_domain_ids =
+      if is_nil(direct_id) and not is_nil(project_id) and
+           not Repo.exists?(
+             from(ar in ApplicationRepository, where: ar.project_repository_id == ^repo_id)
+           ) do
+        Ravner.Domains.Domain
+        |> where([d], d.project_id == ^project_id)
+        |> select([d], d.id)
+        |> Repo.all()
+      else
+        []
+      end
+
+    ([direct_id] ++ m2m_domain_ids ++ legacy_domain_ids ++ fallback_domain_ids)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
   end
@@ -206,19 +222,22 @@ defmodule Ravner.Inventory.Repositories do
     mount_path = normalize_mount_path(Keyword.get(opts, :mount_path, "/"))
     role = Keyword.get(opts, :role, "primary")
 
-    ApplicationDomain
-    |> Ash.Changeset.for_create(
-      :create,
-      %{
-        application_id: application_id,
-        domain_id: domain_id,
-        mount_path: mount_path,
-        role: role
-      },
-      actor: actor
-    )
-    |> Ash.create()
-    |> normalize_join_result()
+    result =
+      ApplicationDomain
+      |> Ash.Changeset.for_create(
+        :create,
+        %{
+          application_id: application_id,
+          domain_id: domain_id,
+          mount_path: mount_path,
+          role: role
+        },
+        actor: actor
+      )
+      |> Ash.create()
+      |> normalize_join_result()
+
+    recalc_on_success(result, [domain_id])
   end
 
   @spec unlink_application_domain(integer(), integer(), keyword()) :: :ok | {:error, term()}
@@ -240,16 +259,19 @@ defmodule Ravner.Inventory.Repositories do
         )
       end
 
-    case Ash.read(query, AshRunner.auth_opts()) do
-      {:ok, []} ->
-        {:error, :not_found}
+    result =
+      case Ash.read(query, AshRunner.auth_opts()) do
+        {:ok, []} ->
+          {:error, :not_found}
 
-      {:ok, joins} ->
-        destroy_application_domain_joins(joins, actor)
+        {:ok, joins} ->
+          destroy_application_domain_joins(joins, actor)
 
-      error ->
-        normalize_join_result(error)
-    end
+        error ->
+          normalize_join_result(error)
+      end
+
+    recalc_on_success(result, [domain_id])
   end
 
   @spec list_application_repositories(integer() | String.t()) :: [ProjectRepository.t()]
@@ -268,14 +290,16 @@ defmodule Ravner.Inventory.Repositories do
     actor = Keyword.get(opts, :actor)
     role = Keyword.get(opts, :role, "primary")
 
-    ApplicationRepository
-    |> Ash.Changeset.for_create(
-      :create,
-      %{application_id: application_id, project_repository_id: repository_id, role: role},
-      actor: actor
-    )
-    |> Ash.create()
-    |> normalize_join_result()
+    with_repo_recalc(repository_id, [application_id], fn ->
+      ApplicationRepository
+      |> Ash.Changeset.for_create(
+        :create,
+        %{application_id: application_id, project_repository_id: repository_id, role: role},
+        actor: actor
+      )
+      |> Ash.create()
+      |> normalize_join_result()
+    end)
   end
 
   @spec unlink_application_repository(integer(), integer(), keyword()) ::
@@ -283,19 +307,21 @@ defmodule Ravner.Inventory.Repositories do
   def unlink_application_repository(application_id, repository_id, opts \\ []) do
     actor = Keyword.get(opts, :actor)
 
-    case ApplicationRepository
-         |> Ash.Query.filter(
-           application_id == ^application_id and project_repository_id == ^repository_id
-         )
-         |> Ash.read_one(AshRunner.auth_opts()) do
-      {:ok, %ApplicationRepository{} = join} ->
-        join
-        |> Ash.destroy(actor: actor)
-        |> normalize_join_result()
+    with_repo_recalc(repository_id, [application_id], fn ->
+      case ApplicationRepository
+           |> Ash.Query.filter(
+             application_id == ^application_id and project_repository_id == ^repository_id
+           )
+           |> Ash.read_one(AshRunner.auth_opts()) do
+        {:ok, %ApplicationRepository{} = join} ->
+          join
+          |> Ash.destroy(actor: actor)
+          |> normalize_join_result()
 
-      _ ->
-        {:error, :not_found}
-    end
+        _ ->
+          {:error, :not_found}
+      end
+    end)
   end
 
   @spec get_primary_repository_for_domain(map()) :: ProjectRepository.t() | nil
@@ -439,28 +465,71 @@ defmodule Ravner.Inventory.Repositories do
   @spec update_project_repository(ProjectRepository.t(), map(), keyword()) ::
           {:ok, ProjectRepository.t()} | {:error, Ecto.Changeset.t() | atom()}
   def update_project_repository(%ProjectRepository{} = repo, attrs, opts \\ []) do
-    AshRunner.execute(
-      repo,
-      :update,
-      attrs,
-      opts,
-      ProjectRepository.changeset(repo, attrs),
-      "Ravner.Inventory"
-    )
+    with_repo_recalc(repo.id, [], fn ->
+      AshRunner.execute(
+        repo,
+        :update,
+        attrs,
+        opts,
+        ProjectRepository.changeset(repo, attrs),
+        "Ravner.Inventory"
+      )
+    end)
   end
 
   @spec delete_project_repository(ProjectRepository.t(), keyword()) ::
           {:ok, ProjectRepository.t()} | {:error, Ecto.Changeset.t() | atom()}
   def delete_project_repository(%ProjectRepository{} = repo, opts \\ []) do
-    AshRunner.execute(
-      repo,
-      :destroy,
-      %{},
-      opts,
-      ProjectRepository.changeset(repo, %{}),
-      "Ravner.Inventory"
-    )
+    with_repo_recalc(repo.id, [], fn ->
+      AshRunner.execute(
+        repo,
+        :destroy,
+        %{},
+        opts,
+        ProjectRepository.changeset(repo, %{}),
+        "Ravner.Inventory"
+      )
+    end)
   end
+
+  # Risk is derived from the repositories that resolve to a domain. Any change to that set
+  # (link, unlink, update, delete) recalculates every domain that resolved the repo before
+  # or after the change, so the grade never trails the data.
+  defp with_repo_recalc(repo_id, app_ids, fun) do
+    before = repo_affected_domains(repo_id) ++ app_domains(app_ids)
+    result = fun.()
+
+    if ok?(result) do
+      (before ++ repo_affected_domains(repo_id) ++ app_domains(app_ids))
+      |> Enum.uniq()
+      |> Enum.each(&Ravner.Governance.RiskScore.recalculate_for_domain/1)
+    end
+
+    result
+  end
+
+  defp recalc_on_success(result, domain_ids) do
+    if ok?(result),
+      do: Enum.each(Enum.uniq(domain_ids), &Ravner.Governance.RiskScore.recalculate_for_domain/1)
+
+    result
+  end
+
+  defp repo_affected_domains(nil), do: []
+  defp repo_affected_domains(repo_id), do: list_affected_domain_ids_for_repository(repo_id)
+
+  defp app_domains([]), do: []
+
+  defp app_domains(app_ids) do
+    ApplicationDomain
+    |> where([ad], ad.application_id in ^app_ids)
+    |> select([ad], ad.domain_id)
+    |> Repo.all()
+  end
+
+  defp ok?({:ok, _}), do: true
+  defp ok?(:ok), do: true
+  defp ok?(_), do: false
 
   @spec change_project_repository(ProjectRepository.t()) :: Ecto.Changeset.t()
   def change_project_repository(%ProjectRepository{} = repo \\ %ProjectRepository{}) do
