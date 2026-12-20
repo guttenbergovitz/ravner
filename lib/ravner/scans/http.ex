@@ -4,6 +4,9 @@ defmodule Ravner.Scans.Http do
   (`Ravner.Scans.TechFingerprint`).
   """
 
+  # Probe responses are capped so a huge body cannot exhaust memory.
+  @max_probe_body_bytes 1_000_000
+
   require Logger
 
   alias Ravner.Domains
@@ -22,6 +25,24 @@ defmodule Ravner.Scans.Http do
   defp server_tech_map, do: heuristics(:server_tech_map, %{})
   defp hosting_platform_headers, do: heuristics(:hosting_platform_headers, [])
 
+  @doc """
+  The URL that later scan phases (fingerprint, curated probes, TLS/headers, crawl) should
+  examine. A redirect that leaves the scanned domain keeps the scan on the scanned domain:
+  the foreign host's findings must never be stored against it.
+  """
+  @spec scan_target_url(String.t(), String.t() | nil) :: String.t()
+  def scan_target_url(domain_name, final_url) do
+    if is_binary(final_url) and not Ravner.Scans.external_redirect?(domain_name, final_url),
+      do: final_url,
+      else: "https://#{domain_name}"
+  end
+
+  # Headers, server and tech describe the foreign host the redirect landed on, not the
+  # scanned domain. Drop them; the redirect itself stays in `final_url`.
+  defp detach_foreign_content(data) do
+    %{data | server_header: nil, security_headers: nil, tech_stack: nil, hosting_platform: nil}
+  end
+
   @spec run_httpx_scan(integer()) :: {:ok, map()} | {:error, term()}
   def run_httpx_scan(domain_id) do
     domain = Domains.get_domain!(domain_id)
@@ -29,9 +50,13 @@ defmodule Ravner.Scans.Http do
 
     case do_httpx_scan(domain.name) do
       {:ok, data} ->
-        if Ravner.Scans.external_redirect?(domain.name, data.final_url) do
-          Ravner.ActivityLog.emit(:step, "External redirect detected → #{data.final_url}")
-        end
+        data =
+          if Ravner.Scans.external_redirect?(domain.name, data.final_url) do
+            Ravner.ActivityLog.emit(:step, "External redirect detected → #{data.final_url}")
+            detach_foreign_content(data)
+          else
+            data
+          end
 
         now = DateTime.utc_now()
 
@@ -199,7 +224,11 @@ defmodule Ravner.Scans.Http do
   defp deep_scan_target_url(domain_id, domain) do
     metadata = Domains.get_domain_metadata(domain_id)
 
-    [metadata && metadata.final_url, domain.url, "https://#{domain.name}"]
+    [
+      metadata && scan_target_url(domain.name, metadata.final_url),
+      domain.url,
+      "https://#{domain.name}"
+    ]
     |> Enum.find(&valid_url?/1)
   end
 
@@ -231,21 +260,33 @@ defmodule Ravner.Scans.Http do
   # The target URL is already the canonical landing URL, so no redirect
   # following is needed here — katana handles crawling separately.
   defp run_tech_fingerprint(target_url) do
-    case Req.get(target_url,
-           redirect: false,
-           retry: false,
-           decode_body: false,
-           receive_timeout: @tech_fingerprint_timeout
-         ) do
-      {:ok, response} ->
-        case Ravner.Scans.TechFingerprint.analyze(target_url, response) do
-          {:ok, evidence} -> {:ok, evidence}
-          {:error, :fingerprints_not_found} -> {:error, "technologies database not found"}
-          {:error, reason} -> {:error, reason}
+    case Ravner.Scans.TargetGuard.pin(target_url) do
+      {:ok, pinned_url, pin_opts} ->
+        req_opts =
+          Ravner.Scans.TargetGuard.merge_pin_opts(
+            [
+              redirect: false,
+              retry: false,
+              decode_body: false,
+              receive_timeout: @tech_fingerprint_timeout
+            ],
+            pin_opts
+          )
+
+        case Req.get(pinned_url, req_opts) do
+          {:ok, response} ->
+            case Ravner.Scans.TechFingerprint.analyze(target_url, response) do
+              {:ok, evidence} -> {:ok, evidence}
+              {:error, :fingerprints_not_found} -> {:error, "technologies database not found"}
+              {:error, reason} -> {:error, reason}
+            end
+
+          {:error, exception} ->
+            {:error, "tech fingerprint fetch failed: #{inspect(exception)}"}
         end
 
-      {:error, exception} ->
-        {:error, "tech fingerprint fetch failed: #{inspect(exception)}"}
+      {:error, reason} ->
+        {:error, {:blocked, reason}}
     end
   end
 
@@ -462,13 +503,33 @@ defmodule Ravner.Scans.Http do
     {:error, "Too many redirects after #{length(chain)} hops"}
   end
 
-  defp follow_redirects(url, chain, hops_left) do
-    case Req.get(url,
-           redirect: false,
-           retry: false,
-           receive_timeout: 8_000,
-           raw: false
-         ) do
+  defp follow_redirects(url, chain, hops_left), do: fetch_hop(url, chain, hops_left)
+
+  defp fetch_hop(url, chain, hops_left) do
+    # Pinned per hop: a redirect may land on a private address even when the scanned
+    # domain is public, and the connection goes where the address was checked.
+    case Ravner.Scans.TargetGuard.pin(url) do
+      {:ok, pinned_url, pin_opts} ->
+        req_opts =
+          [
+            redirect: false,
+            retry: false,
+            receive_timeout: 8_000,
+            raw: false,
+            into: Ravner.Scans.BodyLimit.capped(@max_probe_body_bytes)
+          ]
+          |> Keyword.merge(Application.get_env(:ravner, :http_probe_req_opts, []))
+          |> then(&Ravner.Scans.TargetGuard.merge_pin_opts(&1, pin_opts))
+
+        hop_result(Req.get(pinned_url, req_opts), url, chain, hops_left)
+
+      {:error, reason} ->
+        {:error, {:blocked, reason}}
+    end
+  end
+
+  defp hop_result(result, url, chain, hops_left) do
+    case result do
       {:ok, response} ->
         hop = %{url: url, status: response.status}
 

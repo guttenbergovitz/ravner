@@ -331,7 +331,8 @@ defmodule Ravner.Domains do
   Deletes domains by their IDs in bulk.
   ...
   """
-  @spec bulk_delete([integer()], keyword()) :: {:ok, integer()} | {:error, :actor_required}
+  @spec bulk_delete([integer()], keyword()) ::
+          {:ok, non_neg_integer()} | {:error, :actor_required | :forbidden | term()}
   def bulk_delete(ids, opts \\ []) when is_list(ids) do
     actor = Keyword.get(opts, :actor)
 
@@ -339,14 +340,15 @@ defmodule Ravner.Domains do
       {:error, :actor_required}
     else
       scope = Ravner.Accounts.Scope.for_user(actor)
-      permitted_ids = ids |> list_domains_by_ids(scope: scope) |> Enum.map(& &1.id)
 
-      {count, _} =
-        Domain
-        |> where([d], d.id in ^permitted_ids)
-        |> Repo.delete_all()
-
-      {:ok, count}
+      ids
+      |> list_domains_by_ids(scope: scope)
+      |> Enum.reduce_while({:ok, 0}, fn domain, {:ok, count} ->
+        case delete_domain(domain, actor: actor) do
+          {:ok, _} -> {:cont, {:ok, count + 1}}
+          {:error, reason} -> {:halt, {:error, reason}}
+        end
+      end)
     end
   end
 
@@ -748,11 +750,10 @@ defmodule Ravner.Domains do
   @spec list_renewals(keyword()) :: [Ravner.Domains.Renewals.renewal_item()]
   defdelegate list_renewals(opts \\ []), to: Ravner.Domains.Renewals
 
-  @doc "Returns aggregate scan compliance and security finding counts for the landing pulse dashboard."
+  @doc "Returns accessibility compliance counts from the latest completed scan of each domain."
   @spec landing_pulse_counts([atom()], keyword()) :: %{
           a11y_scanned: non_neg_integer(),
-          a11y_compliant: non_neg_integer(),
-          security_findings: non_neg_integer()
+          a11y_compliant: non_neg_integer()
         }
   defdelegate landing_pulse_counts(
                 lifecycle_states \\ [:priority, :active, :redirect_internal, :redirect_external],

@@ -22,6 +22,55 @@ defmodule RavnerWeb.DashboardLive.IndexTest do
       assert has_element?(view, "button[phx-value-tab='risks']")
     end
 
+    # Regression: a critical finding from an attached repository has no inserted_at.
+    # The Recent Threat Detections card used to crash formatting it.
+    test "security tab renders a critical repository finding without crashing", %{conn: conn} do
+      suffix = System.unique_integer([:positive])
+      admin = AccountsFixtures.user_fixture(%{role: :admin})
+
+      {:ok, org} =
+        Ravner.Inventory.create_organization(%{name: "rt-#{suffix}", slug: "rt-#{suffix}"},
+          actor: admin
+        )
+
+      {:ok, project} =
+        Ravner.Inventory.create_project(
+          %{name: "rt-#{suffix}", slug: "rt-#{suffix}", organization_id: org.id},
+          actor: admin
+        )
+
+      domain =
+        DomainsFixtures.domain_fixture(%{
+          name: "rt-#{suffix}.example.com",
+          project_id: project.id
+        })
+
+      {:ok, repo} =
+        Ravner.Inventory.create_project_repository(
+          %{
+            project_id: project.id,
+            url: "https://bitbucket.org/t/rt-#{suffix}",
+            provider: "bitbucket",
+            external_id: "rt-#{suffix}",
+            kind: "app",
+            last_scanned_at: DateTime.utc_now() |> DateTime.truncate(:second)
+          },
+          actor: admin
+        )
+
+      Ravner.RepoVulnFixtures.add_vuln!(repo.id, "critical")
+
+      {:ok, view, _html} = live(conn, ~p"/dashboard")
+
+      view
+      |> element("button[phx-click='select_tab'][phx-value-tab='security']")
+      |> render_click()
+
+      html = render_async(view, 5_000)
+      assert html =~ "Recent Threat Detections"
+      assert html =~ domain.name
+    end
+
     test "switches to security tab and displays threat posture", %{conn: conn} do
       domain = DomainsFixtures.domain_fixture(%{name: "sec-test.example.com"})
 
@@ -90,6 +139,50 @@ defmodule RavnerWeb.DashboardLive.IndexTest do
       content = render_async(view, 5_000)
       assert content =~ "Monitored"
       assert content =~ "Avg Uptime (30d)"
+    end
+  end
+
+  describe "critical threats tile" do
+    setup %{conn: conn} do
+      admin = AccountsFixtures.user_fixture(%{role: :admin})
+      {:ok, conn: log_in_user(conn, admin)}
+    end
+
+    test "says no critical threats only once the summary is loaded and empty", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/dashboard")
+      html = render_async(view)
+
+      assert html =~ "No critical threats"
+      refute html =~ "Checking threat data"
+      refute html =~ "Threat data unavailable"
+    end
+
+    test "a critical finding is shown as a review item, not as no threats", %{conn: conn} do
+      domain = DomainsFixtures.domain_fixture()
+
+      {:ok, scan} =
+        SecurityScans.create_scan(%{
+          domain_id: domain.id,
+          tool: "light_scan",
+          status: "completed",
+          target: domain.name,
+          summary: "1 finding detected"
+        })
+
+      {:ok, _} =
+        SecurityScans.create_finding(%{
+          security_scan_id: scan.id,
+          severity: "critical",
+          title: "Exposed secret",
+          target: "https://#{domain.name}/.env",
+          detail: %{"source" => "curated_probes", "category" => "secrets", "description" => "x"}
+        })
+
+      {:ok, view, _html} = live(conn, ~p"/dashboard")
+      html = render_async(view, 2_000)
+
+      assert html =~ "Review critical findings"
+      refute html =~ "No critical threats"
     end
   end
 end

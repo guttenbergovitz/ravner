@@ -48,12 +48,40 @@ defmodule Ravner.Notifications.WebhookDispatcher do
       private_host?(uri.host) ->
         {:error, "Private and loopback addresses are not allowed"}
 
+      resolves_to_private?(uri.host) ->
+        {:error, "Host resolves to a private address"}
+
       true ->
         {:ok, uri}
     end
   end
 
   def validate_url(_, _opts), do: {:error, "Invalid URL"}
+
+  # DNS names are checked by their resolved addresses, not only by literal text.
+  # A resolution failure is not blocked here: no connection can be made anyway.
+  defp resolves_to_private?(host) do
+    resolver = Application.get_env(:ravner, :webhook_host_resolver, &default_resolve/1)
+
+    case resolver.(host) do
+      {:ok, addrs} -> Enum.any?(addrs, &private_host?(to_string(:inet.ntoa(&1))))
+      {:error, _} -> false
+    end
+  end
+
+  defp default_resolve(host) do
+    charlist = String.to_charlist(host)
+
+    addrs =
+      Enum.flat_map([:inet, :inet6], fn family ->
+        case :inet.getaddrs(charlist, family) do
+          {:ok, found} -> found
+          {:error, _} -> []
+        end
+      end)
+
+    if addrs == [], do: {:error, :nxdomain}, else: {:ok, addrs}
+  end
 
   @doc """
   Dispatches an event notification to a webhook endpoint using `:req`.
@@ -85,7 +113,9 @@ defmodule Ravner.Notifications.WebhookDispatcher do
           receive_timeout: @timeout_ms,
           connect_options: [timeout: @timeout_ms],
           retry: :transient,
-          max_retries: @max_retries
+          max_retries: @max_retries,
+          # A redirect would send the signed payload to a target that was never validated.
+          redirect: false
         )
         |> Req.merge(req_opts)
 

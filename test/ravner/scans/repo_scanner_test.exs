@@ -68,12 +68,19 @@ defmodule Ravner.Scans.RepoScannerTest do
           |> Plug.Conn.send_resp(200, content)
 
         nil ->
-          conn
-          |> Plug.Conn.put_resp_content_type("application/json")
-          |> Plug.Conn.send_resp(
-            404,
-            Jason.encode!(%{"type" => "error", "error" => %{"message" => "Not found"}})
-          )
+          # Repository root is reachable; a 404 below it means the file is absent.
+          if String.contains?(path, "/src/") do
+            conn
+            |> Plug.Conn.put_resp_content_type("application/json")
+            |> Plug.Conn.send_resp(
+              404,
+              Jason.encode!(%{"type" => "error", "error" => %{"message" => "Not found"}})
+            )
+          else
+            conn
+            |> Plug.Conn.put_resp_content_type("application/json")
+            |> Plug.Conn.send_resp(200, Jason.encode!(%{"slug" => "stable-app"}))
+          end
       end
     end
 

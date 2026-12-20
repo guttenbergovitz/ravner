@@ -75,13 +75,17 @@ defmodule Ravner.Governance.Scoring do
           optional(:ports) => [integer()] | :unmeasured
         }
 
+  defp normalize_status(nil), do: :unmeasured
+  defp normalize_status(value), do: value
+
   @doc "The six dimensions, in report order."
   def dimensions, do: @dimensions
 
   @doc "Scores an input map. Missing keys count as `:unmeasured`."
   @spec score(input()) :: map()
   def score(input) do
-    status = Map.new(@dimensions, fn d -> {d, Map.get(input, d, :unmeasured)} end)
+    # nil is an absent reading, same as a missing key. It must not score as measured-clean.
+    status = Map.new(@dimensions, fn d -> {d, normalize_status(Map.get(input, d))} end)
 
     # Measured dimensions only: an unmeasured one has no entry and deducts nothing.
     points =

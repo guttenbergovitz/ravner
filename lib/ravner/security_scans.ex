@@ -14,6 +14,55 @@ defmodule Ravner.SecurityScans do
   alias Ravner.SecurityScans.ScanFinding
   alias Ravner.SecurityScans.SecurityScan
 
+  # Watchdog window: a running scan older than this is stale and no longer blocks a start.
+  @stale_after_minutes 20
+  @security_tools ["light_scan", "security_scan"]
+
+  @doc """
+  Starts a security scan unless one is already running for the domain.
+
+  The domain row is locked for the duration of the check and insert, so two concurrent
+  starts (UI, API, background job) cannot both pass the check. Returns
+  `{:error, :already_running}` when a live scan exists. On success, subscribers of the
+  domain are told so an open card shows the new scan without a reload.
+  """
+  @spec start_scan(map()) ::
+          {:ok, SecurityScan.t()} | {:error, :already_running | Ecto.Changeset.t()}
+  def start_scan(%{domain_id: domain_id} = attrs) do
+    result =
+      Repo.transaction(fn ->
+        from(d in Domain, where: d.id == ^domain_id, lock: "FOR UPDATE")
+        |> Repo.one()
+
+        if live_security_scan_exists?(domain_id) do
+          Repo.rollback(:already_running)
+        else
+          case create_scan(attrs) do
+            {:ok, scan} -> scan
+            {:error, changeset} -> Repo.rollback(changeset)
+          end
+        end
+      end)
+
+    case result do
+      {:ok, scan} ->
+        broadcast_scan_changed(domain_id)
+        {:ok, scan}
+
+      {:error, reason} ->
+        {:error, reason}
+    end
+  end
+
+  defp live_security_scan_exists?(domain_id) do
+    stale_before = DateTime.add(DateTime.utc_now(), -@stale_after_minutes, :minute)
+
+    SecurityScan
+    |> where([s], s.domain_id == ^domain_id and s.status == "running")
+    |> where([s], s.tool in ^@security_tools and s.inserted_at >= ^stale_before)
+    |> Repo.exists?()
+  end
+
   @doc """
   Creates a new security scan.
   """
@@ -296,6 +345,23 @@ defmodule Ravner.SecurityScans do
           gaps: Ravner.Scans.Coverage.gaps(coverage)
         }
     end
+  end
+
+  @doc """
+  Status and error of the most recent surface scan, whatever its outcome, or `nil`.
+
+  Lets the report say that the latest attempt failed even when an older scan completed.
+  """
+  @spec latest_surface_attempt(integer()) ::
+          %{status: String.t(), error_message: String.t() | nil} | nil
+  def latest_surface_attempt(domain_id) do
+    SecurityScan
+    |> where(domain_id: ^domain_id)
+    |> where([s], s.tool in @security_tools)
+    |> order_by(desc: :inserted_at, desc: :id)
+    |> limit(1)
+    |> select([s], %{status: s.status, error_message: s.error_message})
+    |> Repo.one()
   end
 
   @doc """
@@ -782,6 +848,7 @@ defmodule Ravner.SecurityScans do
   """
   @spec portfolio_security_summary(keyword()) :: %{
           scanned_domains_count: non_neg_integer(),
+          domains_total: non_neg_integer(),
           critical: non_neg_integer(),
           high: non_neg_integer(),
           medium: non_neg_integer(),
@@ -824,182 +891,148 @@ defmodule Ravner.SecurityScans do
         _ -> domain_filter
       end
 
-    sec_query =
-      from(s in SecurityScan,
-        where: s.status == "completed" and s.tool in @security_tools,
-        distinct: s.domain_id,
-        order_by: [asc: s.domain_id, desc: s.inserted_at, desc: s.id],
-        select: s.id
-      )
+    domain_ids = domain_filter |> order_by([d], asc: d.id) |> Repo.all()
 
-    sec_query = where(sec_query, [s], s.domain_id in subquery(domain_filter))
+    # One canonical set per domain (the same one the domain card and report use), so every
+    # surface that summarises the portfolio reports the same findings.
+    {per_domain_full, _seen} =
+      Enum.map_reduce(domain_ids, MapSet.new(), fn id, seen ->
+        full = unified_findings_for_domain(id)
+        fresh = Enum.reject(full, &MapSet.member?(seen, &1.id))
 
-    latest_sec_scan_ids = Repo.all(sec_query)
+        {{id, full, fresh}, MapSet.union(seen, MapSet.new(full, & &1.id))}
+      end)
 
-    breach_query =
-      from(s in SecurityScan,
-        where: s.status == "completed" and s.tool in @breach_tools,
-        distinct: s.domain_id,
-        order_by: [asc: s.domain_id, desc: s.inserted_at, desc: s.id],
-        select: s.id
-      )
+    # Per-domain views (risk, ranking) keep each domain's full set, as its card does.
+    full_per_domain = for {id, full, _fresh} <- per_domain_full, full != [], do: {id, full}
 
-    breach_query = where(breach_query, [s], s.domain_id in subquery(domain_filter))
+    # Totals count a repository shared by several domains once, in the first domain listing it.
+    unique_per_domain = for {id, _full, fresh} <- per_domain_full, fresh != [], do: {id, fresh}
 
-    latest_breach_scan_ids = Repo.all(breach_query)
-
-    all_active_scan_ids = Enum.uniq(latest_sec_scan_ids ++ latest_breach_scan_ids)
-
-    default_summary = %{
-      scanned_domains_count: 0,
-      critical: 0,
-      high: 0,
-      medium: 0,
-      low: 0,
-      info: 0,
-      total_findings: 0,
-      domains_at_risk_count: 0,
-      exposed_secrets_count: 0,
-      breach_findings_count: 0,
-      top_vulnerable_domains: [],
-      recent_critical_findings: []
-    }
-
-    if all_active_scan_ids == [] do
-      default_summary
-    else
-      build_portfolio_summary(all_active_scan_ids, latest_breach_scan_ids)
-    end
+    build_portfolio_summary(unique_per_domain, full_per_domain, domain_ids)
   end
 
-  defp build_portfolio_summary(all_active_scan_ids, latest_breach_scan_ids) do
+  defp build_portfolio_summary(unique_per_domain, full_per_domain, domain_ids) do
+    all = for {id, findings} <- unique_per_domain, f <- findings, do: {id, f}
+
+    counts = Enum.frequencies_by(all, fn {_id, f} -> severity_key(f) end)
+    count = fn key -> Map.get(counts, key, 0) end
+
+    names =
+      case Enum.map(full_per_domain, &elem(&1, 0)) do
+        [] ->
+          %{}
+
+        ids ->
+          from(d in Domain, where: d.id in ^ids, select: {d.id, d.name})
+          |> Repo.all()
+          |> Map.new()
+      end
+
     scanned_domains_count =
       from(s in SecurityScan,
-        where: s.id in ^all_active_scan_ids,
-        select: count(s.domain_id, :distinct)
-      )
-      |> Repo.one() || 0
-
-    severity_counts =
-      from(f in ScanFinding,
-        where: f.security_scan_id in ^all_active_scan_ids,
-        group_by: f.severity,
-        select: {f.severity, count(f.id)}
-      )
-      |> Repo.all()
-      |> Map.new(fn {sev, cnt} -> {String.downcase(sev || "info"), cnt} end)
-
-    critical = Map.get(severity_counts, "critical", 0)
-    high = Map.get(severity_counts, "high", 0)
-    medium = Map.get(severity_counts, "medium", 0)
-    low = Map.get(severity_counts, "low", 0)
-    info = Map.get(severity_counts, "info", 0)
-    total_findings = critical + high + medium + low + info
-
-    domains_at_risk_count =
-      from(f in ScanFinding,
-        join: s in assoc(f, :security_scan),
-        where: f.security_scan_id in ^all_active_scan_ids and f.severity in ["critical", "high"],
-        select: count(s.domain_id, :distinct)
-      )
-      |> Repo.one() || 0
-
-    exposed_secrets_count =
-      from(f in ScanFinding,
         where:
-          f.security_scan_id in ^all_active_scan_ids and
-            (ilike(f.title, ^"%exposed%") or ilike(f.title, ^"%secret%") or
-               ilike(f.title, ^"%.env%") or ilike(f.title, ^"%.git%")),
-        select: count(f.id)
+          s.domain_id in ^domain_ids and s.status == "completed" and s.tool in @security_tools,
+        select: count(s.domain_id, :distinct)
       )
       |> Repo.one() || 0
 
     breach_findings_count =
-      if latest_breach_scan_ids != [] do
-        from(f in ScanFinding,
-          where: f.security_scan_id in ^latest_breach_scan_ids,
-          select: count(f.id)
-        )
-        |> Repo.one() || 0
-      else
-        0
+      from(s in SecurityScan,
+        where: s.domain_id in ^domain_ids and s.status == "completed" and s.tool in @breach_tools,
+        distinct: s.domain_id,
+        order_by: [asc: s.domain_id, desc: s.inserted_at, desc: s.id],
+        select: s.id
+      )
+      |> Repo.all()
+      |> case do
+        [] ->
+          0
+
+        ids ->
+          from(f in ScanFinding, where: f.security_scan_id in ^ids, select: count(f.id))
+          |> Repo.one() || 0
       end
 
     top_vulnerable_domains =
-      from(f in ScanFinding,
-        join: s in assoc(f, :security_scan),
-        join: d in assoc(s, :domain),
-        where:
-          f.security_scan_id in ^all_active_scan_ids and
-            f.severity in ["critical", "high", "medium"],
-        group_by: [d.id, d.name],
-        select: %{
-          domain_id: d.id,
-          domain_name: d.name,
-          critical_count: count(fragment("CASE WHEN ? = 'critical' THEN 1 END", f.severity)),
-          high_count: count(fragment("CASE WHEN ? = 'high' THEN 1 END", f.severity)),
-          medium_count: count(fragment("CASE WHEN ? = 'medium' THEN 1 END", f.severity)),
-          risk_weight:
-            sum(
-              fragment(
-                "CASE WHEN ? = 'critical' THEN 10 WHEN ? = 'high' THEN 5 ELSE 1 END",
-                f.severity,
-                f.severity
-              )
-            )
-        },
-        order_by: [
-          desc:
-            sum(
-              fragment(
-                "CASE WHEN ? = 'critical' THEN 10 WHEN ? = 'high' THEN 5 ELSE 1 END",
-                f.severity,
-                f.severity
-              )
-            )
-        ],
-        limit: 10
-      )
-      |> Repo.all()
+      full_per_domain
+      |> Enum.map(fn {id, findings} ->
+        sevs = Enum.map(findings, &severity_key/1)
+
+        %{
+          domain_id: id,
+          domain_name: Map.get(names, id),
+          critical_count: Enum.count(sevs, &(&1 == "critical")),
+          high_count: Enum.count(sevs, &(&1 == "high")),
+          medium_count: Enum.count(sevs, &(&1 == "medium")),
+          risk_weight: Enum.sum(Enum.map(sevs, &risk_weight/1))
+        }
+      end)
+      |> Enum.filter(&(&1.risk_weight > 0))
+      |> Enum.sort_by(& &1.risk_weight, :desc)
+      |> Enum.take(10)
 
     recent_critical_findings =
-      from(f in ScanFinding,
-        join: s in assoc(f, :security_scan),
-        join: d in assoc(s, :domain),
-        where:
-          f.security_scan_id in ^all_active_scan_ids and
-            f.severity in ["critical", "high"],
-        order_by: [desc: f.inserted_at, desc: f.id],
-        limit: 8,
-        select: %{
+      all
+      |> Enum.filter(fn {_id, f} -> severity_key(f) in ["critical", "high"] end)
+      |> Enum.sort_by(fn {_id, f} -> {severity_rank_key(f), -inserted_ts(f)} end)
+      |> Enum.take(8)
+      |> Enum.map(fn {id, f} ->
+        %{
           id: f.id,
           title: f.title,
           severity: f.severity,
-          target: f.target,
-          domain_id: d.id,
-          domain_name: d.name,
-          inserted_at: f.inserted_at
+          target: Map.get(f, :target),
+          domain_id: id,
+          domain_name: Map.get(names, id),
+          inserted_at: Map.get(f, :inserted_at)
         }
-      )
-      |> Repo.all()
+      end)
 
     %{
       scanned_domains_count: scanned_domains_count,
-      critical: critical,
-      high: high,
-      medium: medium,
-      low: low,
-      info: info,
-      total_findings: total_findings,
-      domains_at_risk_count: domains_at_risk_count,
-      exposed_secrets_count: exposed_secrets_count,
+      domains_total: length(domain_ids),
+      critical: count.("critical"),
+      high: count.("high"),
+      medium: count.("medium"),
+      low: count.("low"),
+      info: count.("info"),
+      total_findings: length(all),
+      domains_at_risk_count:
+        Enum.count(full_per_domain, fn {_id, fs} ->
+          Enum.any?(fs, &(severity_key(&1) in ["critical", "high"]))
+        end),
+      exposed_secrets_count: Enum.count(all, fn {_id, f} -> exposed_secret?(f) end),
       breach_findings_count: breach_findings_count,
       top_vulnerable_domains: top_vulnerable_domains,
       recent_critical_findings: recent_critical_findings
     }
   end
 
-  # ─── Repository Vulnerabilities (SCA) ────────────────────────────────────────
+  defp severity_key(f), do: String.downcase(to_string(f.severity || "info"))
+
+  defp severity_rank_key(f),
+    do: Enum.find_index(["critical", "high"], &(&1 == severity_key(f))) || 9
+
+  defp risk_weight("critical"), do: 10
+  defp risk_weight("high"), do: 5
+  defp risk_weight("medium"), do: 1
+  defp risk_weight(_), do: 0
+
+  defp inserted_ts(f) do
+    case Map.get(f, :inserted_at) do
+      %DateTime{} = dt -> DateTime.to_unix(dt)
+      %NaiveDateTime{} = ndt -> ndt |> DateTime.from_naive!("Etc/UTC") |> DateTime.to_unix()
+      _ -> 0
+    end
+  end
+
+  # Repository secrets are identified by their source. Surface exposures (.env, .git) are
+  # still matched by title until the probes carry an explicit kind.
+  defp exposed_secret?(f) do
+    (f.detail || %{})["source"] == "repo_secrets" or
+      String.match?(f.title || "", ~r/exposed|secret|\.env|\.git/i)
+  end
 
   @doc """
   Lists all vulnerabilities detected for a specific project repository,

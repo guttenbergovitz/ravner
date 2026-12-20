@@ -91,3 +91,7 @@ config :phoenix_live_view,
 
 # Disable swoosh api client as it is only required for production adapters.
 config :swoosh, :api_client, false
+
+# Local convenience: API, MCP and /metrics accept requests without a token.
+# Ignored in :prod by RavnerWeb.Plugs.DevAccess regardless of this value.
+config :ravner, :allow_unauthenticated_dev, true

@@ -44,6 +44,18 @@ defmodule Ravner.Scans.RepoScanner do
   end
 
   def scan_repository(%ProjectRepository{} = repo, opts) do
+    result = run_repository_scan(repo, opts)
+
+    # Open security views (domain card, report) must follow a repo scan that did not start
+    # from them: admin, VCS panel, bulk, cron.
+    repo
+    |> Ravner.Inventory.affected_domain_ids()
+    |> Enum.each(&Ravner.SecurityScans.broadcast_scan_changed/1)
+
+    result
+  end
+
+  defp run_repository_scan(%ProjectRepository{} = repo, opts) do
     provider = repo.provider || VCS.detect_provider_from_url(repo.url)
     repo_slug = repo.external_id || VCS.extract_slug_from_url(repo.url)
     branch = repo.default_branch || "main"
@@ -200,7 +212,8 @@ defmodule Ravner.Scans.RepoScanner do
 
         Ravner.Notifications.dispatch_policy_alerts(updated_repo, vulnerability_attrs)
 
-        open = Enum.reject(vulnerability_attrs, & &1.accepted_risk)
+        # Accepted risk is labelled, not removed: it still counts as exposure in the stats below.
+        open = vulnerability_attrs
 
         duration_ms = System.monotonic_time(:millisecond) - scan_started_at
 

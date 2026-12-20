@@ -57,7 +57,6 @@ defmodule RavnerWeb.Plugs.RequireMcpAuth do
   @spec call(Plug.Conn.t(), keyword()) :: Plug.Conn.t()
   def call(conn, _opts) do
     configured_token = get_configured_token()
-    env = Application.fetch_env!(:ravner, :environment)
     provided_token = extract_token(conn)
 
     cond do
@@ -70,16 +69,16 @@ defmodule RavnerWeb.Plugs.RequireMcpAuth do
       is_binary(provided_token) and provided_token != "" ->
         authenticate_api_or_session_token(conn, provided_token)
 
-      env == :prod ->
-        Logger.warning("Rejected unauthenticated MCP request in production.")
-        unauthorized(conn, "MCP authentication token is required.")
-
       is_binary(configured_token) and configured_token != "" ->
         unauthorized(conn, "Missing MCP authentication token.")
 
-      true ->
-        # In dev or test environments when no token is configured, assign default service actor
+      RavnerWeb.Plugs.DevAccess.bypass_enabled?() ->
+        RavnerWeb.Plugs.DevAccess.warn_bypass("MCP")
         Ash.PlugHelpers.set_actor(conn, @system_service_actor)
+
+      true ->
+        Logger.warning("Rejected unauthenticated MCP request: no token configured.")
+        unauthorized(conn, "MCP authentication token is required.")
     end
   end
 

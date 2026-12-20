@@ -145,7 +145,7 @@ defmodule Ravner.Scans.SecurityRunner do
   end
 
   defp create_security_scan(domain_id, tool, target) do
-    case SecurityScans.create_scan(%{
+    case SecurityScans.start_scan(%{
            domain_id: domain_id,
            tool: tool,
            status: "running",
@@ -154,6 +154,9 @@ defmodule Ravner.Scans.SecurityRunner do
          }) do
       {:ok, scan} ->
         {:ok, scan}
+
+      {:error, :already_running} ->
+        {:error, "A security scan is already running for this domain."}
 
       {:error, changeset} ->
         Logger.error("Failed to create security scan: #{inspect(changeset.errors)}")
@@ -247,8 +250,9 @@ defmodule Ravner.Scans.SecurityRunner do
 
   # Light: native HTTP probe + tech fingerprint + curated probes + CVE lookup + TLS/headers + port probe.
   defp run_light_pipeline(scan, domain_name, liveview_pid, deadline) do
-    with :ok <- check_deadline(deadline),
-         {probe_output, probe_metadata, target_url} <-
+    with :ok <- check_target(domain_name),
+         :ok <- check_deadline(deadline),
+         {probe_output, probe_metadata, target_url, http_phase} <-
            light_phase_http_probe(scan, domain_name, liveview_pid),
          :ok <- check_deadline(deadline),
          :ok <- light_phase_fingerprint(scan, target_url, liveview_pid),
@@ -258,10 +262,10 @@ defmodule Ravner.Scans.SecurityRunner do
          :ok <- check_deadline(deadline),
          {:ok, cve_findings, cve_phase} <- light_phase_cve_lookup(scan, domain_name, liveview_pid),
          :ok <- check_deadline(deadline),
-         {:ok, tls_header_findings} <-
+         {:ok, tls_header_findings, tls_phase} <-
            light_phase_tls_headers(scan, domain_name, probe_metadata, target_url, liveview_pid),
          :ok <- check_deadline(deadline),
-         {:ok, open_ports, port_findings} <-
+         {:ok, open_ports, port_findings, port_phase} <-
            light_phase_port_probe(scan, domain_name, probe_metadata, liveview_pid) do
       all_findings =
         port_findings ++ cve_findings ++ curated_findings ++ tls_header_findings
@@ -270,10 +274,11 @@ defmodule Ravner.Scans.SecurityRunner do
         probe_metadata
         |> Map.put(:open_ports, open_ports)
         |> Map.put(:last_security_scan_at, DateTime.utc_now())
+        |> maybe_put_ports_scanned(port_phase)
 
       persist_metadata(scan.domain_id, metadata_attrs)
 
-      coverage = light_coverage(cve_phase, curated_phase)
+      coverage = light_coverage(http_phase, cve_phase, curated_phase, tls_phase, port_phase)
 
       summary_parts =
         [
@@ -281,6 +286,18 @@ defmodule Ravner.Scans.SecurityRunner do
           if(cve_phase["status"] != "ok", do: "CVE check #{cve_phase["status"]}", else: nil),
           if(curated_phase["status"] != "ok",
             do: "exposure probes #{curated_phase["status"]}",
+            else: nil
+          ),
+          if(http_phase["status"] != "ok",
+            do: "HTTP probe #{http_phase["status"]}",
+            else: nil
+          ),
+          if(tls_phase["status"] != "ok",
+            do: "TLS/header audit #{tls_phase["status"]}",
+            else: nil
+          ),
+          if(port_phase["status"] != "ok",
+            do: "port probe #{port_phase["status"]}",
             else: nil
           ),
           if(curated_findings != [], do: "#{length(curated_findings)} exposures", else: nil),
@@ -302,15 +319,18 @@ defmodule Ravner.Scans.SecurityRunner do
     else
       {:error, :deadline_exceeded} ->
         fail_scan(scan, "scan exceeded 5 minute deadline", liveview_pid)
+
+      {:error, reason} ->
+        fail_scan(scan, reason, liveview_pid)
     end
   end
 
   defp light_phase_http_probe(scan, domain_name, liveview_pid) do
     Ravner.ActivityLog.emit(:step, "Security (light) — HTTP probe #{domain_name}…")
     send_progress(scan.id, 15, liveview_pid)
-    {probe_output, probe_metadata} = run_http_probe(scan)
-    target_url = probe_metadata[:final_url] || "https://#{domain_name}"
-    {probe_output, probe_metadata, target_url}
+    {probe_output, probe_metadata, http_phase} = run_http_probe(scan)
+    target_url = Ravner.Scans.Http.scan_target_url(domain_name, probe_metadata[:final_url])
+    {probe_output, probe_metadata, target_url, http_phase}
   end
 
   defp light_phase_fingerprint(scan, target_url, liveview_pid) do
@@ -329,12 +349,23 @@ defmodule Ravner.Scans.SecurityRunner do
     send_progress(scan.id, 45, liveview_pid)
 
     case Ravner.Scans.CuratedProbes.probe(target_url) do
-      {:ok, curated_findings} ->
+      {:ok, curated_findings, %{probes: total, failed: failed}} ->
         Enum.each(curated_findings, fn f ->
           Ravner.ActivityLog.emit(:step, "  🚨 [#{f.severity}] #{f.title}")
         end)
 
-        {:ok, curated_findings, %{"status" => "ok"}}
+        status =
+          cond do
+            failed == 0 -> "ok"
+            failed == total -> "error"
+            true -> "partial"
+          end
+
+        if failed > 0,
+          do: Ravner.ActivityLog.emit(:step, "#{failed} of #{total} exposure probes did not run")
+
+        {:ok, curated_findings,
+         %{"status" => status, "failed_probes" => failed, "total_probes" => total}}
 
       {:error, reason} ->
         # A failed probe run is not "no exposures": record the phase as errored so the
@@ -381,15 +412,15 @@ defmodule Ravner.Scans.SecurityRunner do
 
   # Phases other than CVE and curated probes are recorded as ok: the runner does not yet
   # record their internal failures per phase, so a gap there is not visible in the coverage record.
-  defp light_coverage(cve_phase, curated_phase) do
+  defp light_coverage(http_phase, cve_phase, curated_phase, tls_phase, port_phase) do
     %{
       "mode" => "light",
       "phases" => %{
-        "http_probe" => %{"status" => "ok"},
+        "http_probe" => http_phase,
         "curated_probes" => curated_phase,
         "cve" => cve_phase,
-        "tls_headers" => %{"status" => "ok"},
-        "port_probe" => %{"status" => "ok"}
+        "tls_headers" => tls_phase,
+        "port_probe" => port_phase
       }
     }
   end
@@ -402,20 +433,31 @@ defmodule Ravner.Scans.SecurityRunner do
 
     send_progress(scan.id, 80, liveview_pid)
 
-    {:ok, tls_header_findings} =
-      Ravner.Scans.TlsHeaderAudit.audit(domain_name,
-        headers: probe_metadata[:headers],
-        final_url: target_url
-      )
+    case Ravner.Scans.TlsHeaderAudit.audit(domain_name,
+           headers: probe_metadata[:headers],
+           final_url: target_url
+         ) do
+      {:ok, tls_header_findings} ->
+        Enum.each(tls_header_findings, fn f ->
+          if f.severity in ["critical", "high"] do
+            Ravner.ActivityLog.emit(:step, "  🚨 [#{f.severity}] #{f.title}")
+          end
+        end)
 
-    Enum.each(tls_header_findings, fn f ->
-      if f.severity in ["critical", "high"] do
-        Ravner.ActivityLog.emit(:step, "  🚨 [#{f.severity}] #{f.title}")
-      end
-    end)
+        {:ok, tls_header_findings, %{"status" => "ok"}}
 
-    {:ok, tls_header_findings}
+      {:error, reason} ->
+        # The audit did not run: keep previous TLS/header findings, do not report clean.
+        Ravner.ActivityLog.emit(:step, "TLS & header audit failed — result unverified")
+        {:ok, [], %{"status" => "error", "reason" => to_string(reason)}}
+    end
   end
+
+  # Ports count as measured only when the port probe succeeded.
+  defp maybe_put_ports_scanned(attrs, %{"status" => "ok"}),
+    do: Map.put(attrs, :ports_scanned_at, DateTime.utc_now())
+
+  defp maybe_put_ports_scanned(attrs, _phase), do: attrs
 
   defp light_phase_port_probe(scan, domain_name, probe_metadata, liveview_pid) do
     Ravner.ActivityLog.emit(:step, "Security (light) — Probing ports & sensitive services…")
@@ -423,14 +465,20 @@ defmodule Ravner.Scans.SecurityRunner do
 
     base_ports = extract_port_from_url(probe_metadata[:final_url])
 
-    {:ok, open_ports, port_findings} =
-      Ravner.Scans.PortProbe.probe(domain_name, base_ports: base_ports)
+    case Ravner.Scans.PortProbe.probe(domain_name, base_ports: base_ports) do
+      {:ok, open_ports, port_findings} ->
+        Enum.each(port_findings, fn f ->
+          Ravner.ActivityLog.emit(:step, "  🚨 [#{f.severity}] #{f.title}")
+        end)
 
-    Enum.each(port_findings, fn f ->
-      Ravner.ActivityLog.emit(:step, "  🚨 [#{f.severity}] #{f.title}")
-    end)
+        {:ok, open_ports, port_findings, %{"status" => "ok"}}
 
-    {:ok, open_ports, port_findings}
+      {:error, reason} ->
+        # Ports were not probed: keep the base port, do not report the service as clean.
+        Ravner.ActivityLog.emit(:step, "Port probe failed — result unverified")
+
+        {:ok, base_ports, [], %{"status" => "error", "reason" => to_string(reason)}}
+    end
   end
 
   defp maybe_sync_light_tech_evidence(domain_id, target_url) do
@@ -466,12 +514,22 @@ defmodule Ravner.Scans.SecurityRunner do
       :ok
   end
 
+  # Private, loopback and metadata targets are refused before any tool runs. The external
+  # tools (naabu, nuclei, katana) resolve names themselves, so they cannot be pinned here.
+  defp check_target(domain_name) do
+    case Ravner.Scans.TargetGuard.check("https://#{domain_name}") do
+      :ok -> :ok
+      {:error, reason} -> {:error, "target refused: #{reason}"}
+    end
+  end
+
   # Heavy: full pipeline with naabu port discovery + nuclei.
   defp run_heavy_pipeline(scan, domain_name, liveview_pid, deadline) do
     config = Ravner.ScanConfig.get()
     active_scanner = config.security_scanner
 
-    with :ok <- check_deadline(deadline),
+    with :ok <- check_target(domain_name),
+         :ok <- check_deadline(deadline),
          :ok <- check_binary("naabu"),
          :ok <- check_binary(active_scanner) do
       run_pipeline(scan, domain_name, liveview_pid, config, deadline)
@@ -487,7 +545,7 @@ defmodule Ravner.Scans.SecurityRunner do
   defp run_pipeline(scan, domain_name, liveview_pid, config, deadline) do
     Ravner.ActivityLog.emit(:step, "Security — HTTP fingerprinting #{domain_name}…")
     send_progress(scan.id, 10, liveview_pid)
-    {httpx_output, httpx_metadata} = run_http_probe(scan)
+    {httpx_output, httpx_metadata, http_phase} = run_http_probe(scan)
     log_detected_http_tech(httpx_metadata)
 
     active_scanner = config.security_scanner
@@ -508,12 +566,14 @@ defmodule Ravner.Scans.SecurityRunner do
         httpx_metadata
         |> Map.put(:open_ports, ports)
         |> Map.put(:last_security_scan_at, DateTime.utc_now())
+        |> Map.put(:ports_scanned_at, DateTime.utc_now())
 
       persist_metadata(scan.domain_id, metadata_attrs)
 
       coverage = %{
         "mode" => "heavy",
         "phases" => %{
+          "http_probe" => http_phase,
           "naabu" => %{"status" => "ok"},
           "scanner" => %{"status" => "ok", "name" => active_scanner}
         }
@@ -628,8 +688,8 @@ defmodule Ravner.Scans.SecurityRunner do
 
   defp run_http_probe(scan) do
     case Ravner.Scans.Http.run_httpx_scan(scan.domain_id) do
-      {:ok, %{error: _}} ->
-        {"", %{}}
+      {:ok, %{error: reason}} ->
+        {"", %{}, http_phase_error(reason)}
 
       {:ok, data} ->
         raw =
@@ -648,14 +708,28 @@ defmodule Ravner.Scans.SecurityRunner do
           }
           |> drop_empty()
 
-        {raw, metadata}
+        {raw, metadata, %{"status" => "ok"}}
 
-      {:error, _reason} ->
-        {"", %{}}
+      {:error, reason} ->
+        {"", %{}, http_phase_error(reason)}
     end
   end
 
+  # The HTTP probe did not run: the scan continues without its data, so the phase is
+  # recorded as an error and the scan is not reported as complete.
+  defp http_phase_error(reason) do
+    %{"status" => "error", "reason" => if(is_binary(reason), do: reason, else: inspect(reason))}
+  end
+
   defp run_naabu(domain_name) do
+    if Ravner.Scans.valid_hostname?(domain_name) do
+      do_run_naabu(domain_name)
+    else
+      {:error, "naabu target is not a valid hostname"}
+    end
+  end
+
+  defp do_run_naabu(domain_name) do
     args = [
       "-host",
       domain_name,
@@ -750,7 +824,17 @@ defmodule Ravner.Scans.SecurityRunner do
 
   # ─── Scan lifecycle helpers ───────────────────────────────────────────────
 
+  # Raw tool output is kept for debugging. Cap it so one scan cannot write megabytes.
+  @max_raw_output_bytes 200_000
+
+  defp truncate_raw(raw) when is_binary(raw) and byte_size(raw) > @max_raw_output_bytes,
+    do: binary_part(raw, 0, @max_raw_output_bytes)
+
+  defp truncate_raw(raw), do: raw
+
   defp finalize_scan(scan, findings, raw_output, summary, liveview_pid, coverage \\ nil) do
+    raw_output = truncate_raw(raw_output)
+
     # Wrap update + findings insert in a transaction to ensure atomicity
     result =
       Repo.transaction(fn ->

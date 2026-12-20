@@ -54,6 +54,9 @@ defmodule Ravner.Accounts do
     Repo.get_by(User, email: email)
   end
 
+  @doc "True when the user must log in through SSO and may not use a password."
+  defdelegate sso_enforced?(user), to: Ravner.Accounts.SsoPolicy, as: :enforced?
+
   @doc """
   Gets a user by email and password.
 
@@ -144,6 +147,21 @@ defmodule Ravner.Accounts do
   end
 
   ## Settings
+
+  @doc """
+  Records the start of an administrator masquerade session for the audit trail.
+  """
+  @spec record_masquerade_start(User.t(), User.t(), String.t() | nil) ::
+          {:ok, term()} | {:error, term()}
+  def record_masquerade_start(admin, target, ip),
+    do: Ravner.Accounts.MasqueradeSession.record_start(admin, target, ip)
+
+  @doc """
+  Closes all open masquerade sessions of an administrator.
+  """
+  @spec record_masquerade_end(integer()) :: non_neg_integer()
+  def record_masquerade_end(admin_id),
+    do: Ravner.Accounts.MasqueradeSession.record_end(admin_id)
 
   @doc """
   Checks whether the user is in sudo mode.
