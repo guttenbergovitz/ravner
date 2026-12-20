@@ -8,6 +8,7 @@ defmodule Mix.Tasks.Ravner.Crypto.Backfill do
       RAVNER_ENCRYPTION_KEY=... mix ravner.crypto.backfill
   """
 
+  use Boundary, top_level?: true, deps: [Ravner]
   use Mix.Task
 
   @impl Mix.Task

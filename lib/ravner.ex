@@ -17,6 +17,7 @@ defmodule Ravner do
     ],
     exports: [
       A11y,
+      Crypto.Backfill,
       Accounts,
       Accounts.ApiToken,
       Accounts.DeliveryHierarchy,
