@@ -558,6 +558,14 @@ defmodule Ravner.Scans.CuratedProbes do
         # Server-side failure or rate limit: the path was not checked.
         :error
 
+      {:ok, %Req.Response{status: status}} when status in [401, 403] ->
+        # Access refused (auth or WAF): the path was not verifiable, so it is not clean.
+        :error
+
+      {:error, _reason} ->
+        # Timeout, refused or reset connection: nothing was checked.
+        :error
+
       _ ->
         :clean
     end
