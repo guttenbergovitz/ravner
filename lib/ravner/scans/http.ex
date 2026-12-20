@@ -10,8 +10,6 @@ defmodule Ravner.Scans.Http do
   alias Ravner.SystemCommand
 
   @katana_timeout 180_000
-  # The probe reads title, headers and forms: a larger body is never needed.
-  @max_probe_body_bytes 1_000_000
   @tech_fingerprint_timeout 30_000
   @deep_url_limit 100
   @deep_js_limit 50
@@ -527,18 +525,8 @@ defmodule Ravner.Scans.Http do
     end
   end
 
-  defp fetch_hop(url, chain, hops_left) do
-    req_opts =
-      [
-        redirect: false,
-        retry: false,
-        receive_timeout: 8_000,
-        raw: false,
-        into: Ravner.Scans.BodyLimit.capped(@max_probe_body_bytes)
-      ]
-      |> Keyword.merge(Application.get_env(:ravner, :http_probe_req_opts, []))
-
-    case Req.get(url, req_opts) do
+  defp hop_result(result, url, chain, hops_left) do
+    case result do
       {:ok, response} ->
         hop = %{url: url, status: response.status}
 
@@ -571,6 +559,8 @@ defmodule Ravner.Scans.Http do
     end
   end
 
+  # Probe responses are capped so a huge body cannot exhaust memory.
+  @max_probe_body_bytes 1_000_000
   @max_redirect_stub_bytes 5_000
 
   defp maybe_extract_client_redirect(response, current_url, chain) do
