@@ -558,6 +558,7 @@ defmodule Ravner.Inventory do
           total: non_neg_integer(),
           scanned: non_neg_integer(),
           secrets_scanned: non_neg_integer(),
+          secrets_complete: non_neg_integer(),
           vulnerable: non_neg_integer(),
           cve_count: non_neg_integer(),
           critical_count: non_neg_integer(),

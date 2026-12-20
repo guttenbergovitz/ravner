@@ -27,11 +27,12 @@ defmodule Ravner.Governance.ComplianceCoverageTest do
     repo
   end
 
-  defp mark_secrets_scanned!(repo_id) do
+  # complete: the scan read every candidate file. An incomplete scan measured only part.
+  defp mark_secrets_scanned!(repo_id, complete \\ true) do
     now = DateTime.utc_now() |> DateTime.truncate(:second)
 
     from(r in ProjectRepository, where: r.id == ^repo_id)
-    |> Repo.update_all(set: [secrets_scanned_at: now])
+    |> Repo.update_all(set: [secrets_scanned_at: now, secrets_scan_complete: complete])
   end
 
   defp project_fixture(suffix) do
@@ -76,6 +77,22 @@ defmodule Ravner.Governance.ComplianceCoverageTest do
     control = Enum.find(eval.controls, &(&1.id == "secret_leakage"))
 
     assert control.status == :pass
+  end
+
+  test "secret leakage is partial when every repository was scanned but one only in part" do
+    suffix = System.unique_integer([:positive])
+    {admin, project} = project_fixture(suffix)
+
+    full = repo_fixture(project.id, admin, "f-#{suffix}")
+    partial = repo_fixture(project.id, admin, "p-#{suffix}")
+    mark_secrets_scanned!(full.id)
+    mark_secrets_scanned!(partial.id, false)
+
+    eval = ComplianceEvaluator.evaluate("all")
+    control = Enum.find(eval.controls, &(&1.id == "secret_leakage"))
+
+    assert control.status == :partial
+    assert control.evidence =~ "1 of 2 repo(s)"
   end
 
   test "an empty population is not assessed, never a pass" do

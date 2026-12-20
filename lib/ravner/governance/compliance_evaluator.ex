@@ -335,7 +335,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
         cond do
           repo_stats.secrets_scanned == 0 -> :not_assessed
           secrets > 0 -> :fail
-          repo_stats.secrets_scanned < repo_stats.total -> :partial
+          repo_stats.secrets_complete < repo_stats.total -> :partial
           true -> :pass
         end,
       evidence:
@@ -347,13 +347,19 @@ defmodule Ravner.Governance.ComplianceEvaluator do
             "#{secrets} active secret(s) detected across #{repo_stats.total} tracked repo(s)."
 
           true ->
-            "No active secrets. Secret scan coverage: #{repo_stats.secrets_scanned} of " <>
-              "#{repo_stats.total} repo(s)."
+            "No active secrets found. Complete secret scans: #{repo_stats.secrets_complete} of " <>
+              "#{repo_stats.total} repo(s)#{partial_note(repo_stats)}."
         end,
       remediate_label: "Review Repos",
       remediate_href: "/admin/repositories"
     }
   end
+
+  defp partial_note(%{secrets_scanned: scanned, secrets_complete: complete})
+       when scanned > complete,
+       do: "; #{scanned - complete} scanned only in part"
+
+  defp partial_note(_), do: ""
 
   # Partial evidence is never a pass: a repository whose last scan was partial or
   # unverified, or that was never scanned, keeps the control below pass.
