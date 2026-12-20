@@ -80,6 +80,7 @@ defmodule Ravner.Integrations.VcsIntegration do
     |> validate_inclusion(:provider, @providers)
     |> validate_inclusion(:token_type, @token_types)
     |> validate_repo_slug_required()
+    |> Ravner.Crypto.TokenStore.put_encrypted()
     |> unique_constraint([:provider, :workspace],
       name: :vcs_integrations_workspace_token_unique,
       message: "workspace token already configured - use Browse VCS to link repos"
