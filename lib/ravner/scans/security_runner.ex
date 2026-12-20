@@ -253,7 +253,8 @@ defmodule Ravner.Scans.SecurityRunner do
          :ok <- check_deadline(deadline),
          :ok <- light_phase_fingerprint(scan, target_url, liveview_pid),
          :ok <- check_deadline(deadline),
-         {:ok, curated_findings} <- light_phase_curated_probes(scan, target_url, liveview_pid),
+         {:ok, curated_findings, curated_phase} <-
+           light_phase_curated_probes(scan, target_url, liveview_pid),
          :ok <- check_deadline(deadline),
          {:ok, cve_findings, cve_phase} <- light_phase_cve_lookup(scan, domain_name, liveview_pid),
          :ok <- check_deadline(deadline),
@@ -272,12 +273,16 @@ defmodule Ravner.Scans.SecurityRunner do
 
       persist_metadata(scan.domain_id, metadata_attrs)
 
-      coverage = light_coverage(cve_phase)
+      coverage = light_coverage(cve_phase, curated_phase)
 
       summary_parts =
         [
           if(cve_findings != [], do: "#{length(cve_findings)} CVEs", else: nil),
           if(cve_phase["status"] != "ok", do: "CVE check #{cve_phase["status"]}", else: nil),
+          if(curated_phase["status"] != "ok",
+            do: "exposure probes #{curated_phase["status"]}",
+            else: nil
+          ),
           if(curated_findings != [], do: "#{length(curated_findings)} exposures", else: nil),
           if(port_findings != [], do: "#{length(port_findings)} exposed services", else: nil),
           if(tls_header_findings != [],
@@ -322,13 +327,21 @@ defmodule Ravner.Scans.SecurityRunner do
     )
 
     send_progress(scan.id, 45, liveview_pid)
-    {:ok, curated_findings} = Ravner.Scans.CuratedProbes.probe(target_url)
 
-    Enum.each(curated_findings, fn f ->
-      Ravner.ActivityLog.emit(:step, "  🚨 [#{f.severity}] #{f.title}")
-    end)
+    case Ravner.Scans.CuratedProbes.probe(target_url) do
+      {:ok, curated_findings} ->
+        Enum.each(curated_findings, fn f ->
+          Ravner.ActivityLog.emit(:step, "  🚨 [#{f.severity}] #{f.title}")
+        end)
 
-    {:ok, curated_findings}
+        {:ok, curated_findings, %{"status" => "ok"}}
+
+      {:error, reason} ->
+        # A failed probe run is not "no exposures": record the phase as errored so the
+        # merge keeps the previous curated findings instead of dropping them.
+        Ravner.ActivityLog.emit(:step, "Exposure probes failed — result unverified")
+        {:ok, [], %{"status" => "error", "reason" => to_string(reason)}}
+    end
   end
 
   defp light_phase_cve_lookup(scan, domain_name, liveview_pid) do
@@ -366,14 +379,14 @@ defmodule Ravner.Scans.SecurityRunner do
 
   defp cve_phase_message(%{"status" => status}), do: "CVE check #{status}"
 
-  # Phases other than CVE are recorded as ok: the runner does not yet record their
-  # internal failures per phase, so a gap there is not visible in the coverage record.
-  defp light_coverage(cve_phase) do
+  # Phases other than CVE and curated probes are recorded as ok: the runner does not yet
+  # record their internal failures per phase, so a gap there is not visible in the coverage record.
+  defp light_coverage(cve_phase, curated_phase) do
     %{
       "mode" => "light",
       "phases" => %{
         "http_probe" => %{"status" => "ok"},
-        "curated_probes" => %{"status" => "ok"},
+        "curated_probes" => curated_phase,
         "cve" => cve_phase,
         "tls_headers" => %{"status" => "ok"},
         "port_probe" => %{"status" => "ok"}
@@ -780,6 +793,8 @@ defmodule Ravner.Scans.SecurityRunner do
         if is_pid(liveview_pid),
           do: send(liveview_pid, {:scan_done, :security_scan, {:ok, final_scan}})
 
+        SecurityScans.broadcast_scan_changed(scan.domain_id)
+
         {:ok, final_scan}
 
       {:error, reason} ->
@@ -809,6 +824,8 @@ defmodule Ravner.Scans.SecurityRunner do
 
     if is_pid(liveview_pid),
       do: send(liveview_pid, {:scan_done, :security_scan, {:error, truncated_message}})
+
+    SecurityScans.broadcast_scan_changed(scan.domain_id)
 
     {:error, truncated_message}
   end

@@ -479,7 +479,7 @@ defmodule Ravner.Scans.CuratedProbes do
   - `:max_concurrency` - concurrent requests (default: 5)
   - `:probes` - custom probe list for testing (defaults to `@probes`)
   """
-  @spec probe(String.t(), keyword()) :: {:ok, [map()]}
+  @spec probe(String.t(), keyword()) :: {:ok, [map()]} | {:error, String.t()}
   def probe(target_url, opts \\ []) do
     base_url = normalize_url(target_url)
     timeout = Keyword.get(opts, :timeout, @default_timeout)
@@ -508,7 +508,7 @@ defmodule Ravner.Scans.CuratedProbes do
         "Curated probes execution encountered error for #{target_url}: #{inspect(e)}"
       )
 
-      {:ok, []}
+      {:error, Exception.message(e)}
   end
 
   # ─── Probe Execution ───────────────────────────────────────────────────────
