@@ -21,16 +21,23 @@ defmodule Ravner.Vulns.Lookup do
 
   @type query :: {String.t(), String.t(), String.t()}
 
-  @doc "Returns `{:ok, %{query => [Finding]}, notes}` or `{:error, reason}`."
+  @doc """
+  Returns `{:ok, %{query => [Finding]}, notes}` when every source answered, or
+  `{:partial, %{query => [Finding]}, notes, failed_count}` when some queries
+  could not be checked against GHSA. Their earlier findings must not be treated as gone.
+  Returns `{:error, reason}` when OSV fails.
+  """
   @spec run([query()], keyword()) ::
-          {:ok, %{query() => [Finding.t()]}, [String.t()]} | {:error, term()}
+          {:ok, %{query() => [Finding.t()]}, [String.t()]}
+          | {:partial, %{query() => [Finding.t()]}, [String.t()], pos_integer()}
+          | {:error, term()}
   def run(queries, opts \\ []) do
     with {:ok, osv, osv_truncated} <- Osv.fetch(queries, Keyword.get(opts, :osv, [])) do
       notes = truncation_notes(osv_truncated)
 
       osv_findings = Map.new(osv, fn {q, fs} -> {q, fs} end)
       {osv_findings, nvd_notes} = enrich_with_nvd(osv_findings, opts)
-      {ghsa_findings, ghsa_notes} = ghsa(queries, opts)
+      {ghsa_findings, ghsa_notes, ghsa_failed} = ghsa(queries, opts)
 
       merged =
         Map.new(queries, fn q ->
@@ -39,7 +46,12 @@ defmodule Ravner.Vulns.Lookup do
 
       {merged, threat_notes} = threat(merged, opts)
 
-      {:ok, merged, notes ++ nvd_notes ++ ghsa_notes ++ threat_notes}
+      all_notes = notes ++ nvd_notes ++ ghsa_notes ++ threat_notes
+
+      case ghsa_failed do
+        [] -> {:ok, merged, all_notes}
+        failed -> {:partial, merged, all_notes, length(failed)}
+      end
     end
   end
 
@@ -104,17 +116,17 @@ defmodule Ravner.Vulns.Lookup do
     if Keyword.get(opts, :ghsa_enabled, true) do
       case Ghsa.fetch(queries, Keyword.get(opts, :ghsa, [])) do
         {:ok, results, failed} ->
-          {results, failed_note(failed)}
+          {results, failed_note(failed), failed}
 
         {:ok, results, failed, :rate_limited} ->
           {results,
            [
              "GHSA rate limited: no advisories for " <>
                Enum.map_join(failed, ", ", &elem(&1, 1))
-           ]}
+           ], failed}
       end
     else
-      {%{}, ["GHSA disabled: no GitHub advisory data"]}
+      {%{}, ["GHSA disabled: no GitHub advisory data"], []}
     end
   end
 
