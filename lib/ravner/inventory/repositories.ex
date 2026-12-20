@@ -19,6 +19,7 @@ defmodule Ravner.Inventory.Repositories do
   }
 
   alias Ravner.Repo
+  alias Ravner.Scans.{ProjectRepositorySecret, ProjectRepositoryVulnerability}
 
   @type resolved_repository :: %{
           repository: ProjectRepository.t(),
@@ -60,6 +61,7 @@ defmodule Ravner.Inventory.Repositories do
 
   @spec repository_stats() :: %{
           total: non_neg_integer(),
+          scanned: non_neg_integer(),
           vulnerable: non_neg_integer(),
           cve_count: non_neg_integer(),
           critical_count: non_neg_integer(),
@@ -68,32 +70,48 @@ defmodule Ravner.Inventory.Repositories do
           leaking_repos_count: non_neg_integer(),
           providers: %{optional(String.t()) => non_neg_integer()}
         }
+  # Counts come from the live rows (vulnerabilities and active secrets), never from the
+  # cached per-repo counters, so they agree with the canonical findings set.
   def repository_stats do
     repos = Repo.all(ProjectRepository)
 
-    vulnerable_repos = Enum.filter(repos, &((&1.vulnerability_count || 0) > 0))
-    total_cves = Enum.sum(Enum.map(repos, &(&1.vulnerability_count || 0)))
-    critical_cves = Enum.sum(Enum.map(repos, &(&1.critical_vuln_count || 0)))
-    high_cves = Enum.sum(Enum.map(repos, &(&1.high_vuln_count || 0)))
+    by_severity =
+      from(v in ProjectRepositoryVulnerability,
+        group_by: v.severity,
+        select: {v.severity, count(v.id)}
+      )
+      |> Repo.all()
+      |> Map.new()
 
-    providers =
-      repos
-      |> Enum.map(&(&1.provider || "other"))
-      |> Enum.frequencies()
+    vulnerable_repo_ids =
+      from(v in ProjectRepositoryVulnerability,
+        distinct: true,
+        select: v.project_repository_id
+      )
+      |> Repo.all()
 
-    total_secrets = Enum.sum(Enum.map(repos, &(&1.secrets_count || 0)))
-    leaking_repos = Enum.filter(repos, &((&1.secrets_count || 0) > 0))
+    leaking_repo_ids =
+      from(s in ProjectRepositorySecret,
+        where: s.status == "active",
+        distinct: true,
+        select: s.project_repository_id
+      )
+      |> Repo.all()
+
+    secrets_count =
+      from(s in ProjectRepositorySecret, where: s.status == "active")
+      |> Repo.aggregate(:count)
 
     %{
       total: length(repos),
       scanned: Enum.count(repos, &(&1.last_scanned_at != nil)),
-      vulnerable: length(vulnerable_repos),
-      cve_count: total_cves,
-      critical_count: critical_cves,
-      high_count: high_cves,
-      secrets_count: total_secrets,
-      leaking_repos_count: length(leaking_repos),
-      providers: providers
+      vulnerable: length(vulnerable_repo_ids),
+      cve_count: Repo.aggregate(ProjectRepositoryVulnerability, :count),
+      critical_count: Map.get(by_severity, "critical", 0),
+      high_count: Map.get(by_severity, "high", 0),
+      secrets_count: secrets_count,
+      leaking_repos_count: length(leaking_repo_ids),
+      providers: repos |> Enum.map(&(&1.provider || "other")) |> Enum.frequencies()
     }
   end
 

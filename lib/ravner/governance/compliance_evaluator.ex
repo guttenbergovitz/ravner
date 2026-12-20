@@ -270,8 +270,10 @@ defmodule Ravner.Governance.ComplianceEvaluator do
   end
 
   defp eval_vulnerability_remediation(sec, repo_stats) do
-    crit = sec.critical + repo_stats.critical_count
-    high = sec.high + repo_stats.high_count
+    # sec already covers repository findings (canonical set); adding repo_stats would
+    # count the same CVEs twice.
+    crit = sec.critical
+    high = sec.high
 
     status =
       cond do

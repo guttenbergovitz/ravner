@@ -556,6 +556,7 @@ defmodule Ravner.Inventory do
   @doc "Returns summary statistics for repositories across the inventory."
   @spec repository_stats() :: %{
           total: non_neg_integer(),
+          scanned: non_neg_integer(),
           vulnerable: non_neg_integer(),
           cve_count: non_neg_integer(),
           critical_count: non_neg_integer(),
