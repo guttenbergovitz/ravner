@@ -279,4 +279,32 @@ defmodule RavnerWeb.UserSessionControllerTest do
       assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "Logged out successfully"
     end
   end
+
+  describe "POST /users/log-in - SSO enforcement" do
+    test "an SSO-enforced user cannot log in with a password", %{conn: conn} do
+      user = user_fixture() |> set_password()
+      {:ok, _} = Ravner.Accounts.SsoPolicy.create_rule(%{scope: "user", user_id: user.id})
+
+      conn =
+        post(conn, ~p"/users/log-in", %{
+          "user" => %{"email" => user.email, "password" => valid_user_password()}
+        })
+
+      refute get_session(conn, :user_token)
+      assert html_response(conn, 200) =~ "requires single sign-on"
+    end
+
+    test "a break-glass user still logs in with a password", %{conn: conn} do
+      user = user_fixture() |> set_password()
+      {:ok, _} = Ravner.Accounts.SsoPolicy.create_rule(%{scope: "global"})
+      user |> Ecto.Changeset.change(sso_break_glass: true) |> Ravner.Repo.update!()
+
+      conn =
+        post(conn, ~p"/users/log-in", %{
+          "user" => %{"email" => user.email, "password" => valid_user_password()}
+        })
+
+      assert get_session(conn, :user_token)
+    end
+  end
 end
