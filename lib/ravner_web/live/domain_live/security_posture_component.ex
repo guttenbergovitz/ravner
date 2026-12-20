@@ -121,7 +121,9 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
             </RavnerWeb.DS.card>
 
             <%= if @latest_security_scan do %>
-              <% findings = @card_findings %>
+              <%!-- Chips use the same counts as the header badges (all active sources, including
+                   breach), so the card never says "clean" while a badge shows findings. --%>
+              <% active_total = Enum.sum(Map.values(@severity_counts)) %>
               <RavnerWeb.DS.card class="p-4">
                 <p id="combined-findings-note" class="mb-3 text-xs text-(--muted)">
                   Combined from recent scans and linked repositories. Each check uses its newest
@@ -179,26 +181,26 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
                   {@latest_security_scan.summary}
                 </p>
 
-                <%= if findings != [] do %>
+                <%= if active_total > 0 do %>
                   <div id="severity-chips" class="mt-4 flex flex-wrap gap-2">
                     <.severity_chip
                       label="Critical"
-                      value={severity_count(findings, "critical")}
+                      value={@severity_counts.critical}
                       dot="bg-(--danger)"
                     />
                     <.severity_chip
                       label="High"
-                      value={severity_count(findings, "high")}
+                      value={@severity_counts.high}
                       dot="bg-(--warning)"
                     />
                     <.severity_chip
                       label="Medium"
-                      value={severity_count(findings, "medium")}
+                      value={@severity_counts.medium}
                       dot="bg-(--accent)"
                     />
                     <.severity_chip
                       label="Low"
-                      value={severity_count(findings, "low")}
+                      value={@severity_counts.low}
                       dot="bg-(--muted)"
                     />
                   </div>
@@ -211,8 +213,28 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
                 <% end %>
               </RavnerWeb.DS.card>
             <% else %>
+              <%!-- No surface scan yet, but repository or breach findings may still be active. --%>
+              <RavnerWeb.DS.card
+                :if={Enum.sum(Map.values(@severity_counts)) > 0}
+                class="p-4"
+                id="security-findings-without-scan"
+              >
+                <span class="text-sm font-semibold text-(--text-strong)">
+                  Findings from repositories and breach intelligence
+                </span>
+                <div id="severity-chips" class="mt-4 flex flex-wrap gap-2">
+                  <.severity_chip
+                    label="Critical"
+                    value={@severity_counts.critical}
+                    dot="bg-(--danger)"
+                  />
+                  <.severity_chip label="High" value={@severity_counts.high} dot="bg-(--warning)" />
+                  <.severity_chip label="Medium" value={@severity_counts.medium} dot="bg-(--accent)" />
+                  <.severity_chip label="Low" value={@severity_counts.low} dot="bg-(--muted)" />
+                </div>
+              </RavnerWeb.DS.card>
               <RavnerWeb.DS.empty_block
-                :if={is_nil(@running_security_scan)}
+                :if={is_nil(@running_security_scan) and Enum.sum(Map.values(@severity_counts)) == 0}
                 title="No vulnerability scan yet"
               >
                 Run a security scan to check dependencies and exposures.
@@ -315,8 +337,6 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
     </div>
     """
   end
-
-  defp severity_count(findings, severity), do: Enum.count(findings, &(&1.severity == severity))
 
   defp notify_flash(socket, kind, msg) do
     send(self(), {:put_flash, kind, msg})

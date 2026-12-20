@@ -754,7 +754,25 @@ defmodule Ravner.SecurityScans do
   """
   @spec delete_scan(SecurityScan.t()) :: {:ok, SecurityScan.t()} | {:error, Ecto.Changeset.t()}
   def delete_scan(%SecurityScan{} = scan) do
-    Repo.delete(scan)
+    with {:ok, deleted} <- Repo.delete(scan) do
+      # Deleting a scan changes the findings behind risk and the card: keep them in step.
+      Ravner.Governance.RiskScore.recalculate_for_domain(scan.domain_id)
+      broadcast_scan_changed(scan.domain_id)
+      {:ok, deleted}
+    end
+  end
+
+  @doc """
+  Notifies LiveViews showing `domain_id` that its security scan state changed
+  (completed, failed or deleted), whichever process ran the scan.
+  """
+  @spec broadcast_scan_changed(integer()) :: :ok | {:error, term()}
+  def broadcast_scan_changed(domain_id) do
+    Phoenix.PubSub.broadcast(
+      Ravner.PubSub,
+      "security_scan:domain:#{domain_id}",
+      {:security_scan_changed, domain_id}
+    )
   end
 
   @doc """
