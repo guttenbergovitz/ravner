@@ -7,6 +7,57 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-20
+
+### Security
+
+- **Scanner targets:** private, loopback and metadata addresses are refused before any scanner tool runs. HTTP probes, fingerprinting and redirect hops are pinned to the address that was checked, and redirects leaving the scanned site are not followed.
+- **Webhooks** refuse private targets by default and do not follow redirects.
+- **Authentication fails closed** for API, MCP and metrics requests without a valid token.
+- **OIDC** binds a login to issuer and subject and requires a verified email.
+- **Masquerade** requires a fresh sign-in, and its start and stop are recorded. Changes made while masquerading are attributed to the real admin.
+- **Bulk delete** goes through the admin-only destroy policy.
+- **Telemetry** is admin-only.
+- **Scanner processes** no longer inherit the application environment (database URL, secrets, tokens).
+- **Tool and response output** is capped; evidence snippets redact credentials; discovered hostnames, scan targets and GitLab base URLs are validated.
+- **Token encryption at rest:** VCS tokens can be stored encrypted with a data key wrapped by `RAVNER_ENCRYPTION_KEY`. Without the key nothing changes. Tokens are still stored in plaintext until a later release.
+
+### Added
+
+- **SSO enforcement:** OIDC sign-in (Microsoft Entra ID, Google Workspace and other OIDC providers) is optional and can be enforced globally, per role or per user. A break-glass local admin is always exempt.
+- **System status** shows the token encryption state.
+
+### Changed
+
+- **Compliance** reports "not assessed" instead of "pass" when no scans exist. Secret leakage passes only when the whole repository population was scanned.
+- **Risk score** is computed from canonical findings. SCA and secrets are measured separately. Unmeasured dimensions are shown as unmeasured, not clean.
+- **Accepted risk** is a label; accepted findings still count toward exposure.
+- **Portfolio, compliance, executive and stats** read one findings set, and a shared repository's findings are counted once.
+- **Repository scans** run off the LiveView process; open security views are notified after any repository scan.
+- **One live security scan per domain**, announced on start.
+
+### Fixed
+
+- **Security card** shows newer failed scans and never calls partial or failed checks clean.
+- **Failed or partial phases** are recorded as errors, not as clean.
+- **HTTP probe** failures are phase errors.
+- **Partial vulnerability lookups** are partial, not complete. A partial SCA run keeps earlier results instead of deleting them.
+- **Report** never shows an unscanned or failed state as clean.
+- **Dashboard** critical-threat tile never reads loading or failed as "no threats"; critical repository findings render without a timestamp.
+- **Landing pulse** reflects current state, not scan history.
+- **Domain list** single-row delete works.
+- **Repository 404** on a file counts as absent only if the repository is reachable.
+- **Compliance** counts findings of orphan repositories in vulnerability totals.
+- **Project fallback domains** are recalculated when repositories change.
+- **Secrets** that were not found stay resolved only when the scan covered them.
+
+### Deployment notes
+
+- **Migrations** (run in order): `secrets_scanned_at`, OIDC identity on users, masquerade sessions, SSO enforcement, `impersonated_by` on version tables, `ports_scanned_at`, `secrets_scan_complete`, encrypted token storage.
+- **Secret leakage** is "not assessed" for existing repositories until they are scanned again (`secrets_scan_complete` defaults to false).
+- **Encryption** is optional. To enable it, set `RAVNER_ENCRYPTION_KEY` (32 random bytes, base64) and run `mix ravner.crypto.backfill`. The system status page shows progress.
+- **Private scan targets** are now refused. Scans of internal hosts will fail with a clear message.
+
 ## [0.42.0] - 2026-12-18
 
 ### Changed

@@ -82,7 +82,7 @@ defmodule Ravner.Scans.Assessment do
     * `:policy` — `Ravner.Policy` struct (required).
     * `:now` — passed to `Policy.evaluate/3` (default today).
     * `:lookup` — keyword options for `Ravner.Vulns.Lookup.run/2`.
-    * `:lookup_fun` — `fn queries, opts -> {:ok, map, notes} | {:error, reason} end`;
+    * `:lookup_fun` — `fn queries, opts -> {:ok, map, notes} | {:partial, map, notes, failed} | {:error, reason} end`;
       defaults to `Ravner.Vulns.Lookup.run/2`. Tests use it to avoid the network.
   """
   @spec run([{String.t(), binary()}], keyword()) :: map()
@@ -113,6 +113,12 @@ defmodule Ravner.Scans.Assessment do
             {:ok, by_query, notes} ->
               findings = by_query |> Map.values() |> List.flatten()
               {findings, scan_counts(total, 0, length(parse_failures)), notes}
+
+            # Some queries were not checked against a source. Counted as failed, so the
+            # scan is partial and earlier findings for them are kept, not deleted.
+            {:partial, by_query, notes, failed} ->
+              findings = by_query |> Map.values() |> List.flatten()
+              {findings, scan_counts(total, failed, length(parse_failures)), notes}
 
             {:error, reason} ->
               {[], scan_counts(total, total, length(parse_failures)),

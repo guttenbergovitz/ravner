@@ -189,6 +189,12 @@ defmodule RavnerWeb.DomainLive.SelectionCoordinator do
 
       {:error, :actor_required} ->
         {:noreply, put_flash(socket, :error, "Bulk delete requires an authenticated user.")}
+
+      {:error, :forbidden} ->
+        {:noreply, put_flash(socket, :error, "Only administrators can delete domains.")}
+
+      {:error, _reason} ->
+        {:noreply, put_flash(socket, :error, "Bulk delete failed.")}
     end
   end
 

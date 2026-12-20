@@ -254,12 +254,7 @@ defmodule Ravner.Inventory.ApplicationRepositoryTest do
       assert affected == Enum.sort([domain_a.id, domain_b.id])
 
       # Simulate 1 critical CVE on the shared repo
-      {:ok, _} =
-        Inventory.update_project_repository(
-          shared_repo,
-          %{vulnerability_count: 1, critical_vuln_count: 1},
-          actor: admin
-        )
+      Ravner.RepoVulnFixtures.add_vuln!(shared_repo.id, "critical")
 
       assert {:ok, risk_a} = Ravner.Governance.RiskScore.recalculate_for_domain(domain_a.id)
       assert {:ok, risk_b} = Ravner.Governance.RiskScore.recalculate_for_domain(domain_b.id)

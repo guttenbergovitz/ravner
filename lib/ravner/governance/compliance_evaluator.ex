@@ -10,7 +10,8 @@ defmodule Ravner.Governance.ComplianceEvaluator do
   alias Ravner.Governance.{ComplianceScope, RepositoryEvidence, RiskExceptions, RiskSnapshots}
   alias Ravner.Notifications.Rules
 
-  @type status :: :pass | :partial | :fail
+  # :not_assessed means no scan data exists yet. It is never a pass and scores 0.
+  @type status :: :pass | :partial | :fail | :not_assessed
 
   @type control :: %{
           id: String.t(),
@@ -34,6 +35,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
           passing_count: non_neg_integer(),
           partial_count: non_neg_integer(),
           failing_count: non_neg_integer(),
+          not_assessed_count: non_neg_integer(),
           out_of_scope: boolean(),
           risk_exceptions: %{
             active: non_neg_integer(),
@@ -111,10 +113,11 @@ defmodule Ravner.Governance.ComplianceEvaluator do
     Generated: #{ts}
 
     ## Executive Summary
-    - **Overall Readiness**: #{eval.overall_score}%
+    - **Overall Readiness**: #{if eval.overall_score, do: "#{eval.overall_score}%", else: "not measured"}
     - **Passing Controls**: #{eval.passing_count}
     - **Partial Controls**: #{eval.partial_count}
     - **Failing Controls**: #{eval.failing_count}
+    - **Not Assessed Controls**: #{eval.not_assessed_count}
 
     ## Regulatory Scope
     #{scope_rows}
@@ -137,6 +140,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
     sec = SecurityScans.portfolio_security_summary()
     triage = Inventory.triage_summary()
     repo_stats = Inventory.repository_stats()
+    orphan = Inventory.orphan_repository_vulnerability_counts()
     apps = Inventory.list_applications()
     monitors = Uptime.list_monitored_domains()
     oidc = DeliverySettings.oidc_status()
@@ -153,7 +157,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       eval_inventory_classification(triage),
       eval_critical_app_owners(apps),
       eval_ssl_hygiene(stats.ssl),
-      eval_vulnerability_remediation(sec, repo_stats),
+      eval_vulnerability_remediation(sec, repo_stats, orphan),
       eval_secret_leakage(repo_stats),
       eval_sbom_coverage(repo_evidence),
       eval_kev_remediation(repo_evidence),
@@ -172,7 +176,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
   defp eval_inventory_classification(triage) do
     status =
       cond do
-        triage.total == 0 -> :pass
+        triage.total == 0 -> :not_assessed
         triage.total <= 10 -> :partial
         true -> :fail
       end
@@ -202,7 +206,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
 
     status =
       cond do
-        total == 0 -> :pass
+        total == 0 -> :not_assessed
         missing == 0 -> :pass
         missing < total -> :partial
         true -> :fail
@@ -267,14 +271,24 @@ defmodule Ravner.Governance.ComplianceEvaluator do
     }
   end
 
-  defp eval_vulnerability_remediation(sec, repo_stats) do
-    crit = sec.critical + repo_stats.critical_count
-    high = sec.high + repo_stats.high_count
+  defp eval_vulnerability_remediation(sec, repo_stats, orphan) do
+    # sec already covers repository findings of every domain (canonical set); adding
+    # repo_stats would count the same CVEs twice. Orphan repos are in no domain, so
+    # they are added from their own count, which sec cannot contain.
+    crit = sec.critical + orphan.critical
+    high = sec.high + orphan.high
+
+    domains_missing = max(sec.domains_total - sec.scanned_domains_count, 0)
+    repos_missing = max(repo_stats.total - repo_stats.scanned, 0)
+    full_coverage? = domains_missing == 0 and repos_missing == 0
 
     status =
       cond do
+        # A known critical or high finding is evidence, whatever the coverage says.
         crit > 0 -> :fail
         high > 0 -> :partial
+        sec.scanned_domains_count == 0 and repo_stats.scanned == 0 -> :not_assessed
+        not full_coverage? -> :partial
         true -> :pass
       end
 
@@ -289,7 +303,17 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       },
       status: status,
       evidence:
-        "#{crit} critical and #{high} high open findings across domains and repositories.",
+        cond do
+          status == :not_assessed ->
+            "No vulnerability scan has run on any domain or repository yet."
+
+          crit > 0 or high > 0 ->
+            "#{crit} critical and #{high} high open findings across domains and repositories."
+
+          true ->
+            "Coverage: #{sec.scanned_domains_count} of #{sec.domains_total} domain(s) and " <>
+              "#{repo_stats.scanned} of #{repo_stats.total} repository(ies) scanned."
+        end,
       remediate_label: "Inspect Security",
       remediate_href: "/dashboard"
     }
@@ -307,13 +331,35 @@ defmodule Ravner.Governance.ComplianceEvaluator do
         nis2: "Art. 21(2)(e), (i)",
         dora: "Art. 9(4)"
       },
-      status: if(secrets == 0, do: :pass, else: :fail),
+      status:
+        cond do
+          repo_stats.secrets_scanned == 0 -> :not_assessed
+          secrets > 0 -> :fail
+          repo_stats.secrets_complete < repo_stats.total -> :partial
+          true -> :pass
+        end,
       evidence:
-        "#{secrets} active secret(s) detected across #{repo_stats.total} tracked repo(s).",
+        cond do
+          repo_stats.secrets_scanned == 0 ->
+            "No repository has been secret-scanned yet (#{repo_stats.total} tracked)."
+
+          secrets > 0 ->
+            "#{secrets} active secret(s) detected across #{repo_stats.total} tracked repo(s)."
+
+          true ->
+            "No active secrets found. Complete secret scans: #{repo_stats.secrets_complete} of " <>
+              "#{repo_stats.total} repo(s)#{partial_note(repo_stats)}."
+        end,
       remediate_label: "Review Repos",
       remediate_href: "/admin/repositories"
     }
   end
+
+  defp partial_note(%{secrets_scanned: scanned, secrets_complete: complete})
+       when scanned > complete,
+       do: "; #{scanned - complete} scanned only in part"
+
+  defp partial_note(_), do: ""
 
   # Partial evidence is never a pass: a repository whose last scan was partial or
   # unverified, or that was never scanned, keeps the control below pass.
@@ -510,7 +556,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
 
     status =
       cond do
-        total == 0 -> :pass
+        total == 0 -> :not_assessed
         undoc == 0 -> :pass
         undoc < total -> :partial
         true -> :fail
@@ -577,7 +623,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
 
     status =
       cond do
-        total == 0 -> :pass
+        total == 0 -> :not_assessed
         unlinked == 0 -> :pass
         unlinked < total -> :partial
         true -> :fail
@@ -720,9 +766,10 @@ defmodule Ravner.Governance.ComplianceEvaluator do
     failing = Enum.count(controls, &(&1.status == :fail))
     total = length(controls)
 
+    # No controls means nothing was measured: no score, never 100.
     score =
       if total == 0 do
-        100
+        nil
       else
         round((passing * 100 + partial * 50) / total)
       end
@@ -734,6 +781,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       passing_count: passing,
       partial_count: partial,
       failing_count: failing,
+      not_assessed_count: Enum.count(controls, &(&1.status == :not_assessed)),
       controls: controls
     }
   end

@@ -35,6 +35,15 @@ defmodule Ravner.Governance.VersionActor do
   defmacro __using__(_opts) do
     quote do
       attributes do
+        attribute :impersonated_by_id, :integer do
+          description(
+            "Id of the administrator who masqueraded as the actor when this version was written; nil otherwise."
+          )
+
+          allow_nil?(true)
+          public?(true)
+        end
+
         attribute :actor_id, :integer do
           description(
             "Id of the user who performed the versioned action; nil for anonymous system writes."
@@ -69,13 +78,21 @@ defmodule Ravner.Governance.VersionActor do
   Global change that copies the actor of the version changeset into `actor_id`.
 
   Accepts user structs and scope-shaped actors; anything else (including the
-  anonymous system actor map) records `nil`.
+  anonymous system actor map) records `nil`. Also records the masquerading
+  administrator from `Ravner.Governance.Impersonation`, so a change made while an
+  admin acts as a user is attributed to both.
   """
   @impl Ash.Resource.Change
   def change(changeset, _opts, _context) do
     # Mirrors how `AshPaperTrail` itself reads the actor off the source changeset.
     actor_id = get_in(changeset.context, [:private, :actor]) |> actor_id()
-    Ash.Changeset.force_change_attribute(changeset, :actor_id, actor_id)
+
+    changeset
+    |> Ash.Changeset.force_change_attribute(:actor_id, actor_id)
+    |> Ash.Changeset.force_change_attribute(
+      :impersonated_by_id,
+      Ravner.Governance.Impersonation.current()
+    )
   end
 
   @doc """

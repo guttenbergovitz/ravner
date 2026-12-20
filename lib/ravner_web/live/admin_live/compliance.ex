@@ -7,7 +7,7 @@ defmodule RavnerWeb.AdminLive.Compliance do
   alias Ravner.Governance.{ComplianceEvaluator, ComplianceScope}
 
   @valid_frameworks ~w(all iso27001 nis2 dora)
-  @valid_statuses ~w(all fail partial pass)
+  @valid_statuses ~w(all fail partial pass not_assessed)
 
   @impl true
   def mount(_params, _session, socket) do
@@ -115,6 +115,7 @@ defmodule RavnerWeb.AdminLive.Compliance do
 
   defp status_tone(:pass), do: :success
   defp status_tone(:partial), do: :warning
+  defp status_tone(:not_assessed), do: :neutral
   defp status_tone(_), do: :danger
 
   defp admin?(%{user: %{role: :admin}}), do: true
@@ -133,6 +134,7 @@ defmodule RavnerWeb.AdminLive.Compliance do
         "fail" -> Enum.filter(controls, &(&1.status == :fail))
         "partial" -> Enum.filter(controls, &(&1.status == :partial))
         "pass" -> Enum.filter(controls, &(&1.status == :pass))
+        "not_assessed" -> Enum.filter(controls, &(&1.status == :not_assessed))
         _ -> controls
       end
 

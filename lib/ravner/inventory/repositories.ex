@@ -19,6 +19,7 @@ defmodule Ravner.Inventory.Repositories do
   }
 
   alias Ravner.Repo
+  alias Ravner.Scans.{ProjectRepositorySecret, ProjectRepositoryVulnerability}
 
   @type resolved_repository :: %{
           repository: ProjectRepository.t(),
@@ -60,6 +61,9 @@ defmodule Ravner.Inventory.Repositories do
 
   @spec repository_stats() :: %{
           total: non_neg_integer(),
+          scanned: non_neg_integer(),
+          secrets_scanned: non_neg_integer(),
+          secrets_complete: non_neg_integer(),
           vulnerable: non_neg_integer(),
           cve_count: non_neg_integer(),
           critical_count: non_neg_integer(),
@@ -68,31 +72,51 @@ defmodule Ravner.Inventory.Repositories do
           leaking_repos_count: non_neg_integer(),
           providers: %{optional(String.t()) => non_neg_integer()}
         }
+  # Counts come from the live rows (vulnerabilities and active secrets), never from the
+  # cached per-repo counters, so they agree with the canonical findings set.
   def repository_stats do
     repos = Repo.all(ProjectRepository)
 
-    vulnerable_repos = Enum.filter(repos, &((&1.vulnerability_count || 0) > 0))
-    total_cves = Enum.sum(Enum.map(repos, &(&1.vulnerability_count || 0)))
-    critical_cves = Enum.sum(Enum.map(repos, &(&1.critical_vuln_count || 0)))
-    high_cves = Enum.sum(Enum.map(repos, &(&1.high_vuln_count || 0)))
+    by_severity =
+      from(v in ProjectRepositoryVulnerability,
+        group_by: v.severity,
+        select: {v.severity, count(v.id)}
+      )
+      |> Repo.all()
+      |> Map.new()
 
-    providers =
-      repos
-      |> Enum.map(&(&1.provider || "other"))
-      |> Enum.frequencies()
+    vulnerable_repo_ids =
+      from(v in ProjectRepositoryVulnerability,
+        distinct: true,
+        select: v.project_repository_id
+      )
+      |> Repo.all()
 
-    total_secrets = Enum.sum(Enum.map(repos, &(&1.secrets_count || 0)))
-    leaking_repos = Enum.filter(repos, &((&1.secrets_count || 0) > 0))
+    leaking_repo_ids =
+      from(s in ProjectRepositorySecret,
+        where: s.status == "active",
+        distinct: true,
+        select: s.project_repository_id
+      )
+      |> Repo.all()
+
+    secrets_count =
+      from(s in ProjectRepositorySecret, where: s.status == "active")
+      |> Repo.aggregate(:count)
 
     %{
       total: length(repos),
-      vulnerable: length(vulnerable_repos),
-      cve_count: total_cves,
-      critical_count: critical_cves,
-      high_count: high_cves,
-      secrets_count: total_secrets,
-      leaking_repos_count: length(leaking_repos),
-      providers: providers
+      scanned: Enum.count(repos, &(&1.last_scanned_at != nil)),
+      secrets_scanned: Enum.count(repos, &(&1.secrets_scanned_at != nil)),
+      secrets_complete:
+        Enum.count(repos, &(&1.secrets_scanned_at != nil and &1.secrets_scan_complete == true)),
+      vulnerable: length(vulnerable_repo_ids),
+      cve_count: Repo.aggregate(ProjectRepositoryVulnerability, :count),
+      critical_count: Map.get(by_severity, "critical", 0),
+      high_count: Map.get(by_severity, "high", 0),
+      secrets_count: secrets_count,
+      leaking_repos_count: length(leaking_repo_ids),
+      providers: repos |> Enum.map(&(&1.provider || "other")) |> Enum.frequencies()
     }
   end
 
@@ -137,6 +161,73 @@ defmodule Ravner.Inventory.Repositories do
     |> Enum.map(& &1.repository)
   end
 
+  @doc """
+  Domain ids whose security view can change when `repo` is scanned: the domain it is
+  linked to directly, domains of its project (fallback), and domains of applications
+  that use it. Over-notifying is harmless; missing a domain is not.
+  """
+  @spec affected_domain_ids(ProjectRepository.t()) :: [integer()]
+  def affected_domain_ids(%ProjectRepository{id: repo_id} = repo) do
+    app_ids =
+      from(ar in ApplicationRepository,
+        where: ar.project_repository_id == ^repo_id,
+        select: ar.application_id
+      )
+      |> Repo.all()
+
+    app_domain_ids =
+      from(ad in ApplicationDomain,
+        where: ad.application_id in ^app_ids,
+        select: ad.domain_id
+      )
+      |> Repo.all()
+
+    app_primary_ids =
+      from(d in Ravner.Domains.Domain, where: d.application_id in ^app_ids, select: d.id)
+      |> Repo.all()
+
+    project_ids =
+      case repo.project_id do
+        nil ->
+          []
+
+        project_id ->
+          from(d in Ravner.Domains.Domain, where: d.project_id == ^project_id, select: d.id)
+          |> Repo.all()
+      end
+
+    ([repo.domain_id] ++ app_domain_ids ++ app_primary_ids ++ project_ids)
+    |> Enum.reject(&is_nil/1)
+    |> Enum.uniq()
+  end
+
+  @doc """
+  Critical and high vulnerability counts of orphan repositories: repositories no domain
+  resolves to. Portfolio and domain views cannot see them, so compliance adds them.
+  """
+  @spec orphan_repository_vulnerability_counts() :: %{
+          critical: non_neg_integer(),
+          high: non_neg_integer()
+        }
+  def orphan_repository_vulnerability_counts do
+    orphan_ids =
+      ProjectRepository
+      |> Repo.all()
+      |> Enum.filter(&(affected_domain_ids(&1) == []))
+      |> Enum.map(& &1.id)
+
+    counts =
+      from(v in ProjectRepositoryVulnerability,
+        where: v.project_repository_id in ^orphan_ids,
+        group_by: v.severity,
+        select: {v.severity, count(v.id)}
+      )
+      |> Repo.all()
+      |> Map.new()
+
+    %{critical: Map.get(counts, "critical", 0), high: Map.get(counts, "high", 0)}
+  end
+
   @spec list_all_repositories_for_domain(map()) :: [ProjectRepository.t()]
   def list_all_repositories_for_domain(domain), do: resolve_repositories_for_domain(domain)
 
@@ -148,7 +239,8 @@ defmodule Ravner.Inventory.Repositories do
   @spec list_affected_domain_ids_for_repository(ProjectRepository.t() | integer()) :: [integer()]
   def list_affected_domain_ids_for_repository(%ProjectRepository{
         id: repo_id,
-        domain_id: direct_id
+        domain_id: direct_id,
+        project_id: project_id
       }) do
     app_ids_query =
       from(ar in ApplicationRepository,
@@ -168,7 +260,22 @@ defmodule Ravner.Inventory.Repositories do
       |> select([d], d.id)
       |> Repo.all()
 
-    ([direct_id] ++ m2m_domain_ids ++ legacy_domain_ids)
+    # Project fallback (ADR 0012): a repo with no domain and no application link is
+    # resolved onto every domain of its project, so it affects all of them.
+    fallback_domain_ids =
+      if is_nil(direct_id) and not is_nil(project_id) and
+           not Repo.exists?(
+             from(ar in ApplicationRepository, where: ar.project_repository_id == ^repo_id)
+           ) do
+        Ravner.Domains.Domain
+        |> where([d], d.project_id == ^project_id)
+        |> select([d], d.id)
+        |> Repo.all()
+      else
+        []
+      end
+
+    ([direct_id] ++ m2m_domain_ids ++ legacy_domain_ids ++ fallback_domain_ids)
     |> Enum.reject(&is_nil/1)
     |> Enum.uniq()
   end
@@ -205,19 +312,22 @@ defmodule Ravner.Inventory.Repositories do
     mount_path = normalize_mount_path(Keyword.get(opts, :mount_path, "/"))
     role = Keyword.get(opts, :role, "primary")
 
-    ApplicationDomain
-    |> Ash.Changeset.for_create(
-      :create,
-      %{
-        application_id: application_id,
-        domain_id: domain_id,
-        mount_path: mount_path,
-        role: role
-      },
-      actor: actor
-    )
-    |> Ash.create()
-    |> normalize_join_result()
+    result =
+      ApplicationDomain
+      |> Ash.Changeset.for_create(
+        :create,
+        %{
+          application_id: application_id,
+          domain_id: domain_id,
+          mount_path: mount_path,
+          role: role
+        },
+        actor: actor
+      )
+      |> Ash.create()
+      |> normalize_join_result()
+
+    recalc_on_success(result, [domain_id])
   end
 
   @spec unlink_application_domain(integer(), integer(), keyword()) :: :ok | {:error, term()}
@@ -239,16 +349,19 @@ defmodule Ravner.Inventory.Repositories do
         )
       end
 
-    case Ash.read(query, AshRunner.auth_opts()) do
-      {:ok, []} ->
-        {:error, :not_found}
+    result =
+      case Ash.read(query, AshRunner.auth_opts()) do
+        {:ok, []} ->
+          {:error, :not_found}
 
-      {:ok, joins} ->
-        destroy_application_domain_joins(joins, actor)
+        {:ok, joins} ->
+          destroy_application_domain_joins(joins, actor)
 
-      error ->
-        normalize_join_result(error)
-    end
+        error ->
+          normalize_join_result(error)
+      end
+
+    recalc_on_success(result, [domain_id])
   end
 
   @spec list_application_repositories(integer() | String.t()) :: [ProjectRepository.t()]
@@ -267,14 +380,16 @@ defmodule Ravner.Inventory.Repositories do
     actor = Keyword.get(opts, :actor)
     role = Keyword.get(opts, :role, "primary")
 
-    ApplicationRepository
-    |> Ash.Changeset.for_create(
-      :create,
-      %{application_id: application_id, project_repository_id: repository_id, role: role},
-      actor: actor
-    )
-    |> Ash.create()
-    |> normalize_join_result()
+    with_repo_recalc(repository_id, [application_id], fn ->
+      ApplicationRepository
+      |> Ash.Changeset.for_create(
+        :create,
+        %{application_id: application_id, project_repository_id: repository_id, role: role},
+        actor: actor
+      )
+      |> Ash.create()
+      |> normalize_join_result()
+    end)
   end
 
   @spec unlink_application_repository(integer(), integer(), keyword()) ::
@@ -282,19 +397,21 @@ defmodule Ravner.Inventory.Repositories do
   def unlink_application_repository(application_id, repository_id, opts \\ []) do
     actor = Keyword.get(opts, :actor)
 
-    case ApplicationRepository
-         |> Ash.Query.filter(
-           application_id == ^application_id and project_repository_id == ^repository_id
-         )
-         |> Ash.read_one(AshRunner.auth_opts()) do
-      {:ok, %ApplicationRepository{} = join} ->
-        join
-        |> Ash.destroy(actor: actor)
-        |> normalize_join_result()
+    with_repo_recalc(repository_id, [application_id], fn ->
+      case ApplicationRepository
+           |> Ash.Query.filter(
+             application_id == ^application_id and project_repository_id == ^repository_id
+           )
+           |> Ash.read_one(AshRunner.auth_opts()) do
+        {:ok, %ApplicationRepository{} = join} ->
+          join
+          |> Ash.destroy(actor: actor)
+          |> normalize_join_result()
 
-      _ ->
-        {:error, :not_found}
-    end
+        _ ->
+          {:error, :not_found}
+      end
+    end)
   end
 
   @spec get_primary_repository_for_domain(map()) :: ProjectRepository.t() | nil
@@ -438,28 +555,71 @@ defmodule Ravner.Inventory.Repositories do
   @spec update_project_repository(ProjectRepository.t(), map(), keyword()) ::
           {:ok, ProjectRepository.t()} | {:error, Ecto.Changeset.t() | atom()}
   def update_project_repository(%ProjectRepository{} = repo, attrs, opts \\ []) do
-    AshRunner.execute(
-      repo,
-      :update,
-      attrs,
-      opts,
-      ProjectRepository.changeset(repo, attrs),
-      "Ravner.Inventory"
-    )
+    with_repo_recalc(repo.id, [], fn ->
+      AshRunner.execute(
+        repo,
+        :update,
+        attrs,
+        opts,
+        ProjectRepository.changeset(repo, attrs),
+        "Ravner.Inventory"
+      )
+    end)
   end
 
   @spec delete_project_repository(ProjectRepository.t(), keyword()) ::
           {:ok, ProjectRepository.t()} | {:error, Ecto.Changeset.t() | atom()}
   def delete_project_repository(%ProjectRepository{} = repo, opts \\ []) do
-    AshRunner.execute(
-      repo,
-      :destroy,
-      %{},
-      opts,
-      ProjectRepository.changeset(repo, %{}),
-      "Ravner.Inventory"
-    )
+    with_repo_recalc(repo.id, [], fn ->
+      AshRunner.execute(
+        repo,
+        :destroy,
+        %{},
+        opts,
+        ProjectRepository.changeset(repo, %{}),
+        "Ravner.Inventory"
+      )
+    end)
   end
+
+  # Risk is derived from the repositories that resolve to a domain. Any change to that set
+  # (link, unlink, update, delete) recalculates every domain that resolved the repo before
+  # or after the change, so the grade never trails the data.
+  defp with_repo_recalc(repo_id, app_ids, fun) do
+    before = repo_affected_domains(repo_id) ++ app_domains(app_ids)
+    result = fun.()
+
+    if ok?(result) do
+      (before ++ repo_affected_domains(repo_id) ++ app_domains(app_ids))
+      |> Enum.uniq()
+      |> Enum.each(&Ravner.Governance.RiskScore.recalculate_for_domain/1)
+    end
+
+    result
+  end
+
+  defp recalc_on_success(result, domain_ids) do
+    if ok?(result),
+      do: Enum.each(Enum.uniq(domain_ids), &Ravner.Governance.RiskScore.recalculate_for_domain/1)
+
+    result
+  end
+
+  defp repo_affected_domains(nil), do: []
+  defp repo_affected_domains(repo_id), do: list_affected_domain_ids_for_repository(repo_id)
+
+  defp app_domains([]), do: []
+
+  defp app_domains(app_ids) do
+    ApplicationDomain
+    |> where([ad], ad.application_id in ^app_ids)
+    |> select([ad], ad.domain_id)
+    |> Repo.all()
+  end
+
+  defp ok?({:ok, _}), do: true
+  defp ok?(:ok), do: true
+  defp ok?(_), do: false
 
   @spec change_project_repository(ProjectRepository.t()) :: Ecto.Changeset.t()
   def change_project_repository(%ProjectRepository{} = repo \\ %ProjectRepository{}) do

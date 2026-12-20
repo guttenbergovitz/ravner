@@ -677,6 +677,12 @@
     background-color: var(--color-neutral-50);
   }
 
+  .alert-line-warning {
+    border-color: var(--color-amber-300);
+    background-color: var(--color-amber-50);
+    color: var(--color-amber-900);
+  }
+
   .alert-line-error {
     border-color: var(--color-red-300);
     background-color: var(--color-red-50);
@@ -690,6 +696,12 @@
   .dark .alert-line-info {
     border-color: var(--color-neutral-500);
     background-color: var(--color-neutral-800);
+  }
+
+  .dark .alert-line-warning {
+    border-color: var(--color-amber-700);
+    background-color: color-mix(in oklab, var(--color-amber-900) 30%, transparent);
+    color: var(--color-amber-300);
   }
 
   .dark .alert-line-error {

@@ -329,7 +329,9 @@ defmodule RavnerWeb.DashboardLive.Tabs do
               >
                 {f.domain_name}
               </.link>
-              <span>{Calendar.strftime(f.inserted_at, "%b %d, %H:%M")}</span>
+              <span :if={f.inserted_at}>
+                {Calendar.strftime(f.inserted_at, "%b %d, %H:%M")}
+              </span>
             </div>
           </div>
         </div>

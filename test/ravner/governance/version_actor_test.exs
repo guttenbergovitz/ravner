@@ -149,4 +149,42 @@ defmodule Ravner.Governance.VersionActorTest do
       assert VersionActor.label(domain_version) == admin.email
     end
   end
+
+  describe "impersonated_by_id" do
+    alias Ravner.Governance.Impersonation
+
+    setup do
+      on_exit(fn -> Impersonation.put(nil) end)
+      :ok
+    end
+
+    test "records the masquerading administrator next to the acting user" do
+      Impersonation.put(99)
+
+      changeset = version_changeset(%User{id: 42, role: :user})
+
+      assert Ash.Changeset.get_attribute(changeset, :actor_id) == 42
+      assert Ash.Changeset.get_attribute(changeset, :impersonated_by_id) == 99
+    end
+
+    test "is nil for a change made without masquerading" do
+      Impersonation.put(nil)
+
+      changeset = version_changeset(%User{id: 42, role: :user})
+
+      assert Ash.Changeset.get_attribute(changeset, :impersonated_by_id) == nil
+    end
+
+    test "does not leak into another process" do
+      Impersonation.put(99)
+
+      other =
+        Task.async(fn ->
+          version_changeset(%User{id: 42, role: :user})
+          |> Ash.Changeset.get_attribute(:impersonated_by_id)
+        end)
+
+      assert Task.await(other) == nil
+    end
+  end
 end

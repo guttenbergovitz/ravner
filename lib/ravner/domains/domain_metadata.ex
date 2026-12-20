@@ -70,6 +70,7 @@ defmodule Ravner.Domains.DomainMetadata do
         :rdap_scanned_at,
         :deep_tech_scanned_at,
         :last_security_scan_at,
+        :ports_scanned_at,
         :ssl_scanned_at,
         :open_ports,
         :scan_interval_days,
@@ -131,6 +132,7 @@ defmodule Ravner.Domains.DomainMetadata do
         :rdap_scanned_at,
         :deep_tech_scanned_at,
         :last_security_scan_at,
+        :ports_scanned_at,
         :ssl_scanned_at,
         :open_ports,
         :scan_interval_days,
@@ -228,6 +230,8 @@ defmodule Ravner.Domains.DomainMetadata do
     attribute(:rdap_scanned_at, :utc_datetime)
     attribute(:deep_tech_scanned_at, :utc_datetime)
     attribute(:last_security_scan_at, :utc_datetime)
+    # Set only when a port probe actually ran. Without it, "no ports" is not "clean".
+    attribute(:ports_scanned_at, :utc_datetime)
     attribute(:ssl_scanned_at, :utc_datetime)
 
     # Security scan results
@@ -320,6 +324,7 @@ defmodule Ravner.Domains.DomainMetadata do
       :rdap_scanned_at,
       :deep_tech_scanned_at,
       :last_security_scan_at,
+      :ports_scanned_at,
       :open_ports,
       :scan_interval_days,
       :heartbeat_interval_minutes,

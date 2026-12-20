@@ -315,7 +315,13 @@ defmodule Ravner.Scans.SecretsScanner do
         end
       end)
 
-    opts = Keyword.put(opts, :resolvable_files, resolvable_files)
+    # A file that could not be fetched and is not confirmed absent was not measured.
+    measurement_complete = Enum.all?(files_to_check, &(&1 in resolvable_files))
+
+    opts =
+      opts
+      |> Keyword.put(:resolvable_files, resolvable_files)
+      |> Keyword.put(:measurement_complete, measurement_complete)
 
     finish_scan_with_files(repo, files_map, scan_started_at, provider, repo_slug, opts)
   end
@@ -413,7 +419,13 @@ defmodule Ravner.Scans.SecretsScanner do
     # Update ProjectRepository secrets_count
     ProjectRepository
     |> where([r], r.id == ^repo.id)
-    |> Repo.update_all(set: [secrets_count: active_count])
+    |> Repo.update_all(
+      set: [
+        secrets_count: active_count,
+        secrets_scanned_at: DateTime.utc_now() |> DateTime.truncate(:second),
+        secrets_scan_complete: Keyword.get(opts, :measurement_complete, true)
+      ]
+    )
 
     updated_repo = Repo.get!(ProjectRepository, repo.id)
     persisted_secrets = list_repository_secrets(repo.id)

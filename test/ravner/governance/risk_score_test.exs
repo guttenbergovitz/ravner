@@ -214,6 +214,25 @@ defmodule Ravner.Governance.RiskScoreTest do
              )
     end
 
+    test "missing secrets scan and headers probe are unmeasured, not clean" do
+      result =
+        RiskScore.calculate(%{
+          critical_vulns: 0,
+          high_vulns: 0,
+          medium_vulns: 0,
+          active_secrets: nil,
+          ssl_days_remaining: 120,
+          security_headers: nil,
+          is_up: true,
+          open_ports: nil
+        })
+
+      assert :secrets in result.unmeasured
+      assert :headers in result.unmeasured
+      assert result.incomplete?
+      assert result.grade == "B"
+    end
+
     test "clamps total score between 0 and 100" do
       catastrophic =
         calc(%{
@@ -311,7 +330,8 @@ defmodule Ravner.Governance.RiskScoreTest do
         security_headers: %{
           "strict-transport-security" => "max-age=31536000"
         },
-        open_ports: [80, 443]
+        open_ports: [80, 443],
+        ports_scanned_at: DateTime.utc_now() |> DateTime.truncate(:second)
       })
 
       # 2. Add an attached repository with 1 high CVE
@@ -322,11 +342,12 @@ defmodule Ravner.Governance.RiskScoreTest do
             domain_id: domain.id,
             url: "https://bitbucket.org/example/risk-repo",
             external_id: "example/risk-repo",
-            provider: "bitbucket",
-            high_vuln_count: 1
+            provider: "bitbucket"
           },
           actor: admin
         )
+
+      Ravner.RepoVulnFixtures.add_vuln!(repo.id, "high")
 
       # 3. Add 1 active secret finding in this repository
       now = DateTime.utc_now() |> DateTime.truncate(:second)
@@ -388,7 +409,8 @@ defmodule Ravner.Governance.RiskScoreTest do
           "content-security-policy" => "default-src 'self'",
           "x-frame-options" => "DENY"
         },
-        open_ports: [80, 443]
+        open_ports: [80, 443],
+        ports_scanned_at: DateTime.utc_now() |> DateTime.truncate(:second)
       })
 
       # Add a clean repo
@@ -400,8 +422,6 @@ defmodule Ravner.Governance.RiskScoreTest do
             url: "https://bitbucket.org/example/clean-repo",
             external_id: "example/clean-repo",
             provider: "bitbucket",
-            critical_vuln_count: 0,
-            high_vuln_count: 0,
             last_scanned_at: DateTime.utc_now() |> DateTime.truncate(:second)
           },
           actor: admin
@@ -445,6 +465,51 @@ defmodule Ravner.Governance.RiskScoreTest do
                result.drivers,
                &String.contains?(&1, "No scans or probes have been recorded yet")
              )
+    end
+  end
+
+  # Measured means a probe succeeded. A failed probe or a stray port list is not a clean result.
+  describe "probe evidence decides whether a dimension is measured" do
+    setup do
+      {:ok, domain: Ravner.DomainsFixtures.domain_fixture()}
+    end
+
+    test "a failed HTTP probe leaves headers unmeasured, not clean", %{domain: domain} do
+      Domains.upsert_domain_metadata(domain.id, %{
+        ssl_days_remaining: 120,
+        is_up: true,
+        http_status: 0,
+        http_scanned_at: DateTime.utc_now() |> DateTime.truncate(:second)
+      })
+
+      {:ok, result} = RiskScore.recalculate_for_domain(domain.id)
+
+      assert :headers in result.unmeasured
+    end
+
+    test "open ports without a successful port probe are unmeasured", %{domain: domain} do
+      Domains.upsert_domain_metadata(domain.id, %{
+        ssl_days_remaining: 120,
+        is_up: true,
+        open_ports: [80, 443]
+      })
+
+      {:ok, result} = RiskScore.recalculate_for_domain(domain.id)
+
+      assert :ports in result.unmeasured
+    end
+
+    test "a successful port probe makes ports measured", %{domain: domain} do
+      Domains.upsert_domain_metadata(domain.id, %{
+        ssl_days_remaining: 120,
+        is_up: true,
+        open_ports: [80, 443],
+        ports_scanned_at: DateTime.utc_now() |> DateTime.truncate(:second)
+      })
+
+      {:ok, result} = RiskScore.recalculate_for_domain(domain.id)
+
+      refute :ports in result.unmeasured
     end
   end
 end
