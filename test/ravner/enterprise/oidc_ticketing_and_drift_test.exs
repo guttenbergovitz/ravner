@@ -22,10 +22,12 @@ defmodule Ravner.Enterprise.OidcTicketingAndDriftTest do
 
     claims = %{
       "iss" => "https://login.microsoftonline.com/tenant-1/v2.0",
+      "sub" => "subject-jan-kowalski",
       "aud" => "client-123",
       "exp" => future_exp,
       "nonce" => "nonce-xyz",
       "email" => "jan.kowalski@corp.example",
+      "email_verified" => true,
       "name" => "Jan Kowalski"
     }
 

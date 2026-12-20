@@ -146,7 +146,19 @@ defmodule Ravner.Accounts.OidcClient do
     email = raw_email |> String.trim() |> String.downcase()
     name = claims["name"] || build_name(claims["given_name"], claims["family_name"])
 
+    issuer = claims["iss"]
+    subject = claims["sub"]
+
     cond do
+      not (is_binary(subject) and subject != "") ->
+        {:error, :missing_subject_claim}
+
+      not (is_binary(issuer) and issuer != "") ->
+        {:error, :missing_issuer_claim}
+
+      claims["email_verified"] != true ->
+        {:error, :email_not_verified}
+
       email == "" or not String.contains?(email, "@") ->
         {:error, :missing_email_claim}
 
@@ -154,7 +166,7 @@ defmodule Ravner.Accounts.OidcClient do
         {:error, :domain_not_allowed}
 
       true ->
-        find_or_provision_user(email, name, status)
+        find_or_provision_user({issuer, subject}, email, name, status)
     end
   end
 
@@ -336,25 +348,61 @@ defmodule Ravner.Accounts.OidcClient do
     end
   end
 
-  defp find_or_provision_user(email, name, status) do
-    case Accounts.get_user_by_email(email) do
-      %User{active: false} ->
-        {:error, :account_inactive}
-
+  # Identity is (issuer, subject). A known identity always wins, whatever its email now
+  # says. An email match links only an account that has no identity yet; an account
+  # already bound to someone else is never taken over.
+  defp find_or_provision_user({issuer, subject} = identity, email, name, status) do
+    case Repo.get_by(User, oidc_issuer: issuer, oidc_subject: subject) do
       %User{} = user ->
-        ensure_person_best_effort(user)
-        {:ok, user}
+        activate_user(user)
 
       nil ->
-        if status.auto_provision? do
-          provision_user(email, name, status.default_role)
-        else
-          {:error, :account_not_found}
+        bind_or_provision(identity, email, name, status)
+    end
+  end
+
+  defp bind_or_provision({issuer, subject} = identity, email, name, status) do
+    case Accounts.get_user_by_email(email) do
+      %User{oidc_subject: nil} = user ->
+        user
+        |> Ecto.Changeset.change(oidc_issuer: issuer, oidc_subject: subject)
+        |> Repo.update()
+        |> case do
+          {:ok, user} -> activate_user(user)
+          {:error, reason} -> {:error, reason}
+        end
+
+      %User{} ->
+        {:error, :identity_mismatch}
+
+      nil ->
+        cond do
+          not status.auto_provision? ->
+            {:error, :account_not_found}
+
+          not allowlist_configured?(status.allowed_domains) ->
+            {:error, :auto_provision_requires_allowlist}
+
+          true ->
+            provision_user(identity, email, name, status.default_role)
         end
     end
   end
 
-  defp provision_user(email, name, default_role_str) do
+  defp activate_user(%User{active: false}), do: {:error, :account_inactive}
+
+  defp activate_user(%User{} = user) do
+    ensure_person_best_effort(user)
+    {:ok, user}
+  end
+
+  defp allowlist_configured?(csv) when is_binary(csv) do
+    csv |> String.split(",", trim: true) |> Enum.any?(&(String.trim(&1) != ""))
+  end
+
+  defp allowlist_configured?(_), do: false
+
+  defp provision_user({issuer, subject}, email, name, default_role_str) do
     role = Map.get(@allowed_default_roles, default_role_str, :viewer)
     random_password = random_token(32)
 
@@ -368,6 +416,7 @@ defmodule Ravner.Accounts.OidcClient do
       })
       |> User.password_changeset(%{password: random_password})
       |> Ecto.Changeset.put_change(:confirmed_at, DateTime.utc_now(:second))
+      |> Ecto.Changeset.change(oidc_issuer: issuer, oidc_subject: subject)
 
     case Repo.insert(changeset) do
       {:ok, user} ->

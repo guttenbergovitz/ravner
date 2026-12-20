@@ -52,6 +52,12 @@ defmodule RavnerWeb.OidcAuthController do
         {:error, :account_not_found} ->
           fail_login(conn, "No Ravner account exists for your email. Request an invite.")
 
+        {:error, :email_not_verified} ->
+          fail_login(conn, "Your identity provider has not verified your email address.")
+
+        {:error, :identity_mismatch} ->
+          fail_login(conn, "This account is linked to a different SSO identity.")
+
         {:error, _reason} ->
           fail_login(conn, "SSO authentication failed. Please try again.")
       end
