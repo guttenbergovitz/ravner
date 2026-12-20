@@ -198,6 +198,33 @@ defmodule Ravner.Inventory.Repositories do
     |> Enum.uniq()
   end
 
+  @doc """
+  Critical and high vulnerability counts of orphan repositories: repositories no domain
+  resolves to. Portfolio and domain views cannot see them, so compliance adds them.
+  """
+  @spec orphan_repository_vulnerability_counts() :: %{
+          critical: non_neg_integer(),
+          high: non_neg_integer()
+        }
+  def orphan_repository_vulnerability_counts do
+    orphan_ids =
+      ProjectRepository
+      |> Repo.all()
+      |> Enum.filter(&(affected_domain_ids(&1) == []))
+      |> Enum.map(& &1.id)
+
+    counts =
+      from(v in ProjectRepositoryVulnerability,
+        where: v.project_repository_id in ^orphan_ids,
+        group_by: v.severity,
+        select: {v.severity, count(v.id)}
+      )
+      |> Repo.all()
+      |> Map.new()
+
+    %{critical: Map.get(counts, "critical", 0), high: Map.get(counts, "high", 0)}
+  end
+
   @spec list_all_repositories_for_domain(map()) :: [ProjectRepository.t()]
   def list_all_repositories_for_domain(domain), do: resolve_repositories_for_domain(domain)
 
