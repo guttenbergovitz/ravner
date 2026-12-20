@@ -29,6 +29,22 @@ defmodule Ravner.Scans.CuratedProbesFailureTest do
              CuratedProbes.probe("https://example.test", probes: five_probes())
   end
 
+  test "refused access (WAF or auth) on every path is not verifiable, not clean" do
+    respond(403)
+
+    assert {:ok, [], %{probes: 5, failed: 5}} =
+             CuratedProbes.probe("https://example.test", probes: five_probes())
+  end
+
+  test "a transport failure on every path is a failed probe, not clean" do
+    Application.put_env(:ravner, :curated_probes_req_opts,
+      adapter: fn request -> {request, %Req.TransportError{reason: :timeout}} end
+    )
+
+    assert {:ok, [], %{probes: 5, failed: 5}} =
+             CuratedProbes.probe("https://example.test", probes: five_probes())
+  end
+
   test "not found on every path is a clean result, not a failure" do
     respond(404)
 
