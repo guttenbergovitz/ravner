@@ -782,6 +782,7 @@ defmodule Ravner.SecurityScans do
   """
   @spec portfolio_security_summary(keyword()) :: %{
           scanned_domains_count: non_neg_integer(),
+          domains_total: non_neg_integer(),
           critical: non_neg_integer(),
           high: non_neg_integer(),
           medium: non_neg_integer(),
@@ -924,6 +925,7 @@ defmodule Ravner.SecurityScans do
 
     %{
       scanned_domains_count: scanned_domains_count,
+      domains_total: length(domain_ids),
       critical: count.("critical"),
       high: count.("high"),
       medium: count.("medium"),
