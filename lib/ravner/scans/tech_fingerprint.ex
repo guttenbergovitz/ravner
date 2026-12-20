@@ -68,6 +68,7 @@ defmodule Ravner.Scans.TechFingerprint do
       retry: false,
       decode_body: false,
       receive_timeout: timeout,
+      into: Ravner.Scans.BodyLimit.capped(@max_body_bytes),
       headers: [{"user-agent", user_agent}]
     ]
 

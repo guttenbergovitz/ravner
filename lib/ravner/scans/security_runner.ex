@@ -791,7 +791,17 @@ defmodule Ravner.Scans.SecurityRunner do
 
   # ─── Scan lifecycle helpers ───────────────────────────────────────────────
 
+  # Raw tool output is kept for debugging. Cap it so one scan cannot write megabytes.
+  @max_raw_output_bytes 200_000
+
+  defp truncate_raw(raw) when is_binary(raw) and byte_size(raw) > @max_raw_output_bytes,
+    do: binary_part(raw, 0, @max_raw_output_bytes)
+
+  defp truncate_raw(raw), do: raw
+
   defp finalize_scan(scan, findings, raw_output, summary, liveview_pid, coverage \\ nil) do
+    raw_output = truncate_raw(raw_output)
+
     # Wrap update + findings insert in a transaction to ensure atomicity
     result =
       Repo.transaction(fn ->
