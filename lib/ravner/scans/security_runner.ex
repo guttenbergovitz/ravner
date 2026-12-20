@@ -248,7 +248,7 @@ defmodule Ravner.Scans.SecurityRunner do
   # Light: native HTTP probe + tech fingerprint + curated probes + CVE lookup + TLS/headers + port probe.
   defp run_light_pipeline(scan, domain_name, liveview_pid, deadline) do
     with :ok <- check_deadline(deadline),
-         {probe_output, probe_metadata, target_url} <-
+         {probe_output, probe_metadata, target_url, http_phase} <-
            light_phase_http_probe(scan, domain_name, liveview_pid),
          :ok <- check_deadline(deadline),
          :ok <- light_phase_fingerprint(scan, target_url, liveview_pid),
@@ -273,7 +273,7 @@ defmodule Ravner.Scans.SecurityRunner do
 
       persist_metadata(scan.domain_id, metadata_attrs)
 
-      coverage = light_coverage(cve_phase, curated_phase, tls_phase, port_phase)
+      coverage = light_coverage(http_phase, cve_phase, curated_phase, tls_phase, port_phase)
 
       summary_parts =
         [
@@ -281,6 +281,10 @@ defmodule Ravner.Scans.SecurityRunner do
           if(cve_phase["status"] != "ok", do: "CVE check #{cve_phase["status"]}", else: nil),
           if(curated_phase["status"] != "ok",
             do: "exposure probes #{curated_phase["status"]}",
+            else: nil
+          ),
+          if(http_phase["status"] != "ok",
+            do: "HTTP probe #{http_phase["status"]}",
             else: nil
           ),
           if(tls_phase["status"] != "ok",
@@ -316,9 +320,9 @@ defmodule Ravner.Scans.SecurityRunner do
   defp light_phase_http_probe(scan, domain_name, liveview_pid) do
     Ravner.ActivityLog.emit(:step, "Security (light) — HTTP probe #{domain_name}…")
     send_progress(scan.id, 15, liveview_pid)
-    {probe_output, probe_metadata} = run_http_probe(scan)
+    {probe_output, probe_metadata, http_phase} = run_http_probe(scan)
     target_url = Ravner.Scans.Http.scan_target_url(domain_name, probe_metadata[:final_url])
-    {probe_output, probe_metadata, target_url}
+    {probe_output, probe_metadata, target_url, http_phase}
   end
 
   defp light_phase_fingerprint(scan, target_url, liveview_pid) do
@@ -400,11 +404,11 @@ defmodule Ravner.Scans.SecurityRunner do
 
   # Phases other than CVE and curated probes are recorded as ok: the runner does not yet
   # record their internal failures per phase, so a gap there is not visible in the coverage record.
-  defp light_coverage(cve_phase, curated_phase, tls_phase, port_phase) do
+  defp light_coverage(http_phase, cve_phase, curated_phase, tls_phase, port_phase) do
     %{
       "mode" => "light",
       "phases" => %{
-        "http_probe" => %{"status" => "ok"},
+        "http_probe" => http_phase,
         "curated_probes" => curated_phase,
         "cve" => cve_phase,
         "tls_headers" => tls_phase,
@@ -517,7 +521,7 @@ defmodule Ravner.Scans.SecurityRunner do
   defp run_pipeline(scan, domain_name, liveview_pid, config, deadline) do
     Ravner.ActivityLog.emit(:step, "Security — HTTP fingerprinting #{domain_name}…")
     send_progress(scan.id, 10, liveview_pid)
-    {httpx_output, httpx_metadata} = run_http_probe(scan)
+    {httpx_output, httpx_metadata, http_phase} = run_http_probe(scan)
     log_detected_http_tech(httpx_metadata)
 
     active_scanner = config.security_scanner
@@ -544,6 +548,7 @@ defmodule Ravner.Scans.SecurityRunner do
       coverage = %{
         "mode" => "heavy",
         "phases" => %{
+          "http_probe" => http_phase,
           "naabu" => %{"status" => "ok"},
           "scanner" => %{"status" => "ok", "name" => active_scanner}
         }
@@ -658,8 +663,8 @@ defmodule Ravner.Scans.SecurityRunner do
 
   defp run_http_probe(scan) do
     case Ravner.Scans.Http.run_httpx_scan(scan.domain_id) do
-      {:ok, %{error: _}} ->
-        {"", %{}}
+      {:ok, %{error: reason}} ->
+        {"", %{}, http_phase_error(reason)}
 
       {:ok, data} ->
         raw =
@@ -678,11 +683,17 @@ defmodule Ravner.Scans.SecurityRunner do
           }
           |> drop_empty()
 
-        {raw, metadata}
+        {raw, metadata, %{"status" => "ok"}}
 
-      {:error, _reason} ->
-        {"", %{}}
+      {:error, reason} ->
+        {"", %{}, http_phase_error(reason)}
     end
+  end
+
+  # The HTTP probe did not run: the scan continues without its data, so the phase is
+  # recorded as an error and the scan is not reported as complete.
+  defp http_phase_error(reason) do
+    %{"status" => "error", "reason" => if(is_binary(reason), do: reason, else: inspect(reason))}
   end
 
   defp run_naabu(domain_name) do
