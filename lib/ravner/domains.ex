@@ -750,11 +750,10 @@ defmodule Ravner.Domains do
   @spec list_renewals(keyword()) :: [Ravner.Domains.Renewals.renewal_item()]
   defdelegate list_renewals(opts \\ []), to: Ravner.Domains.Renewals
 
-  @doc "Returns aggregate scan compliance and security finding counts for the landing pulse dashboard."
+  @doc "Returns accessibility compliance counts from the latest completed scan of each domain."
   @spec landing_pulse_counts([atom()], keyword()) :: %{
           a11y_scanned: non_neg_integer(),
-          a11y_compliant: non_neg_integer(),
-          security_findings: non_neg_integer()
+          a11y_compliant: non_neg_integer()
         }
   defdelegate landing_pulse_counts(
                 lifecycle_states \\ [:priority, :active, :redirect_internal, :redirect_external],
