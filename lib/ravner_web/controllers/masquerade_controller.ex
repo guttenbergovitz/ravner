@@ -21,32 +21,44 @@ defmodule RavnerWeb.MasqueradeController do
   def create(conn, params) do
     current_user = conn.assigns[:current_scope] && conn.assigns[:current_scope].user
 
-    if is_nil(current_user) or current_user.role != :admin do
-      conn
-      |> put_flash(:error, "You do not have permission to masquerade as another user.")
-      |> redirect(to: ~p"/domains")
-    else
-      target_user = find_target_user(params)
+    cond do
+      is_nil(current_user) or current_user.role != :admin ->
+        conn
+        |> put_flash(:error, "You do not have permission to masquerade as another user.")
+        |> redirect(to: ~p"/domains")
 
-      case target_user do
-        nil ->
-          conn
-          |> put_flash(:error, "User not found.")
-          |> redirect(to: ~p"/admin/users")
+      # Starting a masquerade is a privileged switch: require a fresh sign-in.
+      not Accounts.sudo_mode?(current_user, -10) ->
+        conn
+        |> put_flash(:error, "You must re-authenticate before masquerading as another user.")
+        |> redirect(to: ~p"/users/log-in")
 
-        %User{active: false} ->
-          conn
-          |> put_flash(:error, "Cannot masquerade as an inactive user.")
-          |> redirect(to: ~p"/admin/users")
+      true ->
+        start_masquerade(conn, current_user, params)
+    end
+  end
 
-        %User{id: target_id} when target_id == current_user.id ->
-          conn
-          |> put_flash(:error, "You are already logged in as this user.")
-          |> redirect(to: ~p"/admin/users")
+  defp start_masquerade(conn, current_user, params) do
+    target_user = find_target_user(params)
 
-        %User{} = target ->
-          do_masquerade(conn, current_user, target)
-      end
+    case target_user do
+      nil ->
+        conn
+        |> put_flash(:error, "User not found.")
+        |> redirect(to: ~p"/admin/users")
+
+      %User{active: false} ->
+        conn
+        |> put_flash(:error, "Cannot masquerade as an inactive user.")
+        |> redirect(to: ~p"/admin/users")
+
+      %User{id: target_id} when target_id == current_user.id ->
+        conn
+        |> put_flash(:error, "You are already logged in as this user.")
+        |> redirect(to: ~p"/admin/users")
+
+      %User{} = target ->
+        do_masquerade(conn, current_user, target)
     end
   end
 
@@ -64,6 +76,8 @@ defmodule RavnerWeb.MasqueradeController do
     else
       case Accounts.get_user_by_session_token(admin_token) do
         {%User{} = admin_user, _token_inserted_at} ->
+          Accounts.record_masquerade_end(admin_user.id)
+
           # Clean up temporary session token created for target user
           current_token = get_session(conn, :user_token)
           if current_token, do: Accounts.delete_user_session_token(current_token)
@@ -91,6 +105,10 @@ defmodule RavnerWeb.MasqueradeController do
           |> put_flash(:error, "Administrator session expired. Please log in again.")
       end
     end
+  end
+
+  defp remote_ip(conn) do
+    conn.remote_ip |> :inet.ntoa() |> to_string()
   end
 
   defp find_target_user(params) do
@@ -125,6 +143,9 @@ defmodule RavnerWeb.MasqueradeController do
 
     # Generate a fresh session token for target user
     target_token = Accounts.generate_user_session_token(target_user)
+
+    {:ok, _} =
+      Accounts.record_masquerade_start(current_user, target_user, remote_ip(conn))
 
     # Disconnect live socket so active LiveViews immediately re-mount under target user
     if live_socket_id = get_session(conn, :live_socket_id) do
