@@ -609,12 +609,28 @@ defmodule Ravner.Scans.CuratedProbes do
 
   defp extract_body_string(_), do: ""
 
+  @doc false
+  @spec evidence_snippet(String.t()) :: String.t()
+  def evidence_snippet(body) do
+    body
+    |> String.slice(0, 250)
+    |> redact_secrets()
+    |> String.replace(~r/[^\x20-\x7E\n\r\t]/, ".")
+  end
+
+  # Exposed config files carry credentials. Values next to a secret-looking key and
+  # well-known key formats are replaced before the snippet is stored.
+  @secret_key_pattern ~r/((?:password|passwd|pwd|secret|token|api[_-]?key|private[_-]?key|access[_-]?key)[A-Za-z0-9_\-]*["']?\s*[:=]\s*["']?)[^\s"'&]+/i
+  @aws_key_pattern ~r/AKIA[0-9A-Z]{16}/
+
+  defp redact_secrets(text) do
+    text
+    |> then(&Regex.replace(@secret_key_pattern, &1, "\\1[redacted]"))
+    |> then(&Regex.replace(@aws_key_pattern, &1, "[redacted-aws-key]"))
+  end
+
   defp build_finding(probe, url, status, body) do
-    # Extract evidence snippet (up to 250 characters, masking obvious secrets)
-    evidence =
-      body
-      |> String.slice(0, 250)
-      |> String.replace(~r/[^\x20-\x7E\n\r\t]/, ".")
+    evidence = evidence_snippet(body)
 
     %{
       severity: probe.severity,
