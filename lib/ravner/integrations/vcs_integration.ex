@@ -33,6 +33,7 @@ defmodule Ravner.Integrations.VcsIntegration do
     field(:token_type, :string, default: "workspace")
     field(:repo_slug, :string)
     field(:token, :string, redact: true)
+    field(:token_enc, :binary, redact: true)
     field(:active, :boolean, default: true)
     field(:settings, :map, default: %{})
 
