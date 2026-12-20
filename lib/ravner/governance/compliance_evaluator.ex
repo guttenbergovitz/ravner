@@ -140,6 +140,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
     sec = SecurityScans.portfolio_security_summary()
     triage = Inventory.triage_summary()
     repo_stats = Inventory.repository_stats()
+    orphan = Inventory.orphan_repository_vulnerability_counts()
     apps = Inventory.list_applications()
     monitors = Uptime.list_monitored_domains()
     oidc = DeliverySettings.oidc_status()
@@ -156,7 +157,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       eval_inventory_classification(triage),
       eval_critical_app_owners(apps),
       eval_ssl_hygiene(stats.ssl),
-      eval_vulnerability_remediation(sec, repo_stats),
+      eval_vulnerability_remediation(sec, repo_stats, orphan),
       eval_secret_leakage(repo_stats),
       eval_sbom_coverage(repo_evidence),
       eval_kev_remediation(repo_evidence),
@@ -270,11 +271,12 @@ defmodule Ravner.Governance.ComplianceEvaluator do
     }
   end
 
-  defp eval_vulnerability_remediation(sec, repo_stats) do
-    # sec already covers repository findings (canonical set); adding repo_stats would
-    # count the same CVEs twice.
-    crit = sec.critical
-    high = sec.high
+  defp eval_vulnerability_remediation(sec, repo_stats, orphan) do
+    # sec already covers repository findings of every domain (canonical set); adding
+    # repo_stats would count the same CVEs twice. Orphan repos are in no domain, so
+    # they are added from their own count, which sec cannot contain.
+    crit = sec.critical + orphan.critical
+    high = sec.high + orphan.high
 
     domains_missing = max(sec.domains_total - sec.scanned_domains_count, 0)
     repos_missing = max(repo_stats.total - repo_stats.scanned, 0)
@@ -282,9 +284,10 @@ defmodule Ravner.Governance.ComplianceEvaluator do
 
     status =
       cond do
-        sec.scanned_domains_count == 0 and repo_stats.scanned == 0 -> :not_assessed
+        # A known critical or high finding is evidence, whatever the coverage says.
         crit > 0 -> :fail
         high > 0 -> :partial
+        sec.scanned_domains_count == 0 and repo_stats.scanned == 0 -> :not_assessed
         not full_coverage? -> :partial
         true -> :pass
       end

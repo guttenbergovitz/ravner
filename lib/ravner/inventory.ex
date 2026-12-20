@@ -583,6 +583,13 @@ defmodule Ravner.Inventory do
   @spec affected_domain_ids(ProjectRepository.t()) :: [integer()]
   defdelegate affected_domain_ids(repository), to: Repositories
 
+  @doc "Critical and high vulnerability counts of repositories no domain resolves to."
+  @spec orphan_repository_vulnerability_counts() :: %{
+          critical: non_neg_integer(),
+          high: non_neg_integer()
+        }
+  defdelegate orphan_repository_vulnerability_counts(), to: Repositories
+
   @spec resolve_repositories_for_domain_with_source(map() | nil) :: [
           Repositories.resolved_repository()
         ]

@@ -84,4 +84,40 @@ defmodule Ravner.Governance.ComplianceCoverageTest do
 
     assert control.status == :not_assessed
   end
+
+  # A repository no domain resolves to is invisible to the portfolio, so compliance must
+  # still see its critical findings.
+  test "a critical finding on an orphan repository fails vulnerability management" do
+    suffix = System.unique_integer([:positive])
+    # A project with no domain: its repositories fall back to no domain at all.
+    {admin, project} = project_fixture(suffix)
+
+    {:ok, orphan} =
+      Inventory.create_project_repository(
+        %{
+          project_id: project.id,
+          url: "https://bitbucket.org/t/orphan-#{suffix}",
+          provider: "bitbucket",
+          external_id: "orphan-#{suffix}",
+          kind: "app"
+        },
+        actor: admin
+      )
+
+    Repo.insert!(%Ravner.Scans.ProjectRepositoryVulnerability{
+      project_repository_id: orphan.id,
+      ecosystem: "npm",
+      package_name: "lodash",
+      package_version: "4.17.20",
+      severity: "critical",
+      cve_id: "CVE-2021-23337",
+      osv_id: "GHSA-orphan-#{suffix}",
+      policy_decision: "BLOCK"
+    })
+
+    eval = ComplianceEvaluator.evaluate("all")
+    control = Enum.find(eval.controls, &(&1.id == "vulnerability_management"))
+
+    assert control.status == :fail
+  end
 end
