@@ -145,7 +145,7 @@ defmodule Ravner.Scans.SecurityRunner do
   end
 
   defp create_security_scan(domain_id, tool, target) do
-    case SecurityScans.create_scan(%{
+    case SecurityScans.start_scan(%{
            domain_id: domain_id,
            tool: tool,
            status: "running",
@@ -154,6 +154,9 @@ defmodule Ravner.Scans.SecurityRunner do
          }) do
       {:ok, scan} ->
         {:ok, scan}
+
+      {:error, :already_running} ->
+        {:error, "A security scan is already running for this domain."}
 
       {:error, changeset} ->
         Logger.error("Failed to create security scan: #{inspect(changeset.errors)}")
