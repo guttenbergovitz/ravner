@@ -62,6 +62,8 @@ defmodule Ravner.SystemCommandTest do
              )
 
     assert reason =~ "output exceeded"
+  end
+
   describe "child environment" do
     setup do
       System.put_env("RAVNER_TEST_SECRET", "leak-me")
