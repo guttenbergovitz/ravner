@@ -542,10 +542,8 @@ defmodule RavnerWeb.DomainLive.Show do
     latest_breach = SecurityScans.latest_breach_scan(domain_id)
     running = SecurityScans.running_scan(domain_id)
 
-    failed =
-      if latest_sec == nil and latest_breach == nil and running == nil do
-        SecurityScans.latest_failed_scan(domain_id)
-      end
+    # Always loaded: a failed scan newer than the completed one must be shown on the card.
+    failed = SecurityScans.latest_failed_scan(domain_id)
 
     socket
     |> assign(:latest_security_scan, latest_sec)
