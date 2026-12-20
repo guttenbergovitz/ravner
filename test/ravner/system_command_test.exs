@@ -90,4 +90,15 @@ defmodule Ravner.SystemCommandTest do
       assert output == "ok"
     end
   end
+
+  test "output beyond the cap stops the command with an explicit error" do
+    assert {:error, reason} =
+             SystemCommand.run_with_timeout(
+               "elixir",
+               ["-e", "IO.write(String.duplicate(\"a\", 11_000_000))"],
+               30_000
+             )
+
+    assert reason =~ "output exceeded"
+  end
 end

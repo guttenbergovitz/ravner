@@ -10,6 +10,8 @@ defmodule Ravner.SystemCommand do
   # Variables a tool needs to run. The child is started with `env -i`, so everything else
   # from the BEAM environment (database URL, secret key base, API tokens) is not inherited.
   @allowed_env ~w(PATH HOME USER LOGNAME LANG TZ TMPDIR TERM)
+  # A tool that writes more than this is stopped: its output is kept in memory until exit.
+  @max_output_bytes 10 * 1024 * 1024
 
   @spec run_with_timeout(String.t(), [String.t()], non_neg_integer(), keyword()) :: result()
   def run_with_timeout(command, args, timeout, opts \\ [])
@@ -46,6 +48,11 @@ defmodule Ravner.SystemCommand do
           if os_pid, do: kill_process_group(os_pid)
           close_port(port)
           {:error, :timeout}
+
+        :too_large ->
+          if os_pid, do: kill_process_group(os_pid)
+          close_port(port)
+          {:error, "#{command} output exceeded #{@max_output_bytes} bytes"}
       end
     end
   end
@@ -110,7 +117,11 @@ defmodule Ravner.SystemCommand do
 
     receive do
       {^port, {:data, data}} ->
-        collect_port_output(port, deadline, acc <> data)
+        if byte_size(acc) + byte_size(data) > @max_output_bytes do
+          :too_large
+        else
+          collect_port_output(port, deadline, acc <> data)
+        end
 
       {^port, {:exit_status, status}} ->
         {:ok, acc, status}

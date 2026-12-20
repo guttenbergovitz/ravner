@@ -10,6 +10,8 @@ defmodule Ravner.Scans.Http do
   alias Ravner.SystemCommand
 
   @katana_timeout 180_000
+  # The probe reads title, headers and forms: a larger body is never needed.
+  @max_probe_body_bytes 1_000_000
   @tech_fingerprint_timeout 30_000
   @deep_url_limit 100
   @deep_js_limit 50
@@ -508,7 +510,13 @@ defmodule Ravner.Scans.Http do
     case Ravner.Scans.TargetGuard.pin(url) do
       {:ok, pinned_url, pin_opts} ->
         req_opts =
-          [redirect: false, retry: false, receive_timeout: 8_000, raw: false]
+          [
+            redirect: false,
+            retry: false,
+            receive_timeout: 8_000,
+            raw: false,
+            into: Ravner.Scans.BodyLimit.capped(@max_probe_body_bytes)
+          ]
           |> Keyword.merge(Application.get_env(:ravner, :http_probe_req_opts, []))
           |> then(&Ravner.Scans.TargetGuard.merge_pin_opts(&1, pin_opts))
 
