@@ -55,4 +55,35 @@ defmodule RavnerWeb.DomainLive.SecurityReportRepoScanTest do
     refute has_element?(view, "#run-repo-scan-btn[disabled]")
     assert render(view) =~ "No repository was scanned"
   end
+
+  test "report refreshes when a scan of its domain finishes elsewhere", %{
+    conn: conn,
+    domain: domain
+  } do
+    {:ok, view, html} = live(conn, ~p"/domains/#{domain.id}/security")
+    refute html =~ "External scan finding"
+
+    {:ok, scan} =
+      Ravner.SecurityScans.create_scan(%{
+        domain_id: domain.id,
+        tool: "light_scan",
+        status: "completed",
+        target: domain.name,
+        summary: "1 finding detected"
+      })
+
+    {:ok, _} =
+      Ravner.SecurityScans.create_finding(%{
+        security_scan_id: scan.id,
+        severity: "critical",
+        title: "External scan finding",
+        target: "https://#{domain.name}/.env",
+        detail: %{"source" => "curated_probes", "category" => "secrets", "description" => "x"}
+      })
+
+    # Another process (admin, cron, VCS panel) announces the change; no reload by the user.
+    Ravner.SecurityScans.broadcast_scan_changed(domain.id)
+
+    assert render(view) =~ "External scan finding"
+  end
 end
