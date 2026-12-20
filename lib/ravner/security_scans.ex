@@ -824,27 +824,35 @@ defmodule Ravner.SecurityScans do
         _ -> domain_filter
       end
 
-    domain_ids = Repo.all(domain_filter)
+    domain_ids = domain_filter |> order_by([d], asc: d.id) |> Repo.all()
 
     # One canonical set per domain (the same one the domain card and report use), so every
     # surface that summarises the portfolio reports the same findings.
-    per_domain =
-      for id <- domain_ids,
-          findings = unified_findings_for_domain(id),
-          findings != [],
-          do: {id, findings}
+    {per_domain_full, _seen} =
+      Enum.map_reduce(domain_ids, MapSet.new(), fn id, seen ->
+        full = unified_findings_for_domain(id)
+        fresh = Enum.reject(full, &MapSet.member?(seen, &1.id))
 
-    build_portfolio_summary(per_domain, domain_ids)
+        {{id, full, fresh}, MapSet.union(seen, MapSet.new(full, & &1.id))}
+      end)
+
+    # Per-domain views (risk, ranking) keep each domain's full set, as its card does.
+    full_per_domain = for {id, full, _fresh} <- per_domain_full, full != [], do: {id, full}
+
+    # Totals count a repository shared by several domains once, in the first domain listing it.
+    unique_per_domain = for {id, _full, fresh} <- per_domain_full, fresh != [], do: {id, fresh}
+
+    build_portfolio_summary(unique_per_domain, full_per_domain, domain_ids)
   end
 
-  defp build_portfolio_summary(per_domain, domain_ids) do
-    all = for {id, findings} <- per_domain, f <- findings, do: {id, f}
+  defp build_portfolio_summary(unique_per_domain, full_per_domain, domain_ids) do
+    all = for {id, findings} <- unique_per_domain, f <- findings, do: {id, f}
 
     counts = Enum.frequencies_by(all, fn {_id, f} -> severity_key(f) end)
     count = fn key -> Map.get(counts, key, 0) end
 
     names =
-      case Enum.map(per_domain, &elem(&1, 0)) do
+      case Enum.map(full_per_domain, &elem(&1, 0)) do
         [] ->
           %{}
 
@@ -880,7 +888,7 @@ defmodule Ravner.SecurityScans do
       end
 
     top_vulnerable_domains =
-      per_domain
+      full_per_domain
       |> Enum.map(fn {id, findings} ->
         sevs = Enum.map(findings, &severity_key/1)
 
@@ -923,7 +931,7 @@ defmodule Ravner.SecurityScans do
       info: count.("info"),
       total_findings: length(all),
       domains_at_risk_count:
-        Enum.count(per_domain, fn {_id, fs} ->
+        Enum.count(full_per_domain, fn {_id, fs} ->
           Enum.any?(fs, &(severity_key(&1) in ["critical", "high"]))
         end),
       exposed_secrets_count: Enum.count(all, fn {_id, f} -> exposed_secret?(f) end),
