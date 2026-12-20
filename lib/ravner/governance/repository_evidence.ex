@@ -64,16 +64,17 @@ defmodule Ravner.Governance.RepositoryEvidence do
 
   defp open_kev_count(status) do
     ProjectRepositoryVulnerability
-    |> where([v], v.kev_status == ^status and v.accepted_risk == false)
+    |> where([v], v.kev_status == ^status)
     |> Repo.aggregate(:count, :id)
   end
 
-  # Listed in KEV, open, and past CISA's remediation deadline.
+  # Listed in KEV and past CISA's remediation deadline. Accepted risk still counts: acceptance
+  # is a label, not a reduction of exposure.
   defp open_kev_overdue_count do
     today = Date.utc_today()
 
     ProjectRepositoryVulnerability
-    |> where([v], v.kev_status == "listed" and v.accepted_risk == false)
+    |> where([v], v.kev_status == "listed")
     |> where([v], not is_nil(v.kev_due_date) and v.kev_due_date < ^today)
     |> Repo.aggregate(:count, :id)
   end

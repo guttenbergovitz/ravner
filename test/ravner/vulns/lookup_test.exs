@@ -81,8 +81,8 @@ defmodule Ravner.Vulns.LookupTest do
     assert Enum.any?(notes, &(&1 =~ "NVD rate limited: not enriched: CVE-2021-23337"))
   end
 
-  test "GHSA rate limit is reported, OSV results kept" do
-    {:ok, out, notes} =
+  test "GHSA rate limit is reported, OSV results kept, run is partial" do
+    {:partial, out, notes, 1} =
       Lookup.run([@query],
         threat_enabled: false,
         osv: [post: osv_ok([@vuln])],
@@ -92,6 +92,16 @@ defmodule Ravner.Vulns.LookupTest do
 
     assert [%{sources: ["osv"]}] = out[@query]
     assert Enum.any?(notes, &(&1 =~ "GHSA rate limited"))
+  end
+
+  test "a clean run without GHSA failures is ok, not partial" do
+    assert {:ok, _, _} =
+             Lookup.run([@query],
+               threat_enabled: false,
+               osv: [post: osv_ok([@vuln])],
+               nvd_enabled: false,
+               ghsa: [get: ghsa_empty(), token: ""]
+             )
   end
 
   test "OSV paging truncation is reported" do

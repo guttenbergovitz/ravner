@@ -228,4 +228,15 @@ defmodule Ravner.Scans.AssessmentTest do
       assert result.evaluation.scan_incomplete
     end
   end
+
+  test "a partial lookup is partial evidence, not complete, so prior findings are not erased" do
+    partial = fn queries, _opts ->
+      {:partial, Map.new(queries, &{&1, []}), ["GHSA failed for: lodash"], 1}
+    end
+
+    result = Assessment.run([npm()], policy: policy(), now: @now, lookup_fun: partial)
+
+    assert result.evaluation.evidence_state == :partial
+    assert result.evaluation.evidence_notes != []
+  end
 end

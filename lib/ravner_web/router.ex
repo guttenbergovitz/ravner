@@ -210,7 +210,6 @@ defmodule RavnerWeb.Router do
       live("/risk-exceptions", AdminLive.RiskExceptions, :index)
       live("/compliance", AdminLive.Compliance, :index)
       live("/reports/executive", AdminLive.ExecutiveReport, :index)
-      live("/telemetry", AdminLive.TelemetryLive, :index)
     end
 
     get("/repositories/:id/sbom.cdx.json", SbomController, :download_repository)
@@ -222,6 +221,7 @@ defmodule RavnerWeb.Router do
     pipe_through([:browser, :require_authenticated_user, :require_admin])
 
     live_session :admin, on_mount: [{RavnerWeb.UserAuth, :ensure_admin}] do
+      live("/telemetry", AdminLive.TelemetryLive, :index)
       live("/users", AdminLive.Users, :index)
       live("/users/new", AdminLive.Users, :new)
       live("/users/:id/edit", AdminLive.Users, :edit)

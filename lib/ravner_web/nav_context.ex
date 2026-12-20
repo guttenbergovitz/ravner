@@ -127,7 +127,12 @@ defmodule RavnerWeb.NavContext do
       key: :platform,
       title: "Platform",
       links: [
-        %{label: "Telemetry & OTel", path: "/admin/telemetry", icon: "hero-chart-bar-square"},
+        %{
+          label: "Telemetry & OTel",
+          path: "/admin/telemetry",
+          icon: "hero-chart-bar-square",
+          admin_only: true
+        },
         %{
           label: "Background jobs",
           path: "/admin/jobs",
