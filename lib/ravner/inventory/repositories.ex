@@ -63,6 +63,7 @@ defmodule Ravner.Inventory.Repositories do
           total: non_neg_integer(),
           scanned: non_neg_integer(),
           secrets_scanned: non_neg_integer(),
+          secrets_complete: non_neg_integer(),
           vulnerable: non_neg_integer(),
           cve_count: non_neg_integer(),
           critical_count: non_neg_integer(),
@@ -107,6 +108,8 @@ defmodule Ravner.Inventory.Repositories do
       total: length(repos),
       scanned: Enum.count(repos, &(&1.last_scanned_at != nil)),
       secrets_scanned: Enum.count(repos, &(&1.secrets_scanned_at != nil)),
+      secrets_complete:
+        Enum.count(repos, &(&1.secrets_scanned_at != nil and &1.secrets_scan_complete == true)),
       vulnerable: length(vulnerable_repo_ids),
       cve_count: Repo.aggregate(ProjectRepositoryVulnerability, :count),
       critical_count: Map.get(by_severity, "critical", 0),
