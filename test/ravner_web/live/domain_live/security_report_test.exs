@@ -134,6 +134,8 @@ defmodule RavnerWeb.DomainLive.SecurityReportTest do
     |> element("#run-repo-scan-btn")
     |> render_click()
 
+    render_async(view)
+
     # No repository is attached, so nothing was scanned: that must not read as clean.
     html = render(view)
     assert html =~ "No repository was scanned"

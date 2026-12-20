@@ -14,6 +14,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
   alias Ravner.Domains
   alias Ravner.Domains.Domain
   alias Ravner.Inventory
+  alias Ravner.Scans.RepoScanner
   alias Ravner.SecurityScans
   alias RavnerWeb.Components.DomainModals
   alias RavnerWeb.DomainLive.RepoScanMessage
@@ -32,6 +33,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
           |> assign(:selected_severity, nil)
           |> assign(:search_query, "")
           |> assign(:selected_finding, nil)
+          |> assign(:repo_scan_running, false)
           |> load_report_data(domain.id)
 
         {:ok, socket}
@@ -178,22 +180,53 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
 
   @impl true
   def handle_event("run_repo_scan", _params, socket) do
-    if Ravner.Accounts.ScopeResolver.can_scan_domain?(
-         socket.assigns.current_scope,
-         socket.assigns.domain
-       ) do
-      domain = socket.assigns.domain
+    cond do
+      socket.assigns.repo_scan_running ->
+        {:noreply, socket}
 
-      {:ok, results} = Ravner.Scans.RepoScanner.scan_domain_repositories(domain.id)
+      not Ravner.Accounts.ScopeResolver.can_scan_domain?(
+        socket.assigns.current_scope,
+        socket.assigns.domain
+      ) ->
+        {:noreply, put_flash(socket, :error, "You don't have permission to perform this action.")}
 
-      {level, msg} = RepoScanMessage.for_results(results)
+      true ->
+        domain_id = socket.assigns.domain.id
 
-      {:noreply,
-       socket
-       |> load_report_data(domain.id)
-       |> put_flash(level, msg)}
-    else
-      {:noreply, put_flash(socket, :error, "You don't have permission to perform this action.")}
+        scan_fun =
+          Application.get_env(
+            :ravner,
+            :domain_repo_scan_fun,
+            &RepoScanner.scan_domain_repositories/1
+          )
+
+        {:noreply,
+         socket
+         |> assign(:repo_scan_running, true)
+         |> start_async(:repo_scan, fn -> scan_fun.(domain_id) end)}
+    end
+  end
+
+  # The repository scan runs off the LiveView process. The button stays disabled until it ends,
+  # so a second click cannot start a second scan.
+  @impl true
+  def handle_async(:repo_scan, result, socket) do
+    socket = assign(socket, :repo_scan_running, false)
+
+    case result do
+      {:ok, {:ok, results}} ->
+        {level, msg} = RepoScanMessage.for_results(results)
+
+        {:noreply,
+         socket
+         |> load_report_data(socket.assigns.domain.id)
+         |> put_flash(level, msg)}
+
+      {:ok, {:error, reason}} ->
+        {:noreply, put_flash(socket, :error, "Repository scan failed: #{inspect(reason)}")}
+
+      {:exit, reason} ->
+        {:noreply, put_flash(socket, :error, "Repository scan failed: #{inspect(reason)}")}
     end
   end
 
@@ -232,21 +265,6 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
   @impl true
   def handle_info(:refresh_security_scans, socket) do
     {:noreply, load_report_data(socket, socket.assigns.domain.id)}
-  end
-
-  @impl true
-  def handle_info({:repo_scan_done, {:ok, results}}, socket) do
-    {level, msg} = RepoScanMessage.for_results(results)
-
-    {:noreply,
-     socket
-     |> load_report_data(socket.assigns.domain.id)
-     |> put_flash(level, msg)}
-  end
-
-  @impl true
-  def handle_info({:repo_scan_done, {:error, reason}}, socket) do
-    {:noreply, put_flash(socket, :error, "Repository scan failed: #{inspect(reason)}")}
   end
 
   # ─── Template Rendering ────────────────────────────────────────────────────
@@ -297,7 +315,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
                 size={:sm}
                 id="run-repo-scan-btn"
                 phx-click="run_repo_scan"
-                disabled={!is_nil(@running_scan)}
+                disabled={!is_nil(@running_scan) or @repo_scan_running}
               >
                 <.icon name="hero-code-bracket" class="size-3.5" /> Scan Repositories
               </RavnerWeb.DS.button>
