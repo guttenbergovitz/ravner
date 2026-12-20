@@ -33,16 +33,13 @@ defmodule Ravner.Accounts.ScopeResolver do
     }
   end
 
+  # Editors read the whole portfolio (global?) but only scan and manage the domains they are
+  # assigned to. The assignment lists are resolved the same way as for any other role.
   def resolve(%User{role: :editor} = user) do
-    %Scope{
-      user: user,
-      person: resolve_person(user),
-      role: :editor,
-      admin?: false,
-      editor?: true,
-      viewer?: false,
-      global?: true
-    }
+    user
+    |> hierarchy_scope()
+    |> Map.merge(%{role: :editor, admin?: false, editor?: true, viewer?: false, global?: true})
+    |> then(&struct(Scope, &1))
   end
 
   def resolve(%User{role: :viewer} = user) do
@@ -58,6 +55,12 @@ defmodule Ravner.Accounts.ScopeResolver do
   end
 
   def resolve(%User{} = user) do
+    user
+    |> hierarchy_scope()
+    |> then(&struct(Scope, &1))
+  end
+
+  defp hierarchy_scope(%User{} = user) do
     person = resolve_person(user)
     person_id = person && person.id
 
@@ -76,7 +79,7 @@ defmodule Ravner.Accounts.ScopeResolver do
     # 5. Domain IDs (from brands + orgs + projects + direct PO/PM email assignments)
     domain_ids = resolve_domain_ids(brand_ids, org_ids, project_ids, user.email)
 
-    %Scope{
+    %{
       user: user,
       person: person,
       role: user.role,
@@ -130,7 +133,7 @@ defmodule Ravner.Accounts.ScopeResolver do
 
     cond do
       scope.viewer? -> false
-      scope.admin? or scope.editor? -> true
+      scope.admin? -> true
       is_nil(domain_id) -> false
       true -> domain_id in scope.domain_ids
     end
@@ -149,7 +152,7 @@ defmodule Ravner.Accounts.ScopeResolver do
 
     cond do
       scope.viewer? -> false
-      scope.admin? or scope.editor? -> true
+      scope.admin? -> true
       is_nil(domain_id) -> false
       true -> domain_id in scope.domain_ids
     end

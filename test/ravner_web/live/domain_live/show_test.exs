@@ -33,15 +33,14 @@ defmodule RavnerWeb.DomainLive.ShowTest do
       assert has_element?(view, "button[phx-click='scan_deep_tech']")
     end
 
-    test "visible for editor users", %{conn: conn, domain: domain} do
+    test "hidden for editors who are not assigned to the domain", %{conn: conn, domain: domain} do
       editor = AccountsFixtures.user_fixture(%{role: :editor})
       conn = log_in_user(conn, editor)
 
       {:ok, view, _html} = live(conn, ~p"/domains/#{domain.id}")
 
-      assert has_element?(view, "#run-security-scan")
-      assert has_element?(view, "#run-breach-scan")
-      refute has_element?(view, "#run-security-scan-heavy")
+      refute has_element?(view, "#run-security-scan")
+      refute has_element?(view, "#run-breach-scan")
     end
 
     test "hidden for viewer users", %{conn: conn, domain: domain} do
