@@ -50,6 +50,13 @@ defmodule Ravner.Scans.TechFingerprint do
   """
   @spec fingerprint_url(String.t(), keyword()) :: {:ok, [evidence()]} | {:error, term()}
   def fingerprint_url(url, opts \\ []) when is_binary(url) do
+    case Ravner.Scans.TargetGuard.check(url) do
+      :ok -> do_fingerprint(url, opts)
+      {:error, reason} -> {:error, {:blocked, reason}}
+    end
+  end
+
+  defp do_fingerprint(url, opts) do
     timeout = Keyword.get(opts, :receive_timeout, @default_timeout)
     user_agent = Keyword.get(opts, :user_agent, @default_user_agent)
     redirect = Keyword.get(opts, :redirect, true)
