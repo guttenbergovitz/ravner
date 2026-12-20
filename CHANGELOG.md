@@ -24,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **SSO enforcement:** optional Microsoft Entra and Google sign-in, enforceable globally, per role or per user. A break-glass local admin is always exempt.
+- **SSO enforcement:** OIDC sign-in (Microsoft Entra ID, Google Workspace and other OIDC providers) is optional and can be enforced globally, per role or per user. A break-glass local admin is always exempt.
 - **System status** shows the token encryption state.
 
 ### Changed
