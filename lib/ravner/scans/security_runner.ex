@@ -247,7 +247,8 @@ defmodule Ravner.Scans.SecurityRunner do
 
   # Light: native HTTP probe + tech fingerprint + curated probes + CVE lookup + TLS/headers + port probe.
   defp run_light_pipeline(scan, domain_name, liveview_pid, deadline) do
-    with :ok <- check_deadline(deadline),
+    with :ok <- check_target(domain_name),
+         :ok <- check_deadline(deadline),
          {probe_output, probe_metadata, target_url, http_phase} <-
            light_phase_http_probe(scan, domain_name, liveview_pid),
          :ok <- check_deadline(deadline),
@@ -315,6 +316,9 @@ defmodule Ravner.Scans.SecurityRunner do
     else
       {:error, :deadline_exceeded} ->
         fail_scan(scan, "scan exceeded 5 minute deadline", liveview_pid)
+
+      {:error, reason} ->
+        fail_scan(scan, reason, liveview_pid)
     end
   end
 
@@ -507,12 +511,22 @@ defmodule Ravner.Scans.SecurityRunner do
       :ok
   end
 
+  # Private, loopback and metadata targets are refused before any tool runs. The external
+  # tools (naabu, nuclei, katana) resolve names themselves, so they cannot be pinned here.
+  defp check_target(domain_name) do
+    case Ravner.Scans.TargetGuard.check("https://#{domain_name}") do
+      :ok -> :ok
+      {:error, reason} -> {:error, "target refused: #{reason}"}
+    end
+  end
+
   # Heavy: full pipeline with naabu port discovery + nuclei.
   defp run_heavy_pipeline(scan, domain_name, liveview_pid, deadline) do
     config = Ravner.ScanConfig.get()
     active_scanner = config.security_scanner
 
-    with :ok <- check_deadline(deadline),
+    with :ok <- check_target(domain_name),
+         :ok <- check_deadline(deadline),
          :ok <- check_binary("naabu"),
          :ok <- check_binary(active_scanner) do
       run_pipeline(scan, domain_name, liveview_pid, config, deadline)
