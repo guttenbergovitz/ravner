@@ -36,6 +36,10 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
           |> assign(:repo_scan_running, false)
           |> load_report_data(domain.id)
 
+        if connected?(socket) do
+          Phoenix.PubSub.subscribe(Ravner.PubSub, "security_scan:domain:#{domain.id}")
+        end
+
         {:ok, socket}
       else
         # Non-scannable domains (redirects, placeholders, archived) → redirect to domain show
@@ -228,6 +232,12 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
       {:exit, reason} ->
         {:noreply, put_flash(socket, :error, "Repository scan failed: #{inspect(reason)}")}
     end
+  end
+
+  # Scans from other places (repo scan from admin or VCS panel, cron, another session).
+  @impl true
+  def handle_info({:security_scan_changed, _domain_id}, socket) do
+    {:noreply, load_report_data(socket, socket.assigns.domain.id)}
   end
 
   # ─── LiveView Background Progress ──────────────────────────────────────────
