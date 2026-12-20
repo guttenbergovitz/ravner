@@ -257,21 +257,33 @@ defmodule Ravner.Scans.Http do
   # The target URL is already the canonical landing URL, so no redirect
   # following is needed here — katana handles crawling separately.
   defp run_tech_fingerprint(target_url) do
-    case Req.get(target_url,
-           redirect: false,
-           retry: false,
-           decode_body: false,
-           receive_timeout: @tech_fingerprint_timeout
-         ) do
-      {:ok, response} ->
-        case Ravner.Scans.TechFingerprint.analyze(target_url, response) do
-          {:ok, evidence} -> {:ok, evidence}
-          {:error, :fingerprints_not_found} -> {:error, "technologies database not found"}
-          {:error, reason} -> {:error, reason}
+    case Ravner.Scans.TargetGuard.pin(target_url) do
+      {:ok, pinned_url, pin_opts} ->
+        req_opts =
+          Ravner.Scans.TargetGuard.merge_pin_opts(
+            [
+              redirect: false,
+              retry: false,
+              decode_body: false,
+              receive_timeout: @tech_fingerprint_timeout
+            ],
+            pin_opts
+          )
+
+        case Req.get(pinned_url, req_opts) do
+          {:ok, response} ->
+            case Ravner.Scans.TechFingerprint.analyze(target_url, response) do
+              {:ok, evidence} -> {:ok, evidence}
+              {:error, :fingerprints_not_found} -> {:error, "technologies database not found"}
+              {:error, reason} -> {:error, reason}
+            end
+
+          {:error, exception} ->
+            {:error, "tech fingerprint fetch failed: #{inspect(exception)}"}
         end
 
-      {:error, exception} ->
-        {:error, "tech fingerprint fetch failed: #{inspect(exception)}"}
+      {:error, reason} ->
+        {:error, {:blocked, reason}}
     end
   end
 
@@ -488,21 +500,27 @@ defmodule Ravner.Scans.Http do
     {:error, "Too many redirects after #{length(chain)} hops"}
   end
 
-  defp follow_redirects(url, chain, hops_left) do
-    # Checked per hop: a redirect may land on a private address even when the
-    # scanned domain is public.
-    case Ravner.Scans.TargetGuard.check(url) do
-      :ok -> fetch_hop(url, chain, hops_left)
-      {:error, reason} -> {:error, {:blocked, reason}}
+  defp follow_redirects(url, chain, hops_left), do: fetch_hop(url, chain, hops_left)
+
+  defp fetch_hop(url, chain, hops_left) do
+    # Pinned per hop: a redirect may land on a private address even when the scanned
+    # domain is public, and the connection goes where the address was checked.
+    case Ravner.Scans.TargetGuard.pin(url) do
+      {:ok, pinned_url, pin_opts} ->
+        req_opts =
+          [redirect: false, retry: false, receive_timeout: 8_000, raw: false]
+          |> Keyword.merge(Application.get_env(:ravner, :http_probe_req_opts, []))
+          |> then(&Ravner.Scans.TargetGuard.merge_pin_opts(&1, pin_opts))
+
+        hop_result(Req.get(pinned_url, req_opts), url, chain, hops_left)
+
+      {:error, reason} ->
+        {:error, {:blocked, reason}}
     end
   end
 
-  defp fetch_hop(url, chain, hops_left) do
-    req_opts =
-      [redirect: false, retry: false, receive_timeout: 8_000, raw: false]
-      |> Keyword.merge(Application.get_env(:ravner, :http_probe_req_opts, []))
-
-    case Req.get(url, req_opts) do
+  defp hop_result(result, url, chain, hops_left) do
+    case result do
       {:ok, response} ->
         hop = %{url: url, status: response.status}
 

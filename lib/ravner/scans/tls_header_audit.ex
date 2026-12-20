@@ -40,13 +40,22 @@ defmodule Ravner.Scans.TlsHeaderAudit do
     skip_tls = Keyword.get(opts, :skip_tls, false)
 
     # 1. Audit HTTP security headers
-    headers_map =
+    # When headers cannot be fetched they are unknown: no "missing header" findings.
+    headers_result =
       case raw_headers do
-        headers when is_map(headers) and map_size(headers) > 0 -> normalize_headers(headers)
-        _ -> normalize_headers(fetch_headers(target_url))
+        headers when is_map(headers) and map_size(headers) > 0 -> {:ok, headers}
+        _ -> fetch_headers(target_url)
       end
 
-    header_findings = audit_headers(target_url, headers_map)
+    {header_findings, headers_map} =
+      case headers_result do
+        {:ok, headers} ->
+          normalized = normalize_headers(headers)
+          {audit_headers(target_url, normalized), normalized}
+
+        :error ->
+          {[], %{}}
+      end
 
     # 2. Audit deprecated TLS protocols (TLS 1.0 / 1.1)
     tls_findings =
@@ -303,15 +312,12 @@ defmodule Ravner.Scans.TlsHeaderAudit do
   # ─── Helpers ───────────────────────────────────────────────────────────────
 
   defp fetch_headers(url) do
-    with :ok <- Ravner.Scans.TargetGuard.check(url),
-         {:ok, %Req.Response{headers: headers}} <-
-           Req.head(url, receive_timeout: 2_000, redirect: true) do
-      headers
-    else
-      _ -> %{}
+    case Ravner.Scans.SameSiteRequest.request(:head, url, receive_timeout: 2_000) do
+      {:ok, %Req.Response{headers: headers}, _final_url} -> {:ok, headers}
+      {:error, _reason} -> :error
     end
   rescue
-    _e in [Req.TransportError, Mint.TransportError, ArgumentError] -> %{}
+    _e in [Req.TransportError, Mint.TransportError, ArgumentError] -> :error
   end
 
   defp audit_hsts(target_url, nil) do
