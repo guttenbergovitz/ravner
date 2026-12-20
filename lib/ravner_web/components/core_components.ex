@@ -13,7 +13,7 @@ defmodule RavnerWeb.CoreComponents do
   attr(:id, :string, doc: "the optional id of flash container")
   attr(:flash, :map, default: %{}, doc: "the map of flash messages to display")
   attr(:title, :string, default: nil)
-  attr(:kind, :atom, values: [:info, :error], doc: "used for styling and flash lookup")
+  attr(:kind, :atom, values: [:info, :warning, :error], doc: "used for styling and flash lookup")
   attr(:rest, :global, doc: "the arbitrary HTML attributes to add to the flash container")
 
   slot(:inner_block, doc: "the optional inner block that renders the flash message")
@@ -33,9 +33,15 @@ defmodule RavnerWeb.CoreComponents do
       <div class={[
         "alert-line flex items-start gap-3",
         @kind == :info && "alert-line-info",
+        @kind == :warning && "alert-line-warning",
         @kind == :error && "alert-line-error"
       ]}>
         <.icon :if={@kind == :info} name="hero-information-circle" class="w-5 h-5 shrink-0 mt-0.5" />
+        <.icon
+          :if={@kind == :warning}
+          name="hero-exclamation-triangle"
+          class="w-5 h-5 shrink-0 mt-0.5"
+        />
         <.icon :if={@kind == :error} name="hero-exclamation-circle" class="w-5 h-5 shrink-0 mt-0.5" />
         <div class="flex-1">
           <p :if={@title} class="font-normal mb-1">{@title}</p>
