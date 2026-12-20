@@ -520,6 +520,15 @@ defmodule RavnerWeb.DomainLive.VcsPanel do
                             else: ""}
                         </RavnerWeb.DS.status_badge>
                       </.link>
+                    <% "incomplete" -> %>
+                      <.link
+                        navigate={~p"/domains/#{@domain.id}/security?tab=cves"}
+                        title="The last scan could not cover all manifests. Listed CVEs may be out of date; absence is not proof of safety."
+                      >
+                        <RavnerWeb.DS.status_badge tone={:warning}>
+                          {repo.vulnerability_count} CVEs · last scan incomplete
+                        </RavnerWeb.DS.status_badge>
+                      </.link>
                     <% "scanning" -> %>
                       <RavnerWeb.DS.status_badge tone={:info}>
                         <.icon name="hero-arrow-path" class="size-3 animate-spin" /> Scanning

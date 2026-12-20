@@ -151,12 +151,10 @@ defmodule Ravner.Scans.Lockfile.Pnpm do
       dev_roots = keys_for(g, importer, "devDependencies")
       prod_reach = reachable(g, prod_roots)
 
-      Enum.reduce(reachable(g, dev_roots), g, fn k, g ->
-        if MapSet.member?(prod_reach, k) do
-          g
-        else
-          update_in(g.nodes[k], fn n -> %{n | type: :development} end)
-        end
+      reachable(g, dev_roots)
+      |> Enum.reject(&MapSet.member?(prod_reach, &1))
+      |> Enum.reduce(g, fn k, g ->
+        update_in(g.nodes[k], fn n -> %{n | type: :development} end)
       end)
     end
   end
@@ -174,18 +172,18 @@ defmodule Ravner.Scans.Lockfile.Pnpm do
     end)
   end
 
-  defp reachable(g, roots) do
-    walk(g, roots, MapSet.new())
-  end
+  defp reachable(g, roots), do: MapSet.new(Map.keys(walk(g, roots, %{})))
 
+  # Plain map as the visited set: dialyzer rejects MapSet internals inside the recursion.
+  @spec walk(map(), [term()], map()) :: map()
   defp walk(_g, [], seen), do: seen
 
   defp walk(g, [k | rest], seen) do
-    if MapSet.member?(seen, k) do
+    if Map.has_key?(seen, k) do
       walk(g, rest, seen)
     else
       children = g.nodes[k].children
-      walk(g, children ++ rest, MapSet.put(seen, k))
+      walk(g, children ++ rest, Map.put(seen, k, true))
     end
   end
 

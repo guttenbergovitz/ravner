@@ -38,18 +38,12 @@ defmodule Ravner.Scans.BreachLookup do
             process_response(clean_domain, json)
 
           _ ->
-            {:ok,
-             %{
-               total: 0,
-               employees: 0,
-               users: 0,
-               heat: :clean,
-               heat_label: "Clean — No records detected"
-             }, []}
+            # A 200 that is not JSON is not evidence of "clean".
+            {:error, "Hudson Rock returned an unreadable response"}
         end
 
       {:ok, %{status: 404, body: body}} ->
-        # 404 from Hudson Rock means domain has no records in database (clean)
+        # 404 from Hudson Rock means domain has no records (clean)
         # but only if we get a valid JSON response body, not an error page
         if is_map(body) or (is_binary(body) and body =~ ~r/^\s*\{/) or body in ["", nil] do
           {:ok,
@@ -158,7 +152,8 @@ defmodule Ravner.Scans.BreachLookup do
     last_employee = body["last_employee_compromised"]
     last_user = body["last_user_compromised"]
 
-    {heat, heat_label, days_ago} = calculate_heat(last_employee, last_user, employees)
+    # Compromised users count as much as employees: a domain with only `users` must not read as clean.
+    {heat, heat_label, days_ago} = calculate_heat(last_employee, last_user, employees + users)
 
     # Extract top stealer malware families (e.g. RedLine, Raccoon, Vidar)
     stealer_families =

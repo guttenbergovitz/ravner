@@ -229,10 +229,8 @@ defmodule Ravner.Notifications do
         ravner_url: build_repo_url(repo)
       }
 
-      case dispatch_security_event(String.to_atom(event), payload, opts) do
-        {:ok, jobs} -> jobs
-        _ -> []
-      end
+      {:ok, jobs} = dispatch_security_event(String.to_atom(event), payload, opts)
+      jobs
     end)
     |> then(&{:ok, &1})
   end

@@ -110,7 +110,7 @@ defmodule Ravner.Vulns.Lookup do
           {results,
            [
              "GHSA rate limited: no advisories for " <>
-               Enum.join(Enum.map(failed, &elem(&1, 1)), ", ")
+               Enum.map_join(failed, ", ", &elem(&1, 1))
            ]}
       end
     else
@@ -121,5 +121,5 @@ defmodule Ravner.Vulns.Lookup do
   defp failed_note([]), do: []
 
   defp failed_note(failed),
-    do: ["GHSA failed for: " <> Enum.join(Enum.map(failed, &elem(&1, 1)), ", ")]
+    do: ["GHSA failed for: " <> Enum.map_join(failed, ", ", &elem(&1, 1))]
 end

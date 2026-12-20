@@ -268,16 +268,16 @@ defmodule Ravner.Scans.Lockfile.Python do
     for {k, n} <- g.nodes, MapSet.member?(wanted, n.name), do: k
   end
 
-  defp reach(g, starts) do
-    walk(g, starts, MapSet.new())
-  end
+  defp reach(g, starts), do: MapSet.new(Map.keys(walk(g, starts, %{})))
 
+  # Plain map as the visited set: dialyzer rejects MapSet internals inside the recursion.
+  @spec walk(map(), [term()], map()) :: map()
   defp walk(_g, [], seen), do: seen
 
   defp walk(g, [k | rest], seen) do
-    if MapSet.member?(seen, k),
+    if Map.has_key?(seen, k),
       do: walk(g, rest, seen),
-      else: walk(g, g.nodes[k].children ++ rest, MapSet.put(seen, k))
+      else: walk(g, g.nodes[k].children ++ rest, Map.put(seen, k, true))
   end
 
   defp python_note(0), do: nil

@@ -101,6 +101,7 @@ defmodule RavnerWeb.DomainLive.Show do
           Phoenix.PubSub.subscribe(Ravner.PubSub, "a11y_scan:domain:#{domain.id}")
           Phoenix.PubSub.subscribe(Ravner.PubSub, "lighthouse_scan:domain:#{domain.id}")
           Phoenix.PubSub.subscribe(Ravner.PubSub, "subdomain_scans:domain:#{domain.id}")
+          Phoenix.PubSub.subscribe(Ravner.PubSub, "security_scan:domain:#{domain.id}")
         end
 
         can_scan? =
@@ -393,9 +394,16 @@ defmodule RavnerWeb.DomainLive.Show do
   end
 
   @impl true
-  def handle_info({:vcs_repo_changed, _domain_id}, socket) do
-    reloaded = Domains.get_domain_with_preloads!(socket.assigns.domain.id)
-    {:noreply, assign_domain_and_governance(socket, reloaded)}
+  def handle_info({:vcs_repo_changed, domain_id}, socket) do
+    # Link/unlink/delete changes the findings behind risk and the card: recalculate first,
+    # then reload so card, badges and risk are computed from the same state.
+    Ravner.Governance.RiskScore.recalculate_for_domain(domain_id)
+    {:noreply, reload_domain(socket, [])}
+  end
+
+  @impl true
+  def handle_info({:security_scan_changed, _domain_id}, socket) do
+    {:noreply, reload_domain(socket, [])}
   end
 
   @impl true
@@ -446,7 +454,12 @@ defmodule RavnerWeb.DomainLive.Show do
 
   @impl true
   def handle_info({:scan_done, kind, result}, socket) do
-    ScanCoordinator.handle_scan_done(socket, kind, result, &reload_domain(&1, []))
+    {:noreply, socket} =
+      ScanCoordinator.handle_scan_done(socket, kind, result, &reload_domain(&1, []))
+
+    # The security card must also reflect failed scans, which the coordinator does not reload.
+    socket = if kind == :security_scan, do: refresh_security_scan_assigns(socket), else: socket
+    {:noreply, socket}
   end
 
   @impl true
@@ -471,9 +484,14 @@ defmodule RavnerWeb.DomainLive.Show do
   # Private Helpers
   # ---------------------------------------------------------------------------
 
+  # Every reload also refreshes the security card, so it cannot lag behind the domain,
+  # risk score or badges after a scan, repo change or delete.
   defp reload_domain(socket, []) do
     domain = Domains.get_domain_with_preloads!(socket.assigns.domain.id)
-    assign_domain_and_governance(socket, domain)
+
+    socket
+    |> assign_domain_and_governance(domain)
+    |> refresh_security_scan_assigns()
   end
 
   defp assign_domain_and_governance(socket, domain) do

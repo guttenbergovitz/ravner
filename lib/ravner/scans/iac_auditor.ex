@@ -178,17 +178,15 @@ defmodule Ravner.Scans.IacAuditor do
   # A digest pins the image. Otherwise the tag is whatever follows the last ":" that
   # comes after the last "/", so a registry port (localhost:5000/app) is not a tag.
   defp pinned?(image) do
-    cond do
-      String.contains?(image, "@sha256:") ->
-        true
+    if String.contains?(image, "@sha256:") do
+      true
+    else
+      last_segment = image |> String.split("/") |> List.last()
 
-      true ->
-        last_segment = image |> String.split("/") |> List.last()
-
-        case String.split(last_segment, ":", parts: 2) do
-          [_name, tag] when tag not in ["", "latest"] -> true
-          _ -> false
-        end
+      case String.split(last_segment, ":", parts: 2) do
+        [_name, tag] when tag not in ["", "latest"] -> true
+        _ -> false
+      end
     end
   end
 

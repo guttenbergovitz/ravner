@@ -488,8 +488,10 @@ defmodule RavnerWeb.AdminLive.Repositories do
   defp match_status?(_r, "all"), do: true
   defp match_status?(r, "vulnerable"), do: (r.vulnerability_count || 0) > 0
 
+  defp match_status?(r, "incomplete"), do: r.scan_status == "incomplete"
+
   defp match_status?(r, "clean"),
-    do: r.scan_status == "scanned" and (r.vulnerability_count || 0) == 0
+    do: r.scan_status in ["clean", "scanned"] and (r.vulnerability_count || 0) == 0
 
   defp match_status?(r, "unscanned"), do: r.scan_status == "unscanned" or is_nil(r.scan_status)
 
