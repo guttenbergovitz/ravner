@@ -33,7 +33,7 @@ defmodule Ravner.Scans.TlsHeaderAudit do
 
   Returns `{:ok, [finding]}`.
   """
-  @spec audit(String.t(), keyword()) :: {:ok, [finding()]}
+  @spec audit(String.t(), keyword()) :: {:ok, [finding()]} | {:error, String.t()}
   def audit(domain_name, opts \\ []) do
     target_url = Keyword.get(opts, :final_url, "https://#{domain_name}")
     raw_headers = Keyword.get(opts, :headers)
@@ -82,7 +82,7 @@ defmodule Ravner.Scans.TlsHeaderAudit do
   rescue
     e in [ArgumentError, RuntimeError, Req.TransportError, Mint.TransportError] ->
       Logger.warning("TLS & headers audit failed for #{domain_name}: #{inspect(e)}")
-      {:ok, []}
+      {:error, Exception.message(e)}
   end
 
   # ─── Headers Audit ─────────────────────────────────────────────────────────

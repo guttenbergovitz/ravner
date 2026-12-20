@@ -479,14 +479,16 @@ defmodule Ravner.Scans.CuratedProbes do
   - `:max_concurrency` - concurrent requests (default: 5)
   - `:probes` - custom probe list for testing (defaults to `@probes`)
   """
-  @spec probe(String.t(), keyword()) :: {:ok, [map()]} | {:error, String.t()}
+  @spec probe(String.t(), keyword()) ::
+          {:ok, [map()], %{probes: non_neg_integer(), failed: non_neg_integer()}}
+          | {:error, String.t()}
   def probe(target_url, opts \\ []) do
     base_url = normalize_url(target_url)
     timeout = Keyword.get(opts, :timeout, @default_timeout)
     concurrency = Keyword.get(opts, :max_concurrency, @max_concurrency)
     probes_list = Keyword.get(opts, :probes, @probes)
 
-    findings =
+    results =
       probes_list
       |> Task.async_stream(
         fn probe_spec ->
@@ -496,12 +498,16 @@ defmodule Ravner.Scans.CuratedProbes do
         timeout: timeout + 1_500,
         on_timeout: :kill_task
       )
-      |> Enum.flat_map(fn
-        {:ok, {:finding, finding}} -> [finding]
-        _ -> []
+      |> Enum.map(fn
+        {:ok, result} -> result
+        {:exit, _reason} -> :error
       end)
 
-    {:ok, findings}
+    findings = for {:finding, finding} <- results, do: finding
+
+    # A probe that could not run is not "no exposure". The count lets the caller mark
+    # the phase partial or failed instead of clean.
+    {:ok, findings, %{probes: length(results), failed: Enum.count(results, &(&1 == :error))}}
   rescue
     e in [ArgumentError, RuntimeError, Req.TransportError, Mint.TransportError] ->
       Logger.warning(
@@ -520,13 +526,15 @@ defmodule Ravner.Scans.CuratedProbes do
     # or home page is NOT an exposure!
     req_opts = [
       receive_timeout: timeout,
-      connect_timeout: timeout,
+      connect_options: [timeout: timeout],
       redirect: false,
       headers: [
         {"user-agent", "Mozilla/5.0 (compatible; Ravner-SecurityAudit/1.0)"},
         {"range", "bytes=0-#{@max_body_bytes - 1}"}
       ]
     ]
+
+    req_opts = Keyword.merge(req_opts, Application.get_env(:ravner, :curated_probes_req_opts, []))
 
     case Req.get(url, req_opts) do
       {:ok, %Req.Response{status: status, body: body}} when status in [200, 206] ->
@@ -539,11 +547,15 @@ defmodule Ravner.Scans.CuratedProbes do
           :clean
         end
 
+      {:ok, %Req.Response{status: status}} when status >= 500 or status == 429 ->
+        # Server-side failure or rate limit: the path was not checked.
+        :error
+
       _ ->
         :clean
     end
   rescue
-    _e in [Req.TransportError, Mint.TransportError, ArgumentError, RuntimeError] -> :clean
+    _e in [Req.TransportError, Mint.TransportError, ArgumentError, RuntimeError] -> :error
   end
 
   defp matches_signature?(body, pattern, anti_patterns) when is_binary(body) do

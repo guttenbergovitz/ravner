@@ -74,7 +74,7 @@ defmodule Ravner.Scans.PortProbe do
   - `open_ports` is a list of open port numbers (integers) including `base_ports`
   - `findings` is a list of security finding maps for sensitive exposed services
   """
-  @spec probe(String.t(), keyword()) :: {:ok, [integer()], [map()]}
+  @spec probe(String.t(), keyword()) :: {:ok, [integer()], [map()]} | {:error, String.t()}
   def probe(host, opts \\ []) when is_binary(host) do
     clean = clean_host(host)
     timeout = Keyword.get(opts, :timeout, @default_timeout)
@@ -117,7 +117,7 @@ defmodule Ravner.Scans.PortProbe do
   rescue
     e in [ArgumentError, ErlangError, RuntimeError] ->
       Logger.warning("Port probe failed for #{host}: #{inspect(e)}")
-      {:ok, Keyword.get(opts, :base_ports, []), []}
+      {:error, Exception.message(e)}
   end
 
   @doc """

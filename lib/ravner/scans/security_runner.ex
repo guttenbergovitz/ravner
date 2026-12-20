@@ -258,10 +258,10 @@ defmodule Ravner.Scans.SecurityRunner do
          :ok <- check_deadline(deadline),
          {:ok, cve_findings, cve_phase} <- light_phase_cve_lookup(scan, domain_name, liveview_pid),
          :ok <- check_deadline(deadline),
-         {:ok, tls_header_findings} <-
+         {:ok, tls_header_findings, tls_phase} <-
            light_phase_tls_headers(scan, domain_name, probe_metadata, target_url, liveview_pid),
          :ok <- check_deadline(deadline),
-         {:ok, open_ports, port_findings} <-
+         {:ok, open_ports, port_findings, port_phase} <-
            light_phase_port_probe(scan, domain_name, probe_metadata, liveview_pid) do
       all_findings =
         port_findings ++ cve_findings ++ curated_findings ++ tls_header_findings
@@ -273,7 +273,7 @@ defmodule Ravner.Scans.SecurityRunner do
 
       persist_metadata(scan.domain_id, metadata_attrs)
 
-      coverage = light_coverage(cve_phase, curated_phase)
+      coverage = light_coverage(cve_phase, curated_phase, tls_phase, port_phase)
 
       summary_parts =
         [
@@ -281,6 +281,14 @@ defmodule Ravner.Scans.SecurityRunner do
           if(cve_phase["status"] != "ok", do: "CVE check #{cve_phase["status"]}", else: nil),
           if(curated_phase["status"] != "ok",
             do: "exposure probes #{curated_phase["status"]}",
+            else: nil
+          ),
+          if(tls_phase["status"] != "ok",
+            do: "TLS/header audit #{tls_phase["status"]}",
+            else: nil
+          ),
+          if(port_phase["status"] != "ok",
+            do: "port probe #{port_phase["status"]}",
             else: nil
           ),
           if(curated_findings != [], do: "#{length(curated_findings)} exposures", else: nil),
@@ -329,12 +337,23 @@ defmodule Ravner.Scans.SecurityRunner do
     send_progress(scan.id, 45, liveview_pid)
 
     case Ravner.Scans.CuratedProbes.probe(target_url) do
-      {:ok, curated_findings} ->
+      {:ok, curated_findings, %{probes: total, failed: failed}} ->
         Enum.each(curated_findings, fn f ->
           Ravner.ActivityLog.emit(:step, "  🚨 [#{f.severity}] #{f.title}")
         end)
 
-        {:ok, curated_findings, %{"status" => "ok"}}
+        status =
+          cond do
+            failed == 0 -> "ok"
+            failed == total -> "error"
+            true -> "partial"
+          end
+
+        if failed > 0,
+          do: Ravner.ActivityLog.emit(:step, "#{failed} of #{total} exposure probes did not run")
+
+        {:ok, curated_findings,
+         %{"status" => status, "failed_probes" => failed, "total_probes" => total}}
 
       {:error, reason} ->
         # A failed probe run is not "no exposures": record the phase as errored so the
@@ -381,15 +400,15 @@ defmodule Ravner.Scans.SecurityRunner do
 
   # Phases other than CVE and curated probes are recorded as ok: the runner does not yet
   # record their internal failures per phase, so a gap there is not visible in the coverage record.
-  defp light_coverage(cve_phase, curated_phase) do
+  defp light_coverage(cve_phase, curated_phase, tls_phase, port_phase) do
     %{
       "mode" => "light",
       "phases" => %{
         "http_probe" => %{"status" => "ok"},
         "curated_probes" => curated_phase,
         "cve" => cve_phase,
-        "tls_headers" => %{"status" => "ok"},
-        "port_probe" => %{"status" => "ok"}
+        "tls_headers" => tls_phase,
+        "port_probe" => port_phase
       }
     }
   end
@@ -402,19 +421,24 @@ defmodule Ravner.Scans.SecurityRunner do
 
     send_progress(scan.id, 80, liveview_pid)
 
-    {:ok, tls_header_findings} =
-      Ravner.Scans.TlsHeaderAudit.audit(domain_name,
-        headers: probe_metadata[:headers],
-        final_url: target_url
-      )
+    case Ravner.Scans.TlsHeaderAudit.audit(domain_name,
+           headers: probe_metadata[:headers],
+           final_url: target_url
+         ) do
+      {:ok, tls_header_findings} ->
+        Enum.each(tls_header_findings, fn f ->
+          if f.severity in ["critical", "high"] do
+            Ravner.ActivityLog.emit(:step, "  🚨 [#{f.severity}] #{f.title}")
+          end
+        end)
 
-    Enum.each(tls_header_findings, fn f ->
-      if f.severity in ["critical", "high"] do
-        Ravner.ActivityLog.emit(:step, "  🚨 [#{f.severity}] #{f.title}")
-      end
-    end)
+        {:ok, tls_header_findings, %{"status" => "ok"}}
 
-    {:ok, tls_header_findings}
+      {:error, reason} ->
+        # The audit did not run: keep previous TLS/header findings, do not report clean.
+        Ravner.ActivityLog.emit(:step, "TLS & header audit failed — result unverified")
+        {:ok, [], %{"status" => "error", "reason" => to_string(reason)}}
+    end
   end
 
   defp light_phase_port_probe(scan, domain_name, probe_metadata, liveview_pid) do
@@ -423,14 +447,20 @@ defmodule Ravner.Scans.SecurityRunner do
 
     base_ports = extract_port_from_url(probe_metadata[:final_url])
 
-    {:ok, open_ports, port_findings} =
-      Ravner.Scans.PortProbe.probe(domain_name, base_ports: base_ports)
+    case Ravner.Scans.PortProbe.probe(domain_name, base_ports: base_ports) do
+      {:ok, open_ports, port_findings} ->
+        Enum.each(port_findings, fn f ->
+          Ravner.ActivityLog.emit(:step, "  🚨 [#{f.severity}] #{f.title}")
+        end)
 
-    Enum.each(port_findings, fn f ->
-      Ravner.ActivityLog.emit(:step, "  🚨 [#{f.severity}] #{f.title}")
-    end)
+        {:ok, open_ports, port_findings, %{"status" => "ok"}}
 
-    {:ok, open_ports, port_findings}
+      {:error, reason} ->
+        # Ports were not probed: keep the base port, do not report the service as clean.
+        Ravner.ActivityLog.emit(:step, "Port probe failed — result unverified")
+
+        {:ok, base_ports, [], %{"status" => "error", "reason" => to_string(reason)}}
+    end
   end
 
   defp maybe_sync_light_tech_evidence(domain_id, target_url) do
