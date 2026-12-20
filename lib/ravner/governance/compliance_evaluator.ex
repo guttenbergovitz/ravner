@@ -113,10 +113,11 @@ defmodule Ravner.Governance.ComplianceEvaluator do
     Generated: #{ts}
 
     ## Executive Summary
-    - **Overall Readiness**: #{eval.overall_score}%
+    - **Overall Readiness**: #{if eval.overall_score, do: "#{eval.overall_score}%", else: "not measured"}
     - **Passing Controls**: #{eval.passing_count}
     - **Partial Controls**: #{eval.partial_count}
     - **Failing Controls**: #{eval.failing_count}
+    - **Not Assessed Controls**: #{eval.not_assessed_count}
 
     ## Regulatory Scope
     #{scope_rows}
@@ -139,6 +140,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
     sec = SecurityScans.portfolio_security_summary()
     triage = Inventory.triage_summary()
     repo_stats = Inventory.repository_stats()
+    orphan = Inventory.orphan_repository_vulnerability_counts()
     apps = Inventory.list_applications()
     monitors = Uptime.list_monitored_domains()
     oidc = DeliverySettings.oidc_status()
@@ -155,7 +157,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       eval_inventory_classification(triage),
       eval_critical_app_owners(apps),
       eval_ssl_hygiene(stats.ssl),
-      eval_vulnerability_remediation(sec, repo_stats),
+      eval_vulnerability_remediation(sec, repo_stats, orphan),
       eval_secret_leakage(repo_stats),
       eval_sbom_coverage(repo_evidence),
       eval_kev_remediation(repo_evidence),
@@ -174,7 +176,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
   defp eval_inventory_classification(triage) do
     status =
       cond do
-        triage.total == 0 -> :pass
+        triage.total == 0 -> :not_assessed
         triage.total <= 10 -> :partial
         true -> :fail
       end
@@ -204,7 +206,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
 
     status =
       cond do
-        total == 0 -> :pass
+        total == 0 -> :not_assessed
         missing == 0 -> :pass
         missing < total -> :partial
         true -> :fail
@@ -269,17 +271,24 @@ defmodule Ravner.Governance.ComplianceEvaluator do
     }
   end
 
-  defp eval_vulnerability_remediation(sec, repo_stats) do
-    # sec already covers repository findings (canonical set); adding repo_stats would
-    # count the same CVEs twice.
-    crit = sec.critical
-    high = sec.high
+  defp eval_vulnerability_remediation(sec, repo_stats, orphan) do
+    # sec already covers repository findings of every domain (canonical set); adding
+    # repo_stats would count the same CVEs twice. Orphan repos are in no domain, so
+    # they are added from their own count, which sec cannot contain.
+    crit = sec.critical + orphan.critical
+    high = sec.high + orphan.high
+
+    domains_missing = max(sec.domains_total - sec.scanned_domains_count, 0)
+    repos_missing = max(repo_stats.total - repo_stats.scanned, 0)
+    full_coverage? = domains_missing == 0 and repos_missing == 0
 
     status =
       cond do
-        sec.scanned_domains_count == 0 and repo_stats.scanned == 0 -> :not_assessed
+        # A known critical or high finding is evidence, whatever the coverage says.
         crit > 0 -> :fail
         high > 0 -> :partial
+        sec.scanned_domains_count == 0 and repo_stats.scanned == 0 -> :not_assessed
+        not full_coverage? -> :partial
         true -> :pass
       end
 
@@ -294,10 +303,17 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       },
       status: status,
       evidence:
-        if(status == :not_assessed,
-          do: "No vulnerability scan has run on any domain or repository yet.",
-          else: "#{crit} critical and #{high} high open findings across domains and repositories."
-        ),
+        cond do
+          status == :not_assessed ->
+            "No vulnerability scan has run on any domain or repository yet."
+
+          crit > 0 or high > 0 ->
+            "#{crit} critical and #{high} high open findings across domains and repositories."
+
+          true ->
+            "Coverage: #{sec.scanned_domains_count} of #{sec.domains_total} domain(s) and " <>
+              "#{repo_stats.scanned} of #{repo_stats.total} repository(ies) scanned."
+        end,
       remediate_label: "Inspect Security",
       remediate_href: "/dashboard"
     }
@@ -317,15 +333,23 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       },
       status:
         cond do
-          repo_stats.scanned == 0 -> :not_assessed
-          secrets == 0 -> :pass
-          true -> :fail
+          repo_stats.secrets_scanned == 0 -> :not_assessed
+          secrets > 0 -> :fail
+          repo_stats.secrets_scanned < repo_stats.total -> :partial
+          true -> :pass
         end,
       evidence:
-        if(repo_stats.scanned == 0,
-          do: "No repository has been secret-scanned yet (#{repo_stats.total} tracked).",
-          else: "#{secrets} active secret(s) detected across #{repo_stats.total} tracked repo(s)."
-        ),
+        cond do
+          repo_stats.secrets_scanned == 0 ->
+            "No repository has been secret-scanned yet (#{repo_stats.total} tracked)."
+
+          secrets > 0 ->
+            "#{secrets} active secret(s) detected across #{repo_stats.total} tracked repo(s)."
+
+          true ->
+            "No active secrets. Secret scan coverage: #{repo_stats.secrets_scanned} of " <>
+              "#{repo_stats.total} repo(s)."
+        end,
       remediate_label: "Review Repos",
       remediate_href: "/admin/repositories"
     }
@@ -526,7 +550,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
 
     status =
       cond do
-        total == 0 -> :pass
+        total == 0 -> :not_assessed
         undoc == 0 -> :pass
         undoc < total -> :partial
         true -> :fail
@@ -593,7 +617,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
 
     status =
       cond do
-        total == 0 -> :pass
+        total == 0 -> :not_assessed
         unlinked == 0 -> :pass
         unlinked < total -> :partial
         true -> :fail
@@ -736,9 +760,10 @@ defmodule Ravner.Governance.ComplianceEvaluator do
     failing = Enum.count(controls, &(&1.status == :fail))
     total = length(controls)
 
+    # No controls means nothing was measured: no score, never 100.
     score =
       if total == 0 do
-        100
+        nil
       else
         round((passing * 100 + partial * 50) / total)
       end
