@@ -86,6 +86,7 @@ defmodule Ravner.Inventory.Repositories do
 
     %{
       total: length(repos),
+      scanned: Enum.count(repos, &(&1.last_scanned_at != nil)),
       vulnerable: length(vulnerable_repos),
       cve_count: total_cves,
       critical_count: critical_cves,
