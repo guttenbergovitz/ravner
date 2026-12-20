@@ -123,7 +123,7 @@ defmodule Ravner.Governance.RiskScore do
         sca_measured? or Enum.any?(domain_ids, &vuln_coverage_measured?/1) or
           domain_findings != []
 
-      secrets = secrets_measured_repo_ids(repos) |> count_active_repo_secrets()
+      secrets = secrets_input(repos)
 
       calculate(%{
         critical_vulns: if(vuln_measured?, do: counts.critical),
@@ -192,7 +192,7 @@ defmodule Ravner.Governance.RiskScore do
         critical_vulns: if(vuln_measured?, do: counts.critical),
         high_vulns: if(vuln_measured?, do: counts.high),
         medium_vulns: if(vuln_measured?, do: counts.medium),
-        active_secrets: secrets_measured_repo_ids(repos) |> count_active_repo_secrets(),
+        active_secrets: secrets_input(repos),
         ssl_days_remaining: meta.ssl_days_remaining,
         security_headers: if(headers_measured?(meta), do: meta.security_headers || %{}),
         is_up: meta.is_up,
@@ -317,7 +317,13 @@ defmodule Ravner.Governance.RiskScore do
 
   # ── Project aggregation ────────────────────────────────────────────────────
 
-  defp count_active_repo_secrets([]), do: 0
+  # No repo has a completed secrets scan: the secrets dimension is unmeasured, not zero.
+  defp secrets_input(repos) do
+    case secrets_measured_repo_ids(repos) do
+      [] -> nil
+      ids -> count_active_repo_secrets(ids)
+    end
+  end
 
   defp count_active_repo_secrets(repo_ids) when is_list(repo_ids) do
     ProjectRepositorySecret
