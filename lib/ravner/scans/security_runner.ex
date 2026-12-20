@@ -274,6 +274,7 @@ defmodule Ravner.Scans.SecurityRunner do
         probe_metadata
         |> Map.put(:open_ports, open_ports)
         |> Map.put(:last_security_scan_at, DateTime.utc_now())
+        |> maybe_put_ports_scanned(port_phase)
 
       persist_metadata(scan.domain_id, metadata_attrs)
 
@@ -452,6 +453,12 @@ defmodule Ravner.Scans.SecurityRunner do
     end
   end
 
+  # Ports count as measured only when the port probe succeeded.
+  defp maybe_put_ports_scanned(attrs, %{"status" => "ok"}),
+    do: Map.put(attrs, :ports_scanned_at, DateTime.utc_now())
+
+  defp maybe_put_ports_scanned(attrs, _phase), do: attrs
+
   defp light_phase_port_probe(scan, domain_name, probe_metadata, liveview_pid) do
     Ravner.ActivityLog.emit(:step, "Security (light) — Probing ports & sensitive services…")
     send_progress(scan.id, 90, liveview_pid)
@@ -559,6 +566,7 @@ defmodule Ravner.Scans.SecurityRunner do
         httpx_metadata
         |> Map.put(:open_ports, ports)
         |> Map.put(:last_security_scan_at, DateTime.utc_now())
+        |> Map.put(:ports_scanned_at, DateTime.utc_now())
 
       persist_metadata(scan.domain_id, metadata_attrs)
 
