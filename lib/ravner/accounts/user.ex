@@ -74,6 +74,8 @@ defmodule Ravner.Accounts.User do
     field(:role, Ecto.Enum, values: @roles, default: :viewer)
     field(:name, :string)
     field(:active, :boolean, default: true)
+    field(:oidc_issuer, :string)
+    field(:oidc_subject, :string)
 
     belongs_to(:supervisor, Ravner.Accounts.User, foreign_key: :supervisor_id)
     has_many(:supervised_users, Ravner.Accounts.User, foreign_key: :supervisor_id)
