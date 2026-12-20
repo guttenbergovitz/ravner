@@ -69,6 +69,12 @@ defmodule Ravner.Scans.SecretsFetchStateTest do
           |> Plug.Conn.put_resp_content_type("text/plain")
           |> Plug.Conn.send_resp(200, content)
 
+        # Repository root is reachable; a 404 below it means the file is absent.
+        not String.contains?(path, "/src/") ->
+          conn
+          |> Plug.Conn.put_resp_content_type("application/json")
+          |> Plug.Conn.send_resp(200, Jason.encode!(%{"slug" => "stable-app"}))
+
         true ->
           conn
           |> Plug.Conn.put_resp_content_type("application/json")
