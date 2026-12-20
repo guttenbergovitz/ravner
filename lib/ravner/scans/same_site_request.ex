@@ -28,9 +28,22 @@ defmodule Ravner.Scans.SameSiteRequest do
   end
 
   defp do_request(method, url, origin_host, req_opts, hops) do
-    opts = Keyword.merge([method: method, url: url, redirect: false, retry: false], req_opts)
+    case TargetGuard.pin(url) do
+      {:ok, pinned_url, pin_opts} ->
+        opts =
+          [method: method, url: pinned_url, redirect: false, retry: false]
+          |> Keyword.merge(req_opts)
+          |> then(&TargetGuard.merge_pin_opts(&1, pin_opts))
 
-    case Req.request(opts) do
+        handle_response(Req.request(opts), method, url, origin_host, req_opts, hops)
+
+      {:error, reason} ->
+        {:error, {:blocked, reason}}
+    end
+  end
+
+  defp handle_response(result, method, url, origin_host, req_opts, hops) do
+    case result do
       {:ok, %Req.Response{status: status} = response} when status in @redirect_statuses ->
         case location(response) do
           nil -> {:ok, response, url}
@@ -54,10 +67,7 @@ defmodule Ravner.Scans.SameSiteRequest do
     if Scans.external_redirect?(origin_host, next) do
       {:error, {:external_redirect, URI.parse(next).host}}
     else
-      case TargetGuard.check(next) do
-        :ok -> do_request(method, next, origin_host, req_opts, hops - 1)
-        {:error, reason} -> {:error, {:blocked, reason}}
-      end
+      do_request(method, next, origin_host, req_opts, hops - 1)
     end
   end
 
