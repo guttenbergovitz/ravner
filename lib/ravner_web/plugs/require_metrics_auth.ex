@@ -28,7 +28,6 @@ defmodule RavnerWeb.Plugs.RequireMetricsAuth do
   @spec call(Plug.Conn.t(), keyword()) :: Plug.Conn.t()
   def call(conn, _opts) do
     configured_token = get_configured_token()
-    env = Application.fetch_env!(:ravner, :environment)
 
     cond do
       is_binary(configured_token) and configured_token != "" ->
@@ -38,16 +37,13 @@ defmodule RavnerWeb.Plugs.RequireMetricsAuth do
           unauthorized(conn, "Invalid or missing metrics authentication token.")
         end
 
-      env == :prod ->
-        Logger.error(
-          "Access to /metrics blocked: METRICS_BEARER_TOKEN is not configured in production."
-        )
-
-        unauthorized(conn, "Metrics authentication token is not configured on this server.")
+      RavnerWeb.Plugs.DevAccess.bypass_enabled?() ->
+        RavnerWeb.Plugs.DevAccess.warn_bypass("/metrics")
+        conn
 
       true ->
-        # Dev and test environments allow unauthenticated access when no token is configured
-        conn
+        Logger.error("Access to /metrics blocked: METRICS_BEARER_TOKEN is not configured.")
+        unauthorized(conn, "Metrics authentication token is not configured on this server.")
     end
   end
 

@@ -519,6 +519,13 @@ defmodule Ravner.Scans.CuratedProbes do
 
   # ─── Probe Execution ───────────────────────────────────────────────────────
 
+  defp guarded_get(url, req_opts) do
+    case Ravner.Scans.TargetGuard.check(url) do
+      :ok -> Req.get(url, req_opts)
+      {:error, reason} -> {:error, {:blocked, reason}}
+    end
+  end
+
   defp execute_probe(base_url, probe, timeout) do
     url = "#{base_url}#{probe.path}"
 
@@ -536,7 +543,7 @@ defmodule Ravner.Scans.CuratedProbes do
 
     req_opts = Keyword.merge(req_opts, Application.get_env(:ravner, :curated_probes_req_opts, []))
 
-    case Req.get(url, req_opts) do
+    case guarded_get(url, req_opts) do
       {:ok, %Req.Response{status: status, body: body}} when status in [200, 206] ->
         body_str = extract_body_string(body)
 

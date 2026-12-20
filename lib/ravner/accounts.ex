@@ -146,6 +146,21 @@ defmodule Ravner.Accounts do
   ## Settings
 
   @doc """
+  Records the start of an administrator masquerade session for the audit trail.
+  """
+  @spec record_masquerade_start(User.t(), User.t(), String.t() | nil) ::
+          {:ok, term()} | {:error, term()}
+  def record_masquerade_start(admin, target, ip),
+    do: Ravner.Accounts.MasqueradeSession.record_start(admin, target, ip)
+
+  @doc """
+  Closes all open masquerade sessions of an administrator.
+  """
+  @spec record_masquerade_end(integer()) :: non_neg_integer()
+  def record_masquerade_end(admin_id),
+    do: Ravner.Accounts.MasqueradeSession.record_end(admin_id)
+
+  @doc """
   Checks whether the user is in sudo mode.
 
   The user is in sudo mode when the last authentication was done no further

@@ -214,6 +214,25 @@ defmodule Ravner.Governance.RiskScoreTest do
              )
     end
 
+    test "missing secrets scan and headers probe are unmeasured, not clean" do
+      result =
+        RiskScore.calculate(%{
+          critical_vulns: 0,
+          high_vulns: 0,
+          medium_vulns: 0,
+          active_secrets: nil,
+          ssl_days_remaining: 120,
+          security_headers: nil,
+          is_up: true,
+          open_ports: nil
+        })
+
+      assert :secrets in result.unmeasured
+      assert :headers in result.unmeasured
+      assert result.incomplete?
+      assert result.grade == "B"
+    end
+
     test "clamps total score between 0 and 100" do
       catastrophic =
         calc(%{

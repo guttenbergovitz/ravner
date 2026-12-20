@@ -489,6 +489,15 @@ defmodule Ravner.Scans.Http do
   end
 
   defp follow_redirects(url, chain, hops_left) do
+    # Checked per hop: a redirect may land on a private address even when the
+    # scanned domain is public.
+    case Ravner.Scans.TargetGuard.check(url) do
+      :ok -> fetch_hop(url, chain, hops_left)
+      {:error, reason} -> {:error, {:blocked, reason}}
+    end
+  end
+
+  defp fetch_hop(url, chain, hops_left) do
     req_opts =
       [redirect: false, retry: false, receive_timeout: 8_000, raw: false]
       |> Keyword.merge(Application.get_env(:ravner, :http_probe_req_opts, []))

@@ -87,3 +87,7 @@ config :ravner, :mcp_api_key, "test-mcp-secret-token"
 
 # No outbound npm registry lookups in tests; they stub the client explicitly.
 config :ravner, :npm_license_registry, false
+
+# Endpoint tests exercise API and /metrics without tokens. Explicit opt-in;
+# RavnerWeb.Plugs.AuthFailClosedTest turns it off to check the default.
+config :ravner, :allow_unauthenticated_dev, true

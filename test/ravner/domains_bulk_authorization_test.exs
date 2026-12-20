@@ -7,9 +7,8 @@ defmodule Ravner.DomainsBulkAuthorizationTest do
   alias Ravner.Inventory
   alias Ravner.Repo
 
-  test "bulk delete requires an actor and deletes only domains in actor scope" do
+  setup do
     admin = AccountsFixtures.user_fixture(%{role: :admin})
-    manager = AccountsFixtures.user_fixture(%{role: :organization_manager})
 
     {:ok, organization} =
       Inventory.create_organization(
@@ -17,37 +16,70 @@ defmodule Ravner.DomainsBulkAuthorizationTest do
         actor: admin
       )
 
-    {:ok, other_organization} =
-      Inventory.create_organization(
-        %{name: unique_name("other-org"), slug: unique_name("other")},
-        actor: admin
-      )
-
-    {:ok, person} =
-      Inventory.create_person(
-        %{first_name: "Scoped", last_name: "Manager", email: manager.email, user_id: manager.id},
-        actor: admin
-      )
-
-    {:ok, _organization} =
-      Inventory.assign_organization_manager(organization, person.id, actor: admin)
-
-    {:ok, owned_domain} =
+    {:ok, domain_a} =
       Domains.create_domain(
-        %{name: unique_domain("owned"), organization_id: organization.id},
+        %{name: unique_domain("a"), organization_id: organization.id},
         actor: admin
       )
 
-    {:ok, other_domain} =
+    {:ok, domain_b} =
       Domains.create_domain(
-        %{name: unique_domain("other"), organization_id: other_organization.id},
+        %{name: unique_domain("b"), organization_id: organization.id},
         actor: admin
       )
 
-    assert {:error, :actor_required} = Domains.bulk_delete([owned_domain.id])
-    assert {:ok, 1} = Domains.bulk_delete([owned_domain.id, other_domain.id], actor: manager)
-    assert Repo.get(Domain, owned_domain.id) == nil
-    assert Repo.get(Domain, other_domain.id) != nil
+    %{admin: admin, organization: organization, domains: [domain_a, domain_b]}
+  end
+
+  test "bulk delete requires an actor", %{domains: [domain_a | _]} do
+    assert {:error, :actor_required} = Domains.bulk_delete([domain_a.id])
+    assert Repo.get(Domain, domain_a.id) != nil
+  end
+
+  for role <- [:editor, :viewer, :organization_manager] do
+    test "bulk delete is forbidden for #{role} and deletes nothing", %{
+      admin: admin,
+      organization: organization,
+      domains: domains
+    } do
+      user = AccountsFixtures.user_fixture(%{role: unquote(role)})
+
+      if unquote(role) == :organization_manager do
+        {:ok, person} =
+          Inventory.create_person(
+            %{
+              first_name: "Scoped",
+              last_name: "Manager",
+              email: user.email,
+              user_id: user.id
+            },
+            actor: admin
+          )
+
+        {:ok, _} = Inventory.assign_organization_manager(organization, person.id, actor: admin)
+      end
+
+      ids = Enum.map(domains, & &1.id)
+
+      assert {:error, :forbidden} = Domains.bulk_delete(ids, actor: user)
+
+      for domain <- domains do
+        assert Repo.get(Domain, domain.id) != nil
+      end
+    end
+  end
+
+  test "bulk delete by admin deletes every selected domain", %{
+    admin: admin,
+    domains: domains
+  } do
+    ids = Enum.map(domains, & &1.id)
+
+    assert {:ok, 2} = Domains.bulk_delete(ids, actor: admin)
+
+    for domain <- domains do
+      assert Repo.get(Domain, domain.id) == nil
+    end
   end
 
   defp unique_name(prefix), do: "#{prefix}-#{System.unique_integer([:positive])}"

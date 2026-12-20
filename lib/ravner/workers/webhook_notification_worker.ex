@@ -62,15 +62,10 @@ defmodule Ravner.Workers.WebhookNotificationWorker do
     end
   end
 
+  # Private targets are refused unless a job explicitly opts in. The value is always
+  # passed, so the environment default (true in test) cannot widen the policy.
   defp build_opts(args) do
-    opts = []
-
-    opts =
-      if Map.get(args, "allow_private_ips", true) do
-        Keyword.put(opts, :allow_private_ips, true)
-      else
-        opts
-      end
+    opts = [allow_private_ips: Map.get(args, "allow_private_ips", false) == true]
 
     case Application.get_env(:ravner, :webhook_req_options) do
       nil -> opts

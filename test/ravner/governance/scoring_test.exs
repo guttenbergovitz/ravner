@@ -162,6 +162,32 @@ defmodule Ravner.Governance.ScoringTest do
     end
   end
 
+  describe "nil is unmeasured, never a clean measurement" do
+    test "nil secrets, headers and ports are reported unmeasured and deduct nothing" do
+      r =
+        Scoring.score(%{
+          vulnerabilities: [],
+          secrets: nil,
+          ssl: %{days: 120, expired?: false},
+          headers: nil,
+          uptime: %{up: true, ratio: 0.9995},
+          ports: nil
+        })
+
+      assert Enum.sort(r.unmeasured) == [:headers, :ports, :secrets]
+      assert r.deductions.headers == 0
+      assert r.deductions.secrets == 0
+      assert r.deductions.ports == 0
+      assert r.incomplete?
+      assert r.grade == "B"
+    end
+
+    test "a measured zero secrets count is still measured" do
+      r = Scoring.score(%{clean_measured() | secrets: 0})
+      assert r.unmeasured == []
+    end
+  end
+
   describe "web-only (no repo) domain" do
     test "web dimensions are measured, repo dimensions are not, and the grade is capped" do
       r =

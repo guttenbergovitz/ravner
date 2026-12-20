@@ -303,8 +303,11 @@ defmodule Ravner.Scans.TlsHeaderAudit do
   # ─── Helpers ───────────────────────────────────────────────────────────────
 
   defp fetch_headers(url) do
-    case Req.head(url, receive_timeout: 2_000, redirect: true) do
-      {:ok, %Req.Response{headers: headers}} -> headers
+    with :ok <- Ravner.Scans.TargetGuard.check(url),
+         {:ok, %Req.Response{headers: headers}} <-
+           Req.head(url, receive_timeout: 2_000, redirect: true) do
+      headers
+    else
       _ -> %{}
     end
   rescue

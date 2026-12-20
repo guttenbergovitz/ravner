@@ -274,7 +274,7 @@ defmodule Ravner.Integrations.VCS.GitLab do
         {:ok, Jason.encode!(body)}
 
       {:ok, %Req.Response{status: 404}} ->
-        {:error, "File '#{path}' not found on branch '#{branch}'"}
+        file_404(client, "/projects/#{encoded_project}", path, branch)
 
       {:ok, %Req.Response{status: status, body: body}} ->
         msg = Http.extract_error_message(body) || "Failed to fetch file (HTTP #{status})"
@@ -314,6 +314,25 @@ defmodule Ravner.Integrations.VCS.GitLab do
       end
 
     Req.new(base_url: base_url, headers: headers)
+    |> Req.merge(Application.get_env(:ravner, :vcs_req_options, []))
+  end
+
+  # A 404 on a file means "absent" only when the repository itself is reachable.
+  # Private repos without access also answer 404, which must not look like a missing file.
+  defp file_404(client, repo_url, path, branch) do
+    case Req.get(client, url: repo_url) do
+      {:ok, %Req.Response{status: 200}} ->
+        {:error, "File '#{path}' not found on branch '#{branch}'"}
+
+      {:ok, %Req.Response{status: 404}} ->
+        {:error, "Repository not found or token lacks access (file '#{path}' not checked)"}
+
+      {:ok, %Req.Response{status: status}} ->
+        {:error, "Failed to verify repository access (HTTP #{status}) for file '#{path}'"}
+
+      {:error, reason} ->
+        {:error, "connection error while verifying repository: #{inspect(reason)}"}
+    end
   end
 
   defp get_workspace(credentials), do: Http.fetch_cred(credentials, :workspace)
