@@ -124,6 +124,7 @@ defmodule Ravner.Inventory.ProjectRepository do
     attribute(:scan_status, :string, default: "unscanned")
     attribute(:last_scanned_at, :utc_datetime)
     attribute(:secrets_scanned_at, :utc_datetime)
+    attribute(:secrets_scan_complete, :boolean, default: false, allow_nil?: false)
     attribute(:vulnerability_count, :integer, default: 0)
     attribute(:critical_vuln_count, :integer, default: 0)
     attribute(:high_vuln_count, :integer, default: 0)
