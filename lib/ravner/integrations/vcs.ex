@@ -419,6 +419,21 @@ defmodule Ravner.Integrations.VCS do
   end
 
   @doc """
+  True only when a `fetch_file/5` error means the file itself does not exist.
+
+  Access, transport and repository-level errors (for example "Repository … not found
+  on GitLab" or "token lacks access") are NOT absence: callers must not treat them as
+  "file missing", otherwise a failed fetch looks like a clean result.
+  """
+  @spec file_absent_error?(term()) :: boolean()
+  def file_absent_error?({:error, reason}), do: file_absent_error?(reason)
+
+  def file_absent_error?(reason) when is_binary(reason),
+    do: String.starts_with?(reason, "File '") and String.contains?(reason, "not found")
+
+  def file_absent_error?(_), do: false
+
+  @doc """
   Synchronizes live metadata (latest commit, default branch, detected tech stack)
   for a ProjectRepository and updates it in the database.
   """

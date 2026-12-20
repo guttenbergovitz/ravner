@@ -297,17 +297,28 @@ defmodule Ravner.Scans.SecretsScanner do
       Keyword.get(opts, :candidate_files, @candidate_config_files)
 
     # Fetch file contents from VCS
-    files_map =
-      files_to_check
-      |> Enum.reduce(%{}, fn filename, acc ->
+    # Only files whose state is known (present, or confirmed absent) may auto-resolve their
+    # previous secrets. A failed fetch (auth, transport, 5xx) says nothing about the file.
+    {files_map, resolvable_files} =
+      Enum.reduce(files_to_check, {%{}, []}, fn filename, {acc, known} ->
         case VCS.fetch_file(provider, repo_slug, filename, branch, creds) do
           {:ok, content} when is_binary(content) and content != "" ->
-            Map.put(acc, filename, content)
+            {Map.put(acc, filename, content), [filename | known]}
+
+          {:ok, _empty} ->
+            {acc, [filename | known]}
+
+          {:error, _} = error ->
+            if VCS.file_absent_error?(error),
+              do: {acc, [filename | known]},
+              else: {acc, known}
 
           _ ->
-            acc
+            {acc, known}
         end
       end)
+
+    opts = Keyword.put(opts, :resolvable_files, resolvable_files)
 
     finish_scan_with_files(repo, files_map, scan_started_at, provider, repo_slug, opts)
   end
@@ -352,7 +363,7 @@ defmodule Ravner.Scans.SecretsScanner do
         }
       end)
 
-    # Persist detected secrets (upsert to preserve existing resolved/false_positive statuses)
+    # Persist detected secrets. Upsert keeps `false_positive` untouched (status is not replaced).
     if secret_attrs != [] do
       Repo.insert_all(
         ProjectRepositorySecret,
@@ -362,22 +373,40 @@ defmodule Ravner.Scans.SecretsScanner do
       )
     end
 
-    # Auto-resolve previously active secrets that are no longer present in the scanned files (ADR 0026).
-    # Preserves `false_positive` entries untouched.
     current_fingerprints = Enum.map(findings, & &1.fingerprint_sha256)
 
-    auto_resolve_query =
+    # A previously resolved secret that shows up again is a regression: reopen it.
+    if current_fingerprints != [] do
       ProjectRepositorySecret
-      |> where([s], s.project_repository_id == ^repo.id and s.status == "active")
+      |> where([s], s.project_repository_id == ^repo.id and s.status == "resolved")
+      |> where([s], s.fingerprint_sha256 in ^current_fingerprints)
+      |> Repo.update_all(set: [status: "active", updated_at: now])
+    end
 
-    auto_resolve_query =
-      if current_fingerprints == [] do
-        auto_resolve_query
-      else
-        where(auto_resolve_query, [s], s.fingerprint_sha256 not in ^current_fingerprints)
-      end
+    # Auto-resolve previously active secrets (ADR 0026), but only in files whose state we
+    # know. Secrets in files that failed to fetch stay active. `false_positive` is untouched.
+    # `:all` is the in-memory files path (no VCS state to qualify); real fetches pass the known files.
+    resolvable_files = Keyword.get(opts, :resolvable_files, :all)
 
-    Repo.update_all(auto_resolve_query, set: [status: "resolved", updated_at: now])
+    if resolvable_files != [] do
+      auto_resolve_query =
+        ProjectRepositorySecret
+        |> where([s], s.project_repository_id == ^repo.id and s.status == "active")
+        |> then(fn query ->
+          if resolvable_files == :all,
+            do: query,
+            else: where(query, [s], s.file_path in ^resolvable_files)
+        end)
+
+      auto_resolve_query =
+        if current_fingerprints == [] do
+          auto_resolve_query
+        else
+          where(auto_resolve_query, [s], s.fingerprint_sha256 not in ^current_fingerprints)
+        end
+
+      Repo.update_all(auto_resolve_query, set: [status: "resolved", updated_at: now])
+    end
 
     # Fetch currently active secrets count
     active_count = count_active_secrets(repo.id)
