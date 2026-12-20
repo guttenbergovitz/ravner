@@ -62,22 +62,31 @@ defmodule Ravner.Scans.TechFingerprint do
     redirect = Keyword.get(opts, :redirect, true)
 
     req_opts = [
-      url: url,
-      redirect: redirect,
-      max_redirects: 5,
-      retry: false,
       decode_body: false,
       receive_timeout: timeout,
       headers: [{"user-agent", user_agent}]
     ]
 
-    case Req.get(req_opts) do
-      {:ok, %Req.Response{} = response} ->
-        case analyze(url, response) do
+    # Redirects are followed only within the scanned site: a foreign page must not be
+    # fingerprinted and recorded against this domain.
+    result =
+      if redirect do
+        Ravner.Scans.SameSiteRequest.request(:get, url, req_opts)
+      else
+        with {:ok, response} <- Req.request([method: :get, url: url, redirect: false] ++ req_opts),
+             do: {:ok, response, url}
+      end
+
+    case result do
+      {:ok, %Req.Response{} = response, final_url} ->
+        case analyze(final_url, response) do
           {:ok, evidence} -> {:ok, evidence}
           {:error, :fingerprints_not_found} -> {:error, "technologies database not found"}
           {:error, reason} -> {:error, reason}
         end
+
+      {:error, {:external_redirect, host}} ->
+        {:error, "redirect leaves the scanned site (#{host}); not fingerprinted"}
 
       {:error, exception} ->
         {:error, "tech fingerprint fetch failed: #{inspect(exception)}"}

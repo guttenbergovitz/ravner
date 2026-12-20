@@ -15,7 +15,9 @@ defmodule Ravner.Scans do
 
   @max_retries 2
 
-  @two_part_tlds ~w(co.uk com.au co.nz co.za com.br co.in org.uk me.uk net.uk co.jp)
+  @two_part_tlds ~w(co.uk com.au co.nz co.za com.br co.in org.uk me.uk net.uk co.jp
+                    com.pl net.pl org.pl com.tr com.mx com.ar com.cn com.hk com.sg
+                    com.my com.ph com.vn co.kr or.kr co.il com.ua com.ru)
 
   @doc """
   Returns true when `final_url` points to a different apex domain than `domain_name`.
