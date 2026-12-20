@@ -264,6 +264,16 @@ defmodule RavnerWeb.OwnershipLive.ProjectShowTabs do
                             ({repo.critical_vuln_count} critical)
                           </span>
                         </RavnerWeb.DS.button>
+                      <% "incomplete" -> %>
+                        <RavnerWeb.DS.button
+                          size={:xs}
+                          phx-click="view_repo_vulnerabilities"
+                          phx-value-id={repo.id}
+                          title="The last scan could not cover all manifests. Listed CVEs may be out of date."
+                        >
+                          <.icon name="hero-exclamation-triangle" class="h-3 w-3" />
+                          {repo.vulnerability_count} CVEs · last scan incomplete
+                        </RavnerWeb.DS.button>
                       <% "scanning" -> %>
                         <RavnerWeb.DS.status_badge tone={:info}>
                           <.icon name="hero-arrow-path" class="h-3 w-3 animate-spin" /> Scanning

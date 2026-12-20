@@ -459,7 +459,7 @@ defmodule Ravner.Scans.RepoScannerTest do
 
       refute latest_scan.completeness == "complete"
       assert [_] = SecurityScans.list_repository_vulnerabilities(repo.id)
-      assert Repo.get!(Ravner.Inventory.ProjectRepository, repo.id).scan_status == "vulnerable"
+      assert Repo.get!(Ravner.Inventory.ProjectRepository, repo.id).scan_status == "incomplete"
     end
 
     test "a later complete scan replaces kept CVEs once the lockfile is readable again", %{

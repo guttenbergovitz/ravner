@@ -170,6 +170,7 @@
                   {value, label} <- [
                     {"all", "All statuses"},
                     {"vulnerable", "Vulnerable"},
+                    {"incomplete", "Incomplete"},
                     {"clean", "Clean"},
                     {"unscanned", "Unscanned"}
                   ]
@@ -374,7 +375,7 @@
               <td>
                 <div class="space-y-1.5">
                   <%= case repo.scan_status do %>
-                    <% "scanned" -> %>
+                    <% s when s in ["clean", "scanned"] -> %>
                       <%= if repo.vulnerability_count > 0 do %>
                         <button
                           type="button"
@@ -392,6 +393,13 @@
                           Clean (0 CVEs)
                         </RavnerWeb.DS.status_badge>
                       <% end %>
+                    <% "incomplete" -> %>
+                      <RavnerWeb.DS.status_badge
+                        tone={:warning}
+                        title="The last scan could not cover all manifests. Listed CVEs may be out of date."
+                      >
+                        {repo.vulnerability_count} CVEs · last scan incomplete
+                      </RavnerWeb.DS.status_badge>
                     <% "unverified" -> %>
                       <RavnerWeb.DS.status_badge
                         tone={:warning}

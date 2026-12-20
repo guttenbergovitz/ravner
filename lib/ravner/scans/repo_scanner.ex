@@ -363,7 +363,7 @@ defmodule Ravner.Scans.RepoScanner do
       scan =
         Repo.insert!(%ProjectRepositoryScan{
           project_repository_id: repo.id,
-          lock_file: files |> Enum.map(&elem(&1, 0)) |> Enum.join(", "),
+          lock_file: Enum.map_join(files, ", ", &elem(&1, 0)),
           lock_file_hash: lock_hash(files),
           input_kind: "lockfile",
           completeness: to_string(evidence),
@@ -415,10 +415,12 @@ defmodule Ravner.Scans.RepoScanner do
           from v in ProjectRepositoryVulnerability, where: v.project_repository_id == ^repo.id
         )
 
+      # "incomplete": the scan could not cover everything; known CVEs are still listed.
       status =
         cond do
-          all_vulns != [] -> "vulnerable"
+          complete? and all_vulns != [] -> "vulnerable"
           complete? -> "clean"
+          all_vulns != [] -> "incomplete"
           true -> "unverified"
         end
 
