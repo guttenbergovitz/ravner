@@ -19,8 +19,6 @@ defmodule Ravner.Accounts.ScopeResolverTest do
       assert scope.role == :admin
 
       assert ScopeResolver.can_view_domain?(scope, 999_999) == true
-      assert ScopeResolver.can_scan_domain?(scope, 999_999) == true
-      assert ScopeResolver.can_manage_domain?(scope, 999_999) == true
       assert ScopeResolver.can_view_project?(scope, 999_999) == true
       assert ScopeResolver.can_manage_project?(scope, 999_999) == true
       assert ScopeResolver.can_view_organization?(scope, 999_999) == true
@@ -37,7 +35,7 @@ defmodule Ravner.Accounts.ScopeResolverTest do
       assert ScopeResolver.can_delegate_role?(scope, :product_owner) == true
     end
 
-    test "editor has global access to all assets but cannot delegate roles" do
+    test "editor reads all assets but scans and manages only assigned domains" do
       editor = insert_user(%{role: :editor, email: "editor-#{unique_id()}@example.com"})
       scope = ScopeResolver.resolve(editor)
 
@@ -48,8 +46,6 @@ defmodule Ravner.Accounts.ScopeResolverTest do
       assert scope.role == :editor
 
       assert ScopeResolver.can_view_domain?(scope, 999_999) == true
-      assert ScopeResolver.can_scan_domain?(scope, 999_999) == true
-      assert ScopeResolver.can_manage_domain?(scope, 999_999) == true
       assert ScopeResolver.can_view_project?(scope, 999_999) == true
       assert ScopeResolver.can_manage_project?(scope, 999_999) == true
 
@@ -447,5 +443,28 @@ defmodule Ravner.Accounts.ScopeResolverTest do
     attrs = Map.merge(%{role: "pm"}, Map.new(attrs))
     {:ok, pr} = Inventory.create_project_role(attrs, actor: @admin_actor)
     pr
+  end
+
+  describe "editor domain scope" do
+    test "editor cannot scan or manage a domain that is not assigned to them" do
+      editor = insert_user(%{role: :editor, email: "editor-#{unique_id()}@example.com"})
+      scope = %{ScopeResolver.resolve(editor) | domain_ids: [101]}
+
+      refute ScopeResolver.can_scan_domain?(scope, 999_999)
+      refute ScopeResolver.can_manage_domain?(scope, 999_999)
+    end
+
+    test "editor can scan and manage an assigned domain" do
+      editor = insert_user(%{role: :editor, email: "editor-#{unique_id()}@example.com"})
+      scope = %{ScopeResolver.resolve(editor) | domain_ids: [101]}
+
+      assert ScopeResolver.can_scan_domain?(scope, 101)
+      assert ScopeResolver.can_manage_domain?(scope, 101)
+    end
+
+    test "admin still scans any domain" do
+      admin = insert_user(%{role: :admin, email: "admin-#{unique_id()}@example.com"})
+      assert ScopeResolver.can_scan_domain?(ScopeResolver.resolve(admin), 999_999)
+    end
   end
 end
