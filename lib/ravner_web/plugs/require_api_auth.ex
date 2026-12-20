@@ -67,18 +67,19 @@ defmodule RavnerWeb.Plugs.RequireApiAuth do
     end
   end
 
-  defp handle_unauthenticated(conn, _configured_key, :prod) do
-    Logger.warning("Rejected unauthenticated API request in production.")
-    unauthorized(conn, "API authentication token is required.")
-  end
-
   defp handle_unauthenticated(conn, configured_key, _env)
        when is_binary(configured_key) and configured_key != "" do
     unauthorized(conn, "Missing API authentication token.")
   end
 
   defp handle_unauthenticated(conn, _configured_key, _env) do
-    Ash.PlugHelpers.set_actor(conn, @system_service_actor)
+    if RavnerWeb.Plugs.DevAccess.bypass_enabled?() do
+      RavnerWeb.Plugs.DevAccess.warn_bypass("API")
+      Ash.PlugHelpers.set_actor(conn, @system_service_actor)
+    else
+      Logger.warning("Rejected unauthenticated API request: no token configured.")
+      unauthorized(conn, "API authentication token is required.")
+    end
   end
 
   defp authorize_open_api(conn) do
