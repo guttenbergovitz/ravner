@@ -53,6 +53,17 @@ defmodule Ravner.SystemCommandTest do
     assert output == "custom_value_123"
   end
 
+  test "output beyond the cap stops the command with an explicit error" do
+    assert {:error, reason} =
+             SystemCommand.run_with_timeout(
+               "elixir",
+               ["-e", "IO.write(String.duplicate(\"a\", 11_000_000))"],
+               30_000
+             )
+
+    assert reason =~ "output exceeded"
+  end
+
   describe "child environment" do
     setup do
       System.put_env("RAVNER_TEST_SECRET", "leak-me")

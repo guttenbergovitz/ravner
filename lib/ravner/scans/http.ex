@@ -4,6 +4,9 @@ defmodule Ravner.Scans.Http do
   (`Ravner.Scans.TechFingerprint`).
   """
 
+  # Probe responses are capped so a huge body cannot exhaust memory.
+  @max_probe_body_bytes 1_000_000
+
   require Logger
 
   alias Ravner.Domains
@@ -508,7 +511,13 @@ defmodule Ravner.Scans.Http do
     case Ravner.Scans.TargetGuard.pin(url) do
       {:ok, pinned_url, pin_opts} ->
         req_opts =
-          [redirect: false, retry: false, receive_timeout: 8_000, raw: false]
+          [
+            redirect: false,
+            retry: false,
+            receive_timeout: 8_000,
+            raw: false,
+            into: Ravner.Scans.BodyLimit.capped(@max_probe_body_bytes)
+          ]
           |> Keyword.merge(Application.get_env(:ravner, :http_probe_req_opts, []))
           |> then(&Ravner.Scans.TargetGuard.merge_pin_opts(&1, pin_opts))
 
