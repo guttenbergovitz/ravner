@@ -1,5 +1,5 @@
 defmodule Ravner.Notifications.WebhookDispatcherTest do
-  use ExUnit.Case, async: true
+  use ExUnit.Case, async: false
 
   alias Ravner.Notifications.WebhookDispatcher
 
@@ -30,6 +30,44 @@ defmodule Ravner.Notifications.WebhookDispatcherTest do
       assert {:error, _} = WebhookDispatcher.validate_url("")
       assert {:error, _} = WebhookDispatcher.validate_url("not_a_url")
       assert {:error, _} = WebhookDispatcher.validate_url("http://")
+    end
+
+    test "blocks a hostname that resolves to a private address" do
+      Application.put_env(:ravner, :webhook_host_resolver, fn _host ->
+        {:ok, [{192, 168, 1, 10}]}
+      end)
+
+      on_exit(fn -> Application.delete_env(:ravner, :webhook_host_resolver) end)
+
+      assert {:error, "Host resolves to a private address"} =
+               WebhookDispatcher.validate_url("https://hooks.example.test/x",
+                 allow_private_ips: false
+               )
+    end
+
+    test "does not follow redirects to a private target" do
+      test_pid = self()
+
+      plug = fn conn ->
+        send(test_pid, :hit)
+
+        conn
+        |> Plug.Conn.put_resp_header("location", "http://127.0.0.1:9/internal")
+        |> Plug.Conn.send_resp(302, "")
+      end
+
+      assert {:error, {:status, 302, _}} =
+               WebhookDispatcher.dispatch(
+                 "https://93.184.216.34/hook",
+                 :generic,
+                 :test,
+                 %{},
+                 allow_private_ips: false,
+                 req_options: [plug: plug]
+               )
+
+      assert_received :hit
+      refute_received :hit
     end
 
     test "blocks loopback and private IPv4 addresses when allow_private_ips is false" do
