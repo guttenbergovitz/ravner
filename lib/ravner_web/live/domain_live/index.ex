@@ -413,6 +413,31 @@ defmodule RavnerWeb.DomainLive.Index do
     SelectionCoordinator.bulk_action_cancel(socket)
   end
 
+  # Single-row delete goes through the same actor-checked path as bulk delete: the Ash
+  # destroy policy decides, so only administrators succeed.
+  @impl true
+  def handle_event("delete", %{"id" => id}, socket) do
+    actor = socket.assigns.current_scope.user
+
+    case Domains.bulk_delete([String.to_integer(id)], actor: actor) do
+      {:ok, 1} ->
+        {:noreply,
+         socket
+         |> put_flash(:info, "Domain deleted.")
+         |> refresh_after_bulk()
+         |> restream_domains()}
+
+      {:ok, 0} ->
+        {:noreply, put_flash(socket, :error, "Domain not found or not accessible.")}
+
+      {:error, :forbidden} ->
+        {:noreply, put_flash(socket, :error, "Only administrators can delete domains.")}
+
+      {:error, _reason} ->
+        {:noreply, put_flash(socket, :error, "Delete failed.")}
+    end
+  end
+
   @impl true
   def handle_event("bulk_action_execute", _params, socket) do
     {:noreply, socket} = SelectionCoordinator.bulk_action_execute(socket, &refresh_after_bulk/1)
