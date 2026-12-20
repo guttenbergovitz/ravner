@@ -88,10 +88,10 @@ defmodule Ravner.Inventory.RepoChangeRecalcTest do
         actor: admin
       )
 
+    Ravner.RepoVulnFixtures.add_vuln!(repo.id, "critical")
+
     {:ok, _} =
-      Inventory.update_project_repository(repo, %{critical_vuln_count: 2, vulnerability_count: 2},
-        actor: admin
-      )
+      Inventory.update_project_repository(repo, %{scan_status: "vulnerable"}, actor: admin)
 
     meta = Repo.get_by(DomainMetadata, domain_id: domain.id)
     assert meta, "domain was not recalculated after a repo change"
