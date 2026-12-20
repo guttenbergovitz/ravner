@@ -16,6 +16,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
   alias Ravner.Inventory
   alias Ravner.SecurityScans
   alias RavnerWeb.Components.DomainModals
+  alias RavnerWeb.DomainLive.RepoScanMessage
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -185,23 +186,12 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
 
       {:ok, results} = Ravner.Scans.RepoScanner.scan_domain_repositories(domain.id)
 
-      total_vulns =
-        Enum.reduce(results, 0, fn
-          %{vulnerabilities: v}, acc -> acc + length(v)
-          _, acc -> acc
-        end)
-
-      msg =
-        if total_vulns == 0 do
-          "Repository scan completed — 0 dependency vulnerabilities found (Clean)."
-        else
-          "Repository scan completed — #{total_vulns} dependency vulnerabilities found."
-        end
+      {level, msg} = RepoScanMessage.for_results(results)
 
       {:noreply,
        socket
        |> load_report_data(domain.id)
-       |> put_flash(:info, msg)}
+       |> put_flash(level, msg)}
     else
       {:noreply, put_flash(socket, :error, "You don't have permission to perform this action.")}
     end
@@ -246,23 +236,12 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
 
   @impl true
   def handle_info({:repo_scan_done, {:ok, results}}, socket) do
-    total_vulns =
-      Enum.reduce(results, 0, fn
-        %{vulnerabilities: v}, acc -> acc + length(v)
-        _, acc -> acc
-      end)
-
-    msg =
-      if total_vulns == 0 do
-        "Repository scan completed — 0 dependency vulnerabilities found (Clean)."
-      else
-        "Repository scan completed — #{total_vulns} dependency vulnerabilities found."
-      end
+    {level, msg} = RepoScanMessage.for_results(results)
 
     {:noreply,
      socket
      |> load_report_data(socket.assigns.domain.id)
-     |> put_flash(:info, msg)}
+     |> put_flash(level, msg)}
   end
 
   @impl true
@@ -534,6 +513,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
               domain={@domain}
             />
           <% true -> %>
+            <.scan_state_banner state={@scan_state} />
             <%!-- Finding Filters Bar --%>
             <div class="flex flex-col sm:flex-row items-center justify-between gap-3 mb-6">
               <%!-- Search Input --%>
@@ -605,10 +585,13 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
                 <.icon name="hero-check-badge" class="w-10 h-10 text-(--success) mx-auto mb-2" />
                 <h3 class="text-sm font-medium text-(--text-strong)">No findings matched</h3>
                 <p class="text-xs font-normal text-(--muted) mt-1 max-w-sm mx-auto">
-                  <%= if @search_query != "" || @selected_severity do %>
-                    No security findings match your active filters. Try clearing the filter or search query.
-                  <% else %>
-                    No security issues detected for this category in the latest completed audit.
+                  <%= cond do %>
+                    <% @search_query != "" || @selected_severity -> %>
+                      No security findings match your active filters. Try clearing the filter or search query.
+                    <% @scan_state.kind != :complete -> %>
+                      No findings recorded. This is not a clean result. See the scan status above.
+                    <% true -> %>
+                      No security issues detected for this category in the latest completed audit.
                   <% end %>
                 </p>
               </div>
@@ -924,7 +907,16 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
 
     severity_counts = compute_severity_counts(all_findings)
 
+    scan_state =
+      scan_state(
+        SecurityScans.latest_surface_attempt(domain_id),
+        SecurityScans.scan_coverage_summary(domain_id),
+        latest_sec,
+        resolved_repos
+      )
+
     socket
+    |> assign(:scan_state, scan_state)
     |> assign(:resolved_repositories, resolved_repos)
     |> assign(:latest_security_scan, latest_sec)
     |> assign(:latest_breach_scan, latest_breach)
@@ -938,6 +930,76 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
     |> assign(:breach_findings, breach_findings)
     |> assign(:severity_counts, severity_counts)
   end
+
+  # What the report can honestly say about the domain. Empty findings mean "clean" only when
+  # the latest completed scan is complete and every attached repository has been scanned.
+  defp scan_state(attempt, summary, latest_sec, resolved_repos) do
+    unscanned =
+      for %{repository: repo} <- resolved_repos,
+          is_nil(repo.last_scanned_at),
+          do: "repository not scanned: #{repo.url}"
+
+    cond do
+      attempt && attempt.status == "failed" ->
+        error = if attempt.error_message, do: ": #{attempt.error_message}", else: ""
+
+        %{
+          kind: :failed,
+          gaps: ["latest scan failed#{error}" | unscanned],
+          has_results: latest_sec != nil
+        }
+
+      is_nil(summary) ->
+        %{kind: :not_scanned, gaps: unscanned, has_results: false}
+
+      summary.reliability != "complete" ->
+        %{kind: :partial, gaps: summary.gaps ++ unscanned, has_results: true}
+
+      unscanned != [] ->
+        %{kind: :partial, gaps: unscanned, has_results: true}
+
+      true ->
+        %{kind: :complete, gaps: [], has_results: true}
+    end
+  end
+
+  attr :state, :map, required: true
+
+  defp scan_state_banner(assigns) do
+    ~H"""
+    <div
+      :if={@state.kind != :complete}
+      class="card-line mb-4 p-4 border border-(--border) rounded-lg"
+      data-scan-state={@state.kind}
+    >
+      <h3 class="text-sm font-medium text-(--text-strong)">
+        {scan_state_title(@state.kind)}
+      </h3>
+      <p class="text-xs font-normal text-(--muted) mt-1">
+        {scan_state_body(@state)}
+      </p>
+      <ul :if={@state.gaps != []} class="text-xs text-(--muted) mt-2 list-disc pl-5">
+        <li :for={gap <- @state.gaps}>{gap}</li>
+      </ul>
+    </div>
+    """
+  end
+
+  defp scan_state_title(:not_scanned), do: "Not scanned yet"
+  defp scan_state_title(:failed), do: "Latest scan failed"
+  defp scan_state_title(:partial), do: "Incomplete scan"
+
+  defp scan_state_body(%{kind: :not_scanned}),
+    do: "No scan has completed for this domain. An empty list is not a clean result."
+
+  defp scan_state_body(%{kind: :failed, has_results: true}),
+    do: "The results below are from the last completed scan. The current state is unknown."
+
+  defp scan_state_body(%{kind: :failed}),
+    do: "No scan has completed for this domain. The current state is unknown."
+
+  defp scan_state_body(%{kind: :partial}),
+    do: "Some checks did not run or could not be verified. Empty results do not mean clean."
 
   defp compute_severity_counts(findings) do
     counts = Enum.frequencies_by(findings, & &1.severity)

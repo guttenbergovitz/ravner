@@ -134,7 +134,10 @@ defmodule RavnerWeb.DomainLive.SecurityReportTest do
     |> element("#run-repo-scan-btn")
     |> render_click()
 
-    assert render(view) =~ "Repository scan completed"
+    # No repository is attached, so nothing was scanned: that must not read as clean.
+    html = render(view)
+    assert html =~ "No repository was scanned"
+    refute html =~ "(Clean)"
   end
 
   test "displays repository SCA vulnerabilities in CVE tab", %{conn: conn, domain: domain} do
