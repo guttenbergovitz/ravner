@@ -14,11 +14,11 @@ defmodule Ravner.Crypto.Backfill do
   alias Ravner.Integrations.VcsIntegration
   alias Ravner.Repo
 
-  @spec run() :: {:ok, %{encrypted: non_neg_integer()}} | {:error, :no_key}
+  @spec run() :: {:ok, %{encrypted: non_neg_integer()}} | {:error, :no_key | :unwrap_failed}
   def run do
     case Keyring.active_dek() do
-      {:error, :no_key} ->
-        {:error, :no_key}
+      {:error, reason} ->
+        {:error, reason}
 
       {:ok, dek} ->
         count =

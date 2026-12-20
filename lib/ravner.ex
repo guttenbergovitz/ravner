@@ -18,6 +18,7 @@ defmodule Ravner do
     exports: [
       A11y,
       Crypto.Backfill,
+      Crypto.Keyring,
       Crypto.TokenStore,
       Accounts,
       Accounts.ApiToken,

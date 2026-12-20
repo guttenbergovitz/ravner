@@ -91,6 +91,21 @@ Ravner ships with a multi-stage [Dockerfile](Dockerfile) that builds a self-cont
 | `SMTP_HOST` / `SMTP_PORT` | SMTP server host and port (typically `587` for STARTTLS) |
 | `SMTP_USERNAME` / `SMTP_PASSWORD` | SMTP authentication credentials |
 | `SMTP_MAIL_FROM` | Sender email address (e.g. `noreply@example.com`) |
+| `RAVNER_ENCRYPTION_KEY` | Optional master key for encrypting stored VCS tokens: 32 random bytes, base64 (generate with `openssl rand -base64 32`). Without it tokens stay in plaintext |
+
+### Token encryption
+
+With `RAVNER_ENCRYPTION_KEY` set, VCS tokens get an encrypted copy (AES-256-GCM). A random data key is wrapped with the master key; only the wrapped key is stored in the database.
+
+- Without the key nothing is encrypted and nothing breaks.
+- Existing tokens are encrypted by the backfill, which is re-runnable and leaves the plaintext column in place:
+
+  ```sh
+  bin/ravner eval "Ravner.Release.backfill_tokens()"
+  ```
+
+- Losing the key makes the encrypted copies unreadable. Changing it does not re-encrypt them yet; until re-encryption exists, reads fall back to the plaintext column.
+- The *Token encryption* card on the admin system status page shows the current state.
 
 ---
 

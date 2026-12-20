@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Token backfill for release environments:** `Ravner.Release.backfill_tokens/0` encrypts existing VCS tokens from `bin/ravner eval`. It creates the data key when none exists, refuses (and does not replace) a stored key that does not unwrap with the current `RAVNER_ENCRYPTION_KEY`, and is re-runnable.
+
+### Fixed
+
+- **Token encryption:** a stored data key that cannot be unwrapped is reported as `unwrap_failed` instead of being treated as missing, so a key change no longer creates a second data key silently.
+
 ## [0.42.0] - 2026-12-18
 
 ### Changed
