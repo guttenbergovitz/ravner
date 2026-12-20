@@ -22,6 +22,24 @@ defmodule Ravner.Scans.Http do
   defp server_tech_map, do: heuristics(:server_tech_map, %{})
   defp hosting_platform_headers, do: heuristics(:hosting_platform_headers, [])
 
+  @doc """
+  The URL that later scan phases (fingerprint, curated probes, TLS/headers, crawl) should
+  examine. A redirect that leaves the scanned domain keeps the scan on the scanned domain:
+  the foreign host's findings must never be stored against it.
+  """
+  @spec scan_target_url(String.t(), String.t() | nil) :: String.t()
+  def scan_target_url(domain_name, final_url) do
+    if is_binary(final_url) and not Ravner.Scans.external_redirect?(domain_name, final_url),
+      do: final_url,
+      else: "https://#{domain_name}"
+  end
+
+  # Headers, server and tech describe the foreign host the redirect landed on, not the
+  # scanned domain. Drop them; the redirect itself stays in `final_url`.
+  defp detach_foreign_content(data) do
+    %{data | server_header: nil, security_headers: nil, tech_stack: nil, hosting_platform: nil}
+  end
+
   @spec run_httpx_scan(integer()) :: {:ok, map()} | {:error, term()}
   def run_httpx_scan(domain_id) do
     domain = Domains.get_domain!(domain_id)
@@ -29,9 +47,13 @@ defmodule Ravner.Scans.Http do
 
     case do_httpx_scan(domain.name) do
       {:ok, data} ->
-        if Ravner.Scans.external_redirect?(domain.name, data.final_url) do
-          Ravner.ActivityLog.emit(:step, "External redirect detected → #{data.final_url}")
-        end
+        data =
+          if Ravner.Scans.external_redirect?(domain.name, data.final_url) do
+            Ravner.ActivityLog.emit(:step, "External redirect detected → #{data.final_url}")
+            detach_foreign_content(data)
+          else
+            data
+          end
 
         now = DateTime.utc_now()
 
@@ -199,7 +221,11 @@ defmodule Ravner.Scans.Http do
   defp deep_scan_target_url(domain_id, domain) do
     metadata = Domains.get_domain_metadata(domain_id)
 
-    [metadata && metadata.final_url, domain.url, "https://#{domain.name}"]
+    [
+      metadata && scan_target_url(domain.name, metadata.final_url),
+      domain.url,
+      "https://#{domain.name}"
+    ]
     |> Enum.find(&valid_url?/1)
   end
 
@@ -463,12 +489,11 @@ defmodule Ravner.Scans.Http do
   end
 
   defp follow_redirects(url, chain, hops_left) do
-    case Req.get(url,
-           redirect: false,
-           retry: false,
-           receive_timeout: 8_000,
-           raw: false
-         ) do
+    req_opts =
+      [redirect: false, retry: false, receive_timeout: 8_000, raw: false]
+      |> Keyword.merge(Application.get_env(:ravner, :http_probe_req_opts, []))
+
+    case Req.get(url, req_opts) do
       {:ok, response} ->
         hop = %{url: url, status: response.status}
 

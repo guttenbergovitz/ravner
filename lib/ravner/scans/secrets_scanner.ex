@@ -413,7 +413,12 @@ defmodule Ravner.Scans.SecretsScanner do
     # Update ProjectRepository secrets_count
     ProjectRepository
     |> where([r], r.id == ^repo.id)
-    |> Repo.update_all(set: [secrets_count: active_count])
+    |> Repo.update_all(
+      set: [
+        secrets_count: active_count,
+        secrets_scanned_at: DateTime.utc_now() |> DateTime.truncate(:second)
+      ]
+    )
 
     updated_repo = Repo.get!(ProjectRepository, repo.id)
     persisted_secrets = list_repository_secrets(repo.id)

@@ -109,22 +109,21 @@ defmodule Ravner.Governance.RiskScore do
   @spec calculate_for_project(integer()) :: risk_result()
   def calculate_for_project(project_id) when is_integer(project_id) do
     repos = ProjectRepository |> where(project_id: ^project_id) |> Repo.all()
-    repo_ids = Enum.map(repos, & &1.id)
     domain_ids = Domain |> where(project_id: ^project_id) |> select([d], d.id) |> Repo.all()
 
     domain_findings = list_project_domain_vuln_findings(domain_ids)
     metas = fetch_domain_metas(domain_ids)
 
     if project_has_readings?(metas, repos, domain_findings) do
-      counts = count_by_severity(repos, domain_findings)
+      counts = count_by_severity(domain_findings)
 
-      repo_scanned? = repos_measured?(repos)
+      sca_measured? = repos_sca_measured?(repos)
 
       vuln_measured? =
-        repo_scanned? or Enum.any?(domain_ids, &vuln_coverage_measured?/1) or
+        sca_measured? or Enum.any?(domain_ids, &vuln_coverage_measured?/1) or
           domain_findings != []
 
-      secrets = if repo_scanned?, do: count_active_repo_secrets(repo_ids)
+      secrets = secrets_measured_repo_ids(repos) |> count_active_repo_secrets()
 
       calculate(%{
         critical_vulns: if(vuln_measured?, do: counts.critical),
@@ -184,17 +183,16 @@ defmodule Ravner.Governance.RiskScore do
     findings = domain_vuln_findings(domain.id)
 
     if has_readings?(meta, repos, findings) do
-      repo_scanned? = repos_measured?(repos)
-      vuln_measured? = repo_scanned? or vuln_coverage_measured?(domain.id) or findings != []
+      sca_measured? = repos_sca_measured?(repos)
+      vuln_measured? = sca_measured? or vuln_coverage_measured?(domain.id) or findings != []
 
-      counts = count_by_severity(repos, findings)
+      counts = count_by_severity(findings)
 
       input = %{
         critical_vulns: if(vuln_measured?, do: counts.critical),
         high_vulns: if(vuln_measured?, do: counts.high),
         medium_vulns: if(vuln_measured?, do: counts.medium),
-        active_secrets:
-          if(repo_scanned?, do: count_active_repo_secrets(Enum.map(repos, & &1.id))),
+        active_secrets: secrets_measured_repo_ids(repos) |> count_active_repo_secrets(),
         ssl_days_remaining: meta.ssl_days_remaining,
         security_headers: if(headers_measured?(meta), do: meta.security_headers || %{}),
         is_up: meta.is_up,
@@ -226,22 +224,39 @@ defmodule Ravner.Governance.RiskScore do
     })
   end
 
+  # Vulnerability findings come from the canonical set (live repository rows and surface
+  # findings, deduplicated), so a CVE is counted once. Secrets are counted from the secrets
+  # table, not from findings or cached repo counters.
   defp domain_vuln_findings(domain_id) do
     domain_id
-    |> Ravner.SecurityScans.list_all_active_findings_for_domain()
+    |> Ravner.SecurityScans.unified_findings_for_domain()
     |> Enum.reject(fn f ->
-      (f.detail || %{})["source"] in ["tls_audit", "headers_audit", "port_probe", "repo_sca"]
+      (f.detail || %{})["source"] in ["tls_audit", "headers_audit", "port_probe", "repo_secrets"]
     end)
   end
 
   # ── Measurement rules ──────────────────────────────────────────────────────
 
-  # A repository counts as measured when a scan ran or it already carries counts.
-  defp repos_measured?(repos) do
-    Enum.any?(repos, fn r ->
-      not is_nil(r.last_scanned_at) or (r.critical_vuln_count || 0) > 0 or
-        (r.high_vuln_count || 0) > 0 or (r.medium_vuln_count || 0) > 0
-    end)
+  # SCA and secrets are measured separately: an SCA run says nothing about secrets and
+  # the reverse. A secrets-only repo still counts its secrets.
+  defp repos_sca_measured?(repos), do: Enum.any?(repos, &(not is_nil(&1.last_scanned_at)))
+
+  # A repo's secrets are measured when a secrets scan completed, or when active secret
+  # rows exist (rows are only written by a secrets scan). The cached secrets_count is not
+  # used as evidence.
+  defp secrets_measured_repo_ids([]), do: []
+
+  defp secrets_measured_repo_ids(repos) do
+    repo_ids = Enum.map(repos, & &1.id)
+
+    with_rows =
+      ProjectRepositorySecret
+      |> where([s], s.project_repository_id in ^repo_ids and s.status == "active")
+      |> distinct(true)
+      |> select([s], s.project_repository_id)
+      |> Repo.all()
+
+    for r <- repos, not is_nil(r.secrets_scanned_at) or r.id in with_rows, do: r.id
   end
 
   # A header map counts as measured once the HTTP probe ran or headers exist.
@@ -260,17 +275,11 @@ defmodule Ravner.Governance.RiskScore do
 
   defp ports_measured?(_), do: false
 
-  defp count_by_severity(repos, findings) do
-    repo = %{
-      critical: Enum.sum(Enum.map(repos, &(&1.critical_vuln_count || 0))),
-      high: Enum.sum(Enum.map(repos, &(&1.high_vuln_count || 0))),
-      medium: Enum.sum(Enum.map(repos, &(&1.medium_vuln_count || 0)))
-    }
-
+  defp count_by_severity(findings) do
     %{
-      critical: repo.critical + Enum.count(findings, &(&1.severity == "critical")),
-      high: repo.high + Enum.count(findings, &(&1.severity == "high")),
-      medium: repo.medium + Enum.count(findings, &(&1.severity == "medium"))
+      critical: Enum.count(findings, &(&1.severity == "critical")),
+      high: Enum.count(findings, &(&1.severity == "high")),
+      medium: Enum.count(findings, &(&1.severity == "medium"))
     }
   end
 
@@ -310,7 +319,7 @@ defmodule Ravner.Governance.RiskScore do
 
   defp count_active_repo_secrets([]), do: 0
 
-  defp count_active_repo_secrets(repo_ids) do
+  defp count_active_repo_secrets(repo_ids) when is_list(repo_ids) do
     ProjectRepositorySecret
     |> where([s], s.project_repository_id in ^repo_ids and s.status == "active")
     |> Repo.aggregate(:count)
@@ -385,10 +394,7 @@ defmodule Ravner.Governance.RiskScore do
   end
 
   defp any_repo_readings?(repos) do
-    Enum.any?(repos, fn r ->
-      not is_nil(r.last_scanned_at) or (r.critical_vuln_count || 0) > 0 or
-        (r.high_vuln_count || 0) > 0 or (r.medium_vuln_count || 0) > 0
-    end)
+    Enum.any?(repos, &(not is_nil(&1.last_scanned_at) or secrets_measured_repo_ids([&1]) != []))
   end
 
   defp to_result(r) do

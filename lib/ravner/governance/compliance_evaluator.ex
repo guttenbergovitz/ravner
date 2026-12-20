@@ -10,7 +10,8 @@ defmodule Ravner.Governance.ComplianceEvaluator do
   alias Ravner.Governance.{ComplianceScope, RepositoryEvidence, RiskExceptions, RiskSnapshots}
   alias Ravner.Notifications.Rules
 
-  @type status :: :pass | :partial | :fail
+  # :not_assessed means no scan data exists yet. It is never a pass and scores 0.
+  @type status :: :pass | :partial | :fail | :not_assessed
 
   @type control :: %{
           id: String.t(),
@@ -34,6 +35,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
           passing_count: non_neg_integer(),
           partial_count: non_neg_integer(),
           failing_count: non_neg_integer(),
+          not_assessed_count: non_neg_integer(),
           out_of_scope: boolean(),
           risk_exceptions: %{
             active: non_neg_integer(),
@@ -268,11 +270,14 @@ defmodule Ravner.Governance.ComplianceEvaluator do
   end
 
   defp eval_vulnerability_remediation(sec, repo_stats) do
-    crit = sec.critical + repo_stats.critical_count
-    high = sec.high + repo_stats.high_count
+    # sec already covers repository findings (canonical set); adding repo_stats would
+    # count the same CVEs twice.
+    crit = sec.critical
+    high = sec.high
 
     status =
       cond do
+        sec.scanned_domains_count == 0 and repo_stats.scanned == 0 -> :not_assessed
         crit > 0 -> :fail
         high > 0 -> :partial
         true -> :pass
@@ -289,7 +294,10 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       },
       status: status,
       evidence:
-        "#{crit} critical and #{high} high open findings across domains and repositories.",
+        if(status == :not_assessed,
+          do: "No vulnerability scan has run on any domain or repository yet.",
+          else: "#{crit} critical and #{high} high open findings across domains and repositories."
+        ),
       remediate_label: "Inspect Security",
       remediate_href: "/dashboard"
     }
@@ -307,9 +315,17 @@ defmodule Ravner.Governance.ComplianceEvaluator do
         nis2: "Art. 21(2)(e), (i)",
         dora: "Art. 9(4)"
       },
-      status: if(secrets == 0, do: :pass, else: :fail),
+      status:
+        cond do
+          repo_stats.scanned == 0 -> :not_assessed
+          secrets == 0 -> :pass
+          true -> :fail
+        end,
       evidence:
-        "#{secrets} active secret(s) detected across #{repo_stats.total} tracked repo(s).",
+        if(repo_stats.scanned == 0,
+          do: "No repository has been secret-scanned yet (#{repo_stats.total} tracked).",
+          else: "#{secrets} active secret(s) detected across #{repo_stats.total} tracked repo(s)."
+        ),
       remediate_label: "Review Repos",
       remediate_href: "/admin/repositories"
     }
@@ -734,6 +750,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       passing_count: passing,
       partial_count: partial,
       failing_count: failing,
+      not_assessed_count: Enum.count(controls, &(&1.status == :not_assessed)),
       controls: controls
     }
   end

@@ -322,11 +322,12 @@ defmodule Ravner.Governance.RiskScoreTest do
             domain_id: domain.id,
             url: "https://bitbucket.org/example/risk-repo",
             external_id: "example/risk-repo",
-            provider: "bitbucket",
-            high_vuln_count: 1
+            provider: "bitbucket"
           },
           actor: admin
         )
+
+      Ravner.RepoVulnFixtures.add_vuln!(repo.id, "high")
 
       # 3. Add 1 active secret finding in this repository
       now = DateTime.utc_now() |> DateTime.truncate(:second)
@@ -400,8 +401,6 @@ defmodule Ravner.Governance.RiskScoreTest do
             url: "https://bitbucket.org/example/clean-repo",
             external_id: "example/clean-repo",
             provider: "bitbucket",
-            critical_vuln_count: 0,
-            high_vuln_count: 0,
             last_scanned_at: DateTime.utc_now() |> DateTime.truncate(:second)
           },
           actor: admin

@@ -97,12 +97,12 @@ defmodule Ravner.Inventory.ApplicationDomainTest do
           url: "https://github.com/acme/magento-backend",
           kind: "api",
           provider: "github",
-          project_id: project.id,
-          vulnerability_count: 2,
-          critical_vuln_count: 1
+          project_id: project.id
         },
         actor: admin
       )
+
+    Ravner.RepoVulnFixtures.add_vuln!(magento_repo.id, "critical")
 
     {:ok, locator_repo} =
       Inventory.create_project_repository(

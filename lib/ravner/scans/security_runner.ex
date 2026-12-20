@@ -309,7 +309,7 @@ defmodule Ravner.Scans.SecurityRunner do
     Ravner.ActivityLog.emit(:step, "Security (light) — HTTP probe #{domain_name}…")
     send_progress(scan.id, 15, liveview_pid)
     {probe_output, probe_metadata} = run_http_probe(scan)
-    target_url = probe_metadata[:final_url] || "https://#{domain_name}"
+    target_url = Ravner.Scans.Http.scan_target_url(domain_name, probe_metadata[:final_url])
     {probe_output, probe_metadata, target_url}
   end
 
