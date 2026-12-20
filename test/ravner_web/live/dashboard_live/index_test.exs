@@ -22,6 +22,55 @@ defmodule RavnerWeb.DashboardLive.IndexTest do
       assert has_element?(view, "button[phx-value-tab='risks']")
     end
 
+    # Regression: a critical finding from an attached repository has no inserted_at.
+    # The Recent Threat Detections card used to crash formatting it.
+    test "security tab renders a critical repository finding without crashing", %{conn: conn} do
+      suffix = System.unique_integer([:positive])
+      admin = AccountsFixtures.user_fixture(%{role: :admin})
+
+      {:ok, org} =
+        Ravner.Inventory.create_organization(%{name: "rt-#{suffix}", slug: "rt-#{suffix}"},
+          actor: admin
+        )
+
+      {:ok, project} =
+        Ravner.Inventory.create_project(
+          %{name: "rt-#{suffix}", slug: "rt-#{suffix}", organization_id: org.id},
+          actor: admin
+        )
+
+      domain =
+        DomainsFixtures.domain_fixture(%{
+          name: "rt-#{suffix}.example.com",
+          project_id: project.id
+        })
+
+      {:ok, repo} =
+        Ravner.Inventory.create_project_repository(
+          %{
+            project_id: project.id,
+            url: "https://bitbucket.org/t/rt-#{suffix}",
+            provider: "bitbucket",
+            external_id: "rt-#{suffix}",
+            kind: "app",
+            last_scanned_at: DateTime.utc_now() |> DateTime.truncate(:second)
+          },
+          actor: admin
+        )
+
+      Ravner.RepoVulnFixtures.add_vuln!(repo.id, "critical")
+
+      {:ok, view, _html} = live(conn, ~p"/dashboard")
+
+      view
+      |> element("button[phx-click='select_tab'][phx-value-tab='security']")
+      |> render_click()
+
+      html = render_async(view, 5_000)
+      assert html =~ "Recent Threat Detections"
+      assert html =~ domain.name
+    end
+
     test "switches to security tab and displays threat posture", %{conn: conn} do
       domain = DomainsFixtures.domain_fixture(%{name: "sec-test.example.com"})
 
