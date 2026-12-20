@@ -722,6 +722,14 @@ defmodule Ravner.Scans.SecurityRunner do
   end
 
   defp run_naabu(domain_name) do
+    if Ravner.Scans.valid_hostname?(domain_name) do
+      do_run_naabu(domain_name)
+    else
+      {:error, "naabu target is not a valid hostname"}
+    end
+  end
+
+  defp do_run_naabu(domain_name) do
     args = [
       "-host",
       domain_name,

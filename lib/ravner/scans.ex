@@ -375,18 +375,63 @@ defmodule Ravner.Scans do
     {:ok, %{found: length(names), new: inserted_count, subdomains: all_results}}
   end
 
+  # One discovery run stores at most this many subdomains. A wildcard certificate or a
+  # huge zone must not create thousands of domain rows at once.
+  @max_subdomains_per_run 500
+
   defp filter_subdomain_names(names, domain_name) do
     names
-    |> Enum.map(fn subdomain_name ->
-      if String.ends_with?(subdomain_name, ".#{domain_name}") || subdomain_name == domain_name do
-        subdomain_name
-      else
-        "#{subdomain_name}.#{domain_name}"
+    |> Enum.flat_map(fn name ->
+      case normalize_subdomain(name, domain_name) do
+        {:ok, fqdn} -> [fqdn]
+        :error -> []
       end
     end)
     |> Enum.uniq()
-    |> Enum.reject(&(&1 == domain_name or &1 == ""))
+    |> Enum.reject(&(&1 == domain_name))
+    |> Enum.take(@max_subdomains_per_run)
   end
+
+  @doc false
+  # Full names must belong to the parent. A bare label (from a source that returns labels)
+  # is joined to the parent. A name in another zone, a wildcard or an invalid name is dropped.
+  @spec normalize_subdomain(String.t(), String.t()) :: {:ok, String.t()} | :error
+  def normalize_subdomain(name, parent) when is_binary(name) and is_binary(parent) do
+    name =
+      name
+      |> String.trim()
+      |> String.downcase()
+      |> String.trim_trailing(".")
+      |> String.trim_leading("*.")
+
+    fqdn =
+      cond do
+        name == parent or String.ends_with?(name, "." <> parent) -> name
+        not String.contains?(name, ".") -> name <> "." <> parent
+        true -> nil
+      end
+
+    if fqdn && valid_hostname?(fqdn), do: {:ok, fqdn}, else: :error
+  end
+
+  def normalize_subdomain(_, _), do: :error
+
+  @doc """
+  True for a DNS hostname: labels of letters, digits and inner hyphens, at most 63
+  characters each, 253 in total. Rejects values that could be read as command-line flags.
+  """
+  @spec valid_hostname?(String.t()) :: boolean()
+  def valid_hostname?(host) when is_binary(host) and byte_size(host) <= 253 do
+    labels = String.split(host, ".")
+
+    length(labels) >= 2 and
+      Enum.all?(labels, fn label ->
+        byte_size(label) in 1..63 and
+          Regex.match?(~r/\A[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\z/, label)
+      end)
+  end
+
+  def valid_hostname?(_), do: false
 
   defp get_existing_domains(names) do
     Domain
