@@ -126,4 +126,28 @@ defmodule Ravner.Governance.RepositoryEvidenceTest do
       assert ev.kev_overdue == 1
     end
   end
+
+  # Accepted risk is a label, not a reduction of exposure: KEV counts keep accepted rows.
+  test "an accepted KEV-listed vulnerability still counts as open exposure" do
+    repo = repo!("accepted-kev")
+
+    Repo.insert!(%Ravner.Scans.ProjectRepositoryVulnerability{
+      project_repository_id: repo.id,
+      ecosystem: "npm",
+      package_name: "lodash",
+      package_version: "4.17.20",
+      severity: "critical",
+      cve_id: "CVE-2021-23337",
+      osv_id: "GHSA-p6mc-m468-83gw",
+      kev_status: "listed",
+      kev_due_date: ~D[2020-01-01],
+      accepted_risk: true,
+      policy_decision: "ALLOW"
+    })
+
+    ev = RepositoryEvidence.summary()
+
+    assert ev.kev_listed_open == 1
+    assert ev.kev_overdue == 1
+  end
 end
