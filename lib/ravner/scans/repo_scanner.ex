@@ -200,7 +200,8 @@ defmodule Ravner.Scans.RepoScanner do
 
         Ravner.Notifications.dispatch_policy_alerts(updated_repo, vulnerability_attrs)
 
-        open = Enum.reject(vulnerability_attrs, & &1.accepted_risk)
+        # Accepted risk is labelled, not removed: it still counts as exposure in the stats below.
+        open = vulnerability_attrs
 
         duration_ms = System.monotonic_time(:millisecond) - scan_started_at
 
