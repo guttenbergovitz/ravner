@@ -58,8 +58,11 @@
         (@dashboard.result.stats.ssl.expired || 0) +
           Map.get(@dashboard.result.stats.ssl, :soon_14d, 0) %>
       <% outages = @dashboard.result.active_outages_count %>
+      <%!-- Threat data is known only when the async summary succeeded. Loading or failed is
+      never shown as "no critical threats". --%>
+      <% threats_known? = @security_summary.ok? %>
       <% critical_threats =
-        if @security_summary.ok?, do: @security_summary.result.critical, else: 0 %>
+        if threats_known?, do: @security_summary.result.critical, else: 0 %>
       <% orphans = @dashboard.result.triage_summary.total %>
       <div
         id="dashboard-action-center"
@@ -158,23 +161,32 @@
             </div>
             <div class={[
               "text-2xl font-normal mt-1",
-              critical_threats > 0 && "text-(--danger) text-(--danger)",
-              critical_threats == 0 && "text-(--text-strong)"
+              threats_known? && critical_threats > 0 && "text-(--danger) text-(--danger)",
+              threats_known? && critical_threats == 0 && "text-(--text-strong)",
+              !threats_known? && "text-(--muted)"
             ]}>
-              {critical_threats}
+              {cond do
+                threats_known? -> critical_threats
+                @security_summary.loading -> "…"
+                true -> "—"
+              end}
             </div>
             <div class="text-2xs text-(--muted) mt-1">
-              {if critical_threats > 0,
-                do: "Review critical findings",
-                else: "No critical threats"}
+              {cond do
+                threats_known? and critical_threats > 0 -> "Review critical findings"
+                threats_known? -> "No critical threats"
+                @security_summary.loading -> "Checking threat data…"
+                true -> "Threat data unavailable"
+              end}
             </div>
           </div>
           <.icon
             name="hero-shield-exclamation"
             class={[
               "w-5 h-5 shrink-0",
-              critical_threats > 0 && "text-(--danger)",
-              critical_threats == 0 && "text-(--success)"
+              threats_known? && critical_threats > 0 && "text-(--danger)",
+              threats_known? && critical_threats == 0 && "text-(--success)",
+              !threats_known? && "text-(--muted)"
             ]}
           />
         </button>
