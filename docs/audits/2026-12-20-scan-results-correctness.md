@@ -92,7 +92,7 @@ The first pass ran against `8327953`, which was stale. `origin/develop` and `ori
 | 3 | confirmed: no PubSub for security scans | fixed: broadcast on finalize, failure and delete; domain page subscribes |
 | 4 | confirmed: chips read a per-scan list that excluded hudson_rock while badges counted it | fixed: chips and empty state use the same severity counts as the badges |
 | 5 | confirmed: failed secret file fetch treated as missing, then auto-resolve | fixed: only confirmed present or absent files resolve secrets |
-| 6 | partly upstream: lockfile fetch errors and `scan_incomplete` → BLOCK already in place; repo-level "not found" matched as absent | fixed: file-absent predicate everywhere. Open: an incomplete scan still deletes prior CVE rows (see open questions) |
+| 6 | partly upstream: lockfile fetch errors and `scan_incomplete` → BLOCK already in place; repo-level "not found" matched as absent; incomplete scans deleted prior CVE rows | fixed: file-absent predicate everywhere; incomplete scans keep prior CVE rows |
 | 7 | CVE phase fixed upstream (coverage per phase, merge). Curated probes recorded as ok on error | fixed for curated probes: errored phase keeps earlier findings. TLS and port phases still always report ok |
 | 8 | confirmed: 200 with unreadable body = clean; users not counted in heat | fixed. Empty-body 404 kept as clean (open question) |
 | 9 | confirmed: upsert did not reopen resolved secrets | fixed |
@@ -107,4 +107,4 @@ Tests: `mix test` on this branch, 1190 tests plus the new regression tests, 0 fa
 
 - Hudson Rock: empty-body 404 is still treated as clean (existing tested contract). Confirm the API contract before changing it.
 - Light pipeline phase-failure path has no automated test yet.
-- Incomplete repo scan (unparsable lockfile): keep prior CVE rows for that lockfile, or is the BLOCK plus `completeness` marker enough? Current behaviour deletes and reinserts.
+- Resolved: an incomplete repo scan keeps prior CVE rows (only rows it re-derives are refreshed). A later complete scan replaces them. Failed or incomplete scans never read as clean.

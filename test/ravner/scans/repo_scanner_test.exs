@@ -447,7 +447,8 @@ defmodule Ravner.Scans.RepoScannerTest do
       stub_bitbucket_files(%{"mix.lock" => "<<<garbage that is not a lockfile>>>"})
       assert {:ok, _} = RepoScanner.scan_repository(repo.id)
 
-      # The unparsed lockfile makes the scan incomplete: it must never read as complete.
+      # The unparsed lockfile makes the scan incomplete: it must never read as complete,
+      # and the CVE found by the earlier complete scan is kept, not erased.
       latest_scan =
         Repo.one!(
           from s in Ravner.Scans.ProjectRepositoryScan,
@@ -457,6 +458,34 @@ defmodule Ravner.Scans.RepoScannerTest do
         )
 
       refute latest_scan.completeness == "complete"
+      assert [_] = SecurityScans.list_repository_vulnerabilities(repo.id)
+      assert Repo.get!(Ravner.Inventory.ProjectRepository, repo.id).scan_status == "vulnerable"
+    end
+
+    test "a later complete scan replaces kept CVEs once the lockfile is readable again", %{
+      admin: admin,
+      domain: domain
+    } do
+      repo = create_partial_test_repo(admin, domain, "partial-recover")
+
+      stub_bitbucket_files(%{"mix.lock" => @good_lock})
+      stub_osv_responses(@plug_vuln)
+      assert {:ok, _} = RepoScanner.scan_repository(repo.id)
+      assert [_] = SecurityScans.list_repository_vulnerabilities(repo.id)
+
+      stub_bitbucket_files(%{"mix.lock" => "<<<garbage>>>"})
+      assert {:ok, _} = RepoScanner.scan_repository(repo.id)
+      assert [_] = SecurityScans.list_repository_vulnerabilities(repo.id)
+
+      # Plug is gone from the lockfile and the scan is complete: the old CVE must go.
+      stub_bitbucket_files(%{
+        "mix.lock" =>
+          ~s|%{\n  "decimal": {:hex, :decimal, "2.2.0", "hash", [:mix], [], "hexpm", "hash"}\n}\n|
+      })
+
+      assert {:ok, _} = RepoScanner.scan_repository(repo.id)
+      assert SecurityScans.list_repository_vulnerabilities(repo.id) == []
+      assert Repo.get!(Ravner.Inventory.ProjectRepository, repo.id).scan_status == "clean"
     end
   end
 end

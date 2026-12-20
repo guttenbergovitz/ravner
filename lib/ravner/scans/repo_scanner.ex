@@ -320,9 +320,13 @@ defmodule Ravner.Scans.RepoScanner do
 
   # Writes the scan, its dependency graph and its vulnerability rows, replacing the
   # previous ones, and updates the repository counters. Returns the vulnerability attrs.
+  # A complete scan replaces the repository's vulnerability rows. An incomplete one (unparsed
+  # lockfile, failed lookup, partial evidence) must not erase them: rows it re-derives are
+  # refreshed, the rest are kept, so absence of evidence never reads as "no vulnerabilities".
   defp persist_assessment(repo, files, result, now, supply_checks) do
     evaluation = result.evaluation
     evidence = evaluation.evidence_state
+    complete? = evidence == :complete
     findings = result.rows
 
     dependency_index =
@@ -332,9 +336,23 @@ defmodule Ravner.Scans.RepoScanner do
       Enum.map(findings, &vulnerability_attrs(&1, repo.id, dependency_index, now))
 
     Repo.transaction(fn ->
-      Repo.delete_all(
-        from v in ProjectRepositoryVulnerability, where: v.project_repository_id == ^repo.id
-      )
+      existing_vulns =
+        Repo.all(
+          from v in ProjectRepositoryVulnerability, where: v.project_repository_id == ^repo.id
+        )
+
+      if complete? do
+        Repo.delete_all(
+          from v in ProjectRepositoryVulnerability, where: v.project_repository_id == ^repo.id
+        )
+      else
+        refreshed_keys = MapSet.new(vulnerability_attrs, &vulnerability_key/1)
+
+        superseded_ids =
+          for v <- existing_vulns, MapSet.member?(refreshed_keys, vulnerability_key(v)), do: v.id
+
+        Repo.delete_all(from v in ProjectRepositoryVulnerability, where: v.id in ^superseded_ids)
+      end
 
       Repo.delete_all(
         from d in ProjectRepositoryDependency, where: d.project_repository_id == ^repo.id
@@ -391,25 +409,35 @@ defmodule Ravner.Scans.RepoScanner do
         Repo.insert_all(ProjectRepositoryVulnerability, vulnerability_attrs)
       end
 
+      # Everything the repository has now, including rows kept from an earlier complete scan.
+      all_vulns =
+        Repo.all(
+          from v in ProjectRepositoryVulnerability, where: v.project_repository_id == ^repo.id
+        )
+
       status =
         cond do
-          vulnerability_attrs != [] -> "vulnerable"
-          evidence == :complete -> "clean"
+          all_vulns != [] -> "vulnerable"
+          complete? -> "clean"
           true -> "unverified"
         end
 
       update_repo_scan_results(repo.id, %{
         scan_status: status,
         last_scanned_at: now,
-        vulnerability_count: length(vulnerability_attrs),
-        critical_vuln_count: Enum.count(vulnerability_attrs, &(&1.severity == "critical")),
-        high_vuln_count: Enum.count(vulnerability_attrs, &(&1.severity == "high")),
-        medium_vuln_count: Enum.count(vulnerability_attrs, &(&1.severity == "medium")),
-        low_vuln_count: Enum.count(vulnerability_attrs, &(&1.severity == "low"))
+        vulnerability_count: length(all_vulns),
+        critical_vuln_count: Enum.count(all_vulns, &(&1.severity == "critical")),
+        high_vuln_count: Enum.count(all_vulns, &(&1.severity == "high")),
+        medium_vuln_count: Enum.count(all_vulns, &(&1.severity == "medium")),
+        low_vuln_count: Enum.count(all_vulns, &(&1.severity == "low"))
       })
     end)
 
     vulnerability_attrs
+  end
+
+  defp vulnerability_key(v) do
+    {v.ecosystem, v.package_name, v.package_version, v.osv_id}
   end
 
   defp parse_date(value) when is_binary(value) do
