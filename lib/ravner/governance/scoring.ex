@@ -173,11 +173,14 @@ defmodule Ravner.Governance.Scoring do
     h = Map.new(headers, fn {k, v} -> {k |> to_string() |> String.downcase(), v} end)
     csp = to_string(h["content-security-policy"] || "")
 
+    # The probe stores `nil` for absent headers: presence means a non-blank value.
+    present? = fn key -> to_string(h[key] || "") != "" end
+
     missing =
       [
-        not Map.has_key?(h, "strict-transport-security"),
-        not Map.has_key?(h, "content-security-policy"),
-        not (Map.has_key?(h, "x-frame-options") or String.contains?(csp, "frame-ancestors"))
+        not present?.("strict-transport-security"),
+        not present?.("content-security-policy"),
+        not (present?.("x-frame-options") or String.contains?(csp, "frame-ancestors"))
       ]
 
     Enum.count(missing, & &1) * @header_points
