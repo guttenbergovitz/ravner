@@ -299,6 +299,23 @@ defmodule Ravner.SecurityScans do
   end
 
   @doc """
+  Status and error of the most recent surface scan, whatever its outcome, or `nil`.
+
+  Lets the report say that the latest attempt failed even when an older scan completed.
+  """
+  @spec latest_surface_attempt(integer()) ::
+          %{status: String.t(), error_message: String.t() | nil} | nil
+  def latest_surface_attempt(domain_id) do
+    SecurityScan
+    |> where(domain_id: ^domain_id)
+    |> where([s], s.tool in @security_tools)
+    |> order_by(desc: :inserted_at, desc: :id)
+    |> limit(1)
+    |> select([s], %{status: s.status, error_message: s.error_message})
+    |> Repo.one()
+  end
+
+  @doc """
   Returns the most recent completed dark web breach scan for a domain, with findings preloaded.
   """
   @spec latest_breach_scan(integer()) :: SecurityScan.t() | nil
