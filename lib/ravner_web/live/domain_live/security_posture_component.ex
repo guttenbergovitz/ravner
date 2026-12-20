@@ -148,12 +148,29 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
                     </abbr>
                   </span>
                 </p>
+                <p
+                  :if={newer_failed_scan?(assigns)}
+                  id="newer-scan-failed"
+                  class="mb-3 rounded-md bg-(--surface-muted) px-3 py-2 text-sm text-(--warning)"
+                >
+                  A newer scan failed on {Calendar.strftime(
+                    @latest_failed_security_scan.inserted_at,
+                    "%Y-%m-%d %H:%M"
+                  )}. The results below are from {Calendar.strftime(
+                    @latest_security_scan.inserted_at,
+                    "%Y-%m-%d %H:%M"
+                  )}.
+                </p>
                 <div class="flex flex-wrap items-center justify-between gap-3">
                   <div class="flex items-center gap-2">
                     <span class="text-sm font-semibold text-(--text-strong)">
                       {scan_title(@latest_security_scan)}
                     </span>
-                    <RavnerWeb.DS.status_badge tone={:success}>Completed</RavnerWeb.DS.status_badge>
+                    <% {badge_tone, badge_label} =
+                      reliability_badge(@latest_security_scan.reliability) %>
+                    <RavnerWeb.DS.status_badge tone={badge_tone}>
+                      {badge_label}
+                    </RavnerWeb.DS.status_badge>
                   </div>
                   <div class="flex items-center gap-3">
                     <span class="text-xs text-(--muted)">
@@ -206,9 +223,15 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
                   </div>
                 <% else %>
                   <div class="mt-3">
-                    <RavnerWeb.DS.status_badge tone={:success}>
-                      No vulnerabilities or exposures detected
-                    </RavnerWeb.DS.status_badge>
+                    <%= if @latest_security_scan.reliability == "complete" do %>
+                      <RavnerWeb.DS.status_badge tone={:success}>
+                        No vulnerabilities or exposures detected
+                      </RavnerWeb.DS.status_badge>
+                    <% else %>
+                      <RavnerWeb.DS.status_badge tone={:warning}>
+                        No findings in the checks that ran. Not verified clean: coverage is incomplete.
+                      </RavnerWeb.DS.status_badge>
+                    <% end %>
                   </div>
                 <% end %>
               </RavnerWeb.DS.card>
@@ -467,6 +490,21 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
         {:noreply, socket}
     end
   end
+
+  # Badge for the latest completed scan: green only when every measured phase completed.
+  defp reliability_badge("complete"), do: {:success, "Completed"}
+  defp reliability_badge("partial"), do: {:warning, "Partial coverage"}
+  defp reliability_badge("unverified"), do: {:danger, "Unverified"}
+  defp reliability_badge(_), do: {:neutral, "Coverage unknown"}
+
+  defp newer_failed_scan?(%{
+         latest_failed_security_scan: %{inserted_at: failed_at},
+         latest_security_scan: %{inserted_at: done_at}
+       })
+       when not is_nil(failed_at) and not is_nil(done_at),
+       do: NaiveDateTime.compare(failed_at, done_at) == :gt
+
+  defp newer_failed_scan?(_), do: false
 
   defp scan_title(%{tool: "breach_lookup"}), do: "Dark Web & Stealer Intelligence"
   defp scan_title(%{tool: "light_scan"}), do: "Security Scan (Light)"
