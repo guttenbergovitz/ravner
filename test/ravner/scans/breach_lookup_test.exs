@@ -114,6 +114,21 @@ defmodule Ravner.Scans.BreachLookupTest do
       assert finding.detail["source"] == "hudson_rock"
     end
 
+    test "a 200 with an unreadable body is an error, not a clean result" do
+      mock_req = fn _domain, _opts -> {:ok, %{status: 200, body: "<html>oops</html>"}} end
+
+      assert {:error, _} = BreachLookup.lookup("broken-body.org", req_fun: mock_req)
+    end
+
+    test "compromised users alone are not reported as clean" do
+      mock_req = fn _domain, _opts ->
+        {:ok, %{status: 200, body: %{"employees" => 0, "users" => 3, "total" => 3}}}
+      end
+
+      assert {:ok, stats, _} = BreachLookup.lookup("users-only.org", req_fun: mock_req)
+      refute stats.heat == :clean
+    end
+
     test "treats 404 from Hudson Rock as clean domain" do
       mock_req = fn _domain, _opts ->
         {:ok, %{status: 404, body: ""}}
