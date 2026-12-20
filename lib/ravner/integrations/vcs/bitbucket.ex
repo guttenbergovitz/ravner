@@ -231,7 +231,7 @@ defmodule Ravner.Integrations.VCS.Bitbucket do
         {:ok, Jason.encode!(body)}
 
       {:ok, %Req.Response{status: 404}} ->
-        {:error, "File '#{path}' not found on branch '#{branch}'"}
+        file_404(client, "/repositories/#{workspace}/#{repo_slug}", path, branch)
 
       {:ok, %Req.Response{status: status, body: body}} ->
         msg = extract_error_message(body) || "Failed to fetch file (HTTP #{status})"
@@ -361,6 +361,24 @@ defmodule Ravner.Integrations.VCS.Bitbucket do
     custom_opts = Application.get_env(:ravner, :bitbucket_req_opts, [])
 
     Req.new(Keyword.merge(opts, custom_opts))
+  end
+
+  # A 404 on a file means "absent" only when the repository itself is reachable.
+  # Private repos without access also answer 404, which must not look like a missing file.
+  defp file_404(client, repo_url, path, branch) do
+    case Req.get(client, url: repo_url) do
+      {:ok, %Req.Response{status: 200}} ->
+        {:error, "File '#{path}' not found on branch '#{branch}'"}
+
+      {:ok, %Req.Response{status: 404}} ->
+        {:error, "Repository not found or token lacks access (file '#{path}' not checked)"}
+
+      {:ok, %Req.Response{status: status}} ->
+        {:error, "Failed to verify repository access (HTTP #{status}) for file '#{path}'"}
+
+      {:error, reason} ->
+        {:error, "connection error while verifying repository: #{inspect(reason)}"}
+    end
   end
 
   defp fetch_cred(credentials, key), do: Http.fetch_cred(credentials, key)
