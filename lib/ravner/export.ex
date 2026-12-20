@@ -92,9 +92,7 @@ defmodule Ravner.Export do
 
     body =
       Enum.map(rows, fn r ->
-        @csv_headers
-        |> Enum.map(fn h -> r |> Map.get(h) |> csv_value() |> csv_cell() end)
-        |> Enum.join(",")
+        Enum.map_join(@csv_headers, ",", fn h -> r |> Map.get(h) |> csv_value() |> csv_cell() end)
       end)
 
     Enum.join([header | body], "\n") <> "\n"

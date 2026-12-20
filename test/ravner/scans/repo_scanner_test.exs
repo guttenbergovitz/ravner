@@ -335,7 +335,7 @@ defmodule Ravner.Scans.RepoScannerTest do
     surface_scan.("CVE-2024-99998")
     findings = SecurityScans.unified_findings_for_domain(domain.id)
     assert Enum.count(findings, &(&1.detail["source"] == "repo_sca")) == 1
-    assert Enum.count(findings, &(&1.detail["cve"] == "CVE-2024-99999")) == 0
+    refute Enum.any?(findings, &(&1.detail["cve"] == "CVE-2024-99999"))
     assert Enum.count(findings, &(&1.detail["cve"] == "CVE-2024-99998")) == 1
 
     # 4. Repeating the repo scan keeps one stored row per CVE.
@@ -369,34 +369,33 @@ defmodule Ravner.Scans.RepoScannerTest do
     @good_lock ~s|%{\n  "plug": {:hex, :plug, "1.14.0", "hash", [:mix], [], "hexpm", "hash"}\n}\n|
 
     defp stub_bitbucket_with_failing(files_map, failing_suffix, status) do
-      plug = fn conn ->
-        path = conn.request_path
-
-        cond do
-          String.ends_with?(path, "/" <> failing_suffix) ->
-            conn
-            |> Plug.Conn.put_resp_content_type("application/json")
-            |> Plug.Conn.send_resp(status, Jason.encode!(%{"error" => %{"message" => "boom"}}))
-
-          true ->
-            case Enum.find(files_map, fn {f, _} -> String.ends_with?(path, "/" <> f) end) do
-              {_, content} ->
-                conn
-                |> Plug.Conn.put_resp_content_type("text/plain")
-                |> Plug.Conn.send_resp(200, content)
-
-              nil ->
-                conn
-                |> Plug.Conn.put_resp_content_type("application/json")
-                |> Plug.Conn.send_resp(
-                  404,
-                  Jason.encode!(%{"error" => %{"message" => "Not found"}})
-                )
-            end
-        end
-      end
+      plug = fn conn -> respond_with_file(conn, files_map, failing_suffix, status) end
 
       Application.put_env(:ravner, :bitbucket_req_opts, plug: plug)
+    end
+
+    defp respond_with_file(conn, files_map, failing_suffix, status) do
+      path = conn.request_path
+
+      if String.ends_with?(path, "/" <> failing_suffix) do
+        json_response(conn, status, %{"error" => %{"message" => "boom"}})
+      else
+        case Enum.find(files_map, fn {f, _} -> String.ends_with?(path, "/" <> f) end) do
+          {_, content} ->
+            conn
+            |> Plug.Conn.put_resp_content_type("text/plain")
+            |> Plug.Conn.send_resp(200, content)
+
+          nil ->
+            json_response(conn, 404, %{"error" => %{"message" => "Not found"}})
+        end
+      end
+    end
+
+    defp json_response(conn, status, body) do
+      conn
+      |> Plug.Conn.put_resp_content_type("application/json")
+      |> Plug.Conn.send_resp(status, Jason.encode!(body))
     end
 
     defp create_partial_test_repo(admin, domain, slug) do

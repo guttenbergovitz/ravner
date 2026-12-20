@@ -151,12 +151,10 @@ defmodule Ravner.Scans.Lockfile.Pnpm do
       dev_roots = keys_for(g, importer, "devDependencies")
       prod_reach = reachable(g, prod_roots)
 
-      Enum.reduce(reachable(g, dev_roots), g, fn k, g ->
-        if MapSet.member?(prod_reach, k) do
-          g
-        else
-          update_in(g.nodes[k], fn n -> %{n | type: :development} end)
-        end
+      reachable(g, dev_roots)
+      |> Enum.reject(&MapSet.member?(prod_reach, &1))
+      |> Enum.reduce(g, fn k, g ->
+        update_in(g.nodes[k], fn n -> %{n | type: :development} end)
       end)
     end
   end
