@@ -298,8 +298,10 @@ defmodule Ravner.Integrations.VCS.GitLab do
     token = Http.fetch_cred(credentials, :token)
     settings = Map.get(credentials, :settings) || Map.get(credentials, "settings") || %{}
 
-    base_url =
-      Http.normalize_param(settings[:base_url] || settings["base_url"]) || @default_base_url
+    raw_base_url =
+      Http.normalize_param(settings[:base_url] || settings["base_url"])
+
+    base_url = safe_base_url(raw_base_url)
 
     headers = [
       {"accept", "application/json"},
@@ -313,9 +315,28 @@ defmodule Ravner.Integrations.VCS.GitLab do
         headers
       end
 
-    Req.new(base_url: base_url, headers: headers)
+    # Redirects are not followed: a redirect could send the private token to another host.
+    Req.new(base_url: base_url, headers: headers, redirect: false)
     |> Req.merge(Application.get_env(:ravner, :vcs_req_options, []))
   end
+
+  # The token goes to this URL, so only an https URL without credentials or a query is
+  # accepted. Anything else falls back to the default instead of receiving the token.
+  @doc false
+  def safe_base_url(nil), do: @default_base_url
+
+  def safe_base_url(raw) when is_binary(raw) do
+    case URI.parse(String.trim(raw)) do
+      %URI{scheme: "https", host: host, userinfo: nil, query: nil, fragment: nil}
+      when is_binary(host) and host != "" ->
+        String.trim_trailing(raw, "/") |> String.trim()
+
+      _ ->
+        @default_base_url
+    end
+  end
+
+  def safe_base_url(_), do: @default_base_url
 
   # A 404 on a file means "absent" only when the repository itself is reachable.
   # Private repos without access also answer 404, which must not look like a missing file.
