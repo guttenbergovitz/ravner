@@ -1,4 +1,6 @@
 defmodule Ravner.Scans.Http do
+  # Probe responses are capped so a huge body cannot exhaust memory.
+  @max_probe_body_bytes 1_000_000
   @moduledoc """
   HTTP/Deep scanning using Req, Katana and native Wappalyzer fingerprinting
   (`Ravner.Scans.TechFingerprint`).
@@ -559,8 +561,6 @@ defmodule Ravner.Scans.Http do
     end
   end
 
-  # Probe responses are capped so a huge body cannot exhaust memory.
-  @max_probe_body_bytes 1_000_000
   @max_redirect_stub_bytes 5_000
 
   defp maybe_extract_client_redirect(response, current_url, chain) do
