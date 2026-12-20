@@ -34,6 +34,16 @@ defmodule Ravner.Governance.ComplianceEvaluator do
           passing_count: non_neg_integer(),
           partial_count: non_neg_integer(),
           failing_count: non_neg_integer(),
+          out_of_scope: boolean(),
+          risk_exceptions: %{
+            active: non_neg_integer(),
+            expired: non_neg_integer(),
+            expiring_30_days: non_neg_integer(),
+            revoked: non_neg_integer(),
+            total: non_neg_integer(),
+            without_approver: non_neg_integer()
+          },
+          scope: map(),
           controls: [control()]
         }
 

@@ -312,9 +312,6 @@ defmodule Ravner.Scans.SecretsScanner do
             if VCS.file_absent_error?(error),
               do: {acc, [filename | known]},
               else: {acc, known}
-
-          _ ->
-            {acc, known}
         end
       end)
 
