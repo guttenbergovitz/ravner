@@ -49,12 +49,7 @@ defmodule Ravner.Scans.TechFingerprint do
   Fetches `url` via HTTP and fingerprints it using the compiled technologies database.
   """
   @spec fingerprint_url(String.t(), keyword()) :: {:ok, [evidence()]} | {:error, term()}
-  def fingerprint_url(url, opts \\ []) when is_binary(url) do
-    case Ravner.Scans.TargetGuard.check(url) do
-      :ok -> do_fingerprint(url, opts)
-      {:error, reason} -> {:error, {:blocked, reason}}
-    end
-  end
+  def fingerprint_url(url, opts \\ []) when is_binary(url), do: do_fingerprint(url, opts)
 
   defp do_fingerprint(url, opts) do
     timeout = Keyword.get(opts, :receive_timeout, @default_timeout)

@@ -519,10 +519,15 @@ defmodule Ravner.Scans.CuratedProbes do
 
   # ─── Probe Execution ───────────────────────────────────────────────────────
 
+  # The address is validated once and pinned: the connection goes where it was checked.
   defp guarded_get(url, req_opts) do
-    case Ravner.Scans.TargetGuard.check(url) do
-      :ok -> Req.get(url, req_opts)
-      {:error, reason} -> {:error, {:blocked, reason}}
+    case Ravner.Scans.TargetGuard.pin(url) do
+      {:ok, pinned_url, pin_opts} ->
+        req_opts = Ravner.Scans.TargetGuard.merge_pin_opts(req_opts, pin_opts)
+        Req.get(pinned_url, req_opts)
+
+      {:error, reason} ->
+        {:error, {:blocked, reason}}
     end
   end
 
