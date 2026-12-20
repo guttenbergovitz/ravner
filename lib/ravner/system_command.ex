@@ -9,6 +9,9 @@ defmodule Ravner.SystemCommand do
 
   # A tool that writes more than this is stopped: its output is kept in memory until exit.
   @max_output_bytes 10 * 1024 * 1024
+  # Variables a tool needs to run. The child is started with `env -i`, so everything else
+  # from the BEAM environment (database URL, secret key base, API tokens) is not inherited.
+  @allowed_env ~w(PATH HOME USER LOGNAME LANG TZ TMPDIR TERM)
 
   @spec run_with_timeout(String.t(), [String.t()], non_neg_integer(), keyword()) :: result()
   def run_with_timeout(command, args, timeout, opts \\ [])
@@ -18,23 +21,14 @@ defmodule Ravner.SystemCommand do
 
     with {:ok, executable} <- find_executable(command),
          {:ok, {runner_path, runner_args_prefix}} <- find_setsid_runner() do
-      shell_cmd = build_shell_command(executable, args, stdin)
+      shell_cmd = build_shell_command(executable, args, stdin, child_env(env))
 
-      port_env =
-        Enum.map(env, fn {k, v} ->
-          {String.to_charlist(to_string(k)), String.to_charlist(to_string(v))}
-        end)
-
-      port_opts =
-        [
-          :binary,
-          :exit_status,
-          :stderr_to_stdout,
-          args: runner_args_prefix ++ ["/bin/bash", "-c", shell_cmd]
-        ]
-        |> then(fn base ->
-          if port_env == [], do: base, else: Keyword.put(base, :env, port_env)
-        end)
+      port_opts = [
+        :binary,
+        :exit_status,
+        :stderr_to_stdout,
+        args: runner_args_prefix ++ ["/bin/bash", "-c", shell_cmd]
+      ]
 
       port = Port.open({:spawn_executable, runner_path}, port_opts)
 
@@ -61,6 +55,18 @@ defmodule Ravner.SystemCommand do
           {:error, "#{command} output exceeded #{@max_output_bytes} bytes"}
       end
     end
+  end
+
+  # Variables the child gets: the allowlisted ones from this process, then the caller's
+  # explicit ones, which win.
+  defp child_env(caller_env) do
+    inherited =
+      for name <- @allowed_env,
+          value = System.get_env(name),
+          value != nil,
+          do: {name, value}
+
+    inherited ++ Enum.map(caller_env, fn {k, v} -> {to_string(k), to_string(v)} end)
   end
 
   defp find_executable(command) do
@@ -92,12 +98,18 @@ defmodule Ravner.SystemCommand do
     end
   end
 
-  defp build_shell_command(executable, args, :dev_null) do
-    "exec #{escape_args([executable | args])} </dev/null"
+  defp build_shell_command(executable, args, :dev_null, env) do
+    "exec #{env_prefix(env)}#{escape_args([executable | args])} </dev/null"
   end
 
-  defp build_shell_command(executable, args, :inherit) do
-    "exec #{escape_args([executable | args])}"
+  defp build_shell_command(executable, args, :inherit, env) do
+    "exec #{env_prefix(env)}#{escape_args([executable | args])}"
+  end
+
+  # `env -i` replaces the inherited environment, so only the listed variables reach the tool.
+  defp env_prefix(env) do
+    assignments = Enum.map_join(env, " ", fn {k, v} -> shell_escape("#{k}=#{v}") end)
+    "env -i #{assignments} "
   end
 
   defp collect_port_output(port, deadline, acc) do

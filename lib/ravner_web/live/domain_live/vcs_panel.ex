@@ -10,6 +10,7 @@ defmodule RavnerWeb.DomainLive.VcsPanel do
   alias Ravner.Domains
   alias Ravner.Integrations.VCS
   alias Ravner.Inventory
+  alias RavnerWeb.DomainLive.RepoScanMessage
   alias RavnerWeb.Components.DomainModals
   alias RavnerWeb.VcsCoordinator
   import RavnerWeb.DomainComponents, only: [format_relative_timestamp: 1]
@@ -680,16 +681,12 @@ defmodule RavnerWeb.DomainLive.VcsPanel do
     domain_id = socket.assigns.domain.id
 
     case {action, result} do
-      {:scan, {:ok, {:ok, %{repository: updated, vulnerabilities: vulns}}}} ->
-        msg =
-          if vulns == [] do
-            "Repository '#{updated.external_id || updated.url}' scanned — 0 vulnerabilities found (Clean)."
-          else
-            "Repository '#{updated.external_id || updated.url}' scanned — #{length(vulns)} vulnerabilities (#{updated.critical_vuln_count} critical, #{updated.high_vuln_count} high)."
-          end
+      {:scan, {:ok, {:ok, %{repository: updated} = result}}} ->
+        {level, summary} = RepoScanMessage.for_results([result])
+        msg = "#{updated.external_id || updated.url}: #{summary}"
 
         send(self(), {:vcs_repo_changed, domain_id})
-        {:noreply, notify_flash(socket, if(vulns == [], do: :info, else: :warning), msg)}
+        {:noreply, notify_flash(socket, level, msg)}
 
       {:sync, {:ok, {:ok, synced}}} ->
         Domains.sync_all_vcs_tech_evidence_for_domain(domain_id)

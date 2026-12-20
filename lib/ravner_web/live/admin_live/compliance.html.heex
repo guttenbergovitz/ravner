@@ -148,8 +148,8 @@
     <div id="compliance-summary-bar" class="grid grid-cols-1 gap-4 md:grid-cols-4">
       <RavnerWeb.DS.metric
         label="Overall readiness"
-        value={"#{@evaluation.overall_score}%"}
-        meter={@evaluation.overall_score}
+        value={if @evaluation.overall_score, do: "#{@evaluation.overall_score}%", else: "—"}
+        meter={@evaluation.overall_score || 0}
       />
       <RavnerWeb.DS.metric label="Passing" value={@evaluation.passing_count} />
       <RavnerWeb.DS.metric label="Partial" value={@evaluation.partial_count} />

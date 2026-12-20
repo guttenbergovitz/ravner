@@ -519,10 +519,15 @@ defmodule Ravner.Scans.CuratedProbes do
 
   # ─── Probe Execution ───────────────────────────────────────────────────────
 
+  # The address is validated once and pinned: the connection goes where it was checked.
   defp guarded_get(url, req_opts) do
-    case Ravner.Scans.TargetGuard.check(url) do
-      :ok -> Req.get(url, req_opts)
-      {:error, reason} -> {:error, {:blocked, reason}}
+    case Ravner.Scans.TargetGuard.pin(url) do
+      {:ok, pinned_url, pin_opts} ->
+        req_opts = Ravner.Scans.TargetGuard.merge_pin_opts(req_opts, pin_opts)
+        Req.get(pinned_url, req_opts)
+
+      {:error, reason} ->
+        {:error, {:blocked, reason}}
     end
   end
 
@@ -556,6 +561,14 @@ defmodule Ravner.Scans.CuratedProbes do
 
       {:ok, %Req.Response{status: status}} when status >= 500 or status == 429 ->
         # Server-side failure or rate limit: the path was not checked.
+        :error
+
+      {:ok, %Req.Response{status: status}} when status in [401, 403] ->
+        # Access refused (auth or WAF): the path was not verifiable, so it is not clean.
+        :error
+
+      {:error, _reason} ->
+        # Timeout, refused or reset connection: nothing was checked.
         :error
 
       _ ->
@@ -596,12 +609,28 @@ defmodule Ravner.Scans.CuratedProbes do
 
   defp extract_body_string(_), do: ""
 
+  @doc false
+  @spec evidence_snippet(String.t()) :: String.t()
+  def evidence_snippet(body) do
+    body
+    |> String.slice(0, 250)
+    |> redact_secrets()
+    |> String.replace(~r/[^\x20-\x7E\n\r\t]/, ".")
+  end
+
+  # Exposed config files carry credentials. Values next to a secret-looking key and
+  # well-known key formats are replaced before the snippet is stored.
+  @secret_key_pattern ~r/((?:password|passwd|pwd|secret|token|api[_-]?key|private[_-]?key|access[_-]?key)[A-Za-z0-9_\-]*["']?\s*[:=]\s*["']?)[^\s"'&]+/i
+  @aws_key_pattern ~r/AKIA[0-9A-Z]{16}/
+
+  defp redact_secrets(text) do
+    text
+    |> then(&Regex.replace(@secret_key_pattern, &1, "\\1[redacted]"))
+    |> then(&Regex.replace(@aws_key_pattern, &1, "[redacted-aws-key]"))
+  end
+
   defp build_finding(probe, url, status, body) do
-    # Extract evidence snippet (up to 250 characters, masking obvious secrets)
-    evidence =
-      body
-      |> String.slice(0, 250)
-      |> String.replace(~r/[^\x20-\x7E\n\r\t]/, ".")
+    evidence = evidence_snippet(body)
 
     %{
       severity: probe.severity,

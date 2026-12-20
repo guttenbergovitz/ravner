@@ -62,6 +62,7 @@ defmodule Ravner.Inventory.Repositories do
   @spec repository_stats() :: %{
           total: non_neg_integer(),
           scanned: non_neg_integer(),
+          secrets_scanned: non_neg_integer(),
           vulnerable: non_neg_integer(),
           cve_count: non_neg_integer(),
           critical_count: non_neg_integer(),
@@ -105,6 +106,7 @@ defmodule Ravner.Inventory.Repositories do
     %{
       total: length(repos),
       scanned: Enum.count(repos, &(&1.last_scanned_at != nil)),
+      secrets_scanned: Enum.count(repos, &(&1.secrets_scanned_at != nil)),
       vulnerable: length(vulnerable_repo_ids),
       cve_count: Repo.aggregate(ProjectRepositoryVulnerability, :count),
       critical_count: Map.get(by_severity, "critical", 0),
@@ -154,6 +156,46 @@ defmodule Ravner.Inventory.Repositories do
     domain
     |> resolve_repositories_for_domain_with_source()
     |> Enum.map(& &1.repository)
+  end
+
+  @doc """
+  Domain ids whose security view can change when `repo` is scanned: the domain it is
+  linked to directly, domains of its project (fallback), and domains of applications
+  that use it. Over-notifying is harmless; missing a domain is not.
+  """
+  @spec affected_domain_ids(ProjectRepository.t()) :: [integer()]
+  def affected_domain_ids(%ProjectRepository{id: repo_id} = repo) do
+    app_ids =
+      from(ar in ApplicationRepository,
+        where: ar.project_repository_id == ^repo_id,
+        select: ar.application_id
+      )
+      |> Repo.all()
+
+    app_domain_ids =
+      from(ad in ApplicationDomain,
+        where: ad.application_id in ^app_ids,
+        select: ad.domain_id
+      )
+      |> Repo.all()
+
+    app_primary_ids =
+      from(d in Ravner.Domains.Domain, where: d.application_id in ^app_ids, select: d.id)
+      |> Repo.all()
+
+    project_ids =
+      case repo.project_id do
+        nil ->
+          []
+
+        project_id ->
+          from(d in Ravner.Domains.Domain, where: d.project_id == ^project_id, select: d.id)
+          |> Repo.all()
+      end
+
+    ([repo.domain_id] ++ app_domain_ids ++ app_primary_ids ++ project_ids)
+    |> Enum.reject(&is_nil/1)
+    |> Enum.uniq()
   end
 
   @spec list_all_repositories_for_domain(map()) :: [ProjectRepository.t()]

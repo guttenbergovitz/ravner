@@ -49,12 +49,7 @@ defmodule Ravner.Scans.TechFingerprint do
   Fetches `url` via HTTP and fingerprints it using the compiled technologies database.
   """
   @spec fingerprint_url(String.t(), keyword()) :: {:ok, [evidence()]} | {:error, term()}
-  def fingerprint_url(url, opts \\ []) when is_binary(url) do
-    case Ravner.Scans.TargetGuard.check(url) do
-      :ok -> do_fingerprint(url, opts)
-      {:error, reason} -> {:error, {:blocked, reason}}
-    end
-  end
+  def fingerprint_url(url, opts \\ []) when is_binary(url), do: do_fingerprint(url, opts)
 
   defp do_fingerprint(url, opts) do
     timeout = Keyword.get(opts, :receive_timeout, @default_timeout)
@@ -62,23 +57,32 @@ defmodule Ravner.Scans.TechFingerprint do
     redirect = Keyword.get(opts, :redirect, true)
 
     req_opts = [
-      url: url,
-      redirect: redirect,
-      max_redirects: 5,
-      retry: false,
       decode_body: false,
       receive_timeout: timeout,
       into: Ravner.Scans.BodyLimit.capped(@max_body_bytes),
       headers: [{"user-agent", user_agent}]
     ]
 
-    case Req.get(req_opts) do
-      {:ok, %Req.Response{} = response} ->
-        case analyze(url, response) do
+    # Redirects are followed only within the scanned site: a foreign page must not be
+    # fingerprinted and recorded against this domain.
+    result =
+      if redirect do
+        Ravner.Scans.SameSiteRequest.request(:get, url, req_opts)
+      else
+        with {:ok, response} <- Req.request([method: :get, url: url, redirect: false] ++ req_opts),
+             do: {:ok, response, url}
+      end
+
+    case result do
+      {:ok, %Req.Response{} = response, final_url} ->
+        case analyze(final_url, response) do
           {:ok, evidence} -> {:ok, evidence}
           {:error, :fingerprints_not_found} -> {:error, "technologies database not found"}
           {:error, reason} -> {:error, reason}
         end
+
+      {:error, {:external_redirect, host}} ->
+        {:error, "redirect leaves the scanned site (#{host}); not fingerprinted"}
 
       {:error, exception} ->
         {:error, "tech fingerprint fetch failed: #{inspect(exception)}"}

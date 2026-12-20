@@ -1,5 +1,5 @@
 defmodule Ravner.SystemCommandTest do
-  use ExUnit.Case, async: true
+  use ExUnit.Case, async: false
 
   alias Ravner.SystemCommand
 
@@ -62,5 +62,41 @@ defmodule Ravner.SystemCommandTest do
              )
 
     assert reason =~ "output exceeded"
+  describe "child environment" do
+    setup do
+      System.put_env("RAVNER_TEST_SECRET", "leak-me")
+      on_exit(fn -> System.delete_env("RAVNER_TEST_SECRET") end)
+      :ok
+    end
+
+    test "application secrets are not visible to the child process" do
+      assert {output, 0} =
+               SystemCommand.run_with_timeout(
+                 "sh",
+                 ["-c", "printf '%s' \"${RAVNER_TEST_SECRET:-absent}\""],
+                 5_000
+               )
+
+      assert output == "absent"
+    end
+
+    test "variables passed explicitly by the caller reach the child" do
+      assert {output, 0} =
+               SystemCommand.run_with_timeout(
+                 "sh",
+                 ["-c", "printf '%s' \"$RAVNER_EXPLICIT\""],
+                 5_000,
+                 env: [{"RAVNER_EXPLICIT", "yes"}]
+               )
+
+      assert output == "yes"
+    end
+
+    test "the child still runs with PATH" do
+      assert {output, 0} =
+               SystemCommand.run_with_timeout("sh", ["-c", "printf '%s' ok"], 5_000)
+
+      assert output == "ok"
+    end
   end
 end

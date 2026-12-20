@@ -557,6 +557,7 @@ defmodule Ravner.Inventory do
   @spec repository_stats() :: %{
           total: non_neg_integer(),
           scanned: non_neg_integer(),
+          secrets_scanned: non_neg_integer(),
           vulnerable: non_neg_integer(),
           cve_count: non_neg_integer(),
           critical_count: non_neg_integer(),
@@ -577,6 +578,10 @@ defmodule Ravner.Inventory do
 
   @spec resolve_repositories_for_domain(map() | nil) :: [ProjectRepository.t()]
   defdelegate resolve_repositories_for_domain(domain), to: Repositories
+
+  @doc "Domain ids whose security view changes when this repository is scanned."
+  @spec affected_domain_ids(ProjectRepository.t()) :: [integer()]
+  defdelegate affected_domain_ids(repository), to: Repositories
 
   @spec resolve_repositories_for_domain_with_source(map() | nil) :: [
           Repositories.resolved_repository()

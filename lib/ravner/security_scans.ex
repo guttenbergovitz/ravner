@@ -14,6 +14,55 @@ defmodule Ravner.SecurityScans do
   alias Ravner.SecurityScans.ScanFinding
   alias Ravner.SecurityScans.SecurityScan
 
+  # Watchdog window: a running scan older than this is stale and no longer blocks a start.
+  @stale_after_minutes 20
+  @security_tools ["light_scan", "security_scan"]
+
+  @doc """
+  Starts a security scan unless one is already running for the domain.
+
+  The domain row is locked for the duration of the check and insert, so two concurrent
+  starts (UI, API, background job) cannot both pass the check. Returns
+  `{:error, :already_running}` when a live scan exists. On success, subscribers of the
+  domain are told so an open card shows the new scan without a reload.
+  """
+  @spec start_scan(map()) ::
+          {:ok, SecurityScan.t()} | {:error, :already_running | Ecto.Changeset.t()}
+  def start_scan(%{domain_id: domain_id} = attrs) do
+    result =
+      Repo.transaction(fn ->
+        from(d in Domain, where: d.id == ^domain_id, lock: "FOR UPDATE")
+        |> Repo.one()
+
+        if live_security_scan_exists?(domain_id) do
+          Repo.rollback(:already_running)
+        else
+          case create_scan(attrs) do
+            {:ok, scan} -> scan
+            {:error, changeset} -> Repo.rollback(changeset)
+          end
+        end
+      end)
+
+    case result do
+      {:ok, scan} ->
+        broadcast_scan_changed(domain_id)
+        {:ok, scan}
+
+      {:error, reason} ->
+        {:error, reason}
+    end
+  end
+
+  defp live_security_scan_exists?(domain_id) do
+    stale_before = DateTime.add(DateTime.utc_now(), -@stale_after_minutes, :minute)
+
+    SecurityScan
+    |> where([s], s.domain_id == ^domain_id and s.status == "running")
+    |> where([s], s.tool in ^@security_tools and s.inserted_at >= ^stale_before)
+    |> Repo.exists?()
+  end
+
   @doc """
   Creates a new security scan.
   """
@@ -296,6 +345,23 @@ defmodule Ravner.SecurityScans do
           gaps: Ravner.Scans.Coverage.gaps(coverage)
         }
     end
+  end
+
+  @doc """
+  Status and error of the most recent surface scan, whatever its outcome, or `nil`.
+
+  Lets the report say that the latest attempt failed even when an older scan completed.
+  """
+  @spec latest_surface_attempt(integer()) ::
+          %{status: String.t(), error_message: String.t() | nil} | nil
+  def latest_surface_attempt(domain_id) do
+    SecurityScan
+    |> where(domain_id: ^domain_id)
+    |> where([s], s.tool in @security_tools)
+    |> order_by(desc: :inserted_at, desc: :id)
+    |> limit(1)
+    |> select([s], %{status: s.status, error_message: s.error_message})
+    |> Repo.one()
   end
 
   @doc """
@@ -782,6 +848,7 @@ defmodule Ravner.SecurityScans do
   """
   @spec portfolio_security_summary(keyword()) :: %{
           scanned_domains_count: non_neg_integer(),
+          domains_total: non_neg_integer(),
           critical: non_neg_integer(),
           high: non_neg_integer(),
           medium: non_neg_integer(),
@@ -924,6 +991,7 @@ defmodule Ravner.SecurityScans do
 
     %{
       scanned_domains_count: scanned_domains_count,
+      domains_total: length(domain_ids),
       critical: count.("critical"),
       high: count.("high"),
       medium: count.("medium"),

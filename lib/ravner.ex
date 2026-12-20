@@ -17,6 +17,8 @@ defmodule Ravner do
     ],
     exports: [
       A11y,
+      Crypto.Backfill,
+      Crypto.TokenStore,
       Accounts,
       Accounts.ApiToken,
       Accounts.DeliveryHierarchy,
@@ -55,6 +57,7 @@ defmodule Ravner do
       Governance.RiskScore,
       Governance.RiskSnapshots,
       Governance.VersionActor,
+      Governance.Impersonation,
       Workers.WeeklyExecutiveDigestWorker,
       Integrations.ExternalTicket,
       Integrations.IssueTracker,
