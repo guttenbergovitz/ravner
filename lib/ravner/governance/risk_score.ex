@@ -259,19 +259,18 @@ defmodule Ravner.Governance.RiskScore do
     for r <- repos, not is_nil(r.secrets_scanned_at) or r.id in with_rows, do: r.id
   end
 
-  # A header map counts as measured once the HTTP probe ran or headers exist.
+  # Headers are measured when a probe got a response (http_status > 0) or headers exist.
+  # A failed probe writes http_scanned_at with status 0: that is not a clean result.
   defp headers_measured?(%DomainMetadata{} = m),
     do:
-      not is_nil(m.http_scanned_at) or
+      (not is_nil(m.http_scanned_at) and (m.http_status || 0) > 0) or
         (is_map(m.security_headers) and map_size(m.security_headers) > 0)
 
   defp headers_measured?(_), do: false
 
-  # Measured when a port probe ran (`scanned_at`) or ports were recorded. Recorded
-  # ports are evidence a probe ran even if `scanned_at` was never written.
-  # ASSUMPTION: `scanned_at` is the port-probe timestamp; verify against port_probe.ex.
-  defp ports_measured?(%DomainMetadata{} = m),
-    do: not is_nil(m.scanned_at) or (is_list(m.open_ports) and m.open_ports != [])
+  # Measured only when a port probe ran successfully (`ports_scanned_at`). `scanned_at`
+  # belongs to the HTTP probe and says nothing about ports.
+  defp ports_measured?(%DomainMetadata{} = m), do: not is_nil(m.ports_scanned_at)
 
   defp ports_measured?(_), do: false
 
