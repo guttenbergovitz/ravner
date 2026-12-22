@@ -24,9 +24,9 @@
 # Ravner.Workers.TechnologiesUpdateWorker (daily cron + first-boot fetch).
 # ─────────────────────────────────────────────────────────────────────────────
 
-ARG ELIXIR_VERSION=1.18.4
-ARG OTP_VERSION=27.3.4
-ARG DEBIAN_VERSION=bookworm-20260421-slim
+ARG ELIXIR_VERSION=1.18.6
+ARG OTP_VERSION=27.3.4.21
+ARG DEBIAN_VERSION=bookworm-20261218-slim
 ARG PG_MAJOR=16
 ARG NAABU_VERSION=2.6.0
 ARG NUCLEI_VERSION=3.8.0
