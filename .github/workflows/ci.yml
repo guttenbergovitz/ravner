@@ -40,7 +40,7 @@ jobs:
       - name: Setup Elixir & Erlang
         uses: erlef/setup-beam@v1
         with:
-          elixir-version: '1.19.3'
+          elixir-version: '1.19.7'
           otp-version: '28.3.2'
 
       - name: Restore Dependencies & Build Cache
