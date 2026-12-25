@@ -36,6 +36,35 @@ defmodule RavnerWeb.DomainLive.SecurityReportTest do
     assert has_element?(view, "button[phx-click='set_tab'][phx-value-tab='history']")
   end
 
+  test "lists an osv.dev finding under CVEs even without a CVE or GHSA id in the title", %{
+    conn: conn,
+    domain: domain
+  } do
+    {:ok, scan} =
+      SecurityScans.create_scan(%{
+        domain_id: domain.id,
+        tool: "light_scan",
+        status: "completed",
+        target: domain.name
+      })
+
+    {:ok, finding} =
+      SecurityScans.create_finding(%{
+        security_scan_id: scan.id,
+        severity: "high",
+        title: "PYSEC-2024-1 — example package",
+        detail: %{"source" => "osv.dev"}
+      })
+
+    {:ok, view, _html} = live(conn, ~p"/domains/#{domain.id}/security")
+
+    view
+    |> element("button[phx-click='set_tab'][phx-value-tab='cves']")
+    |> render_click()
+
+    assert has_element?(view, "#finding-#{finding.id}")
+  end
+
   test "displays findings and supports tab switching and searching", %{conn: conn, domain: domain} do
     {:ok, scan} =
       SecurityScans.create_scan(%{

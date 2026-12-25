@@ -1091,7 +1091,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
   defp cve_finding?(finding) do
     detail = finding.detail || %{}
 
-    detail["source"] in ["osv_cve", "repo_sca"] or
+    detail["source"] in ["osv.dev", "osv_cve", "repo_sca"] or
       String.contains?(finding.title, "CVE-") or
       String.contains?(finding.title, "GHSA-")
   end
