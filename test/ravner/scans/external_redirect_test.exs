@@ -11,14 +11,12 @@ defmodule Ravner.Scans.ExternalRedirectTest do
   end
 
   # A host whose headers cannot be fetched has unknown headers, not missing ones.
-  test "unfetchable headers produce no missing-header findings" do
-    {:ok, findings} =
-      TlsHeaderAudit.audit("unreachable.example.test",
-        headers: nil,
-        skip_tls: true,
-        final_url: "https://unreachable.example.test"
-      )
-
-    refute Enum.any?(findings, &(&1.title =~ "Missing"))
+  test "unfetchable headers are an incomplete audit, not missing or clean headers" do
+    assert {:error, "response headers unavailable"} =
+             TlsHeaderAudit.audit("unreachable.example.test",
+               headers: nil,
+               skip_tls: true,
+               final_url: "https://unreachable.example.test"
+             )
   end
 end

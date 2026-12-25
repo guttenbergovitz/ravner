@@ -42,26 +42,6 @@ defmodule Ravner.Scans.BreachLookup do
             {:error, "Hudson Rock returned an unreadable response"}
         end
 
-      {:ok, %{status: 404, body: body}} ->
-        # 404 from Hudson Rock means domain has no records (clean)
-        # but only if we get a valid JSON response body, not an error page
-        if is_map(body) or (is_binary(body) and body =~ ~r/^\s*\{/) or body in ["", nil] do
-          {:ok,
-           %{
-             total: 0,
-             employees: 0,
-             users: 0,
-             heat: :clean,
-             heat_label: "Clean — No records detected"
-           }, []}
-        else
-          Logger.warning(
-            "Hudson Rock 404 with unexpected body for #{clean_domain}: #{inspect(String.slice(to_string(body), 0, 100))}"
-          )
-
-          {:error, "Hudson Rock API returned 404 with unexpected response"}
-        end
-
       {:ok, %{status: status}} ->
         Logger.warning("Hudson Rock returned unexpected status #{status} for #{clean_domain}")
         {:error, "Hudson Rock returned HTTP #{status}"}
@@ -143,9 +123,9 @@ defmodule Ravner.Scans.BreachLookup do
     )
   end
 
-  defp process_response(domain, body) do
-    employees = body["employees"] || 0
-    users = body["users"] || 0
+  # "No records" is a 200 with zero counts, so a body without counts proves nothing.
+  defp process_response(domain, %{"employees" => employees, "users" => users} = body)
+       when is_integer(employees) and is_integer(users) do
     total = body["total"] || 0
     third_parties = body["third_parties"] || 0
 
@@ -203,6 +183,9 @@ defmodule Ravner.Scans.BreachLookup do
 
     {:ok, stats, findings}
   end
+
+  defp process_response(_domain, _body),
+    do: {:error, "Hudson Rock returned an unreadable response"}
 
   defp build_findings(domain, stats) do
     cond do

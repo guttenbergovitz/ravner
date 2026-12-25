@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Findings of incomplete scans** were hidden when an older scan had completed the same check: a partial run that found an exposed file showed nothing. They are now added to the earlier results.
+- **TLS and header audit** of an unreachable target was recorded as successful and could clear earlier findings. It is now reported as failed or partial.
+- **Dark web check** treated a `404` or a response without compromise counts as "no records". Both are now errors.
 - **Editing a VCS integration** never saved the new token: the old one stayed in use although the page reported success. Tokens rotated this way should be entered again.
 - **Scan retention** no longer deletes a scan whose phase result is still displayed, so findings do not disappear without a fix.
 - **CVE tab** of the security report lists OSV.dev findings that have no CVE or GHSA id in the title.

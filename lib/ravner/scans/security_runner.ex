@@ -438,18 +438,24 @@ defmodule Ravner.Scans.SecurityRunner do
            final_url: target_url
          ) do
       {:ok, tls_header_findings} ->
-        Enum.each(tls_header_findings, fn f ->
-          if f.severity in ["critical", "high"] do
-            Ravner.ActivityLog.emit(:step, "  🚨 [#{f.severity}] #{f.title}")
-          end
-        end)
-
+        emit_severe(tls_header_findings)
         {:ok, tls_header_findings, %{"status" => "ok"}}
+
+      {:partial, tls_header_findings, reason} ->
+        emit_severe(tls_header_findings)
+        Ravner.ActivityLog.emit(:step, "Header audit failed — result partly unverified")
+        {:ok, tls_header_findings, %{"status" => "partial", "reason" => reason}}
 
       {:error, reason} ->
         # The audit did not run: keep previous TLS/header findings, do not report clean.
         Ravner.ActivityLog.emit(:step, "TLS & header audit failed — result unverified")
         {:ok, [], %{"status" => "error", "reason" => to_string(reason)}}
+    end
+  end
+
+  defp emit_severe(findings) do
+    for f <- findings, f.severity in ["critical", "high"] do
+      Ravner.ActivityLog.emit(:step, "  🚨 [#{f.severity}] #{f.title}")
     end
   end
 

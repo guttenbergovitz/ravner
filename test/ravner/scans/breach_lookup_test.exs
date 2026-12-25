@@ -129,14 +129,22 @@ defmodule Ravner.Scans.BreachLookupTest do
       refute stats.heat == :clean
     end
 
-    test "treats 404 from Hudson Rock as clean domain" do
-      mock_req = fn _domain, _opts ->
-        {:ok, %{status: 404, body: ""}}
-      end
+    # "No records" is a 200 with zero counts. A 404 means the address is not there.
+    test "a 404 is an error, whatever its body" do
+      for body <- ["", nil, %{}, ~s({"error":"not found"}), "<html></html>"] do
+        mock_req = fn _domain, _opts -> {:ok, %{status: 404, body: body}} end
 
-      assert {:ok, stats, []} = BreachLookup.lookup("unknown-fresh-domain.org", req_fun: mock_req)
-      assert stats.heat == :clean
-      assert stats.total == 0
+        assert {:error, "Hudson Rock returned HTTP 404"} =
+                 BreachLookup.lookup("example.com", req_fun: mock_req)
+      end
+    end
+
+    test "a 200 without the compromise counts is not a clean result" do
+      for body <- [%{}, %{"message" => "slow down"}, ~s({"success":false})] do
+        mock_req = fn _domain, _opts -> {:ok, %{status: 200, body: body}} end
+
+        assert {:error, _} = BreachLookup.lookup("example.com", req_fun: mock_req)
+      end
     end
 
     test "handles connection errors safely" do

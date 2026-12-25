@@ -31,9 +31,11 @@ defmodule Ravner.Scans.TlsHeaderAudit do
     - `:final_url` - target URL (default: `"https://\#{domain_name}"`)
     - `:skip_tls` - boolean flag to skip raw TLS socket test (default: `false`)
 
-  Returns `{:ok, [finding]}`.
+  Returns `{:ok, [finding]}`. When the headers cannot be fetched: `{:partial, [finding], reason}`
+  if the protocol check still found something, `{:error, reason}` otherwise.
   """
-  @spec audit(String.t(), keyword()) :: {:ok, [finding()]} | {:error, String.t()}
+  @spec audit(String.t(), keyword()) ::
+          {:ok, [finding()]} | {:partial, [finding()], String.t()} | {:error, String.t()}
   def audit(domain_name, opts \\ []) do
     target_url = Keyword.get(opts, :final_url, "https://#{domain_name}")
     raw_headers = Keyword.get(opts, :headers)
@@ -87,7 +89,13 @@ defmodule Ravner.Scans.TlsHeaderAudit do
       }
     )
 
-    {:ok, findings}
+    # Headers that could not be fetched were not audited: the check is not complete,
+    # and it must not replace an earlier result.
+    case {headers_result, findings} do
+      {{:ok, _}, _} -> {:ok, findings}
+      {:error, []} -> {:error, "response headers unavailable"}
+      {:error, _} -> {:partial, findings, "response headers unavailable"}
+    end
   rescue
     e in [ArgumentError, RuntimeError, Req.TransportError, Mint.TransportError] ->
       Logger.warning("TLS & headers audit failed for #{domain_name}: #{inspect(e)}")
