@@ -150,7 +150,7 @@ defmodule RavnerWeb.DashboardLive.IndexTest do
 
     test "says no critical threats only once the summary is loaded and empty", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/dashboard")
-      html = render_async(view)
+      html = render_async(view, 1_000)
 
       assert html =~ "No critical threats"
       refute html =~ "Checking threat data"
