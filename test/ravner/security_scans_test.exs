@@ -213,6 +213,44 @@ defmodule Ravner.SecurityScansTest do
     end
   end
 
+  describe "prune_old_scans/1 and the phase merge" do
+    test "keeps the scan whose phase result is still displayed" do
+      domain = domain_fixture()
+
+      scan = fn phases ->
+        {:ok, scan} =
+          SecurityScans.create_scan(%{
+            domain_id: domain.id,
+            tool: "light_scan",
+            status: "completed",
+            target: domain.name,
+            coverage: %{"mode" => "light", "phases" => phases}
+          })
+
+        scan
+      end
+
+      measured = scan.(%{"port_probe" => %{"status" => "ok"}})
+
+      {:ok, finding} =
+        SecurityScans.create_finding(%{
+          security_scan_id: measured.id,
+          severity: "critical",
+          title: "Exposed Redis",
+          detail: %{"source" => "port_probe"}
+        })
+
+      for _ <- 1..11, do: scan.(%{"port_probe" => %{"status" => "error"}})
+
+      SecurityScans.prune_old_scans(domain.id)
+
+      assert [%{id: id}] = SecurityScans.surface_findings_for_domain(domain.id)
+      assert id == finding.id
+      # Retention stays bounded: the 5 newest plus the one scan still displayed.
+      assert Ravner.Repo.aggregate(SecurityScan, :count) == 6
+    end
+  end
+
   describe "parse_naabu_output/1" do
     test "parses naabu JSON output" do
       output = ~s({"host":"example.com","ip":"93.184.216.34","port":80}\n)

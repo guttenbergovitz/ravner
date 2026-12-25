@@ -169,7 +169,8 @@ defmodule Ravner.SecurityScans do
 
   @doc """
   Deletes older completed scans while ensuring recent scans for each tool family
-  (vulnerability scanners and breach lookups) and active running scans are preserved.
+  (vulnerability scanners and breach lookups), active running scans, and every scan the
+  phase merge still takes results from are preserved.
 
   Uses a single atomic query with subqueries to avoid race conditions where a scan
   might complete between the SELECT and DELETE operations.
@@ -206,6 +207,7 @@ defmodule Ravner.SecurityScans do
     |> where([s], s.id not in subquery(running_subquery))
     |> where([s], s.id not in subquery(security_subquery))
     |> where([s], s.id not in subquery(breach_subquery))
+    |> where([s], s.id not in ^displayed_scan_ids(domain_id))
     |> Repo.delete_all()
   end
 
@@ -601,7 +603,7 @@ defmodule Ravner.SecurityScans do
   end
 
   @doc """
-  Surface findings merged across recent completed scans, phase by phase.
+  Surface findings merged across retained completed scans, phase by phase.
 
   For each phase, the newest scan that measured it (coverage status `ok`) decides that
   phase's findings. A later scan that skipped, errored or did not run a phase does not
@@ -610,23 +612,38 @@ defmodule Ravner.SecurityScans do
   """
   @spec surface_findings_for_domain(integer()) :: [ScanFinding.t()]
   def surface_findings_for_domain(domain_id) do
-    scans = recent_surface_scans(domain_id)
+    scans = completed_surface_scans(domain_id)
 
     scans
-    |> Enum.flat_map(fn scan -> Enum.map(scan.findings, &{scan, &1}) end)
-    |> Enum.group_by(fn {_scan, finding} -> finding_phase(finding) end)
+    |> findings_by_phase()
     |> Enum.flat_map(fn {phase, pairs} ->
       winner = winning_scan(scans, pairs, phase)
       for {%{id: id}, finding} <- pairs, id == winner, do: finding
     end)
   end
 
-  defp recent_surface_scans(domain_id) do
+  # Scans the phase merge takes results from, clean ones included. Retention keeps them.
+  defp displayed_scan_ids(domain_id) do
+    scans = completed_surface_scans(domain_id)
+    by_phase = findings_by_phase(scans)
+
+    (Map.keys(by_phase) ++ Enum.flat_map(scans, &Map.keys(measured_phases(&1))))
+    |> Enum.uniq()
+    |> Enum.map(&winning_scan(scans, Map.get(by_phase, &1, []), &1))
+  end
+
+  defp findings_by_phase(scans) do
+    scans
+    |> Enum.flat_map(fn scan -> Enum.map(scan.findings, &{scan, &1}) end)
+    |> Enum.group_by(fn {_scan, finding} -> finding_phase(finding) end)
+  end
+
+  # No limit: prune_old_scans/1 bounds the set, and a scan it kept must stay visible.
+  defp completed_surface_scans(domain_id) do
     SecurityScan
     |> where(domain_id: ^domain_id, status: "completed")
     |> where([s], s.tool in @security_tools)
     |> order_by(desc: :inserted_at, desc: :id)
-    |> limit(10)
     |> Repo.all()
     |> Repo.preload([:findings], in_parallel: false)
   end
@@ -677,7 +694,7 @@ defmodule Ravner.SecurityScans do
   @spec phase_sources_for_domain(integer()) ::
           [{String.t(), NaiveDateTime.t() | DateTime.t(), String.t() | nil}]
   def phase_sources_for_domain(domain_id) do
-    scans = recent_surface_scans(domain_id)
+    scans = completed_surface_scans(domain_id)
 
     scans
     |> Enum.flat_map(&Map.keys(measured_phases(&1)))
