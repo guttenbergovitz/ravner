@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-25
+
+### Security
+
+- **Elixir** 1.18.6 in the release image and 1.19.7 for development and CI, for CVE-2026-115274 and CVE-2026-109821.
+- **plug** 1.21.0, for EEF-CVE-2026-155471.
+
 ### Changed
 
 - **VCS tokens** are stored encrypted only when `RAVNER_ENCRYPTION_KEY` is set. Admin settings list every stored token, warn about plaintext, and can encrypt it (removing the plaintext) or replace it. Losing the key means issuing new tokens. Versions before 0.43.0 cannot read encrypted-only tokens.
@@ -27,6 +34,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Scan retention** no longer deletes a scan whose phase result is still displayed, so findings do not disappear without a fix.
 - **CVE tab** of the security report lists OSV.dev findings that have no CVE or GHSA id in the title.
 - **Token encryption:** a stored data key that cannot be unwrapped is reported as `unwrap_failed` instead of being treated as missing, so a key change no longer creates a second data key silently.
+
+### Deployment notes
+
+- **No database migrations.**
+- **Rescan** important domains: earlier "clean" TLS, header and dark web results may have come from checks that never ran.
+- **Enter rotated VCS tokens again** if they were changed by editing an integration.
+- **Encryption** stays optional. With `RAVNER_ENCRYPTION_KEY` set, encrypt existing tokens in Admin settings and keep a copy of the key.
 
 ## [0.43.0] - 2026-12-20
 
