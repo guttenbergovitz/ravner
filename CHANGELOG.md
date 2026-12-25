@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Scan retention** no longer deletes a scan whose phase result is still displayed, so findings do not disappear without a fix.
+- **CVE tab** of the security report lists OSV.dev findings that have no CVE or GHSA id in the title.
 - **Token encryption:** a stored data key that cannot be unwrapped is reported as `unwrap_failed` instead of being treated as missing, so a key change no longer creates a second data key silently.
 
 ## [0.43.0] - 2026-12-20
