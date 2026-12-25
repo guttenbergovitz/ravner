@@ -596,6 +596,14 @@ defmodule Ravner.Inventory do
         ]
   defdelegate resolve_repositories_for_domain_with_source(domain), to: Repositories
 
+  @spec resolve_assigned_repositories_for_domain(map() | nil) ::
+          [Repositories.resolved_repository()]
+  defdelegate resolve_assigned_repositories_for_domain(domain), to: Repositories
+
+  @spec list_unassigned_project_repositories([integer()]) ::
+          [Ravner.Inventory.ProjectRepository.t()]
+  defdelegate list_unassigned_project_repositories(project_ids), to: Repositories
+
   @spec list_application_repositories(integer() | String.t()) :: [ProjectRepository.t()]
   defdelegate list_application_repositories(app_id), to: Repositories
 

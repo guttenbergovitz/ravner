@@ -172,7 +172,11 @@ defmodule RavnerWeb.LandingLive.Index do
           %{
             title: "Critical security finding",
             detail: finding.title || finding.target,
-            href: "/domains/#{finding.domain_id}",
+            href:
+              if(finding.domain_id,
+                do: "/domains/#{finding.domain_id}",
+                else: "/ownership/projects/#{finding.project_id}?tab=repositories"
+              ),
             priority: 2
           }
         end) ++

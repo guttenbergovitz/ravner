@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Project repositories not assigned to a domain or application** are no longer counted on every domain of the project. The domain page and security report list them instead, with their vulnerability and secret counts and a link to the details. Portfolio, compliance and project totals still include them, once.
+- **Risk scores** of domains that only had such findings will improve, or show as not measured, at their next recalculation. Nothing was fixed by this; the findings are now shown on the project. A project with several domains no longer counts them once per domain.
+
 ### Added
 
 - **Token backfill for release environments:** `Ravner.Release.backfill_tokens/0` encrypts existing VCS tokens from `bin/ravner eval`. It creates the data key when none exists, refuses (and does not replace) a stored key that does not unwrap with the current `RAVNER_ENCRYPTION_KEY`, and is re-runnable.

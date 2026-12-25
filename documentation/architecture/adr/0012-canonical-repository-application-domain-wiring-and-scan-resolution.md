@@ -40,6 +40,8 @@ We will establish a single canonical relationship model and resolution contract 
    - Do **not** fan-out/duplicate `scan_findings` rows into every domain served by a shared repository (which would inflate portfolio CVE counts by `× domains` and leave stale findings when domains move between applications).
    - Instead, `DomainLive.SecurityReport` and `Ravner.Governance.RiskScore` query `project_repository_vulnerabilities` and `project_repository_secrets` live for `Inventory.resolve_repositories_for_domain(domain)`.
 
+   - **Amendment (2026-12-25): unassigned project repositories are pointed at, not attributed.** The resolver still returns them (tagged `:project`), so they are listed and scanned from the domain. Their findings are not counted in the domain's card, report or risk score (`Inventory.resolve_assigned_repositories_for_domain/1`). The domain shows a notice with their counts and a link to the project. Portfolio, compliance and project totals add them once (`SecurityScans.unassigned_repository_findings/1`).
+
 4. **UI Wiring & Legacy `Domain.repository_url` Alignment**:
    - Add repository link/unlink management to `OwnershipLive.ApplicationShow` (alongside Domains, Datastores, and External Services) and display linked Applications in `AdminLive.Repositories`.
    - Surface inherited application repositories clearly in `DomainLive.VcsPanel` and `DomainLive.SecurityReport` (showing whether each repository is linked via `Application`, `Domain`, or `Project`).

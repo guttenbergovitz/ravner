@@ -55,9 +55,9 @@ defmodule Ravner.Inventory.RepoChangeRecalcTest do
   alias Ravner.Inventory
   alias Ravner.Repo
 
-  # Changing a repository's findings (here: its critical count) must recalculate the
-  # risk of every domain it resolves to, including project-fallback domains.
-  test "updating a fallback repo recalculates the risk of its project domains" do
+  # A change to an unassigned repository still recalculates the project's domains, so a
+  # domain that lost a repository is refreshed. Its findings do not lower their score.
+  test "updating an unassigned repo recalculates project domains without charging them" do
     admin = AccountsFixtures.user_fixture()
 
     {:ok, admin} =
@@ -95,6 +95,6 @@ defmodule Ravner.Inventory.RepoChangeRecalcTest do
 
     meta = Repo.get_by(DomainMetadata, domain_id: domain.id)
     assert meta, "domain was not recalculated after a repo change"
-    assert meta.risk_score < 100
+    assert is_nil(meta.risk_score)
   end
 end

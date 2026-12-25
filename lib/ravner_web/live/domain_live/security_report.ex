@@ -468,6 +468,11 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
           </div>
         </div>
 
+        <RavnerWeb.UnassignedRepos.notice
+          project_id={@domain.project_id}
+          repos={@unassigned_repos}
+        />
+
         <%!-- Tab Navigation --%>
         <div class="mb-6">
           <RavnerWeb.DS.tab_list label="Security findings" class="tab-list-scroll">
@@ -946,6 +951,10 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
     socket
     |> assign(:scan_state, scan_state)
     |> assign(:resolved_repositories, resolved_repos)
+    |> assign(
+      :unassigned_repos,
+      SecurityScans.unassigned_repository_summary(socket.assigns.domain)
+    )
     |> assign(:latest_security_scan, latest_sec)
     |> assign(:latest_breach_scan, latest_breach)
     |> assign(:running_scan, running)

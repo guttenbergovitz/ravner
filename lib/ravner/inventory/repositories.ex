@@ -152,6 +152,34 @@ defmodule Ravner.Inventory.Repositories do
   def resolve_repositories_for_domain_with_source(_), do: []
 
   @doc """
+  The repositories whose findings belong to the domain: linked to it directly or through
+  its application. Unassigned project repositories are only pointed at (ADR 0012).
+  """
+  @spec resolve_assigned_repositories_for_domain(map() | nil) :: [resolved_repository()]
+  def resolve_assigned_repositories_for_domain(domain) do
+    domain
+    |> resolve_repositories_for_domain_with_source()
+    |> Enum.reject(&(&1.source == :project))
+  end
+
+  @doc """
+  Repositories of the given projects that are assigned to no domain and no application.
+  """
+  @spec list_unassigned_project_repositories([integer()]) :: [ProjectRepository.t()]
+  def list_unassigned_project_repositories(project_ids) do
+    linked_app_repo_ids = from(ar in ApplicationRepository, select: ar.project_repository_id)
+
+    ProjectRepository
+    |> where(
+      [r],
+      r.project_id in ^project_ids and is_nil(r.domain_id) and
+        r.id not in subquery(linked_app_repo_ids)
+    )
+    |> order_by([r], desc: r.is_primary, asc: r.kind, asc: r.id)
+    |> Repo.all()
+  end
+
+  @doc """
   Canonical list of `ProjectRepository` structs backing a domain (ADR 0012).
   """
   @spec resolve_repositories_for_domain(map() | nil) :: [ProjectRepository.t()]
@@ -422,7 +450,11 @@ defmodule Ravner.Inventory.Repositories do
       |> limit(1)
       |> Repo.one()
 
-    direct_primary || List.first(resolve_repositories_for_domain(domain))
+    direct_primary ||
+      domain
+      |> resolve_assigned_repositories_for_domain()
+      |> List.first()
+      |> then(&(&1 && &1.repository))
   end
 
   def get_primary_repository_for_domain(_), do: nil
@@ -478,16 +510,8 @@ defmodule Ravner.Inventory.Repositories do
   defp list_project_fallback_repositories_tagged(nil), do: []
 
   defp list_project_fallback_repositories_tagged(project_id) do
-    linked_app_repo_ids = from(ar in ApplicationRepository, select: ar.project_repository_id)
-
-    ProjectRepository
-    |> where(
-      [r],
-      r.project_id == ^project_id and is_nil(r.domain_id) and
-        r.id not in subquery(linked_app_repo_ids)
-    )
-    |> order_by([r], desc: r.is_primary, asc: r.kind, asc: r.id)
-    |> Repo.all()
+    [project_id]
+    |> list_unassigned_project_repositories()
     |> Enum.map(&%{repository: &1, source: :project})
   end
 

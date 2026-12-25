@@ -111,7 +111,11 @@ defmodule Ravner.Governance.RiskScore do
     repos = ProjectRepository |> where(project_id: ^project_id) |> Repo.all()
     domain_ids = Domain |> where(project_id: ^project_id) |> select([d], d.id) |> Repo.all()
 
-    domain_findings = list_project_domain_vuln_findings(domain_ids)
+    # Domains do not carry unassigned repositories, so the project adds them here.
+    domain_findings =
+      list_project_domain_vuln_findings(domain_ids) ++
+        vuln_findings(Ravner.SecurityScans.unassigned_repository_findings([project_id]))
+
     metas = fetch_domain_metas(domain_ids)
 
     if project_has_readings?(metas, repos, domain_findings) do
@@ -179,7 +183,11 @@ defmodule Ravner.Governance.RiskScore do
     meta =
       Repo.get_by(DomainMetadata, domain_id: domain.id) || %DomainMetadata{domain_id: domain.id}
 
-    repos = Ravner.Inventory.resolve_repositories_for_domain(domain)
+    repos =
+      domain
+      |> Ravner.Inventory.resolve_assigned_repositories_for_domain()
+      |> Enum.map(& &1.repository)
+
     findings = domain_vuln_findings(domain.id)
 
     if has_readings?(meta, repos, findings) do
@@ -230,7 +238,11 @@ defmodule Ravner.Governance.RiskScore do
   defp domain_vuln_findings(domain_id) do
     domain_id
     |> Ravner.SecurityScans.unified_findings_for_domain()
-    |> Enum.reject(fn f ->
+    |> vuln_findings()
+  end
+
+  defp vuln_findings(findings) do
+    Enum.reject(findings, fn f ->
       (f.detail || %{})["source"] in ["tls_audit", "headers_audit", "port_probe", "repo_secrets"]
     end)
   end

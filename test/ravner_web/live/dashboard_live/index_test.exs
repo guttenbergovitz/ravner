@@ -49,6 +49,7 @@ defmodule RavnerWeb.DashboardLive.IndexTest do
         Ravner.Inventory.create_project_repository(
           %{
             project_id: project.id,
+            domain_id: domain.id,
             url: "https://bitbucket.org/t/rt-#{suffix}",
             provider: "bitbucket",
             external_id: "rt-#{suffix}",

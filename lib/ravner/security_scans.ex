@@ -435,8 +435,8 @@ defmodule Ravner.SecurityScans do
   1. The latest completed domain surface scan (`light_scan` / `security_scan` / `nuclei` / `naabu`)
   2. The latest completed dark web breach scan (`breach_lookup`)
   3. Live repository vulnerabilities (`project_repository_vulnerabilities`) and active
-     leaked secrets (`project_repository_secrets`) resolved via Application (M:N),
-     direct domain link, or Project fallback.
+     leaked secrets (`project_repository_secrets`) resolved via Application (M:N)
+     or direct domain link. Unassigned project repositories are not included.
 
   Deduplication guarantees (ADR 0026):
   - Legacy `repo_sca` / `repo_secrets` shadow rows in `scan_findings` are ignored.
@@ -452,7 +452,7 @@ defmodule Ravner.SecurityScans do
   end
 
   def unified_findings_for_domain(%Domain{} = domain) do
-    resolved_repos = Ravner.Inventory.resolve_repositories_for_domain_with_source(domain)
+    resolved_repos = Ravner.Inventory.resolve_assigned_repositories_for_domain(domain)
     live_repo_findings = build_live_repository_findings(resolved_repos)
 
     repo_cve_ids = extract_cve_ids(live_repo_findings)
@@ -470,6 +470,40 @@ defmodule Ravner.SecurityScans do
 
     (surface_findings ++ live_repo_findings)
     |> Enum.sort_by(&severity_rank(&1.severity))
+  end
+
+  @doc """
+  Findings of project repositories assigned to no domain or application. No domain carries
+  them, so portfolio and project totals add them separately.
+  """
+  @spec unassigned_repository_findings([integer()]) :: [map()]
+  def unassigned_repository_findings(project_ids) do
+    project_ids
+    |> Ravner.Inventory.list_unassigned_project_repositories()
+    |> Enum.map(&%{repository: &1, source: :project})
+    |> build_live_repository_findings()
+  end
+
+  @doc """
+  What a domain page says about the unassigned repositories of its project.
+  """
+  @spec unassigned_repository_summary(Domain.t()) :: [map()]
+  def unassigned_repository_summary(%Domain{project_id: nil}), do: []
+
+  def unassigned_repository_summary(%Domain{project_id: project_id}) do
+    for repo <- Ravner.Inventory.list_unassigned_project_repositories([project_id]) do
+      {secrets, vulns} =
+        [%{repository: repo, source: :project}]
+        |> build_live_repository_findings()
+        |> Enum.split_with(&(&1.detail["source"] == "repo_secrets"))
+
+      %{
+        repository: repo,
+        scanned?: not is_nil(repo.last_scanned_at),
+        vulnerabilities: Enum.frequencies_by(vulns, & &1.severity),
+        secrets: length(secrets)
+      }
+    end
   end
 
   defp build_live_repository_findings(resolved_repos) do
@@ -926,8 +960,36 @@ defmodule Ravner.SecurityScans do
     # Totals count a repository shared by several domains once, in the first domain listing it.
     unique_per_domain = for {id, _full, fresh} <- per_domain_full, fresh != [], do: {id, fresh}
 
-    build_portfolio_summary(unique_per_domain, full_per_domain, domain_ids)
+    build_portfolio_summary(
+      unique_per_domain ++ unassigned_per_project(domain_ids),
+      full_per_domain,
+      domain_ids
+    )
   end
+
+  # Unassigned repositories of the projects behind these domains, each counted once.
+  defp unassigned_per_project(domain_ids) do
+    from(d in Domain,
+      where: d.id in ^domain_ids and not is_nil(d.project_id),
+      distinct: true,
+      select: d.project_id
+    )
+    |> Repo.all()
+    |> Enum.map(&{{:project, &1}, unassigned_repository_findings([&1])})
+    |> Enum.reject(fn {_owner, findings} -> findings == [] end)
+  end
+
+  # Where a finding is shown: on its domain, or on the project of an unassigned repository.
+  defp finding_owner({:project, project_id}, _domain_names) do
+    name =
+      from(p in Ravner.Inventory.Project, where: p.id == ^project_id, select: p.name)
+      |> Repo.one()
+
+    %{domain_id: nil, project_id: project_id, domain_name: "#{name} (unassigned repository)"}
+  end
+
+  defp finding_owner(domain_id, domain_names),
+    do: %{domain_id: domain_id, project_id: nil, domain_name: Map.get(domain_names, domain_id)}
 
   defp build_portfolio_summary(unique_per_domain, full_per_domain, domain_ids) do
     all = for {id, findings} <- unique_per_domain, f <- findings, do: {id, f}
@@ -994,16 +1056,14 @@ defmodule Ravner.SecurityScans do
       |> Enum.filter(fn {_id, f} -> severity_key(f) in ["critical", "high"] end)
       |> Enum.sort_by(fn {_id, f} -> {severity_rank_key(f), -inserted_ts(f)} end)
       |> Enum.take(8)
-      |> Enum.map(fn {id, f} ->
-        %{
+      |> Enum.map(fn {owner, f} ->
+        Map.merge(finding_owner(owner, names), %{
           id: f.id,
           title: f.title,
           severity: f.severity,
           target: Map.get(f, :target),
-          domain_id: id,
-          domain_name: Map.get(names, id),
           inserted_at: Map.get(f, :inserted_at)
-        }
+        })
       end)
 
     %{

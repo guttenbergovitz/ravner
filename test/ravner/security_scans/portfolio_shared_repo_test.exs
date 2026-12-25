@@ -8,8 +8,8 @@ defmodule Ravner.SecurityScans.PortfolioSharedRepoTest do
   alias Ravner.SecurityScans
   alias Ravner.Scans.ProjectRepositorySecret
 
-  # One repository shared by several domains of a project must count once in the
-  # portfolio, not once per domain.
+  # One repository shared by several domains (through their application) must count once in
+  # the portfolio, not once per domain.
   test "a shared repo's secret and CVE are counted once across domains" do
     admin = AccountsFixtures.user_fixture()
     {:ok, admin} = admin |> Ravner.Accounts.User.role_changeset(%{role: :admin}) |> Repo.update()
@@ -25,11 +25,17 @@ defmodule Ravner.SecurityScans.PortfolioSharedRepoTest do
         actor: admin
       )
 
-    d1 = DomainsFixtures.domain_fixture(%{project_id: project.id})
-    d2 = DomainsFixtures.domain_fixture(%{project_id: project.id})
-    d3 = DomainsFixtures.domain_fixture(%{project_id: project.id})
+    {:ok, app} =
+      Inventory.create_application(
+        %{name: "sh-#{suffix}", slug: "sh-#{suffix}", app_type: :web, project_id: project.id},
+        actor: admin
+      )
 
-    # No domain_id: the repo falls back to every domain of the project.
+    attrs = %{project_id: project.id, application_id: app.id}
+    d1 = DomainsFixtures.domain_fixture(attrs)
+    d2 = DomainsFixtures.domain_fixture(attrs)
+    d3 = DomainsFixtures.domain_fixture(attrs)
+
     {:ok, repo} =
       Inventory.create_project_repository(
         %{
@@ -42,6 +48,8 @@ defmodule Ravner.SecurityScans.PortfolioSharedRepoTest do
         },
         actor: admin
       )
+
+    {:ok, _} = Inventory.link_application_repository(app.id, repo.id, actor: admin)
 
     Ravner.RepoVulnFixtures.add_vuln!(repo.id, "critical")
 

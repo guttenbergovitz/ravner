@@ -110,7 +110,22 @@ defmodule RavnerWeb.OwnershipLive.ProjectShow do
   @impl true
   def handle_params(params, _url, socket) do
     tab = Map.get(params, "tab", "team")
-    {:noreply, assign(socket, :current_tab, tab)}
+    {:noreply, socket |> assign(:current_tab, tab) |> open_repo(params["repo"])}
+  end
+
+  # `?repo=ID` opens that repository's details. Only repositories of this project match.
+  defp open_repo(socket, nil), do: socket
+
+  defp open_repo(socket, id) do
+    case Enum.find(socket.assigns.all_repositories, &(to_string(&1.id) == id)) do
+      nil -> socket
+      repo -> assign_viewing_repo(socket, repo)
+    end
+  end
+
+  defp assign_viewing_repo(socket, repo) do
+    vulns = Ravner.SecurityScans.list_repository_vulnerabilities(repo.id)
+    assign(socket, :viewing_repo_vulnerabilities, %{repository: repo, vulnerabilities: vulns})
   end
 
   @impl true
@@ -506,11 +521,7 @@ defmodule RavnerWeb.OwnershipLive.ProjectShow do
 
   @impl true
   def handle_event("view_repo_vulnerabilities", %{"id" => id}, socket) do
-    repo = Inventory.get_project_repository!(id)
-    vulns = Ravner.SecurityScans.list_repository_vulnerabilities(repo.id)
-
-    {:noreply,
-     assign(socket, :viewing_repo_vulnerabilities, %{repository: repo, vulnerabilities: vulns})}
+    {:noreply, assign_viewing_repo(socket, Inventory.get_project_repository!(id))}
   end
 
   @impl true

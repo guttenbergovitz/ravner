@@ -223,13 +223,14 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
                   </div>
                 <% else %>
                   <div class="mt-3">
-                    <%= if @latest_security_scan.reliability == "complete" do %>
+                    <%= if @latest_security_scan.reliability == "complete" and not RavnerWeb.UnassignedRepos.findings?(@unassigned_repos) do %>
                       <RavnerWeb.DS.status_badge tone={:success}>
                         No vulnerabilities or exposures detected
                       </RavnerWeb.DS.status_badge>
                     <% else %>
                       <RavnerWeb.DS.status_badge tone={:warning}>
-                        No findings in the checks that ran. Not verified clean: coverage is incomplete.
+                        No findings in the checks that ran. Not verified clean: coverage is incomplete
+                        or the project has unassigned repositories with findings.
                       </RavnerWeb.DS.status_badge>
                     <% end %>
                   </div>
@@ -338,6 +339,11 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
                 </RavnerWeb.DS.button>
               </div>
             </RavnerWeb.DS.card>
+
+            <RavnerWeb.UnassignedRepos.notice
+              project_id={@domain.project_id}
+              repos={@unassigned_repos}
+            />
 
             <div class="pt-1">
               <RavnerWeb.DS.link_button

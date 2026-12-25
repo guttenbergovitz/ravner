@@ -489,7 +489,10 @@ defmodule RavnerWeb.DomainLive.VcsPanel do
                         Component
                       </RavnerWeb.DS.status_badge>
                     <% true -> %>
-                      <RavnerWeb.DS.status_badge tone={:warning} title="Shared from assigned project">
+                      <RavnerWeb.DS.status_badge
+                        tone={:warning}
+                        title="Assigned to the project only. Its findings are not counted for this domain."
+                      >
                         Project repo
                       </RavnerWeb.DS.status_badge>
                   <% end %>
@@ -512,8 +515,8 @@ defmodule RavnerWeb.DomainLive.VcsPanel do
                       </RavnerWeb.DS.status_badge>
                     <% "vulnerable" -> %>
                       <.link
-                        navigate={~p"/domains/#{@domain.id}/security?tab=cves"}
-                        title={"#{repo.vulnerability_count} vulnerabilities detected. Open the security report."}
+                        navigate={findings_path(@domain, repo, @app_repo_ids)}
+                        title={"#{repo.vulnerability_count} vulnerabilities detected. Open the details."}
                       >
                         <RavnerWeb.DS.status_badge tone={:danger}>
                           {repo.vulnerability_count} CVEs{if repo.critical_vuln_count > 0,
@@ -523,7 +526,7 @@ defmodule RavnerWeb.DomainLive.VcsPanel do
                       </.link>
                     <% "incomplete" -> %>
                       <.link
-                        navigate={~p"/domains/#{@domain.id}/security?tab=cves"}
+                        navigate={findings_path(@domain, repo, @app_repo_ids)}
                         title="The last scan could not cover all manifests. Listed CVEs may be out of date; absence is not proof of safety."
                       >
                         <RavnerWeb.DS.status_badge tone={:warning}>
@@ -724,5 +727,12 @@ defmodule RavnerWeb.DomainLive.VcsPanel do
        |> update(:repo_busy, &Map.put(&1, repo_id, action))
        |> start_async({:repo_action, repo_id, action}, work)}
     end
+  end
+
+  # An unassigned project repository has no findings in the domain report: go to the project.
+  defp findings_path(domain, repo, app_repo_ids) do
+    if repo.domain_id == domain.id or MapSet.member?(app_repo_ids, repo.id),
+      do: ~p"/domains/#{domain.id}/security?tab=cves",
+      else: ~p"/ownership/projects/#{repo.project_id}?tab=repositories&repo=#{repo.id}"
   end
 end

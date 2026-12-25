@@ -552,6 +552,10 @@ defmodule RavnerWeb.DomainLive.Show do
     |> assign(:latest_failed_security_scan, failed)
     |> assign(:severity_counts, SecurityScans.severity_counts_for_domain(domain_id))
     |> assign(:card_findings, SecurityScans.card_findings_for_domain(domain_id))
+    |> assign(
+      :unassigned_repos,
+      SecurityScans.unassigned_repository_summary(Domains.get_domain!(domain_id))
+    )
     |> assign(:check_sources, SecurityScans.phase_sources_for_domain(domain_id))
   end
 

@@ -324,7 +324,11 @@ defmodule RavnerWeb.DashboardLive.Tabs do
             </h4>
             <div class="mt-1 flex items-center justify-between text-xs text-(--muted)">
               <.link
-                navigate={~p"/domains/#{f.domain_id}/security"}
+                navigate={
+                  if f.domain_id,
+                    do: ~p"/domains/#{f.domain_id}/security",
+                    else: ~p"/ownership/projects/#{f.project_id}?tab=repositories"
+                }
                 class="hover:underline font-mono text-(--muted)"
               >
                 {f.domain_name}
