@@ -74,6 +74,36 @@ defmodule Ravner.SecurityScansMergeTest do
     assert Enum.map(sources, &elem(&1, 2)) == ["heavy", "heavy"]
   end
 
+  test "an incomplete later run adds what it found and removes nothing", %{domain: domain} do
+    completed_scan(domain, %{"curated_probes" => ok()}, [{"curated_probes", "OLD"}])
+
+    completed_scan(domain, %{"curated_probes" => %{"status" => "partial"}}, [
+      {"curated_probes", "OLD"},
+      {"curated_probes", "NEW"}
+    ])
+
+    completed_scan(domain, %{"curated_probes" => %{"status" => "partial"}}, [
+      {"curated_probes", "NEW"}
+    ])
+
+    cves =
+      domain.id |> SecurityScans.surface_findings_for_domain() |> Enum.map(& &1.detail["cve"])
+
+    assert Enum.sort(cves) == ["NEW", "OLD"]
+  end
+
+  test "a new finding of an incomplete run shows next to an older clean result",
+       %{domain: domain} do
+    completed_scan(domain, %{"curated_probes" => ok()}, [])
+
+    completed_scan(domain, %{"curated_probes" => %{"status" => "partial"}}, [
+      {"curated_probes", "EXPOSED"}
+    ])
+
+    assert [%{detail: %{"cve" => "EXPOSED"}}] =
+             SecurityScans.surface_findings_for_domain(domain.id)
+  end
+
   test "newest measured scan replaces the same phase from an older scan", %{domain: domain} do
     completed_scan(domain, %{"cve" => ok()}, [{"osv.dev", "CVE-2024-OLD"}])
     completed_scan(domain, %{"cve" => ok()}, [{"osv.dev", "CVE-2024-NEW"}])

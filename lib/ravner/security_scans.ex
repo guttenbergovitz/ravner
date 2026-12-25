@@ -641,8 +641,9 @@ defmodule Ravner.SecurityScans do
 
   For each phase, the newest scan that measured it (coverage status `ok`) decides that
   phase's findings. A later scan that skipped, errored or did not run a phase does not
-  remove that phase's earlier results. Scans recorded before coverage tracking are used
-  only for phases no measured scan covers.
+  remove that phase's earlier results, and what such a newer run did find is added to
+  them. Scans recorded before coverage tracking are used only for phases no measured
+  scan covers.
   """
   @spec surface_findings_for_domain(integer()) :: [ScanFinding.t()]
   def surface_findings_for_domain(domain_id) do
@@ -651,8 +652,7 @@ defmodule Ravner.SecurityScans do
     scans
     |> findings_by_phase()
     |> Enum.flat_map(fn {phase, pairs} ->
-      winner = winning_scan(scans, pairs, phase)
-      for {%{id: id}, finding} <- pairs, id == winner, do: finding
+      scans |> shown_pairs(pairs, phase) |> Enum.map(&elem(&1, 1))
     end)
   end
 
@@ -663,8 +663,34 @@ defmodule Ravner.SecurityScans do
 
     (Map.keys(by_phase) ++ Enum.flat_map(scans, &Map.keys(measured_phases(&1))))
     |> Enum.uniq()
-    |> Enum.map(&winning_scan(scans, Map.get(by_phase, &1, []), &1))
+    |> Enum.flat_map(fn phase ->
+      pairs = Map.get(by_phase, phase, [])
+      added = for {scan, _} <- shown_pairs(scans, pairs, phase), do: scan.id
+      [winning_scan(scans, pairs, phase) | added]
+    end)
+    |> Enum.uniq()
   end
+
+  # The winning scan's findings, plus those of newer runs that did not complete the check:
+  # an incomplete run can add a finding but never remove one. `scans` is newest first.
+  defp shown_pairs(_scans, [], _phase), do: []
+
+  defp shown_pairs(scans, pairs, phase) do
+    winner = winning_scan(scans, pairs, phase)
+    newer = scans |> Enum.take_while(&(&1.id != winner)) |> MapSet.new(& &1.id)
+    {won, rest} = Enum.split_with(pairs, fn {scan, _} -> scan.id == winner end)
+    known = MapSet.new(won, &finding_key/1)
+
+    added =
+      rest
+      |> Enum.filter(fn {scan, _} -> scan.id in newer end)
+      |> Enum.uniq_by(&finding_key/1)
+      |> Enum.reject(&(finding_key(&1) in known))
+
+    won ++ added
+  end
+
+  defp finding_key({_scan, finding}), do: {finding.title, finding.target}
 
   defp findings_by_phase(scans) do
     scans
