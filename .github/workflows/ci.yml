@@ -11,8 +11,21 @@ permissions:
 
 jobs:
   test:
-    name: Build & Test (Elixir & PostgreSQL)
+    name: Build & Test (Elixir ${{ matrix.elixir }} / OTP ${{ matrix.otp }})
     runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Development versions (.tool-versions): all checks.
+          - elixir: '1.19.7'
+            otp: '28.3.2'
+            lint: true
+          # Production image versions (Dockerfile ELIXIR_VERSION / OTP_VERSION): compile and test.
+          - elixir: '1.18.6'
+            otp: '27.3.4.21'
+            lint: false
 
     services:
       postgres:
@@ -40,8 +53,8 @@ jobs:
       - name: Setup Elixir & Erlang
         uses: erlef/setup-beam@v1
         with:
-          elixir-version: '1.19.7'
-          otp-version: '28.3.2'
+          elixir-version: ${{ matrix.elixir }}
+          otp-version: ${{ matrix.otp }}
 
       - name: Restore Dependencies & Build Cache
         uses: actions/cache@v4
@@ -50,26 +63,30 @@ jobs:
             deps
             _build
             priv/plts
-          key: ${{ runner.os }}-mix-1.19.3-28.3.2-${{ hashFiles('**/mix.lock') }}
+          key: ${{ runner.os }}-mix-${{ matrix.elixir }}-${{ matrix.otp }}-${{ hashFiles('**/mix.lock') }}
           restore-keys: |
-            ${{ runner.os }}-mix-1.19.3-28.3.2-
+            ${{ runner.os }}-mix-${{ matrix.elixir }}-${{ matrix.otp }}-
 
       - name: Install Dependencies
         run: mix deps.get
 
       - name: Check Code Formatting
+        if: matrix.lint
         run: mix format --check-formatted
 
       - name: Compile Application
         run: mix compile --warnings-as-errors
 
       - name: Run Credo Static Code Analysis
+        if: matrix.lint
         run: mix credo
 
       - name: Run Sobelow Security Scan
+        if: matrix.lint
         run: mix sobelow --config
 
       - name: Audit Dependencies for Security Advisories
+        if: matrix.lint
         run: |
           mix hex.audit
           mix deps.audit
@@ -88,4 +105,5 @@ jobs:
         run: mix test
 
       - name: Run Dialyzer Static Analysis
+        if: matrix.lint
         run: mix dialyzer
