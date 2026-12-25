@@ -95,16 +95,17 @@ Ravner ships with a multi-stage [Dockerfile](Dockerfile) that builds a self-cont
 
 ### Token encryption
 
-With `RAVNER_ENCRYPTION_KEY` set, VCS tokens get an encrypted copy (AES-256-GCM). A random data key is wrapped with the master key; only the wrapped key is stored in the database.
+With `RAVNER_ENCRYPTION_KEY` set, VCS tokens saved from then on are stored encrypted only (AES-256-GCM). A random data key is wrapped with the master key; only the wrapped key is stored in the database.
 
 - Without the key nothing is encrypted and nothing breaks.
-- Existing tokens are encrypted by the backfill, which is re-runnable and leaves the plaintext column in place:
+- Tokens stored earlier are encrypted from *Admin → Settings → Stored tokens*, which also removes their plaintext. The backfill below only adds an encrypted copy and leaves the plaintext in place:
 
   ```sh
   bin/ravner eval "Ravner.Release.backfill_tokens()"
   ```
 
-- Losing the key makes the encrypted copies unreadable. Changing it does not re-encrypt them yet; until re-encryption exists, reads fall back to the plaintext column.
+- Losing or changing the key makes encrypted tokens unreadable: restore the previous value or paste new tokens. There is no re-encryption yet.
+- Database backups taken before encryption still contain plaintext; replacing the tokens at the provider closes that.
 - The *Token encryption* card on the admin system status page shows the current state.
 
 ---

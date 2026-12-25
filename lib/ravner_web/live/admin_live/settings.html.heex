@@ -411,6 +411,8 @@
           </div>
         <% end %>
       </div>
+
+      <StoredTokens.stored_tokens rows={@stored_tokens} encryption={@token_encryption} />
     </div>
 
     <RavnerWeb.DS.setting_section

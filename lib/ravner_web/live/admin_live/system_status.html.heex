@@ -11,35 +11,31 @@
       </button>
     </div>
 
+    <%!-- Token encryption --%>
+    <div class="card-line p-6 mb-6">
+      <div class="flex items-center justify-between gap-4">
+        <h2 class="font-display text-xl text-(--text-strong)">Token encryption</h2>
+        <%= case @checks.token_encryption do %>
+          <% :encrypted -> %>
+            <span class="flex items-center gap-1 text-xs text-(--success)">
+              <.icon name="hero-check-circle" class="w-4 h-4" /> All VCS tokens encrypted
+            </span>
+          <% :no_tokens -> %>
+            <span class="text-xs text-(--muted)">No VCS tokens stored</span>
+          <% status -> %>
+            <span class="flex items-center gap-1 text-xs text-(--warning)">
+              <.icon name="hero-exclamation-triangle" class="w-4 h-4" />
+              {token_encryption_message(status)}
+              <.link navigate={~p"/admin/settings"} class="underline">Manage tokens</.link>
+            </span>
+        <% end %>
+      </div>
+    </div>
+
     <%!-- Mailer --%>
     <div class="card-line p-6 mb-6">
       <div class="flex items-center justify-between mb-4">
         <h2 class="font-display text-xl text-(--text-strong)">Mailer</h2>
-        <div class="card p-5">
-          <div class="flex items-center justify-between">
-            <h2 class="font-display text-xl text-(--text-strong)">Token encryption</h2>
-            <%= case @checks.token_encryption do %>
-              <% :encrypted -> %>
-                <span class="flex items-center gap-1 text-xs text-(--success)">
-                  <.icon name="hero-check-circle" class="w-4 h-4" /> All VCS tokens encrypted
-                </span>
-              <% :backfill_pending -> %>
-                <span class="flex items-center gap-1 text-xs text-(--warning)">
-                  <.icon name="hero-exclamation-triangle" class="w-4 h-4" />
-                  Key set, tokens not yet encrypted: run <code>mix ravner.crypto.backfill</code>
-                </span>
-              <% :not_configured -> %>
-                <span class="flex items-center gap-1 text-xs text-(--warning)">
-                  <.icon name="hero-exclamation-triangle" class="w-4 h-4" /> Set
-                  <code>RAVNER_ENCRYPTION_KEY</code>
-                  to encrypt VCS tokens. Integrations keep working.
-                </span>
-              <% :no_tokens -> %>
-                <span class="text-xs text-(--muted)">No VCS tokens stored</span>
-            <% end %>
-          </div>
-        </div>
-
         <%= if @checks.mailer.configured? do %>
           <span class="flex items-center gap-1 text-xs text-(--success)">
             <.icon name="hero-check-circle" class="w-4 h-4" /> Configured

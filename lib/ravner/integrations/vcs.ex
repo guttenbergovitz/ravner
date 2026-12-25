@@ -186,17 +186,26 @@ defmodule Ravner.Integrations.VCS do
       )
       |> Repo.one()
 
-    if db_integration do
-      %{
-        workspace: db_integration.workspace,
-        token: Ravner.Crypto.TokenStore.read(db_integration),
-        token_type: db_integration.token_type || "workspace",
-        repo_slug: db_integration.repo_slug,
-        app_password: Ravner.Crypto.TokenStore.read(db_integration),
-        settings: db_integration.settings || %{}
-      }
-    else
-      get_env_credentials(provider_str)
+    token = Ravner.Crypto.TokenStore.read(db_integration)
+
+    cond do
+      is_nil(db_integration) ->
+        get_env_credentials(provider_str)
+
+      # Stored but unreadable (key missing or changed). No fallback to the environment:
+      # that could silently use another account.
+      is_nil(token) ->
+        nil
+
+      true ->
+        %{
+          workspace: db_integration.workspace,
+          token: token,
+          token_type: db_integration.token_type || "workspace",
+          repo_slug: db_integration.repo_slug,
+          app_password: token,
+          settings: db_integration.settings || %{}
+        }
     end
   end
 

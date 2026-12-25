@@ -46,17 +46,11 @@ defmodule Ravner.Integrations.VcsIntegration do
   """
   @spec changeset(t(), map()) :: Ecto.Changeset.t()
   def changeset(integration, attrs) do
-    # When updating an existing integration and token is omitted/blank, preserve existing token
+    # On update a blank token field means "keep the stored one".
     attrs =
-      if integration.id &&
-           (is_nil(attrs["token"]) || attrs["token"] == "" ||
-              is_nil(attrs[:token]) || attrs[:token] == "") do
-        attrs
-        |> Map.delete("token")
-        |> Map.delete(:token)
-      else
-        attrs
-      end
+      if integration.id && (attrs["token"] || attrs[:token]) in [nil, ""],
+        do: Map.drop(attrs, ["token", :token]),
+        else: attrs
 
     required =
       if integration.id do

@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **VCS tokens** are stored encrypted only when `RAVNER_ENCRYPTION_KEY` is set. Admin settings list every stored token, warn about plaintext, and can encrypt it (removing the plaintext) or replace it. Losing the key means issuing new tokens. Versions before 0.43.0 cannot read encrypted-only tokens.
+
 - **Project repositories not assigned to a domain or application** are no longer counted on every domain of the project. The domain page and security report list them instead, with their vulnerability and secret counts and a link to the details. Portfolio, compliance and project totals still include them, once.
 - **Risk scores** of domains that only had such findings will improve, or show as not measured, at their next recalculation. Nothing was fixed by this; the findings are now shown on the project. A project with several domains no longer counts them once per domain.
 
@@ -18,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Editing a VCS integration** never saved the new token: the old one stayed in use although the page reported success. Tokens rotated this way should be entered again.
 - **Scan retention** no longer deletes a scan whose phase result is still displayed, so findings do not disappear without a fix.
 - **CVE tab** of the security report lists OSV.dev findings that have no CVE or GHSA id in the title.
 - **Token encryption:** a stored data key that cannot be unwrapped is reported as `unwrap_failed` instead of being treated as missing, so a key change no longer creates a second data key silently.

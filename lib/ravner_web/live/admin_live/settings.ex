@@ -6,6 +6,8 @@ defmodule RavnerWeb.AdminLive.Settings do
   alias Ravner.ApiKeys.ApiKey
   alias Ravner.Integrations.VCS
   alias Ravner.Integrations.VcsIntegration
+  alias Ravner.Crypto.TokenStore
+  alias RavnerWeb.AdminLive.StoredTokens
 
   @nuclei_template_update_timeout 120_000
 
@@ -31,6 +33,7 @@ defmodule RavnerWeb.AdminLive.Settings do
        |> assign(:editing_key, nil)
        |> assign(:form, nil)
        |> assign(:vcs_status, vcs_status)
+       |> assign_stored_tokens()
        |> assign(:vcs_editing?, false)
        |> assign(:vcs_form, nil)
        |> assign(:wappalyzer_status, wappalyzer_status)
@@ -340,6 +343,7 @@ defmodule RavnerWeb.AdminLive.Settings do
         {:noreply,
          socket
          |> assign(:vcs_status, VCS.status("bitbucket"))
+         |> assign_stored_tokens()
          |> assign(:vcs_editing?, false)
          |> assign(:vcs_form, nil)
          |> put_flash(:info, "VCS credentials saved successfully")}
@@ -361,9 +365,38 @@ defmodule RavnerWeb.AdminLive.Settings do
       {:noreply,
        socket
        |> assign(:vcs_status, VCS.status("bitbucket"))
+       |> assign_stored_tokens()
        |> put_flash(:info, "#{String.capitalize(provider)} integration removed from database")}
     else
       {:noreply, socket}
+    end
+  end
+
+  @impl true
+  def handle_event("encrypt_token", %{"id" => id}, socket) do
+    case TokenStore.encrypt_stored(VCS.get_integration!(id)) do
+      :ok ->
+        {:noreply, token_changed(socket, :info, "Token encrypted, plain text copy removed")}
+
+      {:error, _} ->
+        {:noreply,
+         token_changed(socket, :error, "Token not encrypted: check RAVNER_ENCRYPTION_KEY")}
+    end
+  end
+
+  @impl true
+  def handle_event("replace_token", %{"integration_id" => id, "token" => token}, socket) do
+    case VCS.update_integration(VCS.get_integration!(id), %{"token" => String.trim(token)}) do
+      {:ok, saved} ->
+        message =
+          if TokenStore.token_state(saved) == :encrypted,
+            do: "New token saved, encrypted",
+            else: "New token saved in plain text"
+
+        {:noreply, token_changed(socket, :info, message)}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, "Token not saved")}
     end
   end
 
@@ -440,6 +473,19 @@ defmodule RavnerWeb.AdminLive.Settings do
          socket
          |> put_flash(:error, "Technology definitions update failed: #{reason}")}
     end
+  end
+
+  defp assign_stored_tokens(socket) do
+    socket
+    |> assign(:stored_tokens, StoredTokens.rows())
+    |> assign(:token_encryption, TokenStore.status())
+  end
+
+  defp token_changed(socket, kind, message) do
+    socket
+    |> assign(:vcs_status, VCS.status("bitbucket"))
+    |> assign_stored_tokens()
+    |> put_flash(kind, message)
   end
 
   defp admin?(nil), do: false

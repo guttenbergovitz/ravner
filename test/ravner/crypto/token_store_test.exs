@@ -61,9 +61,7 @@ defmodule Ravner.Crypto.TokenStoreTest do
     assert TokenStore.read(integration) == "still-plain"
   end
 
-  test "a write with a key stores the encrypted copy as well" do
-    :ok = Keyring.ensure_active_dek()
-
+  test "a write with a key stores only the encrypted value, creating the data key" do
     changeset =
       VcsIntegration.changeset(%VcsIntegration{}, %{
         name: "w",
@@ -73,8 +71,90 @@ defmodule Ravner.Crypto.TokenStoreTest do
       })
 
     assert {:ok, saved} = Repo.insert(changeset)
-    assert is_binary(saved.token_enc)
+    assert is_nil(saved.token)
     assert {:ok, "written-token"} = Keyring.decrypt(saved.token_enc)
+  end
+
+  test "building a form changeset does not swallow the typed token" do
+    changeset = VcsIntegration.changeset(%VcsIntegration{}, %{"token" => "typed"})
+
+    assert Ecto.Changeset.get_field(changeset, :token) == "typed"
+  end
+
+  test "a new token replaces the old one on an existing integration" do
+    System.delete_env(@env)
+    integration = insert_integration("old")
+
+    {:ok, saved} = Ravner.Integrations.VCS.update_integration(integration, %{"token" => "new"})
+
+    assert TokenStore.read(Repo.get!(VcsIntegration, saved.id)) == "new"
+  end
+
+  test "a blank token keeps the stored one" do
+    integration = insert_integration("kept")
+
+    {:ok, saved} =
+      Ravner.Integrations.VCS.update_integration(integration, %{"token" => "", "name" => "n"})
+
+    assert TokenStore.read(Repo.get!(VcsIntegration, saved.id)) == "kept"
+  end
+
+  test "replacing a token without a key drops the stale encrypted copy" do
+    {:ok, integration} =
+      Ravner.Integrations.VCS.create_integration(%{
+        "name" => "s",
+        "provider" => "gitlab",
+        "workspace" => "s-#{System.unique_integer([:positive])}",
+        "token" => "first"
+      })
+
+    key = System.get_env(@env)
+    System.delete_env(@env)
+    {:ok, _} = Ravner.Integrations.VCS.update_integration(integration, %{"token" => "second"})
+    System.put_env(@env, key)
+
+    assert TokenStore.read(Repo.get!(VcsIntegration, integration.id)) == "second"
+  end
+
+  describe "encrypt_stored" do
+    test "encrypts and removes the plaintext" do
+      integration = insert_integration("plain")
+
+      assert :ok = TokenStore.encrypt_stored(integration)
+
+      reloaded = Repo.get!(VcsIntegration, integration.id)
+      assert is_nil(reloaded.token)
+      assert TokenStore.read(reloaded) == "plain"
+      assert TokenStore.token_state(reloaded) == :encrypted
+    end
+
+    test "keeps the plaintext without a key" do
+      System.delete_env(@env)
+      integration = insert_integration("plain")
+
+      assert {:error, :missing} = TokenStore.encrypt_stored(integration)
+      assert Repo.get!(VcsIntegration, integration.id).token == "plain"
+    end
+
+    test "keeps the plaintext when the key does not match the data key" do
+      :ok = Keyring.ensure_active_dek()
+      integration = insert_integration("plain")
+      System.put_env(@env, Base.encode64(:crypto.strong_rand_bytes(32)))
+
+      assert {:error, :mismatch} = TokenStore.encrypt_stored(integration)
+      assert Repo.get!(VcsIntegration, integration.id).token == "plain"
+    end
+
+    test "an encrypted token is unreadable without its key, and offers no credentials" do
+      integration = insert_integration("plain", %{provider: "gitlab"})
+      :ok = TokenStore.encrypt_stored(integration)
+      System.delete_env(@env)
+
+      reloaded = Repo.get!(VcsIntegration, integration.id)
+      assert TokenStore.token_state(reloaded) == :unreadable
+      assert TokenStore.status() == :unreadable
+      assert Ravner.Integrations.VCS.resolve_credentials("gitlab") == nil
+    end
   end
 
   test "a write without a key changes nothing" do
@@ -105,19 +185,31 @@ defmodule Ravner.Crypto.TokenStoreTest do
       assert TokenStore.status() == :not_configured
     end
 
-    test "key set, tokens not yet backfilled" do
-      :ok = Keyring.ensure_active_dek()
+    test "key set but nothing encrypted yet, even before a data key exists" do
       insert_integration("t")
 
-      assert TokenStore.status() == :backfill_pending
+      assert TokenStore.status() == :plaintext_stored
     end
 
-    test "key set and every token encrypted" do
+    test "an encrypted copy next to the plaintext is still plaintext" do
       :ok = Keyring.ensure_active_dek()
       insert_integration("t")
       {:ok, _} = Backfill.run()
 
+      assert TokenStore.status() == :plaintext_stored
+    end
+
+    test "every token encrypted and no plaintext left" do
+      :ok = TokenStore.encrypt_stored(insert_integration("t"))
+
       assert TokenStore.status() == :encrypted
+    end
+
+    test "a key of the wrong shape is reported as such" do
+      insert_integration("t")
+      System.put_env(@env, "not-a-key")
+
+      assert TokenStore.status() == :invalid_key
     end
   end
 end

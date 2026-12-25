@@ -92,4 +92,19 @@ defmodule RavnerWeb.AdminLive.SystemStatus do
   defp mail_from do
     Application.get_env(:ravner, :mail_from, "noreply@example.com")
   end
+
+  defp token_encryption_message(:not_configured),
+    do: "Tokens are stored in plain text. Setting RAVNER_ENCRYPTION_KEY is recommended."
+
+  defp token_encryption_message(:plaintext_stored),
+    do: "Key set, some tokens are still stored in plain text."
+
+  defp token_encryption_message(:invalid_key),
+    do: "RAVNER_ENCRYPTION_KEY is not 32 base64-encoded bytes."
+
+  defp token_encryption_message(:key_mismatch),
+    do: "RAVNER_ENCRYPTION_KEY does not match the key used before."
+
+  defp token_encryption_message(:unreadable),
+    do: "Encrypted tokens cannot be read: RAVNER_ENCRYPTION_KEY is not set."
 end

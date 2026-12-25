@@ -42,6 +42,18 @@ defmodule Ravner.Crypto.Keyring do
   """
   @spec ensure_active_dek() :: :ok | {:error, :no_master_key | :already_exists | :unwrap_failed}
   def ensure_active_dek do
+    # Locked, so two first writes cannot create two data keys: only the newest is read,
+    # and a token encrypted under the other one would be lost.
+    {:ok, result} =
+      Repo.transaction(fn ->
+        Repo.query!("SELECT pg_advisory_xact_lock(hashtext('ravner:dek'))")
+        do_ensure_active_dek()
+      end)
+
+    result
+  end
+
+  defp do_ensure_active_dek do
     case active_dek() do
       {:ok, _} ->
         {:error, :already_exists}
