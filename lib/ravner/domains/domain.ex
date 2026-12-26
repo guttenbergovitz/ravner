@@ -34,6 +34,7 @@ defmodule Ravner.Domains.Domain do
       post(:create)
       patch(:update)
       delete(:destroy)
+      route(:get, "/:id/security", :security)
     end
   end
 
@@ -52,6 +53,18 @@ defmodule Ravner.Domains.Domain do
 
   actions do
     defaults([:read, :destroy])
+
+    action :security, :map do
+      description(
+        "Security findings, severity counts, risk score and scan completeness of one domain"
+      )
+
+      argument(:id, :integer, allow_nil?: false)
+
+      run(fn input, context ->
+        Ravner.SecurityScans.Report.for_domain(input.arguments.id, context.actor)
+      end)
+    end
 
     create :create do
       primary?(true)
@@ -132,6 +145,11 @@ defmodule Ravner.Domains.Domain do
   policies do
     policy action_type(:read) do
       authorize_if({Ravner.Accounts.ScopeReadCheck, []})
+    end
+
+    # Any actor may ask; the action reads the domain as that actor, which applies scoping.
+    policy action(:security) do
+      authorize_if(actor_present())
     end
 
     policy action(:destroy) do

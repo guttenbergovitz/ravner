@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Scan results in the API and MCP:** `GET /api/v1/domains/:id/security` and the MCP tool `get_domain_security` return a domain's findings, severity counts, stored risk score, scan completeness and unassigned project repositories. Probe evidence, header values and secret values are not included.
+- Note for operators: a token allowed `GET /api/v1/domains*`, or allowed to call `/mcp`, can now read these findings, including the file and line of a detected secret.
+
 ## [0.44.0] - 2026-12-25
 
 ### Security

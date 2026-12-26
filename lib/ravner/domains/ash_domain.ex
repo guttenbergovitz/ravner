@@ -82,6 +82,11 @@ defmodule Ravner.Domains.AshDomain do
       description: "Get domain details by exact domain name"
     )
 
+    tool(:get_domain_security, Ravner.Domains.Domain, :security,
+      description:
+        "Get security findings, severity counts, risk score and scan completeness of a domain by domain ID. Check last_scan and risk.incomplete before reading an empty findings list as clean."
+    )
+
     tool(:set_domain_lifecycle, Ravner.Domains.Domain, :set_lifecycle,
       select: [:id, :name, :lifecycle_state, :updated_at],
       description:

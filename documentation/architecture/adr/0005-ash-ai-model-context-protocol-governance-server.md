@@ -107,6 +107,7 @@ Tools are declared using the Spark DSL `tools do ... end` on the respective Ash 
 | **Domains** | `assign_domain_contacts`| `Domain` | `:assign_contacts` | Assign PM and PO contact emails |
 | **Domains** | `list_domain_dns_records`| `DnsRecord` | `:read` | Query governance DNS records |
 | **Domains** | `list_domain_tech_evidence`| `TechEvidence`| `:read` | Query detected technologies and evidence |
+| **Domains** | `get_domain_security` | `Domain` | `:security` | Findings, severity counts, risk score and scan completeness of one domain |
 | **Inventory** | `list_projects` | `Project` | `:read` | List inventory projects with manager & org metadata |
 | **Inventory** | `get_project` | `Project` | `:read` (by `id`) | Get project details by ID |
 | **Inventory** | `get_project_by_slug` | `Project` | `:read` (by `slug`)| Get project details by slug |
