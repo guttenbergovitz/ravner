@@ -41,7 +41,7 @@ defmodule RavnerWeb.DomainLive.Show do
      |> assign(:latest_breach_scan, nil)
      |> assign(:running_security_scan, nil)
      |> assign(:latest_failed_security_scan, nil)
-     |> assign(:severity_counts, %{critical: 0, high: 0, medium: 0, low: 0})
+     |> assign(:severity_counts, %{critical: 0, high: 0, medium: 0, low: 0, info: 0})
      |> assign(:show_contacts_modal, false)
      |> assign(:contacts_pm_email, "")
      |> assign(:contacts_po_email, "")

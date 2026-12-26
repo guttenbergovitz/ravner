@@ -91,7 +91,7 @@ defmodule Ravner.SecurityScansConsistencyTest do
       assert Enum.any?(unified, &(&1.title == "Missing HSTS Header"))
 
       assert SecurityScans.severity_counts_for_domain(domain.id) ==
-               %{critical: 1, high: 0, medium: 1, low: 0}
+               %{critical: 1, high: 0, medium: 1, low: 0, info: 0}
     end
   end
 

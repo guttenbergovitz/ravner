@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Security report: every finding is on exactly one tab. Scanner results no other tab claimed, such as nuclei ones, are under CVEs & Vulnerabilities.
+- Severity counts on the report follow the search box, and low and info findings are counted on the report and domain pages.
+- A CVE reported both by a domain check and a repository scan under different identifiers is listed once when the advisory names them as aliases.
+
 ### Added
 
 - **Scan results in the API and MCP:** `GET /api/v1/domains/:id/security` and the MCP tool `get_domain_security` return a domain's findings, severity counts, stored risk score, scan completeness and unassigned project repositories. Probe evidence, header values and secret values are not included.

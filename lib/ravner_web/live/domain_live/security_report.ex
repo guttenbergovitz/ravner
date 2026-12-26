@@ -393,17 +393,23 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
               <span class="text-(--warning) font-medium font-mono">
                 {@severity_counts.medium} med
               </span>
+              <span :if={@severity_counts.low > 0} class="text-(--muted) font-mono">
+                {@severity_counts.low} low
+              </span>
+              <span :if={@severity_counts.info > 0} class="text-(--muted) font-mono">
+                {@severity_counts.info} info
+              </span>
             </div>
           </div>
 
           <%!-- CVE Vulnerabilities --%>
           <div class="card-line p-4">
-            <div class="text-xs text-(--muted) mb-1">Known CVEs</div>
+            <div class="text-xs text-(--muted) mb-1">CVEs & Vulnerabilities</div>
             <div class="font-display text-2xl text-(--text-strong)">
               {length(@cve_findings)}
             </div>
             <div class="text-2xs text-(--muted) font-normal mt-2 truncate">
-              Google OSV.dev Intelligence
+              Dependencies and scanner results
             </div>
           </div>
 
@@ -575,35 +581,35 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
                 />
                 <.severity_pill
                   label="Critical"
-                  count={count_by_severity(current_tab_findings(assigns), "critical")}
+                  count={count_by_severity(searched_findings(assigns), "critical")}
                   active={@selected_severity == "critical"}
                   value="critical"
                   variant="critical"
                 />
                 <.severity_pill
                   label="High"
-                  count={count_by_severity(current_tab_findings(assigns), "high")}
+                  count={count_by_severity(searched_findings(assigns), "high")}
                   active={@selected_severity == "high"}
                   value="high"
                   variant="high"
                 />
                 <.severity_pill
                   label="Medium"
-                  count={count_by_severity(current_tab_findings(assigns), "medium")}
+                  count={count_by_severity(searched_findings(assigns), "medium")}
                   active={@selected_severity == "medium"}
                   value="medium"
                   variant="medium"
                 />
                 <.severity_pill
                   label="Low"
-                  count={count_by_severity(current_tab_findings(assigns), "low")}
+                  count={count_by_severity(searched_findings(assigns), "low")}
                   active={@selected_severity == "low"}
                   value="low"
                   variant="low"
                 />
                 <.severity_pill
                   label="Info"
-                  count={count_by_severity(current_tab_findings(assigns), "info")}
+                  count={count_by_severity(searched_findings(assigns), "info")}
                   active={@selected_severity == "info"}
                   value="info"
                   variant="info"
@@ -932,11 +938,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
     resolved_repos = Inventory.resolve_repositories_for_domain_with_source(socket.assigns.domain)
     all_findings = SecurityScans.unified_findings_for_domain(socket.assigns.domain)
 
-    cve_findings = Enum.filter(all_findings, &cve_finding?/1)
-    exposure_findings = Enum.filter(all_findings, &exposure_finding?/1)
-    tls_header_findings = Enum.filter(all_findings, &tls_header_finding?/1)
-    port_findings = Enum.filter(all_findings, &port_finding?/1)
-    breach_findings = Enum.filter(all_findings, &breach_finding?/1)
+    by_tab = Enum.group_by(all_findings, &finding_tab/1)
 
     severity_counts = compute_severity_counts(all_findings)
 
@@ -960,11 +962,11 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
     |> assign(:running_scan, running)
     |> assign(:past_scans, past_scans)
     |> assign(:all_findings, all_findings)
-    |> assign(:cve_findings, cve_findings)
-    |> assign(:exposure_findings, exposure_findings)
-    |> assign(:tls_header_findings, tls_header_findings)
-    |> assign(:port_findings, port_findings)
-    |> assign(:breach_findings, breach_findings)
+    |> assign(:cve_findings, Map.get(by_tab, :cves, []))
+    |> assign(:exposure_findings, Map.get(by_tab, :exposures, []))
+    |> assign(:tls_header_findings, Map.get(by_tab, :tls_headers, []))
+    |> assign(:port_findings, Map.get(by_tab, :ports, []))
+    |> assign(:breach_findings, Map.get(by_tab, :breach, []))
     |> assign(:severity_counts, severity_counts)
   end
 
@@ -1062,39 +1064,52 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
   end
 
   defp filtered_findings(assigns) do
-    findings = current_tab_findings(assigns)
-    query = String.downcase(String.trim(assigns.search_query))
     severity = assigns.selected_severity
 
-    findings
+    assigns
+    |> searched_findings()
+    |> Enum.filter(&(is_nil(severity) or &1.severity == severity))
+  end
+
+  # The current tab narrowed by the search box. The severity pills count these.
+  defp searched_findings(assigns) do
+    query = String.downcase(String.trim(assigns.search_query))
+
+    assigns
+    |> current_tab_findings()
     |> Enum.filter(fn f ->
-      # Severity filter
-      severity_match = is_nil(severity) or f.severity == severity
+      if query == "" do
+        true
+      else
+        title_match = String.contains?(String.downcase(f.title || ""), query)
+        target_match = String.contains?(String.downcase(f.target || ""), query)
 
-      # Search filter
-      query_match =
-        if query == "" do
-          true
-        else
-          title_match = String.contains?(String.downcase(f.title || ""), query)
-          target_match = String.contains?(String.downcase(f.target || ""), query)
+        detail_match =
+          if is_map(f.detail) do
+            String.contains?(String.downcase(inspect(f.detail)), query)
+          else
+            false
+          end
 
-          detail_match =
-            if is_map(f.detail) do
-              String.contains?(String.downcase(inspect(f.detail)), query)
-            else
-              false
-            end
-
-          title_match or target_match or detail_match
-        end
-
-      severity_match and query_match
+        title_match or target_match or detail_match
+      end
     end)
   end
 
   defp count_by_severity(findings, severity) do
     Enum.count(findings, &(&1.severity == severity))
+  end
+
+  # Each finding belongs to exactly one tab. Whatever no other tab claims, such as a
+  # nuclei result, is a vulnerability.
+  defp finding_tab(finding) do
+    cond do
+      breach_finding?(finding) -> :breach
+      port_finding?(finding) -> :ports
+      tls_header_finding?(finding) -> :tls_headers
+      exposure_finding?(finding) -> :exposures
+      true -> :cves
+    end
   end
 
   defp cve_finding?(finding) do
@@ -1142,7 +1157,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
   defp breach_finding?(finding) do
     detail = finding.detail || %{}
 
-    detail["source"] == "breach_lookup" or
+    detail["source"] in ["breach_lookup", "hudson_rock"] or
       detail["heat"] != nil or
       detail["stealer_families"] != nil
   end

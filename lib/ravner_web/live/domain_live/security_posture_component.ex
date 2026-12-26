@@ -220,6 +220,12 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
                       value={@severity_counts.low}
                       dot="bg-(--muted)"
                     />
+                    <.severity_chip
+                      :if={@severity_counts.info > 0}
+                      label="Info"
+                      value={@severity_counts.info}
+                      dot="bg-(--surface-muted)"
+                    />
                   </div>
                 <% else %>
                   <div class="mt-3">
@@ -255,6 +261,12 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
                   <.severity_chip label="High" value={@severity_counts.high} dot="bg-(--warning)" />
                   <.severity_chip label="Medium" value={@severity_counts.medium} dot="bg-(--accent)" />
                   <.severity_chip label="Low" value={@severity_counts.low} dot="bg-(--muted)" />
+                  <.severity_chip
+                    :if={@severity_counts.info > 0}
+                    label="Info"
+                    value={@severity_counts.info}
+                    dot="bg-(--surface-muted)"
+                  />
                 </div>
               </RavnerWeb.DS.card>
               <RavnerWeb.DS.empty_block

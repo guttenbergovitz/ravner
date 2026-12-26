@@ -595,7 +595,7 @@ defmodule Ravner.SecurityScans do
       d = finding.detail || %{}
 
       candidates =
-        [d["cve"], d["osv_id"]]
+        [d["cve"], d["osv_id"] | List.wrap(d["aliases"])]
         |> Enum.filter(&is_binary/1)
         |> Enum.map(&String.upcase/1)
 
@@ -612,17 +612,18 @@ defmodule Ravner.SecurityScans do
   @doc """
   Returns severity counts for active findings across the domain's latest surface scan,
   breach scan, and live resolved repository vulnerabilities/secrets (deduplicated).
-  Always returns the four buckets so the badge row stays consistent.
+  Always returns the five buckets so the badge row stays consistent.
   """
   @spec severity_counts_for_domain(integer()) ::
           %{
             critical: non_neg_integer(),
             high: non_neg_integer(),
             medium: non_neg_integer(),
-            low: non_neg_integer()
+            low: non_neg_integer(),
+            info: non_neg_integer()
           }
   def severity_counts_for_domain(domain_id) do
-    base = %{critical: 0, high: 0, medium: 0, low: 0}
+    base = %{critical: 0, high: 0, medium: 0, low: 0, info: 0}
     findings = unified_findings_for_domain(domain_id)
 
     Enum.reduce(findings, base, fn finding, acc ->
@@ -631,6 +632,7 @@ defmodule Ravner.SecurityScans do
         "high" -> Map.update!(acc, :high, &(&1 + 1))
         "medium" -> Map.update!(acc, :medium, &(&1 + 1))
         "low" -> Map.update!(acc, :low, &(&1 + 1))
+        "info" -> Map.update!(acc, :info, &(&1 + 1))
         _ -> acc
       end
     end)

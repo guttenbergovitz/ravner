@@ -211,4 +211,92 @@ defmodule RavnerWeb.DomainLive.SecurityReportTest do
     assert render(view) =~ "CVE-2023-45853"
     assert render(view) =~ "Repo SCA"
   end
+
+  defp scan_with(domain, findings) do
+    {:ok, scan} =
+      SecurityScans.create_scan(%{
+        domain_id: domain.id,
+        tool: "light_scan",
+        status: "completed",
+        target: domain.name
+      })
+
+    Enum.map(findings, fn attrs ->
+      {:ok, finding} =
+        SecurityScans.create_finding(Map.put(attrs, :security_scan_id, scan.id))
+
+      finding
+    end)
+  end
+
+  test "a scanner finding without a source is under CVEs & Vulnerabilities", %{
+    conn: conn,
+    domain: domain
+  } do
+    [finding] =
+      scan_with(domain, [
+        %{severity: "high", title: "Misconfigured panel", detail: %{"template-id" => "x"}}
+      ])
+
+    {:ok, view, _html} = live(conn, ~p"/domains/#{domain.id}/security?tab=cves")
+
+    assert has_element?(view, "#finding-#{finding.id}")
+  end
+
+  test "severity pills count what the search shows", %{conn: conn, domain: domain} do
+    scan_with(domain, [
+      %{severity: "high", title: "alpha issue"},
+      %{severity: "high", title: "beta issue"}
+    ])
+
+    {:ok, view, _html} = live(conn, ~p"/domains/#{domain.id}/security")
+    pill = "button[phx-value-severity='high']"
+
+    assert view |> element(pill) |> render() =~ "(2)"
+    render_hook(view, "search", %{"q" => "alpha"})
+    assert view |> element(pill) |> render() =~ "(1)"
+  end
+
+  test "info findings are counted", %{domain: domain} do
+    scan_with(domain, [%{severity: "info", title: "Server header disclosed"}])
+
+    assert SecurityScans.severity_counts_for_domain(domain.id).info == 1
+  end
+
+  test "an advisory known under an alias is listed once", %{domain: domain} do
+    repo_finding = %{
+      severity: "high",
+      title: "GHSA-aaaa — pkg",
+      detail: %{"source" => "osv.dev", "osv_id" => "PYSEC-9", "aliases" => ["GHSA-aaaa"]}
+    }
+
+    scan_with(domain, [repo_finding])
+
+    {:ok, project_repo} =
+      Ravner.Inventory.create_project_repository(
+        %{
+          url: "https://github.com/acme/aliased",
+          external_id: "acme/aliased",
+          kind: "api",
+          provider: "github",
+          domain_id: domain.id
+        },
+        actor: AccountsFixtures.user_fixture(%{role: :admin})
+      )
+
+    Ravner.Repo.insert!(%Ravner.Scans.ProjectRepositoryVulnerability{
+      project_repository_id: project_repo.id,
+      package_name: "pkg",
+      package_version: "1.0.0",
+      ecosystem: "PyPI",
+      cve_id: "GHSA-aaaa",
+      osv_id: "GHSA-aaaa",
+      severity: "high",
+      summary: "Aliased advisory",
+      manifest_file: "requirements.txt"
+    })
+
+    assert [%{detail: %{"source" => "repo_sca"}}] =
+             SecurityScans.unified_findings_for_domain(domain.id)
+  end
 end
