@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-26
+
 ### Fixed
 
 - Security report: every finding is on exactly one tab. Scanner results no other tab claimed, such as nuclei ones, are under CVEs & Vulnerabilities.
@@ -17,6 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Scan results in the API and MCP:** `GET /api/v1/domains/:id/security` and the MCP tool `get_domain_security` return a domain's findings, severity counts, stored risk score, scan completeness and unassigned project repositories. Probe evidence, header values and secret values are not included.
 - Note for operators: a token allowed `GET /api/v1/domains*`, or allowed to call `/mcp`, can now read these findings, including the file and line of a detected secret.
+
+### Deployment notes
+
+- No database migrations and no new configuration.
+- Review existing API and MCP tokens: those allowed `GET /api/v1/domains*` or `/mcp` can now read security findings.
+- Severity counts on domain pages can rise, as info findings are now counted.
 
 ## [0.44.0] - 2026-12-25
 
