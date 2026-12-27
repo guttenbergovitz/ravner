@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Discovery** under Ownership shows how much is known about each domain and the next question to ask, grouped by the person or company to ask. It can be narrowed to one step or one owning company.
 - **Clues:** a domain without an application lists domains that may belong to the same one, with the reason: a redirect, a DNS alias, a shared certificate, the www address, the same built script file or, as a weak clue, the same server address. One click links the application as an assumption.
 - **Answers from the source:** the person named as the source of an assumption can confirm it or say it is not true, on the Discovery page and without editor rights. A denied assumption becomes an open question again.
+- **Answer by link:** an editor can create a link for one assumption and send it to somebody without an account, such as a contractor. The page shows the domain and the note and takes yes, no or a comment. A link works once, for 14 days, can be withdrawn, and only a hash of it is stored. Answers given this way are marked "by link", because the link is their only proof.
 
 ### Changed
 
@@ -23,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Links for invitations, sign-in, password reset and e-mail confirmation no longer appear in the request log. Such a link works until it is used or expires, so anybody who could read the log could use it.
 - The domain's technical overview showed "None" for applications linked under Ownership & governance.
 - The application page has its Repositories tab back. The view was reachable only from the repository list.
 - Asset triage listed only the first 25 domains, so unassigned domains further down the alphabet never appeared.

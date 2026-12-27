@@ -64,5 +64,11 @@ defmodule RavnerWeb.Endpoint do
 
   # Removing /health logs
   def log_level(%Plug.Conn{request_path: "/health"}), do: false
+  # These paths end with a token that still works, so they stay out of the log.
+  def log_level(%Plug.Conn{path_info: ["answer", _ | _]}), do: false
+  def log_level(%Plug.Conn{path_info: ["users", "invite", _ | _]}), do: false
+  def log_level(%Plug.Conn{path_info: ["users", "log-in", _ | _]}), do: false
+  def log_level(%Plug.Conn{path_info: ["users", "reset-password", _ | _]}), do: false
+  def log_level(%Plug.Conn{path_info: ["users", "settings", "confirm-email", _ | _]}), do: false
   def log_level(_conn), do: :info
 end
