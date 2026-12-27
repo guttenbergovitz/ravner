@@ -37,6 +37,7 @@ defmodule Ravner.Inventory.AshDomain do
     resource(Ravner.Inventory.ApplicationDomain)
     resource(Ravner.Inventory.ApplicationDependency)
     resource(Ravner.Inventory.ApplicationDocumentationLink)
+    resource(Ravner.Inventory.DiscoveryNote)
   end
 
   tools do

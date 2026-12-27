@@ -88,10 +88,19 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
       <div class="lg:col-span-2 space-y-6">
+        <.live_component
+          :if={@active_tab != :audit}
+          module={RavnerWeb.DomainLive.DiscoveryCard}
+          id="domain-discovery"
+          domain={@domain}
+          applications={domain_applications(@domain, @serving_applications)}
+          current_scope={@current_scope}
+        />
         <%= case @active_tab do %>
           <% :technical -> %>
             <.domain_technical_tab
               domain={@domain}
+              applications={domain_applications(@domain, @serving_applications)}
               domain_class={@domain_class}
               current_scope={@current_scope}
               can_manage?={@can_manage?}

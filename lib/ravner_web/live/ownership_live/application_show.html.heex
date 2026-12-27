@@ -9,7 +9,11 @@
     <Layouts.page_sidebar current_path={assigns[:current_path]} current_scope={@current_scope} />
   </:sidebar>
   <div class="page-container py-10">
-    <RavnerWeb.DS.page_header title={@app.name} eyebrow={@app.app_type} lead={@app.description}>
+    <RavnerWeb.DS.page_header
+      title={@app.name}
+      eyebrow={if @app.app_type == "unknown", do: "Type not known", else: @app.app_type}
+      lead={@app.description}
+    >
       <:actions>
         <RavnerWeb.DS.status_badge id="app-custody-badge" tone={:neutral}>
           Code: {@app.code_custody || "internal"}
@@ -21,7 +25,7 @@
           Docs: {@app.documentation_status || "undocumented"}
         </RavnerWeb.DS.status_badge>
         <RavnerWeb.DS.status_badge tone={criticality_tone(@app.criticality)}>
-          {@app.criticality}
+          Criticality: {@app.criticality}
         </RavnerWeb.DS.status_badge>
         <RavnerWeb.DS.tag>Status: {@app.lifecycle_state}</RavnerWeb.DS.tag>
         <RavnerWeb.DS.link_button
@@ -149,6 +153,13 @@
         Datastores ({length(@app.datastores || [])})
       </RavnerWeb.DS.tab>
       <RavnerWeb.DS.tab
+        id="app-tab-repositories"
+        active={@current_tab == "repositories"}
+        patch={~p"/ownership/applications/#{@app.id}?tab=repositories"}
+      >
+        Repositories ({length(@app.repositories || [])})
+      </RavnerWeb.DS.tab>
+      <RavnerWeb.DS.tab
         active={@current_tab == "services"}
         patch={~p"/ownership/applications/#{@app.id}?tab=services"}
       >
@@ -178,7 +189,11 @@
     <%!-- Tab Content --%>
     <%= cond do %>
       <% @current_tab == "overview" -> %>
-        <ApplicationShowTabs.overview_tab app={@app} can_manage?={@can_manage?} />
+        <ApplicationShowTabs.overview_tab
+          app={@app}
+          can_manage?={@can_manage?}
+          discovery_notes={@discovery_notes}
+        />
       <% @current_tab == "topology" -> %>
         <ApplicationShowTabs.topology_tab
           app={@app}

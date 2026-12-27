@@ -111,5 +111,8 @@ defmodule Ravner.Accounts.ScopeReadCheck do
   defp resource_filter(Inventory.ApplicationExternalService, %Scope{project_ids: ids}),
     do: expr(exists([:application], project_id in ^ids))
 
+  defp resource_filter(Inventory.DiscoveryNote, %Scope{domain_ids: ids}),
+    do: expr(domain_id in ^ids)
+
   defp resource_filter(_resource, _scope), do: false
 end

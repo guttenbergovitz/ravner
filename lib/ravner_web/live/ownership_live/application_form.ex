@@ -14,29 +14,14 @@ defmodule RavnerWeb.OwnershipLive.ApplicationForm do
 
   alias Ravner.{Domains, Inventory}
   alias Ravner.Inventory.Application
-
-  @app_types [
-    {"Storefront / E-Commerce", "storefront"},
-    {"Website / Marketing", "website"},
-    {"API / Backend Service", "api"},
-    {"CMS / Content Platform", "cms"},
-    {"CRM", "crm"},
-    {"PIM / Product Catalog", "pim"},
-    {"ERP", "erp"},
-    {"Customer / Partner Portal", "portal"},
-    {"Integration Hub / Middleware", "integration_hub"}
-  ]
-
-  @lifecycle_states [
-    {"Active", "active"},
-    {"Priority", "priority"},
-    {"Under Review", "under_review"},
-    {"Planned", "planned"},
-    {"Deprecated", "deprecated"},
-    {"Decommissioned", "decommissioned"}
-  ]
+  alias RavnerWeb.ApplicationOptions
 
   @criticalities [
+    %{
+      value: "unknown",
+      label: "Not known yet",
+      hint: "Nobody has assessed it. Better than a guess."
+    },
     %{
       value: "mission_critical",
       label: "Mission Critical",
@@ -64,20 +49,6 @@ defmodule RavnerWeb.OwnershipLive.ApplicationForm do
     }
   ]
 
-  @code_custodies [
-    {"Internal Team", "internal"},
-    {"External Agency", "agency"},
-    {"Hybrid (Internal + Agency)", "hybrid"},
-    {"Third-Party Vendor / SaaS", "vendor"}
-  ]
-
-  @doc_statuses [
-    {"Documented", "documented"},
-    {"Partial", "partial"},
-    {"Outdated", "outdated"},
-    {"Undocumented", "undocumented"}
-  ]
-
   @repo_kinds [
     {"Website", "website"},
     {"API / Backend", "api"},
@@ -96,11 +67,11 @@ defmodule RavnerWeb.OwnershipLive.ApplicationForm do
 
     {:ok,
      socket
-     |> assign(:app_types, @app_types)
-     |> assign(:lifecycle_states, @lifecycle_states)
+     |> assign(:app_types, ApplicationOptions.app_types())
+     |> assign(:lifecycle_states, ApplicationOptions.lifecycle_states())
      |> assign(:criticalities, @criticalities)
-     |> assign(:code_custodies, @code_custodies)
-     |> assign(:doc_statuses, @doc_statuses)
+     |> assign(:code_custodies, ApplicationOptions.code_custodies())
+     |> assign(:doc_statuses, ApplicationOptions.documentation_statuses())
      |> assign(:repo_kinds, @repo_kinds)
      |> assign(:projects, Inventory.list_projects(scope: scope))
      |> assign(:people, Inventory.list_people(scope: scope))
@@ -129,10 +100,10 @@ defmodule RavnerWeb.OwnershipLive.ApplicationForm do
     form_data = %{
       "name" => "",
       "slug" => "",
-      "app_type" => "website",
+      "app_type" => "unknown",
       "lifecycle_state" => "active",
-      "criticality" => "operational",
-      "code_custody" => "internal",
+      "criticality" => "unknown",
+      "code_custody" => "unknown",
       "custody_notes" => "",
       "documentation_status" => "undocumented",
       "description" => "",
@@ -173,10 +144,10 @@ defmodule RavnerWeb.OwnershipLive.ApplicationForm do
     form_data = %{
       "name" => app.name || "",
       "slug" => app.slug || "",
-      "app_type" => app.app_type || "website",
+      "app_type" => app.app_type || "unknown",
       "lifecycle_state" => app.lifecycle_state || "active",
-      "criticality" => app.criticality || "operational",
-      "code_custody" => app.code_custody || "internal",
+      "criticality" => app.criticality || "unknown",
+      "code_custody" => app.code_custody || "unknown",
       "custody_notes" => app.custody_notes || "",
       "documentation_status" => app.documentation_status || "undocumented",
       "description" => app.description || "",
@@ -461,7 +432,10 @@ defmodule RavnerWeb.OwnershipLive.ApplicationForm do
       %{label: "Project assigned", done?: present?(form_data["project_id"])},
       %{label: "Technical Owner assigned", done?: present?(form_data["technical_owner_id"])},
       %{label: "Hosting Environment", done?: present?(form_data["hosting_environment_id"])},
-      %{label: "Code Custody defined", done?: present?(form_data["code_custody"])},
+      %{
+        label: "Code Custody defined",
+        done?: form_data["code_custody"] not in [nil, "", "unknown"]
+      },
       %{
         label: "Repository or Domain wired",
         done?: selected_repo_ids != [] or pending_new_repos != [] or selected_domain_ids != []
@@ -512,10 +486,10 @@ defmodule RavnerWeb.OwnershipLive.ApplicationForm do
     %{
       "name" => name,
       "slug" => slug,
-      "app_type" => params["app_type"] || "website",
+      "app_type" => params["app_type"] || "unknown",
       "lifecycle_state" => params["lifecycle_state"] || "active",
-      "criticality" => params["criticality"] || "operational",
-      "code_custody" => params["code_custody"] || "internal",
+      "criticality" => params["criticality"] || "unknown",
+      "code_custody" => params["code_custody"] || "unknown",
       "custody_notes" => blank_to_nil(params["custody_notes"]),
       "documentation_status" => params["documentation_status"] || "undocumented",
       "description" => blank_to_nil(params["description"]),

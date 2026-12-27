@@ -97,3 +97,12 @@ Tracked as `ravner-base-bku` in beads.
 4. **Wider coverage**: dangling subdomains (`ravner-base-bku.3`); required 2FA and branch protection on GitHub and Bitbucket (`ravner-base-bku.4`), after verifying what their APIs expose.
 5. **Delivery to people**: evidence export for one company (`ravner-base-bh8`), wording of the executive report (`ravner-base-bku.5`).
 
+## 8. Top-Down Discovery and Ownership (Status: In Progress)
+
+Tracked as `ravner-base-w8m` in beads. This comes before wider monitoring: an alert is useful once somebody owns what it is about.
+
+Exploration starts at a domain. Somebody remembers that an application runs there, and the work goes down from it to people, repositories, datastores and services. Scan results serve as clues on the way.
+
+1. **Capture the answer** (`ravner-base-w8m.1`, `ravner-base-w8m.2`): one form on the domain page creates the application and stores the statement, its source and its certainty. Unknown is a valid value; a default that looks like a fact is not.
+2. **Progress and next questions** (`ravner-base-w8m.3`): how many domains have a recognised application, how many applications have an owner and a repository, and what to ask next.
+3. **Clues and confirmation** (`ravner-base-w8m.4`): suggest which domains belong to one application, then let a named person confirm without editor rights.

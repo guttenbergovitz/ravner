@@ -7,6 +7,7 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
   import RavnerWeb.DomainComponents
 
   attr :domain, :map, required: true
+  attr :applications, :list, default: []
   attr :domain_class, :any, required: true
   attr :current_scope, :map, default: nil
   attr :can_manage?, :boolean, required: true
@@ -115,23 +116,16 @@ defmodule RavnerWeb.DomainLive.ShowTechnicalTab do
         </RavnerWeb.DS.fact>
 
         <RavnerWeb.DS.fact label="Application">
-          <%= if @domain.application do %>
-            <div class="flex flex-wrap items-center gap-2">
-              <RavnerWeb.DS.tag>{@domain.application.app_type}</RavnerWeb.DS.tag>
-              <RavnerWeb.DS.text_link
-                navigate={
-                  if @domain.project_id,
-                    do: ~p"/ownership/projects/#{@domain.project_id}?tab=landscape",
-                    else: ~p"/ownership/landscape"
-                }
-                title={"Criticality: #{@domain.application.criticality}"}
-              >
-                {@domain.application.name}
-              </RavnerWeb.DS.text_link>
-            </div>
-          <% else %>
-            <span class="text-(--muted)">None</span>
-          <% end %>
+          <div :if={@applications != []} class="flex flex-wrap items-center gap-2">
+            <RavnerWeb.DS.text_link
+              :for={app <- @applications}
+              navigate={~p"/ownership/applications/#{app.id}"}
+              title={"Criticality: #{app.criticality}"}
+            >
+              {app.name}
+            </RavnerWeb.DS.text_link>
+          </div>
+          <span :if={@applications == []} class="text-(--muted)">None</span>
         </RavnerWeb.DS.fact>
 
         <RavnerWeb.DS.fact label="Registrar">

@@ -674,7 +674,8 @@ defmodule Ravner.Governance.ComplianceEvaluator do
   defp eval_agency_and_critical_docs(apps) do
     scoped =
       Enum.filter(apps, fn app ->
-        app.criticality in ["mission_critical", "tier_1"] or app.code_custody != "internal"
+        app.criticality in ["mission_critical", "tier_1"] or
+          app.code_custody not in ["internal", "unknown", nil]
       end)
 
     undoc_apps =
@@ -682,6 +683,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
 
     undoc = length(undoc_apps)
     total = length(scoped)
+    unknown = Enum.count(apps, &(&1.code_custody in ["unknown", nil]))
 
     status =
       cond do
@@ -716,7 +718,12 @@ defmodule Ravner.Governance.ComplianceEvaluator do
         dora: nil
       },
       status: status,
-      evidence: "#{total - undoc}/#{total} critical or external-custody app(s) documented.",
+      evidence:
+        "#{total - undoc}/#{total} critical or external-custody app(s) documented." <>
+          if(unknown > 0,
+            do: " Code custody of #{unknown} app(s) is not known.",
+            else: ""
+          ),
       items: items,
       remediate_label: "Review Applications",
       remediate_href: "/ownership/landscape"

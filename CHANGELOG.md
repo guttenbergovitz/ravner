@@ -7,9 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **What runs here?** The domain page has one form for what people know: name the application, write down what you were told, who said it and whether it is assumed or confirmed. The application is created on the domain and in its project; a note alone is enough when nobody knows the application. Application pages show the same notes.
+
 ### Changed
 
+- **New applications start as "not known yet"** for type, criticality and code custody, in the interface, API and MCP, where they used to start as website, operational and internal. Existing applications are unchanged, so their old defaults still look like facts.
+- The documentation check on the Technical evidence page leaves applications with unknown code custody out and says how many there are.
 - **Notification routing rules now send.** Secrets, critical and high dependency vulnerabilities, expiring certificates and new critical or high domain findings go to the owners and channels set on the routing page, once per new or returned problem. **These rules are switched off after the upgrade:** check "Who Gets Alerts" and enable them. Uptime and breach rules are marked as not active yet. Policy webhooks keep working.
+
+### Fixed
+
+- The domain's technical overview showed "None" for applications linked under Ownership & governance.
+- The application page has its Repositories tab back. The view was reachable only from the repository list.
+- Quick edit of an application replaced values missing from its lists, such as Tier 2 criticality or hybrid custody, on save.
 
 ### Added
 

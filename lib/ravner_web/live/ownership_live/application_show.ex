@@ -67,6 +67,13 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShow do
      |> assign(:versions_count, length(versions))
      |> stream(:versions, versions)
      |> assign(:quick_readiness_gaps, compute_quick_readiness_gaps(app))
+     |> assign(
+       :discovery_notes,
+       Inventory.list_discovery_notes_for_application(
+         app.id,
+         Enum.map(app.domains || [], & &1.id)
+       )
+     )
      |> assign(:current_tab, "overview")
      |> assign(:topology_graph, nil)
      |> assign(:topology_layers, [

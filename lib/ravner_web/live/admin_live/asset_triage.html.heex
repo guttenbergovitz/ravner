@@ -192,35 +192,21 @@
               name="criticality"
               label="Criticality"
               prompt="— unchanged —"
-              options={[
-                {"Mission critical", "mission_critical"},
-                {"Tier 1", "tier_1"},
-                {"Operational", "operational"},
-                {"Internal", "internal"}
-              ]}
+              options={RavnerWeb.ApplicationOptions.criticalities()}
             />
             <RavnerWeb.DS.select
               id="triage-custody"
               name="code_custody"
               label="Code custody"
               prompt="— unchanged —"
-              options={[
-                {"Internal", "internal"},
-                {"Agency", "agency"},
-                {"Vendor", "vendor"},
-                {"Unknown", "unknown"}
-              ]}
+              options={RavnerWeb.ApplicationOptions.code_custodies()}
             />
             <RavnerWeb.DS.select
               id="triage-docs"
               name="documentation_status"
               label="Documentation"
               prompt="— unchanged —"
-              options={[
-                {"Documented", "documented"},
-                {"Partial", "partial"},
-                {"Undocumented", "undocumented"}
-              ]}
+              options={RavnerWeb.ApplicationOptions.documentation_statuses()}
             />
           <% @active_tab == :repositories -> %>
             <RavnerWeb.DS.select

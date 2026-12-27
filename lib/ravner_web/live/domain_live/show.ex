@@ -524,6 +524,17 @@ defmodule RavnerWeb.DomainLive.Show do
     |> assign(:domain_class, compute_domain_class(domain))
   end
 
+  # Applications are linked through `application_domains`; older domains only have the
+  # `application_id` column.
+  defp domain_applications(domain, serving) do
+    linked = Enum.map(serving, & &1.mount.application)
+
+    legacy =
+      if match?(%Inventory.Application{}, domain.application), do: [domain.application], else: []
+
+    Enum.uniq_by(linked ++ legacy, & &1.id)
+  end
+
   defp load_serving_applications(domain_id) do
     domain_id
     |> Inventory.list_domain_applications()

@@ -113,7 +113,7 @@ defmodule Ravner.Inventory.Application do
     end
 
     attribute :app_type, :string do
-      default("website")
+      default("unknown")
       allow_nil?(false)
       public?(true)
     end
@@ -125,13 +125,13 @@ defmodule Ravner.Inventory.Application do
     end
 
     attribute :criticality, :string do
-      default("operational")
+      default("unknown")
       allow_nil?(false)
       public?(true)
     end
 
     attribute :code_custody, :string do
-      default("internal")
+      default("unknown")
       allow_nil?(false)
       public?(true)
     end

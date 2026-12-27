@@ -951,4 +951,38 @@ defmodule Ravner.Inventory do
       "Ravner.Inventory"
     )
   end
+
+  # ── Discovery ───────────────────────────────────────────────────────────────
+
+  @spec record_discovery(Ravner.Domains.Domain.t(), map(), keyword()) ::
+          {:ok, Ravner.Inventory.DiscoveryNote.t()} | {:error, term()}
+  defdelegate record_discovery(domain, params, opts \\ []),
+    to: Ravner.Inventory.Discovery,
+    as: :record
+
+  @spec list_discovery_notes_for_domain(integer()) :: [Ravner.Inventory.DiscoveryNote.t()]
+  defdelegate list_discovery_notes_for_domain(domain_id),
+    to: Ravner.Inventory.Discovery,
+    as: :list_for_domain
+
+  @spec list_discovery_notes_for_application(integer(), [integer()]) ::
+          [Ravner.Inventory.DiscoveryNote.t()]
+  defdelegate list_discovery_notes_for_application(application_id, domain_ids),
+    to: Ravner.Inventory.Discovery,
+    as: :list_for_application
+
+  @spec confirm_discovery_note(Ravner.Inventory.DiscoveryNote.t(), keyword()) ::
+          {:ok, Ravner.Inventory.DiscoveryNote.t()} | {:error, term()}
+  defdelegate confirm_discovery_note(note, opts \\ []),
+    to: Ravner.Inventory.Discovery,
+    as: :confirm
+
+  @spec delete_discovery_note(Ravner.Inventory.DiscoveryNote.t(), keyword()) ::
+          :ok | {:error, term()}
+  defdelegate delete_discovery_note(note, opts \\ []),
+    to: Ravner.Inventory.Discovery,
+    as: :delete
+
+  @spec discovery_person_label(map()) :: String.t()
+  defdelegate discovery_person_label(person), to: Ravner.Inventory.Discovery, as: :person_label
 end

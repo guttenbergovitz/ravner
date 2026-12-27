@@ -57,17 +57,7 @@ defmodule RavnerWeb.Components.ProjectModals do
             <.input
               field={@app_form[:app_type]}
               type="select"
-              options={[
-                {"Storefront", "storefront"},
-                {"Website", "website"},
-                {"API / Backend", "api"},
-                {"CMS", "cms"},
-                {"CRM", "crm"},
-                {"PIM", "pim"},
-                {"ERP", "erp"},
-                {"Portal", "portal"},
-                {"Integration Hub", "integration_hub"}
-              ]}
+              options={RavnerWeb.ApplicationOptions.app_types()}
               class="w-full text-sm"
             />
           </div>
@@ -78,13 +68,7 @@ defmodule RavnerWeb.Components.ProjectModals do
             <.input
               field={@app_form[:criticality]}
               type="select"
-              options={[
-                {"Mission Critical", "mission_critical"},
-                {"Tier 1", "tier_1"},
-                {"Tier 2", "tier_2"},
-                {"Operational", "operational"},
-                {"Low", "low"}
-              ]}
+              options={RavnerWeb.ApplicationOptions.criticalities()}
               class="w-full text-sm"
             />
           </div>

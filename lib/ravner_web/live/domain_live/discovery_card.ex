@@ -1,0 +1,266 @@
+defmodule RavnerWeb.DomainLive.DiscoveryCard do
+  @moduledoc """
+  "What runs here?" on the domain page: the applications of the domain, what people said
+  about it, and one form that stores a new answer (`Ravner.Inventory.Discovery`).
+  """
+  use RavnerWeb, :live_component
+
+  import RavnerWeb.DiscoveryComponents
+
+  alias Ravner.{Domains, Inventory}
+  alias RavnerWeb.ApplicationOptions
+
+  @blank %{
+    "application_name" => "",
+    "app_type" => "unknown",
+    "body" => "",
+    "source" => "",
+    "certainty" => "assumed"
+  }
+
+  @impl true
+  def mount(socket) do
+    {:ok, assign(socket, open?: false, people: [], params: @blank, error: nil)}
+  end
+
+  @impl true
+  def update(assigns, socket) do
+    scope = assigns.current_scope
+
+    {:ok,
+     socket
+     |> assign(assigns)
+     |> assign(:can_record?, scope != nil and (scope.admin? or scope.editor?))
+     |> assign(:notes, Inventory.list_discovery_notes_for_domain(assigns.domain.id))}
+  end
+
+  @impl true
+  def handle_event("open", _params, socket) do
+    {:noreply,
+     assign(socket, open?: true, people: Inventory.list_people(), params: @blank, error: nil)}
+  end
+
+  def handle_event("close", _params, socket), do: {:noreply, assign(socket, :open?, false)}
+
+  def handle_event("change", %{"discovery" => params}, socket) do
+    {:noreply, assign(socket, params: Map.merge(@blank, params), error: nil)}
+  end
+
+  def handle_event("save", %{"discovery" => params}, socket) do
+    domain = socket.assigns.domain
+
+    with :ok <- authorize(socket),
+         {:ok, _note} <- Inventory.record_discovery(domain, params, actor: actor(socket)) do
+      send(self(), {:domain_updated, Domains.get_domain_with_preloads!(domain.id)})
+      {:noreply, socket |> assign(:open?, false) |> reload()}
+    else
+      {:error, reason} ->
+        {:noreply, assign(socket, params: Map.merge(@blank, params), error: message(reason))}
+    end
+  end
+
+  def handle_event("confirm", %{"id" => id}, socket) do
+    change_note(socket, id, &Inventory.confirm_discovery_note(&1, actor: actor(socket)))
+  end
+
+  def handle_event("delete", %{"id" => id}, socket) do
+    change_note(socket, id, &Inventory.delete_discovery_note(&1, actor: actor(socket)))
+  end
+
+  # Only notes of this domain can be changed, whatever id the client sends.
+  defp change_note(socket, id, fun) do
+    note = Enum.find(socket.assigns.notes, &(to_string(&1.id) == id))
+
+    with :ok <- authorize(socket),
+         false <- is_nil(note),
+         {:error, _} <- normalize(fun.(note)) do
+      send(self(), {:put_flash, :error, "The note could not be changed."})
+    end
+
+    {:noreply, reload(socket)}
+  end
+
+  defp normalize(:ok), do: :ok
+  defp normalize({:ok, _}), do: :ok
+  defp normalize(error), do: error
+
+  defp authorize(%{assigns: %{can_record?: true}}), do: :ok
+  defp authorize(_socket), do: {:error, :forbidden}
+
+  defp reload(socket) do
+    assign(socket, :notes, Inventory.list_discovery_notes_for_domain(socket.assigns.domain.id))
+  end
+
+  defp actor(socket), do: socket.assigns.current_scope.user
+
+  defp message(:empty), do: "Name an application or write down what you know."
+  defp message(:invalid_name), do: "The name needs at least one Latin letter or digit."
+  defp message(:forbidden), do: "You don't have permission to record this."
+
+  defp message({:application_exists, app}) do
+    "An application called \"#{app.name}\" already exists. If it is the same one, attach it under Ownership & governance; if not, use a more specific name."
+  end
+
+  defp message(_), do: "This could not be saved."
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <div id={@id}>
+      <RavnerWeb.DS.card class="p-6">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <RavnerWeb.DS.panel_title>What runs here?</RavnerWeb.DS.panel_title>
+            <p class="mt-1 text-sm text-(--muted)">
+              The application behind {@domain.name}, and who told us.
+            </p>
+          </div>
+          <RavnerWeb.DS.button
+            :if={@can_record? && !@open?}
+            id="discovery-open"
+            size={:sm}
+            phx-click="open"
+            phx-target={@myself}
+          >
+            <.icon name="hero-plus" class="size-3.5" /> Add what you know
+          </RavnerWeb.DS.button>
+        </div>
+
+        <ul :if={@applications != []} id="discovery-applications" class="mt-4 flex flex-col gap-2">
+          <li :for={app <- @applications} class="flex flex-wrap items-center gap-2 text-sm">
+            <RavnerWeb.DS.text_link
+              navigate={~p"/ownership/applications/#{app.id}"}
+              class="font-semibold"
+            >
+              {app.name}
+            </RavnerWeb.DS.text_link>
+            <RavnerWeb.DS.tag>
+              {if app.app_type == "unknown", do: "type not known", else: app.app_type}
+            </RavnerWeb.DS.tag>
+            <% certainty = application_certainty(@notes, app.id) %>
+            <RavnerWeb.DS.status_badge tone={certainty_tone(certainty)}>
+              {certainty_label(certainty)}
+            </RavnerWeb.DS.status_badge>
+          </li>
+        </ul>
+        <p :if={@applications == []} class="mt-4 text-sm text-(--muted)">
+          Nobody has named an application here yet.
+        </p>
+
+        <form
+          :if={@open?}
+          id="discovery-form"
+          phx-change="change"
+          phx-submit="save"
+          phx-target={@myself}
+          class="mt-5 flex flex-col gap-4 border-t border-(--border) pt-5"
+        >
+          <div class="grid gap-4 md:grid-cols-2">
+            <RavnerWeb.DS.field
+              label="Application"
+              for="discovery-application"
+              hint="Leave empty if nobody knows"
+            >
+              <input
+                id="discovery-application"
+                type="text"
+                name="discovery[application_name]"
+                value={@params["application_name"]}
+                maxlength="255"
+                autocomplete="off"
+                placeholder="e.g. Partner portal"
+                class="input-line"
+              />
+            </RavnerWeb.DS.field>
+            <RavnerWeb.DS.select
+              id="discovery-type"
+              name="discovery[app_type]"
+              label="Type"
+              value={@params["app_type"]}
+              options={ApplicationOptions.app_types()}
+            />
+          </div>
+
+          <RavnerWeb.DS.field label="What do you know?" for="discovery-body">
+            <textarea
+              id="discovery-body"
+              name="discovery[body]"
+              rows="3"
+              placeholder="What it does, who built it, who still remembers it"
+              class="input-line py-2"
+            >{@params["body"]}</textarea>
+          </RavnerWeb.DS.field>
+
+          <div class="grid gap-4 md:grid-cols-2">
+            <RavnerWeb.DS.field
+              label="Who says so?"
+              for="discovery-source"
+              hint="Any name, also outside the directory"
+            >
+              <input
+                id="discovery-source"
+                type="text"
+                name="discovery[source]"
+                value={@params["source"]}
+                list="discovery-people"
+                maxlength="255"
+                autocomplete="off"
+                class="input-line"
+              />
+              <datalist id="discovery-people">
+                <option :for={p <- @people} value={Inventory.discovery_person_label(p)}></option>
+              </datalist>
+            </RavnerWeb.DS.field>
+            <RavnerWeb.DS.select
+              id="discovery-certainty"
+              name="discovery[certainty]"
+              label="How certain is it?"
+              value={@params["certainty"]}
+              options={[{"Assumed", "assumed"}, {"Confirmed", "confirmed"}]}
+            />
+          </div>
+
+          <p :if={@error} id="discovery-error" role="alert" class="text-sm text-(--danger)">
+            {@error}
+          </p>
+
+          <RavnerWeb.DS.form_actions>
+            <RavnerWeb.DS.button phx-click="close" phx-target={@myself}>Cancel</RavnerWeb.DS.button>
+            <RavnerWeb.DS.button type="submit" variant={:primary} id="discovery-save">
+              Save
+            </RavnerWeb.DS.button>
+          </RavnerWeb.DS.form_actions>
+        </form>
+
+        <div :if={@notes != []} class="mt-4 border-t border-(--border)">
+          <.discovery_notes notes={@notes}>
+            <:actions :let={note}>
+              <RavnerWeb.DS.button
+                :if={@can_record? && note.certainty == "assumed"}
+                id={"discovery-confirm-#{note.id}"}
+                size={:xs}
+                phx-click="confirm"
+                phx-value-id={note.id}
+                phx-target={@myself}
+              >
+                Confirm
+              </RavnerWeb.DS.button>
+              <RavnerWeb.DS.button
+                :if={@can_record?}
+                id={"discovery-delete-#{note.id}"}
+                size={:xs}
+                phx-click="delete"
+                phx-value-id={note.id}
+                phx-target={@myself}
+                data-confirm="Remove this note? The application stays."
+              >
+                Remove
+              </RavnerWeb.DS.button>
+            </:actions>
+          </.discovery_notes>
+        </div>
+      </RavnerWeb.DS.card>
+    </div>
+    """
+  end
+end

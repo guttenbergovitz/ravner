@@ -53,17 +53,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
             <.input
               field={@app_edit_form[:app_type]}
               type="select"
-              options={[
-                {"Website", "website"},
-                {"Storefront", "storefront"},
-                {"API / Backend", "api"},
-                {"CMS", "cms"},
-                {"CRM", "crm"},
-                {"PIM", "pim"},
-                {"ERP", "erp"},
-                {"Integration Hub", "integration_hub"},
-                {"Portal", "portal"}
-              ]}
+              options={RavnerWeb.ApplicationOptions.app_types()}
               class="w-full text-xs font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
             />
           </div>
@@ -74,12 +64,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
             <.input
               field={@app_edit_form[:criticality]}
               type="select"
-              options={[
-                {"Mission Critical", "mission_critical"},
-                {"Tier 1", "tier_1"},
-                {"Operational", "operational"},
-                {"Internal", "internal"}
-              ]}
+              options={RavnerWeb.ApplicationOptions.criticalities()}
               class="w-full text-xs font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
             />
           </div>
@@ -93,12 +78,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
             <.input
               field={@app_edit_form[:lifecycle_state]}
               type="select"
-              options={[
-                {"Active", "active"},
-                {"Deprecated", "deprecated"},
-                {"Under Migration", "under_migration"},
-                {"Decommissioned", "decommissioned"}
-              ]}
+              options={RavnerWeb.ApplicationOptions.lifecycle_states()}
               class="w-full text-xs font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
             />
           </div>
@@ -128,12 +108,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
             <.input
               field={@app_edit_form[:code_custody]}
               type="select"
-              options={[
-                {"Internal (In-House Git)", "internal"},
-                {"External Agency (No Internal Repo)", "agency"},
-                {"Vendor / SaaS", "vendor"},
-                {"Unknown", "unknown"}
-              ]}
+              options={RavnerWeb.ApplicationOptions.code_custodies()}
               class="w-full text-xs font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
             />
           </div>
@@ -144,11 +119,7 @@ defmodule RavnerWeb.Components.ApplicationModals do
             <.input
               field={@app_edit_form[:documentation_status]}
               type="select"
-              options={[
-                {"Documented", "documented"},
-                {"Partial", "partial"},
-                {"Undocumented", "undocumented"}
-              ]}
+              options={RavnerWeb.ApplicationOptions.documentation_statuses()}
               class="w-full text-xs font-normal px-3 py-2 border border-(--border) bg-(--surface) rounded-md"
             />
           </div>

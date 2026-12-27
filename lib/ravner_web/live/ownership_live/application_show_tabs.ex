@@ -249,10 +249,21 @@ defmodule RavnerWeb.OwnershipLive.ApplicationShowTabs do
   @doc "Renders the application Overview tab (hosting, network, compliance notes, documentation links)."
   attr :app, :map, required: true
   attr :can_manage?, :boolean, default: false
+  attr :discovery_notes, :list, default: []
 
   def overview_tab(assigns) do
     ~H"""
     <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <RavnerWeb.DS.panel
+        :if={@discovery_notes != []}
+        id="app-discovery-notes"
+        title="What people told us"
+        eyebrow="Discovery"
+        class="md:col-span-2"
+      >
+        <RavnerWeb.DiscoveryComponents.discovery_notes notes={@discovery_notes} />
+      </RavnerWeb.DS.panel>
+
       <RavnerWeb.DS.panel title="Infrastructure and hosting" eyebrow="Node">
         <%= if @app.hosting_environment do %>
           <RavnerWeb.DS.definition_list>
