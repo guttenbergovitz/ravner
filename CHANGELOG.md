@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **ash** 3.43.0 and **ash_json_api** 1.9.0, for CVE-2026-147785 and CVE-2026-154051.
+
 ### Changed
 
 - **Compliance Readiness is now Technical evidence.** The page says what was checked, what each check does not show and which areas Ravner does not check at all. The overall readiness percentage is gone, and results read "No issues found", "Attention", "Problem" or "Not checked" in place of pass and fail. The audit pack export follows.
