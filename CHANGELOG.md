@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **ash** 3.43.0 and **ash_json_api** 1.9.0, for CVE-2026-147785 and CVE-2026-154051.
 
+### Added
+
+- **Mail spoofing checks:** the light scan reports missing or permissive SPF and DMARC on apex domains, under "TLS, Headers & Mail". Severity counts on domain pages can rise.
+- **security.txt:** an apex domain whose site answers and publishes none gets an info finding.
+- Two checks on the Technical evidence page for the above. Neither affects the risk score.
+
 ### Changed
 
 - **Compliance Readiness is now Technical evidence.** The page says what was checked, what each check does not show and which areas Ravner does not check at all. The overall readiness percentage is gone, and results read "No issues found", "Attention", "Problem" or "Not checked" in place of pass and fail. The audit pack export follows.

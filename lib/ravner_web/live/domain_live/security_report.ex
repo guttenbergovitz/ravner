@@ -511,7 +511,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
               phx-click="set_tab"
               phx-value-tab="tls_headers"
             >
-              TLS & Security Headers
+              TLS, Headers & Mail
               <RavnerWeb.DS.tag>{length(@tls_header_findings)}</RavnerWeb.DS.tag>
             </RavnerWeb.DS.tab>
             <RavnerWeb.DS.tab
@@ -1141,7 +1141,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
   defp tls_header_finding?(finding) do
     detail = finding.detail || %{}
 
-    detail["source"] in ["tls_audit", "headers_audit"] or
+    detail["source"] in ["tls_audit", "headers_audit", "mail_audit", "security_txt"] or
       detail["header"] != nil or
       detail["protocol"] != nil
   end
@@ -1179,7 +1179,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
         detail["category"] || "Exposure"
 
       tls_header_finding?(finding) ->
-        if detail["source"] == "tls_audit", do: "TLS", else: "Header"
+        configuration_label(detail["source"])
 
       port_finding?(finding) ->
         "Port"
@@ -1191,6 +1191,11 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
         nil
     end
   end
+
+  defp configuration_label("tls_audit"), do: "TLS"
+  defp configuration_label("mail_audit"), do: "Mail"
+  defp configuration_label("security_txt"), do: "Policy"
+  defp configuration_label(_), do: "Header"
 
   defp scan_tool_title("light_scan"), do: "Lightweight Scan"
   defp scan_tool_title("repo_sca"), do: "Repository Dependency Scan (SCA)"

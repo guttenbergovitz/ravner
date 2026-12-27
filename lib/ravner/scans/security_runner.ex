@@ -267,8 +267,16 @@ defmodule Ravner.Scans.SecurityRunner do
          :ok <- check_deadline(deadline),
          {:ok, open_ports, port_findings, port_phase} <-
            light_phase_port_probe(scan, domain_name, probe_metadata, liveview_pid) do
+      apex? = apex_domain?(scan.domain_id)
+      {mail_findings, mail_phase} = light_phase_mail(apex?, domain_name)
+
+      {disclosure_findings, disclosure_phase} =
+        disclosure_check(apex?, target_url, curated_findings, http_phase, curated_phase)
+
       all_findings =
-        port_findings ++ cve_findings ++ curated_findings ++ tls_header_findings
+        port_findings ++
+          cve_findings ++
+          curated_findings ++ tls_header_findings ++ mail_findings ++ disclosure_findings
 
       metadata_attrs =
         probe_metadata
@@ -278,7 +286,11 @@ defmodule Ravner.Scans.SecurityRunner do
 
       persist_metadata(scan.domain_id, metadata_attrs)
 
-      coverage = light_coverage(http_phase, cve_phase, curated_phase, tls_phase, port_phase)
+      coverage =
+        http_phase
+        |> light_coverage(cve_phase, curated_phase, tls_phase, port_phase)
+        |> put_phase("mail", mail_phase)
+        |> put_phase("security_txt", disclosure_phase)
 
       summary_parts =
         [
@@ -306,6 +318,12 @@ defmodule Ravner.Scans.SecurityRunner do
             do: "#{length(tls_header_findings)} TLS/header issues",
             else: nil
           ),
+          if(mail_phase && mail_phase["status"] != "ok",
+            do: "mail records #{mail_phase["status"]}",
+            else: nil
+          ),
+          if(mail_findings != [], do: "#{length(mail_findings)} mail record issues", else: nil),
+          if(disclosure_findings != [], do: "no security.txt", else: nil),
           "#{length(open_ports)} ports"
         ]
         |> Enum.reject(&is_nil/1)
@@ -324,6 +342,47 @@ defmodule Ravner.Scans.SecurityRunner do
         fail_scan(scan, reason, liveview_pid)
     end
   end
+
+  # Mail records and security.txt are judged on apex domains only: subdomains inherit DMARC
+  # from the apex, and reporting each of them would bury the real findings.
+  defp apex_domain?(domain_id) do
+    match?(%{type: :domain}, Ravner.Repo.get(Ravner.Domains.Domain, domain_id))
+  end
+
+  defp light_phase_mail(false, _domain_name), do: {[], nil}
+
+  defp light_phase_mail(true, domain_name) do
+    Ravner.ActivityLog.emit(:step, "Security (light) — Checking SPF and DMARC…")
+
+    case Ravner.Scans.MailAudit.audit(domain_name) do
+      {:ok, findings} -> {findings, %{"status" => "ok"}}
+      {:error, reason} -> {[], %{"status" => "error", "reason" => reason}}
+    end
+  end
+
+  # A missing file is only known when the site answered and every probe ran.
+  defp disclosure_check(true, target_url, curated, %{"status" => "ok"}, %{"status" => "ok"}) do
+    published? = Enum.any?(curated, &(&1.detail["path"] == "/.well-known/security.txt"))
+
+    findings =
+      if published?,
+        do: [],
+        else: [
+          %{
+            severity: "info",
+            title: "No security.txt published",
+            target: target_url,
+            detail: %{"source" => "security_txt"}
+          }
+        ]
+
+    {findings, %{"status" => "ok"}}
+  end
+
+  defp disclosure_check(_apex?, _url, _curated, _http, _probes), do: {[], nil}
+
+  defp put_phase(coverage, _name, nil), do: coverage
+  defp put_phase(coverage, name, phase), do: put_in(coverage, ["phases", name], phase)
 
   defp light_phase_http_probe(scan, domain_name, liveview_pid) do
     Ravner.ActivityLog.emit(:step, "Security (light) — HTTP probe #{domain_name}…")

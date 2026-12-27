@@ -243,7 +243,7 @@ defmodule Ravner.Governance.RiskScore do
 
   defp vuln_findings(findings) do
     Enum.reject(findings, fn f ->
-      (f.detail || %{})["source"] in ["tls_audit", "headers_audit", "port_probe", "repo_secrets"]
+      (f.detail || %{})["source"] in ~w(tls_audit headers_audit port_probe repo_secrets mail_audit security_txt)
     end)
   end
 

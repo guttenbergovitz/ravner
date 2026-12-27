@@ -91,6 +91,10 @@ defmodule Ravner.Governance.ComplianceEvaluator do
   # What each check does not tell you, keyed by control id.
   @limits %{
     "asset_inventory" => "Only what was entered or discovered. Assets nobody added are missing.",
+    "mail_spoofing" =>
+      "DNS records of apex domains only. Not DKIM, and not how your mail server treats incoming mail.",
+    "disclosure_channel" =>
+      "That a contact is published, not that reports are handled. A blocked request looks like a missing file.",
     "critical_app_owners" => "That an owner is recorded, not that they act on it.",
     "ssl_hygiene" =>
       "Certificates of primary domains only. Not encryption of stored data or internal traffic.",
@@ -205,6 +209,8 @@ defmodule Ravner.Governance.ComplianceEvaluator do
     snapshots = RiskSnapshots.list_recent_snapshots(14)
     repo_evidence = RepositoryEvidence.summary()
 
+    external = SecurityScans.external_check_results()
+
     _ = RiskExceptions.expire_overdue_exceptions()
     all_exceptions = RiskExceptions.list_risk_exceptions()
 
@@ -212,6 +218,8 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       eval_inventory_classification(triage, any_assets?(apps, repo_stats)),
       eval_critical_app_owners(apps),
       eval_ssl_hygiene(stats.ssl),
+      eval_mail_spoofing(external),
+      eval_disclosure_channel(external),
       eval_vulnerability_remediation(sec, repo_stats, orphan),
       eval_secret_leakage(repo_stats),
       eval_sbom_coverage(repo_evidence),
@@ -331,6 +339,65 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       remediate_label: "Triage SSL",
       remediate_href: "/admin/certificates?status=attention"
     }
+  end
+
+  defp eval_mail_spoofing(results) do
+    checked = Enum.filter(results, & &1.mail_checked?)
+    affected = Enum.filter(checked, &(&1.mail != []))
+    serious? = Enum.any?(affected, fn r -> Enum.any?(r.mail, &(&1.severity != "low")) end)
+
+    %{
+      id: "mail_spoofing",
+      pillar: "Cryptography & Transport",
+      title: "Protection Against E-mail Spoofing (SPF, DMARC)",
+      frameworks: %{iso27001: "A.5.14", nis2: "Art. 21(2)(g)", dora: nil},
+      status: external_status(results, checked, affected, serious?),
+      evidence:
+        "#{length(affected)} of #{length(checked)} checked apex domain(s) with SPF or DMARC issues; " <>
+          "#{length(results) - length(checked)} not checked.",
+      items: external_items(affected, &Enum.map_join(&1.mail, ", ", fn f -> f.title end)),
+      remediate_label: "Inspect Domains",
+      remediate_href: "/dashboard"
+    }
+  end
+
+  defp eval_disclosure_channel(results) do
+    checked = Enum.filter(results, & &1.disclosure_checked?)
+    affected = Enum.filter(checked, & &1.disclosure_missing?)
+
+    %{
+      id: "disclosure_channel",
+      pillar: "Vulnerability Management",
+      title: "Vulnerability Disclosure Contact (security.txt)",
+      frameworks: %{iso27001: "A.8.8", nis2: "Art. 21(2)(e)", dora: nil},
+      status: external_status(results, checked, affected, false),
+      evidence:
+        "#{length(affected)} of #{length(checked)} checked apex domain(s) publish no security.txt; " <>
+          "#{length(results) - length(checked)} not checked.",
+      items: external_items(affected, fn _ -> "No security.txt" end),
+      remediate_label: "Inspect Domains",
+      remediate_href: "/dashboard"
+    }
+  end
+
+  defp external_status(_results, [], _affected, _serious?), do: :not_assessed
+  defp external_status(_results, _checked, _affected, true), do: :fail
+
+  defp external_status(results, checked, affected, false) do
+    if affected == [] and length(checked) == length(results), do: :pass, else: :partial
+  end
+
+  defp external_items(affected, detail) do
+    affected
+    |> Enum.take(10)
+    |> Enum.map(
+      &%{
+        label: &1.name,
+        detail: detail.(&1),
+        href: "/domains/#{&1.id}/security",
+        accept_risk_href: nil
+      }
+    )
   end
 
   defp eval_vulnerability_remediation(sec, repo_stats, orphan) do

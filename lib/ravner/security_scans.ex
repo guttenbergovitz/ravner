@@ -738,6 +738,8 @@ defmodule Ravner.SecurityScans do
     "headers_audit" => "tls_headers",
     "port_probe" => "port_probe",
     "curated_probes" => "curated_probes",
+    "mail_audit" => "mail",
+    "security_txt" => "security_txt",
     "katana" => "http_probe",
     "naabu" => "naabu"
   }
@@ -778,6 +780,32 @@ defmodule Ravner.SecurityScans do
   end
 
   defp measured_phases(_scan), do: %{}
+
+  @doc """
+  Mail record and security.txt results of every scannable apex domain. A domain counts as
+  checked only when a scan actually ran that check.
+  """
+  @spec external_check_results() :: [map()]
+  def external_check_results do
+    Domain
+    |> where([d], d.type == :domain and d.lifecycle_state in ^Domain.scannable_states())
+    |> order_by([d], asc: d.name)
+    |> select([d], {d.id, d.name})
+    |> Repo.all()
+    |> Enum.map(fn {id, name} ->
+      phases = id |> phase_sources_for_domain() |> Enum.map(&elem(&1, 0))
+      by_source = id |> surface_findings_for_domain() |> Enum.group_by(& &1.detail["source"])
+
+      %{
+        id: id,
+        name: name,
+        mail_checked?: "mail" in phases,
+        mail: Map.get(by_source, "mail_audit", []),
+        disclosure_checked?: "security_txt" in phases,
+        disclosure_missing?: Map.has_key?(by_source, "security_txt")
+      }
+    end)
+  end
 
   @doc """
   Findings shown on the security posture card: merged surface results plus repository

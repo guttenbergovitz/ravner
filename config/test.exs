@@ -91,3 +91,5 @@ config :ravner, :npm_license_registry, false
 # Endpoint tests exercise API and /metrics without tokens. Explicit opt-in;
 # RavnerWeb.Plugs.AuthFailClosedTest turns it off to check the default.
 config :ravner, :allow_unauthenticated_dev, true
+
+config :ravner, :mail_txt_resolver, Ravner.CleanMailDns

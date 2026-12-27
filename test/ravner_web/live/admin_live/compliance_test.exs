@@ -35,9 +35,9 @@ defmodule RavnerWeb.AdminLive.ComplianceTest do
       assert by_id["asset_inventory"].nis2 == "Art. 21(2)(a), (i)"
     end
 
-    test "evaluates all 16 controls and filters by framework" do
+    test "evaluates all 18 controls and filters by framework" do
       all_eval = ComplianceEvaluator.evaluate()
-      assert length(all_eval.controls) == 16
+      assert length(all_eval.controls) == 18
       refute Map.has_key?(all_eval, :overall_score)
 
       iso_eval = ComplianceEvaluator.evaluate("iso27001")
@@ -152,7 +152,7 @@ defmodule RavnerWeb.AdminLive.ComplianceTest do
     end
 
     test "unassessed frameworks stay included in the all view" do
-      assert ComplianceEvaluator.evaluate("all").controls |> length() == 16
+      assert ComplianceEvaluator.evaluate("all").controls |> length() == 18
     end
 
     test "all frameworks out of scope leaves no controls in the all view" do
