@@ -17,6 +17,12 @@ See also: [ADR 0014: Configurable Notification Routing, Encrypted Multi-Channel 
 
 Connected rules start switched off. The first recording of a domain or repository announces nothing. Project- and brand-scoped channels (`Ravner.Notifications.Channel`) described below are not implemented.
 
+### Connecting a service
+
+`/admin/settings/connections` lists every service and leads through connecting it. `Ravner.Integrations.Connections.Catalogue` describes what each one needs; add a service there and in the module that sends. The wizard tests values before they are saved and does not keep secrets in the page state. The older forms (delivery channels, ticketing) write the same settings.
+
+A complete set saved in the interface comes before the server configuration (`SMTP_*`, `UPTIME_SMS_ADAPTER`, `TWILIO_*`, `AWS_*`).
+
 ## 1. Architecture Overview (Stop Line Split)
 
 - **Governance Layer (Ash + `VersionActor`)**:

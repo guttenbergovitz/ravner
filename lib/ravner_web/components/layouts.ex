@@ -469,6 +469,12 @@ defmodule RavnerWeb.Layouts do
             do: [
               item("nav-settings", "Settings", "/admin/settings", "hero-adjustments-horizontal"),
               item(
+                "nav-connections",
+                "Connections",
+                "/admin/settings/connections",
+                "hero-link"
+              ),
+              item(
                 "nav-delivery-settings",
                 "Delivery channels",
                 "/admin/settings/delivery",

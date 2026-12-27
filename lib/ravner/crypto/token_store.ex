@@ -149,6 +149,10 @@ defmodule Ravner.Crypto.TokenStore do
     end
   end
 
+  @doc "Whether a token saved now would be encrypted."
+  @spec key_ready?() :: boolean()
+  def key_ready?, do: key_state() == :ok
+
   @spec status() :: status()
   def status do
     with_token =

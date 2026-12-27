@@ -67,6 +67,44 @@ defmodule Ravner.Integrations.IssueTracker do
     end
   end
 
+  @doc "Checks the account and that it sees the project or repository. Creates nothing."
+  @spec test_connection(String.t(), map()) :: {:ok, String.t()} | {:error, term()}
+  def test_connection("jira", values) do
+    auth = {:basic, "#{values["email"]}:#{values["api_token"]}"}
+    project = values["project_key"]
+    get = &test_get("#{values["base_url"]}/rest/api/3/#{&1}", auth)
+
+    # Jira shows some projects to anybody, so the project alone does not prove the token.
+    with {:ok, _} <- get.("myself"),
+         {:ok, body} <- get.("project/#{URI.encode(project, &URI.char_unreserved?/1)}") do
+      {:ok, "The account can see the project #{body["name"] || project}."}
+    end
+  end
+
+  def test_connection("github_issues", values) do
+    repo = values["default_repo"]
+    auth = {:bearer, values["token"]}
+
+    with {:ok, _} <- test_get("https://api.github.com/user", auth),
+         {:ok, body} <- test_get("https://api.github.com/repos/#{repo}", auth) do
+      if body["has_issues"] == false,
+        do: {:error, "Issues are switched off in #{repo}."},
+        else: {:ok, "The token can see #{repo}."}
+    end
+  end
+
+  defp test_get(url, auth) do
+    # No redirects: the credentials are for this address only.
+    Req.new(url: url, auth: auth, receive_timeout: @timeout_ms, retry: false, redirect: false)
+    |> Req.merge(Application.get_env(:ravner, :issue_tracker_req_options, []))
+    |> Req.get()
+    |> case do
+      {:ok, %{status: 200, body: body}} when is_map(body) -> {:ok, body}
+      {:ok, %{status: status}} -> {:error, {:http_error, status}}
+      {:error, reason} -> {:error, reason}
+    end
+  end
+
   defp dispatch_create("jira", attrs, opts) do
     status = DeliverySettings.issue_tracker_status().jira
     token = DeliverySettings.get("jira_api_token")

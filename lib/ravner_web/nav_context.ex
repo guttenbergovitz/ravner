@@ -109,6 +109,12 @@ defmodule RavnerWeb.NavContext do
       key: :integrations,
       title: "Integrations & keys",
       links: [
+        %{
+          label: "Connections",
+          path: "/admin/settings/connections",
+          icon: "hero-link",
+          admin_only: true
+        },
         %{label: "Scanners & VCS keys", path: "/admin/settings", icon: "hero-wrench-screwdriver"},
         %{
           label: "Single sign-on (OIDC)",

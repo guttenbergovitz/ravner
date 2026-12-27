@@ -230,6 +230,8 @@ defmodule RavnerWeb.Router do
       live("/invites", AdminLive.Invites, :index)
       live("/invites/new", AdminLive.Invites, :new)
       live("/settings", AdminLive.Settings, :index)
+      live("/settings/connections", AdminLive.Connections, :index)
+      live("/settings/connections/:id", AdminLive.ConnectionWizard, :edit)
       live("/settings/sso", AdminLive.SsoSettings, :index)
       live("/settings/ticketing", AdminLive.TicketingSettings, :index)
       live("/settings/delivery", AdminLive.DeliverySettings, :index)

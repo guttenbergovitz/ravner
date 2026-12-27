@@ -60,6 +60,7 @@ defmodule Ravner do
       Governance.VersionActor,
       Governance.Impersonation,
       Workers.WeeklyExecutiveDigestWorker,
+      Integrations.Connections,
       Integrations.ExternalTicket,
       Integrations.IssueTracker,
       Integrations.VCS,

@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Answers from the source:** the person named as the source of an assumption can confirm it or say it is not true, on the Discovery page and without editor rights. A denied assumption becomes an open question again.
 - **Answer by link:** an editor can create a link for one assumption and send it to somebody without an account, such as a contractor. The page shows the domain and the note and takes yes, no or a comment. A link works once, for 14 days, can be withdrawn, and only a hash of it is stored. Answers given this way are marked "by link", because the link is their only proof.
 - **Collect clues** on the Discovery page queues light checks for the listed domains that have no application and no check in the last 7 days: DNS records, one visit to the site and its certificate. It is not a vulnerability scan and does not look for subdomains.
+- **Connections** under System lists every outside service (e-mail, text messages, team chat, tickets, code repositories) with its state and the result of the last test. A wizard connects one in four steps: choose, details with a guide to the right token, a live test, save. A saved token is never sent to a changed address without being entered again.
 
 ### Changed
 
@@ -25,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- SMS credentials saved in the interface are used. Before, the page said saved while only the server configuration counted. **Check them before you upgrade:** a complete set saved earlier takes effect now.
+- Login and uptime e-mails use the sender address saved in the interface, like all other messages. Without one, all messages use the address set on the server.
+- The SMTP account set on the server is no longer sent to a different mail server entered in the interface.
+- A failed Teams, Slack or Discord message no longer writes the secret webhook address to the log, and logged form parameters hide tokens and keys.
 - Links for invitations, sign-in, password reset and e-mail confirmation no longer appear in the request log. Such a link works until it is used or expires, so anybody who could read the log could use it.
 - The domain's technical overview showed "None" for applications linked under Ownership & governance.
 - The application page has its Repositories tab back. The view was reachable only from the repository list.
