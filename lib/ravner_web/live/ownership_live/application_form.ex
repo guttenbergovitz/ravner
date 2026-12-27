@@ -75,6 +75,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationForm do
      |> assign(:repo_kinds, @repo_kinds)
      |> assign(:projects, Inventory.list_projects(scope: scope))
      |> assign(:people, Inventory.list_people(scope: scope))
+     |> assign(:organizations, Inventory.list_organizations(scope: scope))
      |> assign(:hosting_environments, Inventory.list_hosting_environments())
      |> assign(:network_accesses, Inventory.list_network_accesses())
      |> assign(:all_repositories, Inventory.list_all_repositories())
@@ -111,6 +112,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationForm do
       "project_id" => if(initial_project_id, do: to_string(initial_project_id), else: ""),
       "technical_owner_id" => "",
       "backup_contact_id" => "",
+      "maintainer_organization_id" => "",
       "hosting_environment_id" => "",
       "network_access_id" => ""
     }
@@ -155,6 +157,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationForm do
       "project_id" => id_to_string(app.project_id),
       "technical_owner_id" => id_to_string(app.technical_owner_id),
       "backup_contact_id" => id_to_string(app.backup_contact_id),
+      "maintainer_organization_id" => id_to_string(app.maintainer_organization_id),
       "hosting_environment_id" => id_to_string(app.hosting_environment_id),
       "network_access_id" => id_to_string(app.network_access_id)
     }
@@ -497,6 +500,7 @@ defmodule RavnerWeb.OwnershipLive.ApplicationForm do
       "project_id" => parse_int(params["project_id"]),
       "technical_owner_id" => parse_int(params["technical_owner_id"]),
       "backup_contact_id" => parse_int(params["backup_contact_id"]),
+      "maintainer_organization_id" => parse_int(params["maintainer_organization_id"]),
       "hosting_environment_id" => parse_int(params["hosting_environment_id"]),
       "network_access_id" => parse_int(params["network_access_id"])
     }

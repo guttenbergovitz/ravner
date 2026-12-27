@@ -106,4 +106,30 @@ defmodule RavnerWeb.DomainLive.DiscoveryCardTest do
              )
     end
   end
+
+  test "a contractor named on the domain is shown there, on the application and on its own page",
+       %{conn: conn, admin: admin, domain: domain} do
+    conn = log_in_user(conn, admin)
+    {:ok, view, _} = live(conn, ~p"/domains/#{domain.id}")
+    assert has_element?(view, "#discovery-owner", "not known yet")
+    view |> element("#discovery-open") |> render_click()
+
+    view
+    |> form("#discovery-form",
+      discovery: %{application_name: "Partner portal", maintainer: "Agency X"}
+    )
+    |> render_submit()
+
+    assert has_element?(view, "#discovery-applications", "Agency X")
+
+    [app] = Inventory.list_applications()
+    {:ok, app_view, _} = live(conn, ~p"/ownership/applications/#{app.id}")
+    assert has_element?(app_view, "#app-maintainer-company", "Agency X")
+    assert has_element?(app_view, "#app-owner-company", "Not known yet")
+
+    {:ok, org_view, _} =
+      live(conn, ~p"/ownership/organizations/#{app.maintainer_organization_id}?tab=maintains")
+
+    assert has_element?(org_view, "#org-maintained-applications", "Partner portal")
+  end
 end

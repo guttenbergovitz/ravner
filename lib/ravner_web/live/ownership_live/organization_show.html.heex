@@ -201,6 +201,13 @@
         Domains ({length(@domains)})
       </RavnerWeb.DS.tab>
       <RavnerWeb.DS.tab
+        id="org-tab-maintains"
+        active={@current_tab == "maintains"}
+        patch={~p"/ownership/organizations/#{@org.id}?tab=maintains"}
+      >
+        Maintains ({length(@maintained_apps)})
+      </RavnerWeb.DS.tab>
+      <RavnerWeb.DS.tab
         active={@current_tab == "audit"}
         patch={~p"/ownership/organizations/#{@org.id}?tab=audit"}
       >
@@ -366,6 +373,29 @@
                 </RavnerWeb.DS.list_row>
               </RavnerWeb.DS.card>
           <% end %>
+        <% @current_tab == "maintains" and @maintained_apps == [] -> %>
+          <RavnerWeb.DS.empty_block>
+            <p class="text-sm text-(--muted)">
+              No application names this company as the one that maintains it.
+            </p>
+          </RavnerWeb.DS.empty_block>
+        <% @current_tab == "maintains" -> %>
+          <RavnerWeb.DS.card
+            id="org-maintained-applications"
+            class="divide-y divide-(--border) overflow-hidden p-0"
+          >
+            <RavnerWeb.DS.list_row
+              :for={app <- @maintained_apps}
+              navigate={~p"/ownership/applications/#{app.id}"}
+              title={app.name}
+            >
+              <:meta>
+                {if app.domains == [],
+                  do: "No domain linked",
+                  else: Enum.map_join(app.domains, ", ", & &1.name)}
+              </:meta>
+            </RavnerWeb.DS.list_row>
+          </RavnerWeb.DS.card>
         <% @current_tab == "audit" -> %>
           <RavnerWeb.DS.section_header title="Company governance history" />
           <.governance_audit_trail

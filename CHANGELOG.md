@@ -10,17 +10,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **What runs here?** The domain page has one form for what people know: name the application, write down what you were told, who said it and whether it is assumed or confirmed. The application is created on the domain and in its project; a note alone is enough when nobody knows the application. Application pages show the same notes.
+- **Contractors:** an application names the company that maintains it, separately from the company and brand that own it. Name the company in "What runs here?" or on the application form; a name that is not in the directory is added as a contractor. Organization pages list what each company maintains.
+- **Discovery** under Ownership shows how much is known about each domain and the next question to ask, grouped by the person or company to ask. It can be narrowed to one step or one owning company.
 
 ### Changed
 
 - **New applications start as "not known yet"** for type, criticality and code custody, in the interface, API and MCP, where they used to start as website, operational and internal. Existing applications are unchanged, so their old defaults still look like facts.
-- The documentation check on the Technical evidence page leaves applications with unknown code custody out and says how many there are.
+- The documentation check on the Technical evidence page leaves applications with unknown code custody out and says how many there are. It includes applications maintained by a contractor or partner.
 - **Notification routing rules now send.** Secrets, critical and high dependency vulnerabilities, expiring certificates and new critical or high domain findings go to the owners and channels set on the routing page, once per new or returned problem. **These rules are switched off after the upgrade:** check "Who Gets Alerts" and enable them. Uptime and breach rules are marked as not active yet. Policy webhooks keep working.
 
 ### Fixed
 
 - The domain's technical overview showed "None" for applications linked under Ownership & governance.
 - The application page has its Repositories tab back. The view was reachable only from the repository list.
+- Asset triage listed only the first 25 domains, so unassigned domains further down the alphabet never appeared.
 - Quick edit of an application replaced values missing from its lists, such as Tier 2 criticality or hybrid custody, on save.
 
 ### Added

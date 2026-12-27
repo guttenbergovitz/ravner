@@ -152,4 +152,46 @@ defmodule Ravner.Inventory.DiscoveryTest do
     assert [%{application_id: nil, body: "Old shop runs here."}] =
              Inventory.list_discovery_notes_for_domain(ctx.domain.id)
   end
+
+  test "a contractor is added once and later answers fill in the same application", ctx do
+    record = &Inventory.record_discovery(ctx.domain, &1, actor: ctx.admin)
+
+    {:ok, first} = record.(%{"application_name" => "Portal", "app_type" => "portal"})
+    {:ok, second} = record.(%{"application_name" => "portal", "maintainer" => "Agency X"})
+    {:ok, _} = record.(%{"application_name" => "Portal", "maintainer" => "agency x"})
+
+    assert second.application_id == first.application_id
+    assert second.body == "Portal runs here. Agency X maintains it."
+    app = Inventory.get_application!(first.application_id)
+    assert %{app_type: "portal", maintainer_organization: %{type: :contractor} = agency} = app
+    assert length(Inventory.list_organizations()) == 2
+
+    # The owner is the company of the project, not the contractor.
+    assert [%{name: "Org"}] = Inventory.application_owners(app)
+
+    assert [%{id: id}] = Inventory.list_applications(maintainer_organization_id: agency.id)
+    assert id == app.id
+
+    {:ok, _} = Inventory.delete_organization(agency, actor: ctx.admin)
+    assert Inventory.get_application!(app.id).maintainer_organization_id == nil
+  end
+
+  test "a company needs an application and a usable name, and nothing is left behind", ctx do
+    record = &Inventory.record_discovery(ctx.domain, &1, actor: ctx.admin)
+
+    assert {:error, :maintainer_without_application} =
+             record.(%{"maintainer" => "Agency X", "body" => "x"})
+
+    assert {:error, :invalid_maintainer} =
+             record.(%{"application_name" => "Portal", "maintainer" => "!!!"})
+
+    assert {:error, _} =
+             record.(%{
+               "application_name" => "Portal",
+               "maintainer" => "Agency X",
+               "source" => String.duplicate("a", 300)
+             })
+
+    assert [%{name: "Org"}] = Inventory.list_organizations()
+  end
 end

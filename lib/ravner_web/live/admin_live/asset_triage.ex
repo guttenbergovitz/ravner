@@ -234,7 +234,7 @@ defmodule RavnerWeb.AdminLive.AssetTriage do
     |> apply_filters()
   end
 
-  defp fetch_items_for_tab(:domains), do: Domains.list_domains_filtered(per_page: 500).domains
+  defp fetch_items_for_tab(:domains), do: Domains.list_domains_filtered_all()
   defp fetch_items_for_tab(:projects), do: Inventory.list_projects()
   defp fetch_items_for_tab(:applications), do: Inventory.list_applications()
   defp fetch_items_for_tab(:repositories), do: Inventory.list_all_repositories()

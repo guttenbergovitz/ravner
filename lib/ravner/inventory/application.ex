@@ -68,7 +68,8 @@ defmodule Ravner.Inventory.Application do
         :hosting_environment_id,
         :network_access_id,
         :technical_owner_id,
-        :backup_contact_id
+        :backup_contact_id,
+        :maintainer_organization_id
       ])
     end
 
@@ -90,7 +91,8 @@ defmodule Ravner.Inventory.Application do
         :hosting_environment_id,
         :network_access_id,
         :technical_owner_id,
-        :backup_contact_id
+        :backup_contact_id,
+        :maintainer_organization_id
       ])
     end
 
@@ -151,6 +153,7 @@ defmodule Ravner.Inventory.Application do
     attribute(:network_access_id, :integer, public?: true)
     attribute(:technical_owner_id, :integer, public?: true)
     attribute(:backup_contact_id, :integer, public?: true)
+    attribute(:maintainer_organization_id, :integer, public?: true)
 
     create_timestamp(:inserted_at, type: :utc_datetime, public?: true)
     update_timestamp(:updated_at, type: :utc_datetime, public?: true)
@@ -181,6 +184,11 @@ defmodule Ravner.Inventory.Application do
       attribute_type: :integer,
       define_attribute?: false,
       source_attribute: :backup_contact_id
+
+    belongs_to :maintainer_organization, Ravner.Inventory.Organization,
+      attribute_type: :integer,
+      define_attribute?: false,
+      source_attribute: :maintainer_organization_id
 
     has_many :application_domains, Ravner.Inventory.ApplicationDomain
 
@@ -252,9 +260,11 @@ defmodule Ravner.Inventory.Application do
       :hosting_environment_id,
       :network_access_id,
       :technical_owner_id,
-      :backup_contact_id
+      :backup_contact_id,
+      :maintainer_organization_id
     ])
     |> validate_required([:name, :slug, :app_type])
     |> unique_constraint(:slug)
+    |> foreign_key_constraint(:maintainer_organization_id)
   end
 end

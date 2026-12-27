@@ -170,10 +170,11 @@ defmodule Ravner.Inventory.AshDomain do
         :project_id,
         :technical_owner_id,
         :backup_contact_id,
+        :maintainer_organization_id,
         :hosting_environment_id
       ],
       description:
-        "List enterprise applications with criticality, lifecycle state, technical owner, code custody, and documentation status"
+        "List enterprise applications with criticality, lifecycle state, technical owner, maintaining company, code custody, and documentation status"
     )
 
     tool(:get_application, Ravner.Inventory.Application, :read,
@@ -191,6 +192,7 @@ defmodule Ravner.Inventory.AshDomain do
         :project_id,
         :technical_owner_id,
         :backup_contact_id,
+        :maintainer_organization_id,
         :hosting_environment_id
       ],
       description: "Get enterprise application governance details by ID"

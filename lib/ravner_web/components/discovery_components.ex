@@ -42,6 +42,22 @@ defmodule RavnerWeb.DiscoveryComponents do
     """
   end
 
+  attr :organization, :any, required: true, doc: "Organization, nil or not loaded"
+
+  def maintained_by(assigns) do
+    ~H"""
+    <span :if={match?(%{id: _}, @organization)} class="text-xs text-(--muted)">
+      Maintained by
+      <RavnerWeb.DS.text_link navigate={
+        ~p"/ownership/organizations/#{@organization.id}?tab=maintains"
+      }>
+        {@organization.display_name || @organization.name}
+      </RavnerWeb.DS.text_link>
+      ({@organization.type})
+    </span>
+    """
+  end
+
   @doc "Certainty of the link between a domain and an application, from the notes naming it."
   def application_certainty(notes, application_id) do
     case for n <- notes, n.application_id == application_id, do: n.certainty do

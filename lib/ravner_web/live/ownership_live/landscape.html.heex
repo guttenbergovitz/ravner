@@ -246,7 +246,13 @@
                         </RavnerWeb.DS.status_badge>
                       <% end %>
                     </td>
-                    <td class="text-xs text-(--muted)">{app.code_custody || "internal"}</td>
+                    <td class="text-xs text-(--muted)">
+                      {app.code_custody || "internal"}
+                      <p :if={app.maintainer_organization} class="mt-0.5">
+                        {app.maintainer_organization.display_name ||
+                          app.maintainer_organization.name}
+                      </p>
+                    </td>
                     <td>
                       <RavnerWeb.DS.status_badge tone={doc_tone(app.documentation_status)}>
                         {app.documentation_status || "undocumented"}

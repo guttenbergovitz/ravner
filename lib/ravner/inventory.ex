@@ -725,6 +725,9 @@ defmodule Ravner.Inventory do
   @spec get_application!(integer() | String.t()) :: Application.t()
   defdelegate get_application!(id), to: Architecture
 
+  @spec application_owners(Application.t()) :: [Organization.t()]
+  defdelegate application_owners(app), to: Architecture
+
   @spec create_application(map(), keyword()) ::
           {:ok, Application.t()} | {:error, Ecto.Changeset.t() | atom()}
   defdelegate create_application(attrs \\ %{}, opts \\ []), to: Architecture

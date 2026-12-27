@@ -13,6 +13,16 @@ defmodule RavnerWeb.AdminLive.AssetTriageTest do
   end
 
   describe "/admin/triage LiveView" do
+    test "lists every domain, not only the first page", %{conn: conn, admin: admin} do
+      for n <- 1..30 do
+        name = "page#{String.pad_leading(to_string(n), 2, "0")}.example.com"
+        {:ok, _} = Domains.create_domain(%{name: name}, actor: admin)
+      end
+
+      {:ok, _view, html} = live(conn, ~p"/admin/triage")
+      assert html =~ "page30.example.com"
+    end
+
     test "filters domains with wildcard, selects all filtered, and bulk-assigns project and application",
          %{conn: conn, admin: admin} do
       opts = [actor: admin]

@@ -178,6 +178,7 @@ defmodule RavnerWeb.Router do
 
       # Ownership hierarchy views (read-only, all authenticated users)
       live("/ownership", OwnershipLive.Index, :index)
+      live("/ownership/discovery", OwnershipLive.Discovery, :index)
       live("/ownership/delivery", OwnershipLive.Delivery, :index)
       live("/ownership/landscape", OwnershipLive.Landscape, :index)
       live("/ownership/applications/:id", OwnershipLive.ApplicationShow, :show)

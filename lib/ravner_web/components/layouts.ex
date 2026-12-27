@@ -379,6 +379,7 @@ defmodule RavnerWeb.Layouts do
         icon: "hero-user-group",
         items: [
           item("nav-ownership", "Brands & organizations", "/ownership", "hero-building-office"),
+          item("nav-discovery", "Discovery", "/ownership/discovery", "hero-map"),
           item(
             "nav-applications",
             "Applications",

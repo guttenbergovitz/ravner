@@ -24,6 +24,7 @@ defmodule RavnerWeb.NavContext do
       title: "Ownership",
       links: [
         %{label: "Overview", path: "/ownership", icon: "hero-squares-2x2"},
+        %{label: "Discovery", path: "/ownership/discovery", icon: "hero-map"},
         %{
           label: "Landscape",
           path: "/ownership/landscape",

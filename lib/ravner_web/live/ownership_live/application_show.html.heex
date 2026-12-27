@@ -100,6 +100,36 @@
           </RavnerWeb.DS.text_link>
         </p>
       </div>
+      <div id="app-owner-company" class="min-w-0">
+        <p class="text-xs text-(--muted)">Owned by</p>
+        <p class="mt-0.5 flex flex-wrap items-center gap-x-3 text-sm">
+          <% owners = Inventory.application_owners(@app) %>
+          <span :if={owners == []} class="text-(--muted)">Not known yet</span>
+          <span :for={org <- owners}>
+            <RavnerWeb.DS.text_link navigate={~p"/ownership/organizations/#{org.id}"}>
+              {org.display_name || org.name}
+            </RavnerWeb.DS.text_link>
+            <span :if={match?(%{id: _}, org.brand)} class="text-xs text-(--muted)">
+              {org.brand.display_name || org.brand.name}
+            </span>
+          </span>
+        </p>
+      </div>
+      <div id="app-maintainer-company" class="min-w-0">
+        <p class="text-xs text-(--muted)">Maintained by</p>
+        <p class="mt-0.5 flex flex-wrap items-center gap-2 text-sm">
+          <%= if @app.maintainer_organization do %>
+            <RavnerWeb.DS.text_link navigate={
+              ~p"/ownership/organizations/#{@app.maintainer_organization.id}?tab=maintains"
+            }>
+              {@app.maintainer_organization.display_name || @app.maintainer_organization.name}
+            </RavnerWeb.DS.text_link>
+            <RavnerWeb.DS.tag>{@app.maintainer_organization.type}</RavnerWeb.DS.tag>
+          <% else %>
+            <span class="text-(--muted)">Not known yet</span>
+          <% end %>
+        </p>
+      </div>
     </RavnerWeb.DS.card>
 
     <div

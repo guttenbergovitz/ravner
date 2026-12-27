@@ -72,6 +72,7 @@ defmodule Ravner do
       Inventory.BusinessCapability,
       Inventory.Datastore,
       Inventory.DiscoveryNote,
+      Inventory.DiscoveryProgress,
       Inventory.InfrastructureNode,
       Inventory.Organization,
       Inventory.OwnershipStats,

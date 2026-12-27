@@ -1,12 +1,12 @@
 defmodule RavnerWeb.Components.OwnershipNav do
   @moduledoc """
   Shared top-level tab navigation for Ownership & Architecture views
-  (`/ownership`, `/ownership/delivery`, `/ownership/landscape`), keeping
+  (`/ownership`, `/ownership/discovery`, `/ownership/delivery`, `/ownership/landscape`), keeping
   role-based tabs and Asset Triage links consistent across all pages (ADR 0024).
   """
   use RavnerWeb, :html
 
-  attr :active, :atom, required: true, values: [:brands, :delivery, :landscape]
+  attr :active, :atom, required: true, values: [:brands, :discovery, :delivery, :landscape]
   attr :current_scope, :any, default: nil
   attr :class, :string, default: "mb-8"
 
@@ -25,6 +25,13 @@ defmodule RavnerWeb.Components.OwnershipNav do
         aria-selected={to_string(@active == :brands)}
       >
         Brands &amp; Organizations
+      </.link>
+      <.link
+        navigate={~p"/ownership/discovery"}
+        class={["tab-line no-underline"]}
+        aria-selected={to_string(@active == :discovery)}
+      >
+        Discovery
       </.link>
       <%= if is_nil(@current_scope) or @current_scope.role in [:admin, :editor, :delivery_head, :pm_supervisor, :project_manager] do %>
         <.link

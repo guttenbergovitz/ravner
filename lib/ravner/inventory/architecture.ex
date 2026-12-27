@@ -59,6 +59,7 @@ defmodule Ravner.Inventory.Architecture do
         :network_access,
         :technical_owner,
         :backup_contact,
+        :maintainer_organization,
         :datastores,
         :infrastructure_nodes,
         :domains,
@@ -71,6 +72,7 @@ defmodule Ravner.Inventory.Architecture do
   defp filter_applications_by_options(query, opts, application_ids) do
     query
     |> filter_project_id(Keyword.get(opts, :project_id))
+    |> filter_maintainer(Keyword.get(opts, :maintainer_organization_id))
     |> filter_app_type(Keyword.get(opts, :app_type))
     |> filter_application_scope(
       Keyword.get(opts, :project_ids),
@@ -82,6 +84,11 @@ defmodule Ravner.Inventory.Architecture do
 
   defp filter_project_id(query, nil), do: query
   defp filter_project_id(query, id), do: Ash.Query.filter(query, project_id == ^id)
+
+  defp filter_maintainer(query, nil), do: query
+
+  defp filter_maintainer(query, id),
+    do: Ash.Query.filter(query, maintainer_organization_id == ^id)
 
   defp filter_app_type(query, nil), do: query
   defp filter_app_type(query, type), do: Ash.Query.filter(query, app_type == ^to_string(type))
@@ -120,14 +127,15 @@ defmodule Ravner.Inventory.Architecture do
     |> Ash.get!(id, AshRunner.auth_opts())
     |> Ash.load!(
       [
-        :project,
         :hosting_environment,
         :network_access,
         :technical_owner,
         :backup_contact,
+        :maintainer_organization,
         :datastores,
         :infrastructure_nodes,
-        :domains,
+        project: [organization: [:brand]],
+        domains: [:brand, organization: [:brand]],
         repositories: [:technical_owner],
         value_streams: [],
         capabilities: [],
@@ -138,6 +146,19 @@ defmodule Ravner.Inventory.Architecture do
       AshRunner.auth_opts()
     )
   end
+
+  @doc """
+  Companies that own an application loaded with `get_application!/1`: the one of its project,
+  otherwise those of its domains. This is not the company that maintains it.
+  """
+  @spec application_owners(Application.t()) :: [Ravner.Inventory.Organization.t()]
+  def application_owners(%Application{project: %{organization: %{id: _} = org}}), do: [org]
+
+  def application_owners(%Application{domains: domains}) when is_list(domains) do
+    for(%{organization: %{id: _} = org} <- domains, do: org) |> Enum.uniq_by(& &1.id)
+  end
+
+  def application_owners(_app), do: []
 
   @spec create_application(map(), keyword()) ::
           {:ok, Application.t()} | {:error, Ecto.Changeset.t() | atom()}

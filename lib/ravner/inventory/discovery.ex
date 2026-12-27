@@ -18,36 +18,40 @@ defmodule Ravner.Inventory.Discovery do
   @loads [:application, :source_person, :recorded_by, :confirmed_by]
 
   @type error ::
-          :empty | :invalid_name | :forbidden | {:application_exists, Application.t()} | term()
+          :empty
+          | :invalid_name
+          | :invalid_maintainer
+          | :maintainer_without_application
+          | :forbidden
+          | {:application_exists, Application.t()}
+          | term()
 
   @doc """
   Stores an answer about `domain`. String keys, as sent by the form:
 
-    * `"application_name"` - creates that application on the domain, in the domain's project
+    * `"application_name"` - an application already on this domain, or a new one created on
+      it in the domain's project
     * `"app_type"` - its type, `"unknown"` when not given
+    * `"maintainer"` - the company that looks after the application; a name that is not in the
+      directory is added as a contractor
     * `"body"` - the statement; may be left out when an application is named
     * `"source"` - who said it: a person's label from the directory or any name
     * `"certainty"` - `"assumed"` (default) or `"confirmed"`
 
-  An application name already in use is an error, not a silent link: two companies can each
-  have a "Shop".
+  An application name in use on another domain is an error, not a silent link: two companies
+  can each have a "Shop".
   """
   @spec record(Domain.t(), map(), keyword()) :: {:ok, DiscoveryNote.t()} | {:error, error()}
   def record(%Domain{} = domain, params, opts \\ []) do
     name = text(params["application_name"])
     body = text(params["body"])
 
-    if is_nil(name) and is_nil(body) do
-      {:error, :empty}
-    else
-      Repo.transaction(fn ->
-        with {:ok, app} <- create_application(name, params, domain, opts),
-             {:ok, note} <- create_note(domain, app, body, params, opts) do
-          note
-        else
-          {:error, reason} -> Repo.rollback(reason)
-        end
-      end)
+    maintainer = text(params["maintainer"])
+
+    cond do
+      is_nil(name) and maintainer != nil -> {:error, :maintainer_without_application}
+      is_nil(name) and is_nil(body) -> {:error, :empty}
+      true -> store(domain, name, body, maintainer, params, opts)
     end
   end
 
@@ -55,6 +59,12 @@ defmodule Ravner.Inventory.Discovery do
   @spec list_for_domain(integer()) :: [DiscoveryNote.t()]
   def list_for_domain(domain_id) do
     DiscoveryNote |> Ash.Query.filter(domain_id == ^domain_id) |> read()
+  end
+
+  @doc "Notes of several domains, newest first."
+  @spec list_for_domains([integer()]) :: [DiscoveryNote.t()]
+  def list_for_domains(domain_ids) do
+    DiscoveryNote |> Ash.Query.filter(domain_id in ^domain_ids) |> read()
   end
 
   @doc "Notes about an application, and notes of its domains that name no application."
@@ -90,9 +100,49 @@ defmodule Ravner.Inventory.Discovery do
     if text(person.email), do: "#{name} (#{person.email})", else: name
   end
 
-  defp create_application(nil, _params, _domain, _opts), do: {:ok, nil}
+  defp store(domain, name, body, maintainer, params, opts) do
+    Repo.transaction(fn ->
+      with {:ok, company} <- company(maintainer, opts),
+           {:ok, app} <- application(name, known(params, company), domain, opts),
+           {:ok, note} <- create_note(domain, app, body, company, params, opts) do
+        note
+      else
+        {:error, reason} -> Repo.rollback(reason)
+      end
+    end)
+  end
 
-  defp create_application(name, params, domain, opts) do
+  # Only what was given, so a later answer never erases an earlier one.
+  defp known(params, company) do
+    type = text(params["app_type"])
+
+    %{}
+    |> then(&if type in [nil, "unknown"], do: &1, else: Map.put(&1, :app_type, type))
+    |> then(&if company, do: Map.put(&1, :maintainer_organization_id, company.id), else: &1)
+  end
+
+  defp company(nil, _opts), do: {:ok, nil}
+
+  defp company(name, opts) do
+    wanted = String.downcase(name)
+    slug = slugify(name)
+
+    existing =
+      Enum.find(Inventory.list_organizations(), fn org ->
+        wanted in [String.downcase(org.name), String.downcase(org.display_name || "")] or
+          slug == org.slug
+      end)
+
+    cond do
+      existing -> {:ok, existing}
+      slug == "" -> {:error, :invalid_maintainer}
+      true -> Inventory.create_organization(%{name: name, slug: slug, type: :contractor}, opts)
+    end
+  end
+
+  defp application(nil, _known, _domain, _opts), do: {:ok, nil}
+
+  defp application(name, known, domain, opts) do
     slug = slugify(name)
 
     cond do
@@ -100,15 +150,12 @@ defmodule Ravner.Inventory.Discovery do
         {:error, :invalid_name}
 
       existing = existing_application(slug) ->
-        {:error, {:application_exists, existing}}
+        if on_domain?(existing, domain),
+          do: update_application(existing, known, opts),
+          else: {:error, {:application_exists, existing}}
 
       true ->
-        attrs = %{
-          name: name,
-          slug: slug,
-          app_type: text(params["app_type"]) || "unknown",
-          project_id: domain.project_id
-        }
+        attrs = Map.merge(%{name: name, slug: slug, project_id: domain.project_id}, known)
 
         with {:ok, app} <- Inventory.create_application(attrs, opts),
              {:ok, _link} <- Inventory.link_application_domain(app.id, domain.id, opts) do
@@ -121,7 +168,15 @@ defmodule Ravner.Inventory.Discovery do
     Application |> where([a], a.slug == ^slug) |> Repo.one()
   end
 
-  defp create_note(domain, app, body, params, opts) do
+  defp on_domain?(app, domain) do
+    domain.application_id == app.id or
+      Enum.any?(Inventory.list_domain_applications(domain.id), &(&1.application_id == app.id))
+  end
+
+  defp update_application(app, known, _opts) when known == %{}, do: {:ok, app}
+  defp update_application(app, known, opts), do: Inventory.update_application(app, known, opts)
+
+  defp create_note(domain, app, body, company, params, opts) do
     actor = Keyword.get(opts, :actor)
     {source_name, person_id} = source(text(params["source"]))
     confirmed? = params["certainty"] == "confirmed"
@@ -129,7 +184,7 @@ defmodule Ravner.Inventory.Discovery do
     attrs = %{
       domain_id: domain.id,
       application_id: app && app.id,
-      body: body || "#{app.name} runs here.",
+      body: body || default_body(app, company),
       source_name: source_name,
       source_person_id: person_id,
       certainty: if(confirmed?, do: "confirmed", else: "assumed"),
@@ -143,6 +198,11 @@ defmodule Ravner.Inventory.Discovery do
     |> Ash.create()
     |> normalize()
   end
+
+  defp default_body(app, nil), do: "#{app.name} runs here."
+
+  defp default_body(app, company),
+    do: "#{app.name} runs here. #{company.display_name || company.name} maintains it."
 
   # The full label is unambiguous. A bare name links a person only when one person has it.
   defp source(nil), do: {nil, nil}

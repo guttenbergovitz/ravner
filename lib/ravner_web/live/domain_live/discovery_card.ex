@@ -13,6 +13,7 @@ defmodule RavnerWeb.DomainLive.DiscoveryCard do
   @blank %{
     "application_name" => "",
     "app_type" => "unknown",
+    "maintainer" => "",
     "body" => "",
     "source" => "",
     "certainty" => "assumed"
@@ -20,7 +21,7 @@ defmodule RavnerWeb.DomainLive.DiscoveryCard do
 
   @impl true
   def mount(socket) do
-    {:ok, assign(socket, open?: false, people: [], params: @blank, error: nil)}
+    {:ok, assign(socket, open?: false, people: [], companies: [], params: @blank, error: nil)}
   end
 
   @impl true
@@ -37,7 +38,13 @@ defmodule RavnerWeb.DomainLive.DiscoveryCard do
   @impl true
   def handle_event("open", _params, socket) do
     {:noreply,
-     assign(socket, open?: true, people: Inventory.list_people(), params: @blank, error: nil)}
+     assign(socket,
+       open?: true,
+       people: Inventory.list_people(),
+       companies: Inventory.list_organizations(),
+       params: @blank,
+       error: nil
+     )}
   end
 
   def handle_event("close", _params, socket), do: {:noreply, assign(socket, :open?, false)}
@@ -95,13 +102,27 @@ defmodule RavnerWeb.DomainLive.DiscoveryCard do
 
   defp message(:empty), do: "Name an application or write down what you know."
   defp message(:invalid_name), do: "The name needs at least one Latin letter or digit."
+  defp message(:invalid_maintainer), do: "The company needs at least one Latin letter or digit."
+
+  defp message(:maintainer_without_application),
+    do: "Name the application this company looks after, or mention the company in the text."
+
   defp message(:forbidden), do: "You don't have permission to record this."
 
   defp message({:application_exists, app}) do
-    "An application called \"#{app.name}\" already exists. If it is the same one, attach it under Ownership & governance; if not, use a more specific name."
+    "An application called \"#{app.name}\" already exists on another domain. If it is the same one, attach it under Ownership & governance; if not, use a more specific name."
   end
 
   defp message(_), do: "This could not be saved."
+
+  defp owner_label(domain) do
+    names =
+      for owner <- [domain.organization, domain.brand], match?(%{id: _}, owner) do
+        owner.display_name || owner.name
+      end
+
+    if names == [], do: "not known yet", else: Enum.join(names, " · ")
+  end
 
   @impl true
   def render(assigns) do
@@ -113,6 +134,9 @@ defmodule RavnerWeb.DomainLive.DiscoveryCard do
             <RavnerWeb.DS.panel_title>What runs here?</RavnerWeb.DS.panel_title>
             <p class="mt-1 text-sm text-(--muted)">
               The application behind {@domain.name}, and who told us.
+            </p>
+            <p id="discovery-owner" class="mt-1 text-sm text-(--muted)">
+              Owned by: {owner_label(@domain)}
             </p>
           </div>
           <RavnerWeb.DS.button
@@ -141,6 +165,7 @@ defmodule RavnerWeb.DomainLive.DiscoveryCard do
             <RavnerWeb.DS.status_badge tone={certainty_tone(certainty)}>
               {certainty_label(certainty)}
             </RavnerWeb.DS.status_badge>
+            <.maintained_by organization={app.maintainer_organization} />
           </li>
         </ul>
         <p :if={@applications == []} class="mt-4 text-sm text-(--muted)">
@@ -169,8 +194,12 @@ defmodule RavnerWeb.DomainLive.DiscoveryCard do
                 maxlength="255"
                 autocomplete="off"
                 placeholder="e.g. Partner portal"
+                list="discovery-known-applications"
                 class="input-line"
               />
+              <datalist id="discovery-known-applications">
+                <option :for={app <- @applications} value={app.name}></option>
+              </datalist>
             </RavnerWeb.DS.field>
             <RavnerWeb.DS.select
               id="discovery-type"
@@ -180,6 +209,27 @@ defmodule RavnerWeb.DomainLive.DiscoveryCard do
               options={ApplicationOptions.app_types()}
             />
           </div>
+
+          <RavnerWeb.DS.field
+            label="Which company maintains it?"
+            for="discovery-maintainer"
+            hint="A new name is added as a contractor"
+          >
+            <input
+              id="discovery-maintainer"
+              type="text"
+              name="discovery[maintainer]"
+              value={@params["maintainer"]}
+              list="discovery-companies"
+              maxlength="255"
+              autocomplete="off"
+              placeholder="e.g. an agency, or your own company"
+              class="input-line"
+            />
+            <datalist id="discovery-companies">
+              <option :for={org <- @companies} value={org.name}></option>
+            </datalist>
+          </RavnerWeb.DS.field>
 
           <RavnerWeb.DS.field label="What do you know?" for="discovery-body">
             <textarea

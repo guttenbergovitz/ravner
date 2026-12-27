@@ -671,11 +671,15 @@ defmodule Ravner.Governance.ComplianceEvaluator do
     }
   end
 
+  defp outside_company?(%{type: type}), do: type in [:contractor, :partner]
+  defp outside_company?(_), do: false
+
   defp eval_agency_and_critical_docs(apps) do
     scoped =
       Enum.filter(apps, fn app ->
         app.criticality in ["mission_critical", "tier_1"] or
-          app.code_custody not in ["internal", "unknown", nil]
+          app.code_custody not in ["internal", "unknown", nil] or
+          outside_company?(app.maintainer_organization)
       end)
 
     undoc_apps =
@@ -719,7 +723,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       },
       status: status,
       evidence:
-        "#{total - undoc}/#{total} critical or external-custody app(s) documented." <>
+        "#{total - undoc}/#{total} critical or externally maintained app(s) documented." <>
           if(unknown > 0,
             do: " Code custody of #{unknown} app(s) is not known.",
             else: ""
