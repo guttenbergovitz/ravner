@@ -244,6 +244,9 @@ config :ravner, :heuristics,
     {"x-wix-request-id", "Wix"}
   ]
 
+# Hidden in logged request and event parameters, matched as part of the name.
+config :phoenix, :filter_parameters, ["password", "secret", "token", "api_key", "access_key"]
+
 config :ash,
   missed_notifications: :ignore,
   default_string_length_count: :codepoints

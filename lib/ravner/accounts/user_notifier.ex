@@ -5,16 +5,15 @@ defmodule Ravner.Accounts.UserNotifier do
   import Swoosh.Email
 
   alias Ravner.Accounts.User
+  alias Ravner.DeliverySettings
   alias Ravner.Mailer
 
   # Delivers the email using the application mailer.
   defp deliver(recipient, subject, body) do
-    sender = Application.get_env(:ravner, :mail_from, "noreply@example.com")
-
     email =
       new()
       |> to(recipient)
-      |> from({"Ravner", sender})
+      |> from({DeliverySettings.email_from_name(), DeliverySettings.email_from_address()})
       |> subject(subject)
       |> text_body(body)
 

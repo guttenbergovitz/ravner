@@ -451,8 +451,23 @@ defmodule Ravner.DeliverySettings do
   @spec email_from_name() :: String.t()
   def email_from_name, do: get("email_from_name") || "Ravner"
 
+  @doc "The saved sender address, or the one set on the server."
   @spec email_from_address() :: String.t()
-  def email_from_address, do: get("email_from_address") || "noreply@example.com"
+  def email_from_address do
+    get("email_from_address") || Application.get_env(:ravner, :mail_from, "noreply@example.com")
+  end
+
+  @doc """
+  Saved credentials of an SMS provider by field name, or nil when some are missing. They are
+  used as one set, so a saved account is never paired with a password from the server.
+  """
+  @spec sms_credentials(String.t()) :: %{String.t() => String.t()} | nil
+  def sms_credentials(provider) do
+    fields = get_in(@sms_providers, [provider, :fields]) || []
+    values = Map.new(fields, &{&1, get("sms_#{&1}")})
+    required = fields -- ["sns_sender_id"]
+    if required != [] and Enum.all?(required, &values[&1]), do: values
+  end
 
   # --- Encryption (AES-256-GCM with domain-separated key derived from secret_key_base) ---
 

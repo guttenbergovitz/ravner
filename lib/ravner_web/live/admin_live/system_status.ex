@@ -90,7 +90,7 @@ defmodule RavnerWeb.AdminLive.SystemStatus do
   end
 
   defp mail_from do
-    Application.get_env(:ravner, :mail_from, "noreply@example.com")
+    Ravner.DeliverySettings.email_from_address()
   end
 
   defp token_encryption_message(:not_configured),

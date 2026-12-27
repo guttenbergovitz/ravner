@@ -44,8 +44,8 @@ defmodule Ravner.Workers.WeeklyExecutiveDigestWorker do
     else
       report = ExecutiveReport.build()
       markdown = ExecutiveReport.to_markdown(report)
-      from_name = DeliverySettings.get("email_from_name") || "Ravner"
-      from_addr = DeliverySettings.get("email_from_address") || "noreply@ravner.local"
+      from_name = DeliverySettings.email_from_name()
+      from_addr = DeliverySettings.email_from_address()
       date = Calendar.strftime(report.generated_at, "%Y-%m-%d")
 
       email =

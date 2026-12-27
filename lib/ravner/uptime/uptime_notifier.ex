@@ -3,15 +3,14 @@ defmodule Ravner.Uptime.UptimeNotifier do
   Builds and delivers uptime notification emails.
   """
   import Swoosh.Email
-  alias Ravner.Mailer
+  alias Ravner.{DeliverySettings, Mailer}
 
   defp sender do
+    # A provider chosen in the interface accepts only its own verified sender.
     from_email =
-      Application.get_env(
-        :ravner,
-        :uptime_mail_from,
-        Application.get_env(:ravner, :mail_from, "noreply@example.com")
-      )
+      DeliverySettings.get("email_from_address") ||
+        Application.get_env(:ravner, :uptime_mail_from) ||
+        DeliverySettings.email_from_address()
 
     from_name = Application.get_env(:ravner, :uptime_mail_from_name, "Ravner Uptime")
     {from_name, from_email}

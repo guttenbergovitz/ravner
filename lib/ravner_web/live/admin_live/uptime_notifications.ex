@@ -99,7 +99,7 @@ defmodule RavnerWeb.AdminLive.UptimeNotifications do
     } = NotificationsAdmin.load_admin_data()
 
     sms_adapter =
-      Application.get_env(:ravner, :uptime_sms_adapter)
+      Ravner.Uptime.SmsAdapter.adapter()
       |> Module.split()
       |> List.last()
 

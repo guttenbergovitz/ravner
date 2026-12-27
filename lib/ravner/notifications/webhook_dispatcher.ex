@@ -125,13 +125,13 @@ defmodule Ravner.Notifications.WebhookDispatcher do
 
         {:ok, %Req.Response{status: status, body: resp_body}} ->
           Logger.warning(
-            "Webhook delivery to #{url} returned status #{status}: #{inspect(resp_body)}"
+            "Webhook delivery to #{URI.parse(url).host} returned status #{status}: #{inspect(resp_body)}"
           )
 
           {:error, {:status, status, resp_body}}
 
         {:error, reason} = err ->
-          Logger.warning("Webhook delivery to #{url} failed: #{inspect(reason)}")
+          Logger.warning("Webhook delivery to #{URI.parse(url).host} failed: #{inspect(reason)}")
           err
       end
     end

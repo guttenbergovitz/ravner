@@ -1,27 +1,33 @@
 defmodule Ravner.Uptime.SmsAdapters.Twilio do
   @moduledoc """
   SMS delivery via Twilio REST API.
-  Credentials from env: TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER.
+  Credentials from the `:credentials` option, else from env: TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER.
   """
   @behaviour Ravner.Uptime.SmsAdapter
 
   require Logger
 
   @impl true
-  def send_sms(to, body, _opts) do
-    account_sid = System.get_env("TWILIO_ACCOUNT_SID")
-    auth_token = System.get_env("TWILIO_AUTH_TOKEN")
-    from = System.get_env("TWILIO_FROM_NUMBER")
+  def send_sms(to, body, opts) do
+    credentials = opts[:credentials] || env_credentials()
+    account_sid = credentials["twilio_account_sid"]
+    auth_token = credentials["twilio_auth_token"]
+    from = credentials["twilio_from_number"]
 
     if is_nil(account_sid) || is_nil(auth_token) || is_nil(from) do
       {:error, :missing_twilio_credentials}
     else
       url = "https://api.twilio.com/2010-04-01/Accounts/#{account_sid}/Messages.json"
 
-      case Req.post(url,
-             form: [{"To", to}, {"From", from}, {"Body", body}],
-             auth: {:basic, "#{account_sid}:#{auth_token}"}
-           ) do
+      req =
+        Req.new(
+          url: url,
+          form: [{"To", to}, {"From", from}, {"Body", body}],
+          auth: {:basic, "#{account_sid}:#{auth_token}"}
+        )
+        |> Req.merge(Application.get_env(:ravner, :sms_req_options, []))
+
+      case Req.post(req) do
         {:ok, %{status: 201, body: %{"sid" => sid}}} ->
           {:ok, sid}
 
@@ -34,5 +40,13 @@ defmodule Ravner.Uptime.SmsAdapters.Twilio do
           {:error, reason}
       end
     end
+  end
+
+  defp env_credentials do
+    %{
+      "twilio_account_sid" => System.get_env("TWILIO_ACCOUNT_SID"),
+      "twilio_auth_token" => System.get_env("TWILIO_AUTH_TOKEN"),
+      "twilio_from_number" => System.get_env("TWILIO_FROM_NUMBER")
+    }
   end
 end

@@ -1,7 +1,7 @@
 defmodule Ravner.Uptime.SmsAdapters.AwsSns do
   @moduledoc """
   SMS delivery via AWS SNS using Req + AWS Signature V4.
-  Credentials from env: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION.
+  Credentials from the `:credentials` option, else from env: AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION.
   """
   @behaviour Ravner.Uptime.SmsAdapter
 
@@ -9,8 +9,9 @@ defmodule Ravner.Uptime.SmsAdapters.AwsSns do
 
   @impl true
   def send_sms(to, body, opts) do
-    region = Keyword.get(opts, :region, System.get_env("AWS_REGION", "eu-central-1"))
-    sender_id = Keyword.get(opts, :sender_id, "Ravner")
+    credentials = opts[:credentials] || env_credentials()
+    region = credentials["sns_region"]
+    sender_id = credentials["sns_sender_id"] || "Ravner"
 
     params = %{
       "Action" => "Publish",
@@ -25,7 +26,7 @@ defmodule Ravner.Uptime.SmsAdapters.AwsSns do
     url = "https://sns.#{region}.amazonaws.com/"
 
     # ponytail: uses Req with manual SigV4 signing; upgrade path: ex_aws_sns dep
-    case sign_and_post(url, params, region) do
+    case sign_and_post(url, params, region, credentials) do
       {:ok, %{status: 200, body: resp_body}} ->
         case Regex.run(~r/<MessageId>(.+?)<\/MessageId>/, resp_body) do
           [_, message_id] -> {:ok, message_id}
@@ -42,9 +43,17 @@ defmodule Ravner.Uptime.SmsAdapters.AwsSns do
     end
   end
 
-  defp sign_and_post(url, params, region) do
-    access_key = System.get_env("AWS_ACCESS_KEY_ID")
-    secret_key = System.get_env("AWS_SECRET_ACCESS_KEY")
+  defp env_credentials do
+    %{
+      "sns_region" => System.get_env("AWS_REGION", "eu-central-1"),
+      "sns_access_key" => System.get_env("AWS_ACCESS_KEY_ID"),
+      "sns_secret_key" => System.get_env("AWS_SECRET_ACCESS_KEY")
+    }
+  end
+
+  defp sign_and_post(url, params, region, credentials) do
+    access_key = credentials["sns_access_key"]
+    secret_key = credentials["sns_secret_key"]
 
     if is_nil(access_key) || is_nil(secret_key) do
       {:error, :missing_aws_credentials}
@@ -94,7 +103,9 @@ defmodule Ravner.Uptime.SmsAdapters.AwsSns do
 
       all_headers = [{"authorization", auth} | headers]
 
-      Req.post(url, body: body, headers: all_headers)
+      Req.new(url: url, body: body, headers: all_headers)
+      |> Req.merge(Application.get_env(:ravner, :sms_req_options, []))
+      |> Req.post()
     end
   end
 
