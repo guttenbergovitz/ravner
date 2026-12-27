@@ -270,13 +270,16 @@ defmodule Ravner.Scans.SecurityRunner do
       apex? = apex_domain?(scan.domain_id)
       {mail_findings, mail_phase} = light_phase_mail(apex?, domain_name)
 
+      {alias_findings, alias_phase} = light_phase_alias(domain_name)
+
       {disclosure_findings, disclosure_phase} =
         disclosure_check(apex?, target_url, curated_findings, http_phase, curated_phase)
 
       all_findings =
         port_findings ++
           cve_findings ++
-          curated_findings ++ tls_header_findings ++ mail_findings ++ disclosure_findings
+          curated_findings ++
+          tls_header_findings ++ mail_findings ++ disclosure_findings ++ alias_findings
 
       metadata_attrs =
         probe_metadata
@@ -290,40 +293,28 @@ defmodule Ravner.Scans.SecurityRunner do
         http_phase
         |> light_coverage(cve_phase, curated_phase, tls_phase, port_phase)
         |> put_phase("mail", mail_phase)
+        |> put_phase("dns_alias", alias_phase)
         |> put_phase("security_txt", disclosure_phase)
 
       summary_parts =
         [
           if(cve_findings != [], do: "#{length(cve_findings)} CVEs", else: nil),
-          if(cve_phase["status"] != "ok", do: "CVE check #{cve_phase["status"]}", else: nil),
-          if(curated_phase["status"] != "ok",
-            do: "exposure probes #{curated_phase["status"]}",
-            else: nil
-          ),
-          if(http_phase["status"] != "ok",
-            do: "HTTP probe #{http_phase["status"]}",
-            else: nil
-          ),
-          if(tls_phase["status"] != "ok",
-            do: "TLS/header audit #{tls_phase["status"]}",
-            else: nil
-          ),
-          if(port_phase["status"] != "ok",
-            do: "port probe #{port_phase["status"]}",
-            else: nil
-          ),
+          phase_note(cve_phase, "CVE check"),
+          phase_note(curated_phase, "exposure probes"),
+          phase_note(http_phase, "HTTP probe"),
+          phase_note(tls_phase, "TLS/header audit"),
+          phase_note(port_phase, "port probe"),
           if(curated_findings != [], do: "#{length(curated_findings)} exposures", else: nil),
           if(port_findings != [], do: "#{length(port_findings)} exposed services", else: nil),
           if(tls_header_findings != [],
             do: "#{length(tls_header_findings)} TLS/header issues",
             else: nil
           ),
-          if(mail_phase && mail_phase["status"] != "ok",
-            do: "mail records #{mail_phase["status"]}",
-            else: nil
-          ),
+          phase_note(mail_phase, "mail records"),
           if(mail_findings != [], do: "#{length(mail_findings)} mail record issues", else: nil),
           if(disclosure_findings != [], do: "no security.txt", else: nil),
+          phase_note(alias_phase, "DNS alias check"),
+          if(alias_findings != [], do: "DNS alias leads nowhere", else: nil),
           "#{length(open_ports)} ports"
         ]
         |> Enum.reject(&is_nil/1)
@@ -343,6 +334,10 @@ defmodule Ravner.Scans.SecurityRunner do
     end
   end
 
+  # Summary text of a check that did not fully run.
+  defp phase_note(%{"status" => status}, label) when status != "ok", do: "#{label} #{status}"
+  defp phase_note(_phase, _label), do: nil
+
   # Mail records and security.txt are judged on apex domains only: subdomains inherit DMARC
   # from the apex, and reporting each of them would bury the real findings.
   defp apex_domain?(domain_id) do
@@ -357,6 +352,20 @@ defmodule Ravner.Scans.SecurityRunner do
     case Ravner.Scans.MailAudit.audit(domain_name) do
       {:ok, findings} -> {findings, %{"status" => "ok"}}
       {:error, reason} -> {[], %{"status" => "error", "reason" => reason}}
+    end
+  end
+
+  # Runs for subdomains too: they are where forgotten aliases live.
+  defp light_phase_alias(domain_name) do
+    Ravner.ActivityLog.emit(:step, "Security (light) — Checking where the DNS alias leads…")
+
+    case Ravner.Scans.AliasAudit.audit(domain_name) do
+      {:ok, findings} ->
+        emit_severe(findings)
+        {findings, %{"status" => "ok"}}
+
+      {:error, reason} ->
+        {[], %{"status" => "error", "reason" => reason}}
     end
   end
 

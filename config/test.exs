@@ -93,3 +93,4 @@ config :ravner, :npm_license_registry, false
 config :ravner, :allow_unauthenticated_dev, true
 
 config :ravner, :mail_txt_resolver, Ravner.CleanMailDns
+config :ravner, :alias_resolver, Ravner.CleanMailDns

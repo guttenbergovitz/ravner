@@ -35,7 +35,7 @@ defmodule Ravner.SecurityScans.FindingHistory do
 
   @repository_sources ~w(repo_sca repo_secrets)
   # Titles of these are stable, while their target URL can flip between http and https.
-  @title_only ~w(tls_audit headers_audit mail_audit security_txt port_probe)
+  @title_only ~w(tls_audit headers_audit mail_audit alias_audit security_txt port_probe)
 
   @doc "Records the outcome of a finished surface scan."
   @spec record_domain_scan(SecurityScan.t()) :: :ok

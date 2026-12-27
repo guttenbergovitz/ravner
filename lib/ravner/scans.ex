@@ -38,6 +38,10 @@ defmodule Ravner.Scans do
     final_root != "" && final_root != current_root
   end
 
+  @doc "The registrable part of a host name: `example.com` for `shop.example.com`."
+  @spec root_domain(String.t()) :: String.t()
+  def root_domain(host), do: extract_root_domain(host)
+
   defp extract_root_domain(host) when is_binary(host) do
     parts = host |> String.replace_prefix("www.", "") |> String.split(".")
     count = length(parts)

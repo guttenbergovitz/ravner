@@ -94,7 +94,7 @@ Tracked as `ravner-base-bku` in beads.
 1. **Honest view** (`ravner-base-6xd`, `ravner-base-710`): "Technical evidence" page with the limits of each check, the areas not checked at all, and fixes for false results.
 2. **Quick external checks**: SPF and DMARC (`ravner-base-bku.1`), missing `security.txt` (`ravner-base-bku.2`).
 3. **Finding history** (`ravner-base-85h`): when a finding appeared and when it disappeared. History only accumulates from the day it is recorded, so it comes early.
-4. **Wider coverage**: dangling subdomains (`ravner-base-bku.3`); required 2FA and branch protection on GitHub and Bitbucket (`ravner-base-bku.4`), after verifying what their APIs expose.
+4. **Wider coverage**: dangling subdomains (`ravner-base-bku.3`, in the light scan as `Ravner.Scans.AliasAudit`); required 2FA and branch protection on GitHub and Bitbucket (`ravner-base-bku.4`), after verifying what their APIs expose.
 5. **Delivery to people**: evidence export for one company (`ravner-base-bh8`), wording of the executive report (`ravner-base-bku.5`).
 
 ## 8. Top-Down Discovery and Ownership (Status: In Progress)

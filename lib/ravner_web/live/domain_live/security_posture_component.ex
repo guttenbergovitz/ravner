@@ -555,6 +555,7 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
   defp check_label("http_probe"), do: "HTTP"
   defp check_label("curated_probes"), do: "Probes"
   defp check_label("mail"), do: "Mail records"
+  defp check_label("dns_alias"), do: "DNS alias"
   defp check_label("security_txt"), do: "security.txt"
   defp check_label("scanner"), do: "Scanner"
   defp check_label(other), do: other

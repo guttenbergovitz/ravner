@@ -1151,7 +1151,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
   defp tls_header_finding?(finding) do
     detail = finding.detail || %{}
 
-    detail["source"] in ["tls_audit", "headers_audit", "mail_audit", "security_txt"] or
+    detail["source"] in ~w(tls_audit headers_audit mail_audit alias_audit security_txt) or
       detail["header"] != nil or
       detail["protocol"] != nil
   end
@@ -1214,6 +1214,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
 
   defp configuration_label("tls_audit"), do: "TLS"
   defp configuration_label("mail_audit"), do: "Mail"
+  defp configuration_label("alias_audit"), do: "DNS alias"
   defp configuration_label("security_txt"), do: "Policy"
   defp configuration_label(_), do: "Header"
 

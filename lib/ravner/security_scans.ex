@@ -744,6 +744,7 @@ defmodule Ravner.SecurityScans do
     "port_probe" => "port_probe",
     "curated_probes" => "curated_probes",
     "mail_audit" => "mail",
+    "alias_audit" => "dns_alias",
     "security_txt" => "security_txt",
     "katana" => "http_probe",
     "naabu" => "naabu"
