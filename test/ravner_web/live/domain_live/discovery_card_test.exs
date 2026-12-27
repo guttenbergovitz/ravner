@@ -1,5 +1,5 @@
 defmodule RavnerWeb.DomainLive.DiscoveryCardTest do
-  use RavnerWeb.ConnCase, async: true
+  use RavnerWeb.ConnCase, async: false
 
   import Phoenix.LiveViewTest
   import Ravner.AccountsFixtures

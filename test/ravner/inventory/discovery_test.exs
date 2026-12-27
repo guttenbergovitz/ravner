@@ -1,5 +1,5 @@
 defmodule Ravner.Inventory.DiscoveryTest do
-  use Ravner.DataCase, async: true
+  use Ravner.DataCase, async: false
 
   import Ravner.AccountsFixtures
 
