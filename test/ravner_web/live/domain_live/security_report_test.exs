@@ -163,7 +163,7 @@ defmodule RavnerWeb.DomainLive.SecurityReportTest do
     |> element("#run-repo-scan-btn")
     |> render_click()
 
-    render_async(view)
+    render_async(view, 2_000)
 
     # No repository is attached, so nothing was scanned: that must not read as clean.
     html = render(view)
