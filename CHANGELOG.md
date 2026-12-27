@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-27
+
 ### Added
 
 - **What runs here?** The domain page has one form for what people know: name the application, write down what you were told, who said it and whether it is assumed or confirmed. The application is created on the domain and in its project; a note alone is enough when nobody knows the application. Application pages show the same notes.
@@ -19,12 +21,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Connections** under System lists every outside service (e-mail, text messages, team chat, tickets, code repositories) with its state and the result of the last test. A wizard connects one in four steps: choose, details with a guide to the right token, a live test, save. A saved token is never sent to a changed address without being entered again.
 - **Forgotten DNS aliases:** the light scan reports a domain or subdomain whose alias (CNAME) leads to something that is gone, under "TLS, Headers & Mail". It is high when somebody else may be able to take the target over: a deleted Azure or Elastic Beanstalk address, a missing S3 bucket or an unregistered domain. GitHub Pages and Heroku are medium, and any other missing name is low. A failed lookup is shown as not checked. Severity counts on domain pages can rise.
 - **Forgotten DNS aliases of retired domains:** archived domains, placeholders and redirects, which security scans leave out, get this one DNS check every week, and every day while a problem is open. Problems are on the domain page and in one list on the Security tab of the dashboard. The first check of a domain never sends a notification.
+- **Finding history:** each scan records when a problem of a domain or repository was first seen, when it disappeared and whether it came back. The security report shows "First seen" or "Came back", and the API and MCP return `first_seen_at` and `returned_at`. History starts with this release.
+- **Mail spoofing checks:** the light scan reports missing or permissive SPF and DMARC on apex domains, under "TLS, Headers & Mail". Severity counts on domain pages can rise.
+- **security.txt:** an apex domain whose site answers and publishes none gets an info finding.
+- Two checks on the Technical evidence page for the above. Neither affects the risk score.
 
 ### Changed
 
 - **New applications start as "not known yet"** for type, criticality and code custody, in the interface, API and MCP, where they used to start as website, operational and internal. Existing applications are unchanged, so their old defaults still look like facts.
 - The documentation check on the Technical evidence page leaves applications with unknown code custody out and says how many there are. It includes applications maintained by a contractor or partner.
 - **Notification routing rules now send.** Secrets, critical and high dependency vulnerabilities, expiring certificates and new critical or high domain findings go to the owners and channels set on the routing page, once per new or returned problem. **These rules are switched off after the upgrade:** check "Who Gets Alerts" and enable them. Uptime and breach rules are marked as not active yet. Policy webhooks keep working.
+- **Compliance Readiness is now Technical evidence.** The page says what was checked, what each check does not show and which areas Ravner does not check at all. The overall readiness percentage is gone, and results read "No issues found", "Attention", "Problem" or "Not checked" in place of pass and fail. The audit pack export follows.
 
 ### Fixed
 
@@ -37,31 +44,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The application page has its Repositories tab back. The view was reachable only from the repository list.
 - Asset triage listed only the first 25 domains, so unassigned domains further down the alphabet never appeared.
 - Quick edit of an application replaced values missing from its lists, such as Tier 2 criticality or hybrid custody, on save.
-
-### Added
-
-- **Finding history:** each scan records when a problem of a domain or repository was first seen, when it disappeared and whether it came back. The security report shows "First seen" or "Came back", and the API and MCP return `first_seen_at` and `returned_at`. History starts with this release.
+- A fully classified inventory reported "not assessed"; it now reports no issues.
+- The certificate check reported a clean result with no certificate to check.
+- The SSO check counts only when SSO is required for all users, not merely enabled.
+- Assigning a domain to a project through the API or MCP now sets the project's company and brand, as the interface does.
 
 ### Security
 
 - **ash** 3.43.0 and **ash_json_api** 1.9.0, for CVE-2026-147785 and CVE-2026-154051.
 
-### Added
+### Deployment notes
 
-- **Mail spoofing checks:** the light scan reports missing or permissive SPF and DMARC on apex domains, under "TLS, Headers & Mail". Severity counts on domain pages can rise.
-- **security.txt:** an apex domain whose site answers and publishes none gets an info finding.
-- Two checks on the Technical evidence page for the above. Neither affects the risk score.
-
-### Changed
-
-- **Compliance Readiness is now Technical evidence.** The page says what was checked, what each check does not show and which areas Ravner does not check at all. The overall readiness percentage is gone, and results read "No issues found", "Attention", "Problem" or "Not checked" in place of pass and fail. The audit pack export follows.
-
-### Fixed
-
-- A fully classified inventory reported "not assessed"; it now reports no issues.
-- The certificate check reported a clean result with no certificate to check.
-- The SSO check counts only when SSO is required for all users, not merely enabled.
-- Assigning a domain to a project through the API or MCP now sets the project's company and brand, as the interface does.
+- Runs new database migrations. No new environment variables.
+- **Routing rules for secrets, vulnerabilities, certificates and domain findings are switched off after the upgrade.** Check "Who Gets Alerts" and enable them.
+- SMS credentials and a sender address saved earlier in the interface take effect now. Check them on System, Connections.
+- The first night checks the DNS aliases of archived domains, placeholders and redirects without sending notifications. Look at the Security tab of the dashboard the next day.
 
 ## [0.45.0] - 2026-12-26
 
