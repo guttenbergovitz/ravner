@@ -8,7 +8,7 @@ defmodule RavnerWeb.DomainLive.DiscoveryCard do
   import RavnerWeb.DiscoveryComponents
 
   alias Ravner.{Domains, Inventory}
-  alias Ravner.Inventory.DiscoveryClues
+  alias Ravner.Inventory.{DiscoveryClues, DiscoveryLinks}
   alias RavnerWeb.ApplicationOptions
 
   @blank %{
@@ -22,7 +22,15 @@ defmodule RavnerWeb.DomainLive.DiscoveryCard do
 
   @impl true
   def mount(socket) do
-    {:ok, assign(socket, open?: false, people: [], companies: [], params: @blank, error: nil)}
+    {:ok,
+     assign(socket,
+       open?: false,
+       people: [],
+       companies: [],
+       params: @blank,
+       error: nil,
+       link: nil
+     )}
   end
 
   @impl true
@@ -74,6 +82,25 @@ defmodule RavnerWeb.DomainLive.DiscoveryCard do
 
   def handle_event("deny", %{"id" => id}, socket) do
     change_note(socket, id, &Inventory.deny_discovery_note(&1, actor: actor(socket)))
+  end
+
+  def handle_event("create_link", %{"id" => id}, socket) do
+    note = Enum.find(socket.assigns.notes, &(to_string(&1.id) == id))
+
+    with false <- is_nil(note),
+         {:ok, token} <- DiscoveryLinks.create(note, actor: actor(socket)) do
+      {:noreply, socket |> assign(:link, {note.body, url(~p"/answer/#{token}")}) |> reload()}
+    else
+      _ ->
+        send(self(), {:put_flash, :error, "The link could not be created."})
+        {:noreply, reload(socket)}
+    end
+  end
+
+  def handle_event("revoke_link", %{"id" => id}, socket) do
+    socket
+    |> assign(:link, nil)
+    |> change_note(id, &DiscoveryLinks.revoke(&1, actor: actor(socket)))
   end
 
   def handle_event("delete", %{"id" => id}, socket) do
@@ -128,6 +155,11 @@ defmodule RavnerWeb.DomainLive.DiscoveryCard do
 
     {:noreply, reload(socket)}
   end
+
+  defp open_link?(%{certainty: "assumed", link_expires_at: %DateTime{} = at}),
+    do: DateTime.after?(at, DateTime.utc_now())
+
+  defp open_link?(_note), do: false
 
   defp can_answer?(_note, true, _scope), do: true
 
@@ -383,6 +415,32 @@ defmodule RavnerWeb.DomainLive.DiscoveryCard do
                 Not true
               </RavnerWeb.DS.button>
               <RavnerWeb.DS.button
+                :if={@can_record? && note.certainty == "assumed"}
+                id={"discovery-link-#{note.id}"}
+                size={:xs}
+                phx-click="create_link"
+                phx-value-id={note.id}
+                phx-target={@myself}
+                data-confirm={
+                  "Anyone with the link sees this domain and this note without logging in, and can answer once within #{DiscoveryLinks.valid_days()} days. An earlier link stops working. Create it?"
+                }
+              >
+                Ask by link
+              </RavnerWeb.DS.button>
+              <span :if={@can_record? && open_link?(note)}>
+                Link open until {Calendar.strftime(note.link_expires_at, "%Y-%m-%d")}
+              </span>
+              <RavnerWeb.DS.button
+                :if={@can_record? && open_link?(note)}
+                id={"discovery-revoke-#{note.id}"}
+                size={:xs}
+                phx-click="revoke_link"
+                phx-value-id={note.id}
+                phx-target={@myself}
+              >
+                Withdraw link
+              </RavnerWeb.DS.button>
+              <RavnerWeb.DS.button
                 :if={@can_record?}
                 id={"discovery-delete-#{note.id}"}
                 size={:xs}
@@ -395,6 +453,19 @@ defmodule RavnerWeb.DomainLive.DiscoveryCard do
               </RavnerWeb.DS.button>
             </:actions>
           </.discovery_notes>
+          <div :if={@link} id="discovery-new-link" class="border-t border-(--border) pt-4">
+            <label for="discovery-link-url" class="form-label">
+              Copy the link and send it yourself. It is shown only now.
+            </label>
+            <p class="mt-1 text-xs text-(--muted)">It asks about: {elem(@link, 0)}</p>
+            <input
+              id="discovery-link-url"
+              type="text"
+              readonly
+              value={elem(@link, 1)}
+              class="input-line mt-2 font-mono text-xs select-all"
+            />
+          </div>
         </div>
       </RavnerWeb.DS.card>
     </div>

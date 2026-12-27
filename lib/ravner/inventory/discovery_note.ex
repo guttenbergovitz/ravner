@@ -22,8 +22,13 @@ defmodule Ravner.Inventory.DiscoveryNote do
       authorize_if(actor_attribute_equals(:role, :editor))
     end
 
+    policy action(:set_link) do
+      authorize_if(actor_attribute_equals(:role, :admin))
+      authorize_if(actor_attribute_equals(:role, :editor))
+    end
+
     # The person a statement comes from may answer for it, whatever their role.
-    policy action_type(:update) do
+    policy action([:confirm, :deny]) do
       authorize_if(actor_attribute_equals(:role, :admin))
       authorize_if(actor_attribute_equals(:role, :editor))
       authorize_if({Ravner.Inventory.NoteSourceCheck, []})
@@ -60,6 +65,11 @@ defmodule Ravner.Inventory.DiscoveryNote do
       change(set_attribute(:confirmed_at, &DateTime.utc_now/0))
     end
 
+    # `Ravner.Inventory.DiscoveryLinks` creates and withdraws the link.
+    update :set_link do
+      accept([:link_token_hash, :link_expires_at])
+    end
+
     update :deny do
       accept([:confirmed_by_id])
       change(set_attribute(:certainty, "denied"))
@@ -81,6 +91,11 @@ defmodule Ravner.Inventory.DiscoveryNote do
     end
 
     attribute(:confirmed_at, :utc_datetime, public?: true)
+
+    attribute(:link_token_hash, :binary, sensitive?: true)
+    attribute(:link_expires_at, :utc_datetime)
+    attribute(:link_answered_at, :utc_datetime)
+    attribute(:link_comment, :string)
 
     create_timestamp(:inserted_at, type: :utc_datetime)
     update_timestamp(:updated_at, type: :utc_datetime)

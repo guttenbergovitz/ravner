@@ -255,6 +255,10 @@ defmodule RavnerWeb.Router do
   scope "/", RavnerWeb do
     pipe_through([:browser])
 
+    # One-time answer to a discovery question, for people without an account
+    get("/answer/:token", DiscoveryAnswerController, :show)
+    post("/answer/:token", DiscoveryAnswerController, :create)
+
     get("/users/invite/:token", UserInviteController, :show)
     post("/users/invite/:token", UserInviteController, :create)
   end

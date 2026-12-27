@@ -33,10 +33,20 @@ defmodule RavnerWeb.DiscoveryComponents do
             Recorded {date(note.inserted_at)}{by(note.recorded_by)}
           </span>
           <span :if={note.confirmed_at}>
-            {certainty_label(note.certainty)} {date(note.confirmed_at)}{by(note.confirmed_by)}
+            {certainty_label(note.certainty)} {date(note.confirmed_at)}{answered_by(note)}
           </span>
           {render_slot(@actions, note)}
         </div>
+        <p
+          :if={note.link_answered_at}
+          id={"discovery-link-answer-#{note.id}"}
+          class="text-sm text-(--text)"
+        >
+          <span class="text-xs text-(--muted)">
+            Answer by link, {date(note.link_answered_at)}{if note.link_comment, do: ":", else: ""}
+          </span>
+          <span class="whitespace-pre-line">{note.link_comment}</span>
+        </p>
       </li>
     </ul>
     """
@@ -77,6 +87,10 @@ defmodule RavnerWeb.DiscoveryComponents do
   def certainty_tone(_), do: :neutral
 
   defp date(at), do: Calendar.strftime(at, "%Y-%m-%d")
+
+  # Whoever had the link answered; that is weaker than a signed-in user.
+  defp answered_by(%{confirmed_at: at, link_answered_at: at}), do: " by link"
+  defp answered_by(note), do: by(note.confirmed_by)
 
   defp by(%{email: email}), do: " by #{email}"
   defp by(_), do: ""

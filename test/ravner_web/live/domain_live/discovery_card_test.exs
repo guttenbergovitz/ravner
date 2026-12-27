@@ -152,4 +152,31 @@ defmodule RavnerWeb.DomainLive.DiscoveryCardTest do
     assert has_element?(view, "#discovery-applications", "Denied")
     refute has_element?(view, "#discovery-deny-#{note_id}")
   end
+
+  test "a link for the source is shown once, replaces the old one and can be withdrawn",
+       %{conn: conn, admin: admin, domain: domain} do
+    {:ok, note} =
+      Inventory.record_discovery(domain, %{"body" => "Agency hosts it"}, actor: admin)
+
+    {:ok, view, _} = live(log_in_user(conn, admin), ~p"/domains/#{domain.id}")
+
+    path = fn ->
+      view |> element("#discovery-link-#{note.id}") |> render_click()
+      [_, path] = Regex.run(~r{value="https?://[^/"]+(/answer/[^"]+)"}, render(view))
+      path
+    end
+
+    first = path.()
+    assert has_element?(view, "#discovery-new-link", "It asks about: Agency hosts it")
+    second = path.()
+    assert build_conn() |> get(first) |> html_response(404)
+    assert build_conn() |> get(second) |> html_response(200) =~ "Agency hosts it"
+
+    {:ok, reopened, _} = live(log_in_user(conn, admin), ~p"/domains/#{domain.id}")
+    refute has_element?(reopened, "#discovery-new-link")
+
+    view |> element("#discovery-revoke-#{note.id}") |> render_click()
+    refute has_element?(view, "#discovery-new-link")
+    assert build_conn() |> get(second) |> html_response(404)
+  end
 end
