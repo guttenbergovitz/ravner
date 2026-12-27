@@ -205,7 +205,7 @@ defmodule RavnerWeb.Components.ApiTokenModals do
           id="btn-confirm-token-copied"
           type="button"
           phx-click="close_secret_modal"
-          class="px-4 py-2 text-xs font-medium bg-(--surface) hover:bg-(--surface-muted) text-(--on-accent) rounded-md transition-colors"
+          class="btn-line-filled btn-sm"
         >
           Done, I have copied it
         </button>

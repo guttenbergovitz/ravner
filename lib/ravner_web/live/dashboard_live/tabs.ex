@@ -386,7 +386,7 @@ defmodule RavnerWeb.DashboardLive.Tabs do
     ~H"""
     <div class="border border-(--border) bg-(--surface-muted) p-6 rounded-lg">
       <div class="flex items-center gap-3 mb-3">
-        <div class="p-2 bg-(--surface-muted) text-(--on-accent) rounded-sm">
+        <div class="p-2 bg-(--surface-muted) text-(--text-strong) rounded-sm">
           <.icon name="hero-bolt" class="w-4 h-4" />
         </div>
         <div>
