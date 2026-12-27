@@ -6,6 +6,17 @@ See also: [ADR 0014: Configurable Notification Routing, Encrypted Multi-Channel 
 
 ---
 
+## 0. What is connected
+
+| Rule | Sends when |
+|---|---|
+| `secret_leak`, `critical_cve`, `high_cve` | a repository scan finds a new or returned problem |
+| `domain_finding` | a surface scan finds a new or returned critical or high problem |
+| `ssl_expiry_urgent`, `ssl_expiry_warning` | a certificate check finds 14 days or less, repeated after the cooldown |
+| `uptime_down`, `uptime_recovered`, `breach_finding` | **not connected**: outages use the policies under Uptime, Notifications |
+
+Connected rules start switched off. The first recording of a domain or repository announces nothing. Project- and brand-scoped channels (`Ravner.Notifications.Channel`) described below are not implemented.
+
 ## 1. Architecture Overview (Stop Line Split)
 
 - **Governance Layer (Ash + `VersionActor`)**:

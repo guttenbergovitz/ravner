@@ -154,7 +154,7 @@ defmodule Ravner.Notifications.AudienceResolverTest do
     test "immediately notifies functional, business, and security admins for critical events" do
       %{project: project} = build_ownership_graph()
       admin = user_fixture(%{role: :admin, email: "secadmin@acme.test"})
-      secret_rule = Notifications.get_rule_by_event_type(:secret_leak)
+      secret_rule = %{Notifications.get_rule_by_event_type(:secret_leak) | enabled: true}
 
       # Resolve from project_id alone (e.g. repository without direct domain_id)
       audience = Notifications.resolve_audience(%{project_id: project.id}, secret_rule)

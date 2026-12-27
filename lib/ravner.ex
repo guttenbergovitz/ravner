@@ -81,6 +81,8 @@ defmodule Ravner do
       Notifications,
       Notifications.AshDomain,
       Notifications.Rule,
+      Notifications.Preview,
+      Notifications.Rules,
       Scans,
       Scans.Dns,
       Scans.Http,

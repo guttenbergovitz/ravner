@@ -6,13 +6,16 @@ defmodule Ravner.SecurityScans.FindingHistory do
   that just finished ran that check completely. Repository rows already disappear only on
   complete evidence, so for repositories absence is enough.
 
-  History starts when recording starts; earlier dates cannot be reconstructed.
+  History starts when recording starts; earlier dates cannot be reconstructed. The first
+  recording of a domain or repository leaves a "baseline" row (never open), so problems
+  that existed before are not announced as new.
   """
   use Ecto.Schema
 
   import Ecto.Query
   require Logger
 
+  alias Ravner.Notifications.FindingAlerts
   alias Ravner.Repo
   alias Ravner.SecurityScans
   alias Ravner.SecurityScans.SecurityScan
@@ -45,7 +48,8 @@ defmodule Ravner.SecurityScans.FindingHistory do
         |> SecurityScans.surface_findings_for_domain()
         |> Enum.reject(&(source(&1) in @repository_sources))
 
-      sync(:domain_id, domain_id, findings, &(&1.phase in measured))
+      new = sync(:domain_id, domain_id, findings, &(&1.phase in measured))
+      FindingAlerts.domain(domain_id, new)
     end)
   end
 
@@ -65,7 +69,8 @@ defmodule Ravner.SecurityScans.FindingHistory do
       )
 
       findings = SecurityScans.repository_findings(repository)
-      sync(:project_repository_id, repository.id, findings, fn _ -> true end)
+      new = sync(:project_repository_id, repository.id, findings, fn _ -> true end)
+      FindingAlerts.repository(repository, new)
     end)
   end
 
@@ -192,6 +197,44 @@ defmodule Ravner.SecurityScans.FindingHistory do
           do: row.id
 
     Repo.update_all(from(h in __MODULE__, where: h.id in ^gone), set: [resolved_at: now])
+
+    if Map.has_key?(existing, "baseline") do
+      new_or_returned(current, existing)
+    else
+      baseline =
+        Map.put(
+          %{
+            key: "baseline",
+            phase: "baseline",
+            title: "baseline",
+            first_seen_at: now,
+            resolved_at: now
+          },
+          owner,
+          owner_id
+        )
+
+      Repo.insert_all(__MODULE__, [baseline], on_conflict: :nothing)
+      []
+    end
+  end
+
+  defp new_or_returned(current, existing) do
+    current
+    |> Enum.filter(fn {key, _} ->
+      case Map.get(existing, key) do
+        nil -> true
+        old -> not is_nil(old.resolved_at)
+      end
+    end)
+    |> Enum.map(fn {key, finding} ->
+      %{
+        key: key,
+        severity: finding.severity,
+        title: finding.title,
+        detail: finding.detail || %{}
+      }
+    end)
   end
 
   defp phase(finding) do

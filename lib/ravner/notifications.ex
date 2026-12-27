@@ -90,13 +90,14 @@ defmodule Ravner.Notifications do
     domain_id = Map.get(payload, :domain_id) || Map.get(payload, "domain_id")
     recipients = resolve_alert_recipients(domain_id)
 
+    event_str = to_string(event_type)
+    covered = chatops_urls_for(event_str, payload)
+
     webhook_recipients =
       Enum.filter(recipients, fn r ->
         (r.channels in ["webhook", "all"] or not is_nil(r.webhook_url)) and
-          is_binary(r.webhook_url) and r.webhook_url != ""
+          is_binary(r.webhook_url) and r.webhook_url != "" and r.webhook_url not in covered
       end)
-
-    event_str = to_string(event_type)
 
     jobs =
       for r <- webhook_recipients do
@@ -401,6 +402,36 @@ defmodule Ravner.Notifications do
         NotificationRecipient
         |> where(policy_id: ^policy.id)
         |> Repo.all()
+    end
+  end
+
+  # A policy webhook that is also a ChatOps channel of an enabled rule would post twice.
+  defp chatops_urls_for(event, payload) do
+    rule_event =
+      case event do
+        "vulnerability_critical" ->
+          "critical_cve"
+
+        "secret_leak" ->
+          "secret_leak"
+
+        "ssl_expiry" ->
+          if Map.get(payload, :days_remaining, 14) < 7,
+            do: "ssl_expiry_urgent",
+            else: "ssl_expiry_warning"
+
+        _ ->
+          nil
+      end
+
+    case rule_event && Rules.get_rule_by_event_type(rule_event) do
+      %{enabled: true, channels: channels} ->
+        for channel <- channels, channel in ["slack", "teams", "discord"] do
+          DeliverySettings.get("chatops_#{channel}_webhook_url")
+        end
+
+      _ ->
+        []
     end
   end
 

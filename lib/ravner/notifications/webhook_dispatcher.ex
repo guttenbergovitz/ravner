@@ -496,6 +496,12 @@ defmodule Ravner.Notifications.WebhookDispatcher do
     "🔒 SSL Certificate Expiring Soon: #{name}"
   end
 
+  defp event_summary(event, data)
+       when event in ~w(critical_cve high_cve domain_finding ssl_expiry_urgent ssl_expiry_warning) do
+    target = get_value(data, [:domain_name, "domain_name", :repository_name, "repository_name"])
+    "#{rule_title(event)}: #{target}"
+  end
+
   defp event_summary("test", _data) do
     "🔔 Ravner Webhook Test Notification"
   end
@@ -594,6 +600,14 @@ defmodule Ravner.Notifications.WebhookDispatcher do
     ]
   end
 
+  defp event_fields(event, data)
+       when event in ~w(critical_cve high_cve domain_finding ssl_expiry_urgent ssl_expiry_warning) do
+    target = get_value(data, [:domain_name, "domain_name", :repository_name, "repository_name"])
+    details = get_value(data, [:title, "title"], "")
+
+    [{"Target", target}, {"Details", details}]
+  end
+
   defp event_fields("test", data) do
     msg =
       get_value(
@@ -626,6 +640,8 @@ defmodule Ravner.Notifications.WebhookDispatcher do
   defp event_color_hex("vulnerability_critical"), do: "#E01E5A"
   defp event_color_hex("secret_leak"), do: "#E01E5A"
   defp event_color_hex("ssl_expiry"), do: "#ECB22E"
+  defp event_color_hex("critical_cve"), do: "#E01E5A"
+  defp event_color_hex("domain_finding"), do: "#E01E5A"
   defp event_color_hex("test"), do: "#2EB67D"
   defp event_color_hex(_), do: "#4A154B"
 
@@ -647,8 +663,15 @@ defmodule Ravner.Notifications.WebhookDispatcher do
   defp event_teams_color("vulnerability_critical"), do: "Attention"
   defp event_teams_color("secret_leak"), do: "Attention"
   defp event_teams_color("ssl_expiry"), do: "Warning"
+  defp event_teams_color("critical_cve"), do: "Attention"
+  defp event_teams_color("domain_finding"), do: "Attention"
   defp event_teams_color("test"), do: "Good"
   defp event_teams_color(_), do: "Default"
+
+  defp rule_title("critical_cve"), do: "Critical vulnerability"
+  defp rule_title("high_cve"), do: "High vulnerability"
+  defp rule_title("domain_finding"), do: "New problem on domain"
+  defp rule_title(_ssl), do: "Certificate expiring"
 
   defp get_value(map, keys, default \\ nil) when is_map(map) do
     Enum.find_value(keys, default, fn key ->

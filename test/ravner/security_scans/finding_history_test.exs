@@ -38,7 +38,7 @@ defmodule Ravner.SecurityScans.FindingHistoryTest do
     :ok = FindingHistory.record_domain_scan(scan)
   end
 
-  defp row, do: Repo.one!(FindingHistory)
+  defp row, do: Repo.one!(from h in FindingHistory, where: h.phase != "baseline")
 
   test "a problem that stays keeps its first date", %{domain: domain} do
     scan(domain, "ok", ["No SPF record"])

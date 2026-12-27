@@ -32,6 +32,7 @@ defmodule Ravner.Scans.Ssl do
 
         if is_integer(days) and days <= 14 do
           Ravner.Notifications.dispatch_ssl_expiry(domain_id, domain.name, data)
+          Ravner.Notifications.FindingAlerts.certificate(domain_id, domain.name, days)
         end
 
         Ravner.ActivityLog.emit(

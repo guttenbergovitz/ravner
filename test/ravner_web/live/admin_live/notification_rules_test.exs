@@ -13,7 +13,21 @@ defmodule RavnerWeb.AdminLive.NotificationRulesTest do
   end
 
   describe "/admin/settings/notifications LiveView" do
-    test "renders all 8 default rules, saves edits with VersionActor, and resets to defaults", %{
+    test "marks rules that send nothing and lists who would be reached", %{conn: conn} do
+      domain = Ravner.DomainsFixtures.domain_fixture()
+      {:ok, view, _} = live(conn, ~p"/admin/settings/notifications")
+
+      assert view |> element("#rule-card-uptime_down") |> render() =~ "Not active yet"
+      refute view |> element("#rule-card-secret_leak") |> render() =~ "Not active yet"
+
+      view |> element("#notif-tab-recipients") |> render_click()
+      assert render(view) =~ "have no scan schedule"
+
+      view |> form("#preview-form", %{"domain_id" => to_string(domain.id)}) |> render_change()
+      assert has_element?(view, "#preview-domain_finding")
+    end
+
+    test "renders all 9 default rules, saves edits with VersionActor, and resets to defaults", %{
       conn: conn,
       admin: admin
     } do

@@ -3,11 +3,12 @@ defmodule RavnerWeb.AdminLive.NotificationRules do
 
   alias Ravner.DeliverySettings
   alias Ravner.Notifications
-  alias Ravner.Notifications.Rule
+  alias Ravner.Notifications.{Preview, Rule, Rules}
 
   @allowed_tabs %{
     "rules" => :rules,
-    "logs" => :logs
+    "logs" => :logs,
+    "recipients" => :recipients
   }
 
   @impl true
@@ -24,7 +25,10 @@ defmodule RavnerWeb.AdminLive.NotificationRules do
      |> assign(:weekly_digest_enabled, DeliverySettings.get("weekly_digest_enabled") == "true")
      |> assign(:log_channel_filter, "all")
      |> assign(:log_status_filter, "all")
-     |> assign(:delivery_logs, Notifications.list_delivery_logs(limit: 50))}
+     |> assign(:delivery_logs, Notifications.list_delivery_logs(limit: 50))
+     |> assign(:gaps, nil)
+     |> assign(:preview_domain_id, nil)
+     |> assign(:preview, [])}
   end
 
   @impl true
@@ -32,16 +36,30 @@ defmodule RavnerWeb.AdminLive.NotificationRules do
     case Map.fetch(@allowed_tabs, tab) do
       {:ok, active_tab} ->
         socket =
-          if active_tab == :logs do
-            reload_logs(socket)
-          else
-            socket
+          case active_tab do
+            :logs -> reload_logs(socket)
+            :recipients -> assign(socket, :gaps, Preview.gaps(socket.assigns.rules))
+            :rules -> socket
           end
 
         {:noreply, assign(socket, :active_tab, active_tab)}
 
       :error ->
         {:noreply, socket}
+    end
+  end
+
+  @impl true
+  def handle_event("preview_domain", %{"domain_id" => value}, socket) do
+    case Integer.parse(value) do
+      {id, ""} ->
+        {:noreply,
+         socket
+         |> assign(:preview_domain_id, id)
+         |> assign(:preview, Preview.for_domain(id, socket.assigns.rules))}
+
+      _ ->
+        {:noreply, socket |> assign(:preview_domain_id, nil) |> assign(:preview, [])}
     end
   end
 
@@ -153,6 +171,14 @@ defmodule RavnerWeb.AdminLive.NotificationRules do
 
   defp parse_non_neg_int(val, _default) when is_integer(val) and val >= 0, do: val
   defp parse_non_neg_int(_val, default), do: default
+
+  defp rule_connected?(event_type), do: Rules.connected?(event_type)
+
+  defp list_or([], empty), do: empty
+  defp list_or(values, _empty), do: Enum.join(values, ", ")
+
+  defp channel_list(channels),
+    do: channels |> Enum.map(&channel_label(to_string(&1))) |> list_or("none configured")
 
   def channel_label("email"), do: "Email"
   def channel_label("slack"), do: "Slack"

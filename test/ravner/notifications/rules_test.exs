@@ -8,9 +8,9 @@ defmodule Ravner.Notifications.RulesTest do
   alias Ravner.Notifications.Rule
 
   describe "recommended defaults & governance lifecycle" do
-    test "seeds all 8 recommended rules idempotently in canonical order" do
+    test "seeds all 9 recommended rules idempotently in canonical order" do
       rules = Notifications.list_rules()
-      assert length(rules) == 8
+      assert length(rules) == 9
 
       event_types = Enum.map(rules, & &1.event_type)
 
@@ -22,11 +22,12 @@ defmodule Ravner.Notifications.RulesTest do
                "high_cve",
                "ssl_expiry_urgent",
                "ssl_expiry_warning",
-               "breach_finding"
+               "breach_finding",
+               "domain_finding"
              ]
 
       # Calling again does not duplicate rows
-      assert length(Notifications.list_rules()) == 8
+      assert length(Notifications.list_rules()) == 9
 
       uptime_down = Notifications.get_rule_by_event_type(:uptime_down)
       assert uptime_down.enabled == true
@@ -48,7 +49,7 @@ defmodule Ravner.Notifications.RulesTest do
       rule = Notifications.get_rule_by_event_type(:secret_leak)
 
       # Non-admins can read, but cannot update or toggle
-      assert length(Notifications.list_rules(actor: viewer)) == 8
+      assert length(Notifications.list_rules(actor: viewer)) == 9
 
       assert {:error, %Ash.Error.Forbidden{}} =
                Notifications.toggle_rule(rule, false, actor: editor)
@@ -57,7 +58,8 @@ defmodule Ravner.Notifications.RulesTest do
                Notifications.toggle_rule(rule, false, actor: viewer)
 
       # Admin can toggle and update; audit trail records actor_id and actor email
-      assert {:ok, toggled} = Notifications.toggle_rule(rule, false, actor: admin)
+      assert {:ok, on} = Notifications.toggle_rule(rule, true, actor: admin)
+      assert {:ok, toggled} = Notifications.toggle_rule(on, false, actor: admin)
       assert toggled.enabled == false
 
       assert {:ok, updated} =
@@ -101,7 +103,7 @@ defmodule Ravner.Notifications.RulesTest do
       assert modified.business_escalation_minutes == 90
 
       assert {:ok, restored_rules} = Notifications.reset_rules_to_defaults(actor: admin)
-      assert length(restored_rules) == 8
+      assert length(restored_rules) == 9
 
       restored = Notifications.get_rule_by_event_type(:uptime_down)
       assert restored.enabled == true

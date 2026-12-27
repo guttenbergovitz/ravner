@@ -43,7 +43,7 @@ defmodule Ravner.Notifications.Rules do
       label: "Active Secret Leak",
       description:
         "Immediate high-priority alert to functional owners, business owners, security admins, and ChatOps.",
-      enabled: true,
+      enabled: false,
       notify_functional_owners: true,
       notify_business_owners: true,
       notify_security_admins: true,
@@ -56,7 +56,7 @@ defmodule Ravner.Notifications.Rules do
       label: "Critical Vulnerability (CVE)",
       description:
         "Notify functional owners, business owners, security admins, and ChatOps on critical dependency vulnerabilities.",
-      enabled: true,
+      enabled: false,
       notify_functional_owners: true,
       notify_business_owners: true,
       notify_security_admins: true,
@@ -69,7 +69,7 @@ defmodule Ravner.Notifications.Rules do
       label: "High Vulnerability (CVE)",
       description:
         "Notify functional owners and ChatOps on high-severity vulnerabilities without paging business owners by default.",
-      enabled: true,
+      enabled: false,
       notify_functional_owners: true,
       notify_business_owners: false,
       notify_security_admins: false,
@@ -82,7 +82,7 @@ defmodule Ravner.Notifications.Rules do
       label: "SSL Certificate Expiring (< 7 days / Expired)",
       description:
         "Urgent certificate expiry alert for functional owners, business owners, and ChatOps.",
-      enabled: true,
+      enabled: false,
       notify_functional_owners: true,
       notify_business_owners: true,
       notify_security_admins: false,
@@ -94,7 +94,7 @@ defmodule Ravner.Notifications.Rules do
       event_type: "ssl_expiry_warning",
       label: "SSL Certificate Warning (< 14 days)",
       description: "Early renewal reminder for functional owners and ChatOps every 72 hours.",
-      enabled: true,
+      enabled: false,
       notify_functional_owners: true,
       notify_business_owners: false,
       notify_security_admins: false,
@@ -114,8 +114,27 @@ defmodule Ravner.Notifications.Rules do
       channels: @all_chatops_and_email,
       cooldown_minutes: 1_440,
       business_escalation_minutes: 0
+    },
+    %{
+      event_type: "domain_finding",
+      label: "Domain Finding (Critical / High)",
+      description:
+        "Notify functional owners, security admins and ChatOps when a scan finds a new or returned critical or high problem on a domain.",
+      enabled: false,
+      notify_functional_owners: true,
+      notify_business_owners: false,
+      notify_security_admins: true,
+      channels: @all_chatops_and_email,
+      cooldown_minutes: 1_440,
+      business_escalation_minutes: 0
     }
   ]
+
+  @connected ~w(secret_leak critical_cve high_cve ssl_expiry_urgent ssl_expiry_warning domain_finding)
+
+  @doc "True when events actually reach the rule. The others can be edited but send nothing."
+  @spec connected?(String.t()) :: boolean()
+  def connected?(event_type), do: event_type in @connected
 
   @order_index @default_rule_specs
                |> Enum.with_index()
@@ -212,7 +231,9 @@ defmodule Ravner.Notifications.Rules do
     results =
       Enum.reduce_while(@default_rule_specs, {:ok, []}, fn spec, {:ok, acc} ->
         rule = Map.fetch!(existing_by_type, spec.event_type)
-        reset_attrs = Map.delete(spec, :event_type)
+        # Resetting settings must not silently switch alerting on or off.
+        dropped = if connected?(spec.event_type), do: [:event_type, :enabled], else: [:event_type]
+        reset_attrs = Map.drop(spec, dropped)
 
         case rule
              |> Ash.Changeset.for_update(:reset_rule, reset_attrs, auth)

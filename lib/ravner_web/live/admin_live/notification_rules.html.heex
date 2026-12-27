@@ -109,6 +109,20 @@
         >
           Delivery Log
         </button>
+        <button
+          id="notif-tab-recipients"
+          phx-click="set_tab"
+          phx-value-tab="recipients"
+          class={[
+            "px-5 py-2 text-xs font-medium rounded-md transition-colors cursor-pointer",
+            @active_tab == :recipients &&
+              "bg-(--surface) text-(--text-strong) shadow-sm",
+            @active_tab != :recipients &&
+              "text-(--muted) hover:text-(--muted)"
+          ]}
+        >
+          Who Gets Alerts
+        </button>
       </div>
 
       <%= if @active_tab == :rules do %>
@@ -116,12 +130,61 @@
           id="reset-defaults-btn"
           type="button"
           phx-click="reset_defaults"
-          data-confirm="Restore all 8 notification rules to their recommended defaults?"
+          data-confirm="Restore recipients, channels and timing of all rules to the recommended defaults?"
           class="btn-line btn-sm text-xs"
         >
           Reset to Recommended Defaults
         </button>
       <% end %>
+    </div>
+
+    <%!-- WHO GETS ALERTS TAB --%>
+    <div :if={@active_tab == :recipients and @gaps} id="recipients-panel" class="space-y-4">
+      <div class="card-line p-5 text-xs space-y-3">
+        <p>
+          <strong>{length(@gaps.unscheduled)}</strong>
+          of {@gaps.total} domain(s) have no scan schedule, so nothing is checked and no alert
+          is sent unless someone starts a scan.
+        </p>
+        <p :if={@gaps.unscheduled != []} class="text-(--muted)">
+          {@gaps.unscheduled |> Enum.take(20) |> Enum.map_join(", ", & &1.name)}
+        </p>
+        <p>
+          <strong>{length(@gaps.without_owner)}</strong>
+          of {@gaps.total} domain(s) have no project manager or product owner with an e-mail
+          address.
+        </p>
+        <p :if={@gaps.without_owner != []} class="text-(--muted)">
+          {@gaps.without_owner |> Enum.take(20) |> Enum.map_join(", ", & &1.name)}
+        </p>
+      </div>
+
+      <div class="card-line p-5 text-xs space-y-3">
+        <form id="preview-form" phx-change="preview_domain">
+          <label class="text-(--muted)" for="preview-domain">Show recipients for a domain</label>
+          <select id="preview-domain" name="domain_id" class="input-line w-full text-xs mt-1">
+            <option value="">Choose a domain</option>
+            <option
+              :for={domain <- @gaps.domains}
+              value={domain.id}
+              selected={domain.id == @preview_domain_id}
+            >
+              {domain.name}
+            </option>
+          </select>
+        </form>
+
+        <div :for={row <- @preview} id={"preview-#{row.rule.event_type}"}>
+          <p class="font-medium text-(--text-strong)">
+            {row.rule.label}
+            <span class="text-(--muted) font-normal">
+              ({if row.rule.enabled, do: "on", else: "off"})
+            </span>
+          </p>
+          <p class="text-(--muted)">E-mail: {list_or(row.emails, "nobody")}</p>
+          <p class="text-(--muted)">Channels: {channel_list(row.channels)}</p>
+        </div>
+      </div>
     </div>
 
     <%!-- ROUTING MATRIX TAB --%>
@@ -152,6 +215,12 @@
                   <code class="text-2xs px-1.5 py-0.5 rounded bg-(--surface-muted) text-(--muted)">
                     {rule.event_type}
                   </code>
+                  <span
+                    :if={!rule_connected?(rule.event_type)}
+                    class="text-2xs px-1.5 py-0.5 rounded bg-(--warning-soft) text-(--warning)"
+                  >
+                    Not active yet: sends nothing
+                  </span>
                 </div>
                 <p class="text-xs text-(--muted) mt-0.5">{rule.description}</p>
               </div>

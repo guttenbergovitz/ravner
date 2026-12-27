@@ -109,8 +109,10 @@ defmodule Ravner.Notifications.RouterTest do
     end
 
     test "records delivery logs when worker executes email and suppresses duplicates within cooldown" do
-      %{domain: domain} = build_domain_with_owners()
+      %{domain: domain, admin: admin} = build_domain_with_owners()
       dedup_key = "ssl:#{domain.id}:urgent"
+      rule = Notifications.get_rule_by_event_type(:ssl_expiry_urgent)
+      {:ok, _} = Notifications.toggle_rule(rule, true, actor: admin)
 
       assert :ok =
                perform_job(NotificationDispatchWorker, %{

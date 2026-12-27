@@ -141,6 +141,9 @@ defmodule Ravner.Notifications.TelegramDispatcher do
   defp event_title("domain_expiry", data),
     do: "Domain Expiry Warning: #{fetch_field(data, :domain_name) || "Unknown"}"
 
+  defp event_title("domain_finding", data),
+    do: "New problem on domain: #{fetch_field(data, :domain_name) || "Unknown"}"
+
   defp event_title(other, _data), do: "Ravner Alert (#{other})"
 
   defp event_lines("test", data) do

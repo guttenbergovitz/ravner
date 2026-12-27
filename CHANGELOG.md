@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Notification routing rules now send.** Secrets, critical and high dependency vulnerabilities, expiring certificates and new critical or high domain findings go to the owners and channels set on the routing page, once per new or returned problem. **These rules are switched off after the upgrade:** check "Who Gets Alerts" and enable them. Uptime and breach rules are marked as not active yet. Policy webhooks keep working.
+
 ### Added
 
 - **Finding history:** each scan records when a problem of a domain or repository was first seen, when it disappeared and whether it came back. The security report shows "First seen" or "Came back", and the API and MCP return `first_seen_at` and `returned_at`. History starts with this release.

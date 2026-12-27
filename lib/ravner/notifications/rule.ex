@@ -20,7 +20,8 @@ defmodule Ravner.Notifications.Rule do
     "high_cve",
     "ssl_expiry_urgent",
     "ssl_expiry_warning",
-    "breach_finding"
+    "breach_finding",
+    "domain_finding"
   ]
 
   @allowed_channels ["email", "slack", "teams", "discord", "telegram", "sms"]
