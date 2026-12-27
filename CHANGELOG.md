@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Finding history:** each scan records when a problem of a domain or repository was first seen, when it disappeared and whether it came back. The security report shows "First seen" or "Came back", and the API and MCP return `first_seen_at` and `returned_at`. History starts with this release.
+
 ### Security
 
 - **ash** 3.43.0 and **ash_json_api** 1.9.0, for CVE-2026-147785 and CVE-2026-154051.

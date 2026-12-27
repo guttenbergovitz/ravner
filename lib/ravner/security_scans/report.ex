@@ -17,7 +17,11 @@ defmodule Ravner.SecurityScans.Report do
   @spec for_domain(integer(), struct()) :: {:ok, map()} | {:error, term()}
   def for_domain(domain_id, actor) do
     with {:ok, domain} <- Ash.get(Domain, domain_id, actor: actor) do
-      findings = SecurityScans.unified_findings_for_domain(domain)
+      findings =
+        domain
+        |> SecurityScans.unified_findings_for_domain()
+        |> Ravner.SecurityScans.FindingHistory.annotate(domain.id)
+
       meta = Repo.get_by(DomainMetadata, domain_id: domain.id) || %DomainMetadata{}
       empty = %{"critical" => 0, "high" => 0, "medium" => 0, "low" => 0, "info" => 0}
 
@@ -45,7 +49,9 @@ defmodule Ravner.SecurityScans.Report do
       severity: finding.severity,
       title: finding.title,
       target: finding.target,
-      detail: Map.take(finding.detail || %{}, @detail_keys)
+      detail: Map.take(finding.detail || %{}, @detail_keys),
+      first_seen_at: get_in(finding.detail || %{}, ["history", :first_seen_at]),
+      returned_at: get_in(finding.detail || %{}, ["history", :returned_at])
     }
   end
 

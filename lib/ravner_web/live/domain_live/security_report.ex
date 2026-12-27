@@ -712,6 +712,12 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
             {@finding.target}
           </p>
 
+          <%= if history = @finding.detail && @finding.detail["history"] do %>
+            <p class="text-2xs text-(--muted) mt-0.5">
+              {history_label(history)}
+            </p>
+          <% end %>
+
           <%= if @finding.detail && is_map(@finding.detail) do %>
             <% detail = @finding.detail %>
             <%= if detail["description"] || detail["summary"] do %>
@@ -936,7 +942,11 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
     past_scans = SecurityScans.list_scans_for_domain(domain_id)
 
     resolved_repos = Inventory.resolve_repositories_for_domain_with_source(socket.assigns.domain)
-    all_findings = SecurityScans.unified_findings_for_domain(socket.assigns.domain)
+
+    all_findings =
+      socket.assigns.domain
+      |> SecurityScans.unified_findings_for_domain()
+      |> Ravner.SecurityScans.FindingHistory.annotate(socket.assigns.domain.id)
 
     by_tab = Enum.group_by(all_findings, &finding_tab/1)
 
@@ -1190,6 +1200,16 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
       true ->
         nil
     end
+  end
+
+  # "Seen" rather than "open": a problem older than the history shows the day it was recorded.
+  defp history_label(%{first_seen_at: first, returned_at: returned}) do
+    since = returned || first
+    days = Date.diff(Date.utc_today(), DateTime.to_date(since))
+    verb = if returned, do: "Came back", else: "First seen"
+    age = if days == 1, do: "1 day ago", else: "#{days} days ago"
+
+    "#{verb} #{Calendar.strftime(since, "%d %b %Y")} (#{if days == 0, do: "today", else: age})"
   end
 
   defp configuration_label("tls_audit"), do: "TLS"

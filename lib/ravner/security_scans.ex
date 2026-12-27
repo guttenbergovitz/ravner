@@ -484,6 +484,11 @@ defmodule Ravner.SecurityScans do
     |> build_live_repository_findings()
   end
 
+  @doc "Open findings of one repository, whichever domain or application it belongs to."
+  @spec repository_findings(struct()) :: [map()]
+  def repository_findings(repository),
+    do: build_live_repository_findings([%{repository: repository, source: :project}])
+
   @doc """
   What a domain page says about the unassigned repositories of its project.
   """
@@ -744,11 +749,12 @@ defmodule Ravner.SecurityScans do
     "naabu" => "naabu"
   }
 
-  defp finding_phase(%ScanFinding{detail: %{"source" => source}}) do
+  @doc false
+  def finding_phase(%ScanFinding{detail: %{"source" => source}}) do
     Map.get(@finding_phases, source, "scanner")
   end
 
-  defp finding_phase(_finding), do: "scanner"
+  def finding_phase(_finding), do: "scanner"
 
   @doc """
   For each measured check, the time of the newest scan whose result is shown for it.

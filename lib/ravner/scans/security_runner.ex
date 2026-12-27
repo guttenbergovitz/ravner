@@ -929,6 +929,8 @@ defmodule Ravner.Scans.SecurityRunner do
 
     case result do
       {:ok, updated_scan} ->
+        Ravner.SecurityScans.FindingHistory.record_domain_scan(updated_scan)
+
         # Prune old scans now that we have a fresh successful one
         SecurityScans.prune_old_scans(scan.domain_id)
 

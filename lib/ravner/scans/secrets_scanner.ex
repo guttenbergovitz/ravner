@@ -430,6 +430,9 @@ defmodule Ravner.Scans.SecretsScanner do
     updated_repo = Repo.get!(ProjectRepository, repo.id)
     persisted_secrets = list_repository_secrets(repo.id)
 
+    # Every repository scan ends here, after its vulnerability rows are written too.
+    Ravner.SecurityScans.FindingHistory.record_repository(updated_repo)
+
     # Recalculate domain risk scores for all affected domains (direct + application-linked).
     # Repository secrets live solely in `project_repository_secrets` (ADR 0026).
     updated_repo
