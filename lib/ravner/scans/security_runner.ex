@@ -24,6 +24,7 @@ defmodule Ravner.Scans.SecurityRunner do
   alias Ravner.Domains
   alias Ravner.Domains.Domain
   alias Ravner.Domains.TechEvidence
+  alias Ravner.Notifications.FindingAlerts
   alias Ravner.Repo
   alias Ravner.SecurityScans
   alias Ravner.SecurityScans.SecurityScan
@@ -230,6 +231,8 @@ defmodule Ravner.Scans.SecurityRunner do
               "Clean: no infostealer records detected in dark web logs"
           end
 
+        new = Enum.filter(findings, &Ravner.BreachFindingCtx.grown?(domain_name, &1.detail))
+
         if findings != [] do
           Enum.each(findings, &persist_breach_finding(&1, domain_name))
         else
@@ -237,7 +240,9 @@ defmodule Ravner.Scans.SecurityRunner do
         end
 
         raw_output = Jason.encode!(stats)
-        finalize_scan(scan, findings, raw_output, summary, liveview_pid)
+        result = finalize_scan(scan, findings, raw_output, summary, liveview_pid)
+        FindingAlerts.breach(scan.domain_id, domain_name, new)
+        result
 
       {:error, reason} ->
         Ravner.ActivityLog.emit(:error, "Dark web breach lookup failed: #{reason}")

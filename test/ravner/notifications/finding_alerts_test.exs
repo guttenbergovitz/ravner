@@ -74,7 +74,9 @@ defmodule Ravner.Notifications.FindingAlertsTest do
   test "shows who would be reached and which domains reach nobody", ctx do
     rules = Notifications.list_rules()
 
-    assert %{without_owner: [%{id: id}], unscheduled: [%{id: id}]} = Preview.gaps(rules)
+    assert %{without_owner: [%{id: id}], unscheduled: [%{id: id}], unwatched: [%{id: id}]} =
+             Preview.gaps(rules)
+
     assert id == ctx.domain.id
 
     preview = Preview.for_domain(ctx.domain.id, rules)

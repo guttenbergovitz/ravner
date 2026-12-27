@@ -30,7 +30,7 @@ defmodule Ravner.Notifications.RulesTest do
       assert length(Notifications.list_rules()) == 9
 
       uptime_down = Notifications.get_rule_by_event_type(:uptime_down)
-      assert uptime_down.enabled == true
+      assert uptime_down.enabled == false
       assert uptime_down.notify_functional_owners == true
       assert uptime_down.notify_business_owners == true
       assert uptime_down.business_escalation_minutes == 30
@@ -106,7 +106,8 @@ defmodule Ravner.Notifications.RulesTest do
       assert length(restored_rules) == 9
 
       restored = Notifications.get_rule_by_event_type(:uptime_down)
-      assert restored.enabled == true
+      # Resetting must not switch alerting on
+      assert restored.enabled == false
       assert restored.business_escalation_minutes == 30
       assert "slack" in restored.channels
       assert "telegram" in restored.channels

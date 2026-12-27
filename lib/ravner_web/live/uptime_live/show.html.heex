@@ -392,9 +392,31 @@
               </.link>
             <% end %>
           </div>
+          <div id="owner-alert" class="text-xs text-(--muted) space-y-1 mb-3">
+            <%= if @owner_alert.rule.enabled do %>
+              <p>
+                At once: {if @owner_alert.emails == [],
+                  do: "no owner with an e-mail address",
+                  else: Enum.join(@owner_alert.emails, ", ")}
+              </p>
+              <p :if={@owner_alert.channels != []}>
+                Channels: {Enum.map_join(
+                  @owner_alert.channels,
+                  ", ",
+                  &String.capitalize(to_string(&1))
+                )}
+              </p>
+              <p :if={@owner_alert.later != []}>
+                After {@owner_alert.rule.business_escalation_minutes} min without
+                acknowledgement: {Enum.join(@owner_alert.later, ", ")}
+              </p>
+            <% else %>
+              <p>Owners are not alerted: the rule "Domain Down" is off.</p>
+            <% end %>
+          </div>
           <%= if @recipients == [] do %>
             <p class="text-sm text-(--muted)">
-              No notification recipients configured.
+              No additional recipients configured.
               <%= if @current_scope.user.role in [:admin, :editor] do %>
                 <.link navigate={~p"/admin/uptime/notifications"} class="underline">
                   Set up alerts
@@ -817,7 +839,7 @@
           <div class="col-span-2 md:col-span-3 pt-2">
             <button
               type="submit"
-              class="px-4 py-2 text-xs font-medium bg-(--surface-muted) text-(--on-accent) rounded-lg hover:bg-(--surface-muted) transition-colors cursor-pointer"
+              class="btn-line-filled btn-sm"
             >
               Save Configuration
             </button>

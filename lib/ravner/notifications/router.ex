@@ -20,6 +20,9 @@ defmodule Ravner.Notifications.Router do
   Routes an event through its configured `NotificationRule`, applies cooldown suppression,
   resolves functional/business owners and active ChatOps channels, and enqueues
   asynchronous delivery jobs on the `:notifications` Oban queue.
+
+  `include_business_owners: true` adds them at once whatever the rule says, for the end of
+  a problem they were told about.
   """
   @spec route_event(atom() | String.t(), map(), map(), keyword()) :: {:ok, route_result()}
   def route_event(event_type, context, payload, opts \\ [])
@@ -36,6 +39,11 @@ defmodule Ravner.Notifications.Router do
         {:ok, %{status: :disabled, jobs: [], escalation_scheduled?: false}}
 
       rule ->
+        rule =
+          if opts[:include_business_owners],
+            do: %{rule | notify_business_owners: true, business_escalation_minutes: 0},
+            else: rule
+
         if stage == :initial and
              DeliveryLogs.in_cooldown?(event_str, dedup_key, rule.cooldown_minutes) do
           {:ok, %{status: :cooldown_skipped, jobs: [], escalation_scheduled?: false}}

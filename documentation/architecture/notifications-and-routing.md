@@ -13,9 +13,10 @@ See also: [ADR 0014: Configurable Notification Routing, Encrypted Multi-Channel 
 | `secret_leak`, `critical_cve`, `high_cve` | a repository scan finds a new or returned problem |
 | `domain_finding` | a surface scan finds a new or returned critical or high problem |
 | `ssl_expiry_urgent`, `ssl_expiry_warning` | a certificate check finds 14 days or less, repeated after the cooldown |
-| `uptime_down`, `uptime_recovered`, `breach_finding` | **not connected**: outages use the policies under Uptime, Notifications |
+| `uptime_down`, `uptime_recovered` | an outage starts or ends |
+| `breach_finding` | a breach lookup, which is started by hand, finds more leaked accounts than any earlier one |
 
-Connected rules start switched off. The first recording of a domain or repository announces nothing. Project- and brand-scoped channels (`Ravner.Notifications.Channel`) described below are not implemented.
+All rules start switched off. The first recording of a domain or repository announces nothing. Project- and brand-scoped channels (`Ravner.Notifications.Channel`) described below are not implemented.
 
 ### Connecting a service
 
@@ -67,3 +68,6 @@ A complete set saved in the interface comes before the server configuration (`SM
 
 - Active `downtime_windows` support `acknowledged_by_id` and `acknowledged_at`.
 - Clicking **Acknowledge** on an active outage suppresses business-owner escalation for that window and displays who owns remediation in the Uptime UI.
+- Policies under Uptime, Notifications add recipients. An address that a rule has just reached does not get the same message from a policy.
+- A site that goes down again within the cooldown is not announced at once. `Ravner.Notifications.OutageAlerts` looks again when the cooldown has passed; an outage that is still open and not acknowledged is then announced and escalated. If nobody was told about an outage, nobody is told about its end.
+- Business owners get the end of an outage only if they got the escalation.

@@ -30,6 +30,8 @@ defmodule RavnerWeb.UptimeLive.AcknowledgeTest do
 
     assert has_element?(view, "#ack-window-#{window.id}")
 
+    assert view |> element("#owner-alert") |> render() =~ "is off"
+
     html = view |> element("#ack-window-#{window.id}") |> render_click()
 
     refute has_element?(view, "#ack-window-#{window.id}")

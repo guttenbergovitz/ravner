@@ -8,7 +8,11 @@
       <div>
         <h1 class="font-display text-3xl text-(--text-strong)">Uptime Notifications</h1>
         <p class="text-sm font-normal text-(--muted) mt-1">
-          Manage notification policies, groups, and recipients.
+          Extra recipients of outage alerts. Owners of a domain get them through
+          <.link navigate={~p"/admin/settings/notifications"} class="underline">
+            notification routing
+          </.link>
+          when the rule "Domain Down" is on.
         </p>
       </div>
       <div class="flex bg-(--surface-muted) p-1 rounded-lg">
@@ -517,7 +521,7 @@
                 Uptime Outages &amp; Recovery
               </span>
               <p class="text-(--muted) mt-1">
-                Dispatches on incident opening, resolution, and periodic reminders for ongoing outages.
+                Dispatches when an outage starts and when it ends.
               </p>
             </div>
             <div class="card-line p-3">

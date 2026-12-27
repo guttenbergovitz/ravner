@@ -144,6 +144,15 @@ defmodule Ravner.Notifications.TelegramDispatcher do
   defp event_title("domain_finding", data),
     do: "New problem on domain: #{fetch_field(data, :domain_name) || "Unknown"}"
 
+  defp event_title("uptime_down", data),
+    do: "Site down: #{fetch_field(data, :domain_name) || "Unknown"}"
+
+  defp event_title("uptime_recovered", data),
+    do: "Site back up: #{fetch_field(data, :domain_name) || "Unknown"}"
+
+  defp event_title("breach_finding", data),
+    do: "Leaked credentials: #{fetch_field(data, :domain_name) || "Unknown"}"
+
   defp event_title(other, _data), do: "Ravner Alert (#{other})"
 
   defp event_lines("test", data) do

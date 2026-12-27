@@ -106,7 +106,7 @@ defmodule Ravner.Notifications.AudienceResolverTest do
   describe "resolve_audience/3" do
     test "separates functional and business owners and holds back delayed business escalation at :initial stage" do
       %{domain: domain} = build_ownership_graph()
-      uptime_down = Notifications.get_rule_by_event_type(:uptime_down)
+      uptime_down = %{Notifications.get_rule_by_event_type(:uptime_down) | enabled: true}
 
       # Enable Slack and Telegram in DeliverySettings; leave Discord disabled
       assert {:ok, :saved} =

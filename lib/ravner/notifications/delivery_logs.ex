@@ -44,6 +44,12 @@ defmodule Ravner.Notifications.DeliveryLogs do
     |> Repo.exists?()
   end
 
+  @doc "The newest log entry whose fields equal the given values."
+  @spec last(keyword()) :: DeliveryLog.t() | nil
+  def last(fields) do
+    DeliveryLog |> where(^fields) |> order_by(desc: :id) |> limit(1) |> Repo.one()
+  end
+
   @doc """
   Lists recent notification delivery logs, newest first.
 

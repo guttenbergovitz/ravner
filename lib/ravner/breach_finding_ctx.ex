@@ -15,6 +15,20 @@ defmodule Ravner.BreachFindingCtx do
     |> Repo.all()
   end
 
+  @doc """
+  True when more accounts leaked than any earlier lookup of the domain found. Titles carry
+  the age of the leak and change on their own, so they do not tell.
+  """
+  @spec grown?(String.t(), map()) :: boolean()
+  def grown?(domain, detail) do
+    field =
+      if Map.has_key?(detail, "employees_count"), do: "employees_count", else: "users_count"
+
+    from(f in BreachFinding, where: f.domain == ^domain, select: f.detail)
+    |> Repo.all()
+    |> Enum.all?(&((&1[field] || 0) < (detail[field] || 0)))
+  end
+
   @spec upsert_finding(map()) :: {:ok, BreachFinding.t()} | {:error, Ecto.Changeset.t()}
   def upsert_finding(attrs) do
     %BreachFinding{}

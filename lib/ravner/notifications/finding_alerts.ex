@@ -71,6 +71,19 @@ defmodule Ravner.Notifications.FindingAlerts do
     :ok
   end
 
+  @doc "Leaked credentials that a breach lookup found for the first time."
+  def breach(_domain_id, _domain_name, []), do: :ok
+
+  def breach(domain_id, domain_name, findings) do
+    found = Enum.map(findings, &%{key: "#{domain_id}:#{&1.title}", title: String.trim(&1.title)})
+
+    route("breach_finding", %{domain_id: domain_id}, found, %{
+      domain_id: domain_id,
+      domain_name: domain_name,
+      ravner_url: url("/domains/#{domain_id}/security")
+    })
+  end
+
   @doc "A certificate with 14 days or less left. The rule's cooldown limits repeats."
   def certificate(domain_id, domain_name, days) when is_integer(days) and days <= 14 do
     event = if days < 7, do: "ssl_expiry_urgent", else: "ssl_expiry_warning"

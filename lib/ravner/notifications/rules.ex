@@ -17,7 +17,7 @@ defmodule Ravner.Notifications.Rules do
       label: "Domain Down (Uptime Outage)",
       description:
         "Notify functional owners and ChatOps immediately; escalate to business owners after 30 minutes if unacknowledged.",
-      enabled: true,
+      enabled: false,
       notify_functional_owners: true,
       notify_business_owners: true,
       notify_security_admins: false,
@@ -30,7 +30,7 @@ defmodule Ravner.Notifications.Rules do
       label: "Domain Recovered",
       description:
         "Notify functional owners and ChatOps when an outage clears; notify business owners when previously escalated.",
-      enabled: true,
+      enabled: false,
       notify_functional_owners: true,
       notify_business_owners: false,
       notify_security_admins: false,
@@ -107,7 +107,7 @@ defmodule Ravner.Notifications.Rules do
       label: "Data Breach Exposure Finding",
       description:
         "Alert functional owners, business owners, security admins, and ChatOps when breach exposures are detected.",
-      enabled: true,
+      enabled: false,
       notify_functional_owners: true,
       notify_business_owners: true,
       notify_security_admins: true,
@@ -129,12 +129,6 @@ defmodule Ravner.Notifications.Rules do
       business_escalation_minutes: 0
     }
   ]
-
-  @connected ~w(secret_leak critical_cve high_cve ssl_expiry_urgent ssl_expiry_warning domain_finding)
-
-  @doc "True when events actually reach the rule. The others can be edited but send nothing."
-  @spec connected?(String.t()) :: boolean()
-  def connected?(event_type), do: event_type in @connected
 
   @order_index @default_rule_specs
                |> Enum.with_index()
@@ -232,8 +226,7 @@ defmodule Ravner.Notifications.Rules do
       Enum.reduce_while(@default_rule_specs, {:ok, []}, fn spec, {:ok, acc} ->
         rule = Map.fetch!(existing_by_type, spec.event_type)
         # Resetting settings must not silently switch alerting on or off.
-        dropped = if connected?(spec.event_type), do: [:event_type, :enabled], else: [:event_type]
-        reset_attrs = Map.drop(spec, dropped)
+        reset_attrs = Map.drop(spec, [:event_type, :enabled])
 
         case rule
              |> Ash.Changeset.for_update(:reset_rule, reset_attrs, auth)

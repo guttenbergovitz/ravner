@@ -452,6 +452,9 @@ defmodule Ravner.Notifications.WebhookDispatcher do
 
   # ── Event Parsing Helpers ──────────────────────────────────────────────────
 
+  @rule_events ~w(critical_cve high_cve domain_finding ssl_expiry_urgent ssl_expiry_warning
+                  uptime_down uptime_recovered breach_finding)
+
   defp event_summary("incident_open", data) do
     name = get_value(data, [:domain_name, "domain_name"], "Target")
     "🚨 Incident Detected: #{name} is DOWN"
@@ -497,7 +500,7 @@ defmodule Ravner.Notifications.WebhookDispatcher do
   end
 
   defp event_summary(event, data)
-       when event in ~w(critical_cve high_cve domain_finding ssl_expiry_urgent ssl_expiry_warning) do
+       when event in @rule_events do
     target = get_value(data, [:domain_name, "domain_name", :repository_name, "repository_name"])
     "#{rule_title(event)}: #{target}"
   end
@@ -601,7 +604,7 @@ defmodule Ravner.Notifications.WebhookDispatcher do
   end
 
   defp event_fields(event, data)
-       when event in ~w(critical_cve high_cve domain_finding ssl_expiry_urgent ssl_expiry_warning) do
+       when event in @rule_events do
     target = get_value(data, [:domain_name, "domain_name", :repository_name, "repository_name"])
     details = get_value(data, [:title, "title"], "")
 
@@ -642,6 +645,9 @@ defmodule Ravner.Notifications.WebhookDispatcher do
   defp event_color_hex("ssl_expiry"), do: "#ECB22E"
   defp event_color_hex("critical_cve"), do: "#E01E5A"
   defp event_color_hex("domain_finding"), do: "#E01E5A"
+  defp event_color_hex("uptime_down"), do: "#E01E5A"
+  defp event_color_hex("breach_finding"), do: "#E01E5A"
+  defp event_color_hex("uptime_recovered"), do: "#2EB67D"
   defp event_color_hex("test"), do: "#2EB67D"
   defp event_color_hex(_), do: "#4A154B"
 
@@ -654,6 +660,9 @@ defmodule Ravner.Notifications.WebhookDispatcher do
   defp event_color_int("vulnerability_critical"), do: 14_687_834
   defp event_color_int("secret_leak"), do: 14_687_834
   defp event_color_int("ssl_expiry"), do: 15_512_110
+  defp event_color_int("uptime_down"), do: 14_687_834
+  defp event_color_int("breach_finding"), do: 14_687_834
+  defp event_color_int("uptime_recovered"), do: 3_061_373
   defp event_color_int("test"), do: 3_061_373
   defp event_color_int(_), do: 4_855_115
 
@@ -665,12 +674,18 @@ defmodule Ravner.Notifications.WebhookDispatcher do
   defp event_teams_color("ssl_expiry"), do: "Warning"
   defp event_teams_color("critical_cve"), do: "Attention"
   defp event_teams_color("domain_finding"), do: "Attention"
+  defp event_teams_color("uptime_down"), do: "Attention"
+  defp event_teams_color("breach_finding"), do: "Attention"
+  defp event_teams_color("uptime_recovered"), do: "Good"
   defp event_teams_color("test"), do: "Good"
   defp event_teams_color(_), do: "Default"
 
   defp rule_title("critical_cve"), do: "Critical vulnerability"
   defp rule_title("high_cve"), do: "High vulnerability"
   defp rule_title("domain_finding"), do: "New problem on domain"
+  defp rule_title("uptime_down"), do: "Site down"
+  defp rule_title("uptime_recovered"), do: "Site back up"
+  defp rule_title("breach_finding"), do: "Leaked credentials"
   defp rule_title(_ssl), do: "Certificate expiring"
 
   defp get_value(map, keys, default \\ nil) when is_map(map) do

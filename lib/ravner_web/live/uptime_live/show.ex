@@ -321,6 +321,7 @@ defmodule RavnerWeb.UptimeLive.Show do
     |> assign(:incident_count, length(windows))
     |> assign(:has_data, has_data)
     |> assign(:recipients, recipients)
+    |> assign(:owner_alert, Ravner.Notifications.Preview.outage(domain_id))
     |> assign(:domain_checks, domain_checks)
     |> assign(:chart_data, chart_data)
     |> assign(:chart_title, chart_title)

@@ -30,7 +30,7 @@ defmodule Ravner.Workers.NotificationDispatchWorker do
       :ok
     else
       event_type = args["event_type"]
-      payload = args["payload"] || %{}
+      payload = escalation_payload(args["payload"] || %{}, downtime_window_id)
 
       context = %{
         domain_id: args["domain_id"],
@@ -128,6 +128,12 @@ defmodule Ravner.Workers.NotificationDispatchWorker do
     end
   end
 
+  defp escalation_payload(payload, nil), do: payload
+
+  defp escalation_payload(payload, _downtime_window_id) do
+    Map.put(payload, "title", "Nobody has acknowledged this outage yet. #{payload["title"]}")
+  end
+
   defp deliver_emails([], _event_type, _payload), do: {:ok, 0}
 
   defp deliver_emails(recipients, event_type, payload) do
@@ -179,6 +185,10 @@ defmodule Ravner.Workers.NotificationDispatchWorker do
     target = payload["domain_name"] || payload["repository_name"] || "Ravner"
     "[Ravner] #{humanize_event(event_type)}: #{target}"
   end
+
+  defp humanize_event("uptime_down"), do: "Site down"
+  defp humanize_event("uptime_recovered"), do: "Site back up"
+  defp humanize_event("breach_finding"), do: "Leaked credentials"
 
   defp humanize_event(event_type) do
     event_type

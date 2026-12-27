@@ -64,7 +64,9 @@ defmodule Ravner.Notifications.RouterTest do
 
   describe "Notifications.route_event/4 & NotificationDispatchWorker" do
     test "enqueues email, enabled ChatOps, and delayed business escalation jobs for uptime_down" do
-      %{domain: domain} = build_domain_with_owners()
+      %{domain: domain, admin: admin} = build_domain_with_owners()
+      rule = Notifications.get_rule_by_event_type(:uptime_down)
+      {:ok, _} = Notifications.toggle_rule(rule, true, actor: admin)
 
       assert {:ok, :saved} =
                DeliverySettings.save_chatops_channel("slack", %{

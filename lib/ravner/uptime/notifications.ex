@@ -41,7 +41,8 @@ defmodule Ravner.Uptime.Notifications do
 
   @doc """
   Delivers a notification to a single recipient for an event.
-  Checks idempotency before sending.
+  Checks idempotency before sending. `:reached` lists `{channel, address}` pairs that got
+  the same message through a notification rule and are left out.
   """
   def deliver_to_recipient(recipient, event, window, opts \\ []) do
     sequence = Keyword.get(opts, :sequence, 0)
@@ -51,7 +52,9 @@ defmodule Ravner.Uptime.Notifications do
     email = resolve_email(recipient)
     phone = resolve_phone(recipient)
 
-    for channel <- channels do
+    reached = Keyword.get(opts, :reached, [])
+
+    for channel <- channels, not reached?(channel, email, phone, recipient, reached) do
       unless already_delivered?(window.id, recipient.id, event, sequence, channel) do
         ctx = %{
           email: email,
@@ -134,6 +137,16 @@ defmodule Ravner.Uptime.Notifications do
   defp resolve_email(%{user: %{email: email}}) when is_binary(email), do: email
   defp resolve_email(%{email: email}) when is_binary(email), do: email
   defp resolve_email(_), do: nil
+
+  defp reached?("email", email, _phone, _recipient, reached) when is_binary(email),
+    do: {"email", email |> String.trim() |> String.downcase()} in reached
+
+  defp reached?("sms", _email, phone, _recipient, reached), do: {"sms", phone} in reached
+
+  defp reached?("webhook", _email, _phone, recipient, reached),
+    do: {"webhook", recipient.webhook_url} in reached
+
+  defp reached?(_channel, _email, _phone, _recipient, _reached), do: false
 
   defp resolve_phone(%{phone: phone}) when is_binary(phone), do: phone
   defp resolve_phone(_), do: nil

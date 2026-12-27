@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Outage alerts for owners:** the rules "Domain Down" and "Domain Recovered" now send. The project manager and product owner are told at once, and the company and brand managers after 30 minutes if nobody acknowledges the outage. A site that goes down again within 15 minutes is announced later, if it stays down.
+- **Leaked credentials** found by a breach lookup are sent through their rule when more accounts leaked than before. The lookup is started by hand.
+- The uptime page of a domain shows who is alerted and who is next. "Who Gets Alerts" shows the same for every rule, and which domains have no uptime check.
+
+### Changed
+
+- **These three rules are switched off after the upgrade:** check "Who Gets Alerts" and enable them. Uptime policies keep working and do not repeat a message that a rule has just sent to the same address.
+
+### Fixed
+
+- Save buttons on the notification, delivery, API token and uptime pages, and headings on the start page, were hard to read because text and background had nearly the same colour.
+
 ## [0.46.0] - 2026-12-27
 
 ### Added

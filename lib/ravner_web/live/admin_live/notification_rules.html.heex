@@ -63,13 +63,7 @@
         id="btn-toggle-weekly-digest"
         type="button"
         phx-click="toggle_weekly_digest"
-        class={[
-          "px-4 py-2 text-xs font-medium border transition-colors cursor-pointer",
-          @weekly_digest_enabled &&
-            "border-(--border) text-(--muted) hover:bg-(--surface-muted)",
-          !@weekly_digest_enabled &&
-            "bg-(--surface-muted) text-(--on-accent) border-(--border-strong) hover:bg-(--surface-muted)"
-        ]}
+        class={["btn-sm", if(@weekly_digest_enabled, do: "btn-line", else: "btn-line-filled")]}
       >
         {if @weekly_digest_enabled, do: "Pause Digest", else: "Enable Weekly Digest"}
       </button>
@@ -143,11 +137,18 @@
       <div class="card-line p-5 text-xs space-y-3">
         <p>
           <strong>{length(@gaps.unscheduled)}</strong>
-          of {@gaps.total} domain(s) have no scan schedule, so nothing is checked and no alert
-          is sent unless someone starts a scan.
+          of {@gaps.total} domain(s) have no scan schedule, so no scan alert is sent unless
+          someone starts a scan.
         </p>
         <p :if={@gaps.unscheduled != []} class="text-(--muted)">
           {@gaps.unscheduled |> Enum.take(20) |> Enum.map_join(", ", & &1.name)}
+        </p>
+        <p id="gap-unwatched">
+          <strong>{length(@gaps.unwatched)}</strong>
+          of {@gaps.total} domain(s) have no uptime check, so an outage is not noticed.
+        </p>
+        <p :if={@gaps.unwatched != []} class="text-(--muted)">
+          {@gaps.unwatched |> Enum.take(20) |> Enum.map_join(", ", & &1.name)}
         </p>
         <p>
           <strong>{length(@gaps.without_owner)}</strong>
@@ -183,6 +184,9 @@
           </p>
           <p class="text-(--muted)">E-mail: {list_or(row.emails, "nobody")}</p>
           <p class="text-(--muted)">Channels: {channel_list(row.channels)}</p>
+          <p :if={row.later != []} class="text-(--muted)">
+            After {row.rule.business_escalation_minutes} min: {Enum.join(row.later, ", ")}
+          </p>
         </div>
       </div>
     </div>
@@ -215,12 +219,6 @@
                   <code class="text-2xs px-1.5 py-0.5 rounded bg-(--surface-muted) text-(--muted)">
                     {rule.event_type}
                   </code>
-                  <span
-                    :if={!rule_connected?(rule.event_type)}
-                    class="text-2xs px-1.5 py-0.5 rounded bg-(--warning-soft) text-(--warning)"
-                  >
-                    Not active yet: sends nothing
-                  </span>
                 </div>
                 <p class="text-xs text-(--muted) mt-0.5">{rule.description}</p>
               </div>
@@ -333,7 +331,7 @@
                   <button
                     id={"rule-save-#{rule.event_type}"}
                     type="submit"
-                    class="px-4 py-1.5 text-xs font-medium bg-(--surface-muted) text-(--on-accent) rounded-lg hover:bg-(--surface-muted) transition-colors cursor-pointer"
+                    class="btn-line-filled btn-sm"
                   >
                     Save Rule
                   </button>

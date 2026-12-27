@@ -6,6 +6,7 @@ defmodule Ravner.Uptime.AcknowledgeEscalationTest do
 
   alias Ravner.Domains
   alias Ravner.Inventory
+  alias Ravner.Notifications
   alias Ravner.Notifications.DeliveryLogs
   alias Ravner.Repo
   alias Ravner.Uptime
@@ -99,7 +100,9 @@ defmodule Ravner.Uptime.AcknowledgeEscalationTest do
     end
 
     test "unacknowledged downtime window proceeds with business-owner escalation" do
-      %{domain: domain, window: window} = build_domain_and_window()
+      %{domain: domain, window: window, admin: admin} = build_domain_and_window()
+      rule = Notifications.get_rule_by_event_type(:uptime_down)
+      {:ok, _} = Notifications.toggle_rule(rule, true, actor: admin)
 
       Oban.Testing.with_testing_mode(:manual, fn ->
         assert :ok =

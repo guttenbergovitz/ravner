@@ -3,7 +3,7 @@ defmodule RavnerWeb.AdminLive.NotificationRules do
 
   alias Ravner.DeliverySettings
   alias Ravner.Notifications
-  alias Ravner.Notifications.{Preview, Rule, Rules}
+  alias Ravner.Notifications.{Preview, Rule}
 
   @allowed_tabs %{
     "rules" => :rules,
@@ -171,8 +171,6 @@ defmodule RavnerWeb.AdminLive.NotificationRules do
 
   defp parse_non_neg_int(val, _default) when is_integer(val) and val >= 0, do: val
   defp parse_non_neg_int(_val, default), do: default
-
-  defp rule_connected?(event_type), do: Rules.connected?(event_type)
 
   defp list_or([], empty), do: empty
   defp list_or(values, _empty), do: Enum.join(values, ", ")
