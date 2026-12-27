@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Compliance Readiness is now Technical evidence.** The page says what was checked, what each check does not show and which areas Ravner does not check at all. The overall readiness percentage is gone, and results read "No issues found", "Attention", "Problem" or "Not checked" in place of pass and fail. The audit pack export follows.
+
+### Fixed
+
+- A fully classified inventory reported "not assessed"; it now reports no issues.
+- The certificate check reported a clean result with no certificate to check.
+- The SSO check counts only when SSO is required for all users, not merely enabled.
+- Assigning a domain to a project through the API or MCP now sets the project's company and brand, as the interface does.
+
 ## [0.45.0] - 2026-12-26
 
 ### Fixed

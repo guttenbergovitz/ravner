@@ -60,7 +60,7 @@ defmodule RavnerWeb.NavContext do
       title: "Governance",
       links: [
         %{
-          label: "Compliance readiness",
+          label: "Technical evidence",
           path: "/admin/compliance",
           icon: "hero-clipboard-document-check"
         },

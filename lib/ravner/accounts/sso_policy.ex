@@ -27,6 +27,10 @@ defmodule Ravner.Accounts.SsoPolicy do
     |> Repo.exists?()
   end
 
+  @doc "True when a rule requires SSO for every user."
+  @spec enforced_for_all?() :: boolean()
+  def enforced_for_all?, do: Repo.exists?(where(SsoRule, [r], r.scope == "global"))
+
   @doc "Creates a rule. Returns `{:ok, rule}` or `{:error, changeset}`."
   @spec create_rule(map()) :: {:ok, SsoRule.t()} | {:error, Ecto.Changeset.t()}
   def create_rule(attrs) do

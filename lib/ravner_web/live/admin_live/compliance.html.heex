@@ -6,8 +6,8 @@
   <div class="space-y-8">
     <RavnerWeb.DS.page_header
       eyebrow="Governance"
-      title="Compliance Readiness"
-      lead="Live, evidence-backed readiness controls mapped to ISO 27001:2022, NIS2 and DORA."
+      title="Technical evidence"
+      lead="What Ravner can verify from its scans and inventory. It helps you prepare for ISO 27001, NIS2 or DORA, but does not tell whether you comply."
     >
       <:actions>
         <div class="flex flex-wrap items-center gap-2 print:hidden">
@@ -17,7 +17,7 @@
             phx-click="export_audit_pack"
             phx-hook="CsvDownload"
           >
-            <.icon name="hero-arrow-down-tray" class="size-3.5" /> Export audit pack (MD)
+            <.icon name="hero-arrow-down-tray" class="size-3.5" /> Export evidence (MD)
           </RavnerWeb.DS.button>
           <RavnerWeb.DS.button
             variant={:primary}
@@ -40,7 +40,7 @@
       <div class="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
         <p class="max-w-2xl text-sm text-(--muted)">
           Record whether the organization is legally subject to each framework, and on what basis.
-          Controls for frameworks marked "not in scope" are excluded from scores.
+          Checks for frameworks marked "not in scope" are hidden.
           Not-yet-assessed frameworks are included until a decision is recorded.
         </p>
         <p :if={!@can_edit_scope} class="text-xs text-(--muted)">
@@ -106,7 +106,7 @@
     <div class="flex flex-wrap items-center justify-between gap-4">
       <RavnerWeb.DS.tab_list label="Framework">
         <%= for {id, label} <- [
-          {"all", "All controls"},
+          {"all", "All checks"},
           {"iso27001", "ISO 27001:2022"},
           {"nis2", "NIS2"},
           {"dora", "DORA"}
@@ -126,10 +126,10 @@
       <div class="flex items-center gap-2">
         <%= for {id, label} <- [
           {"all", "All"},
-          {"fail", "Failing"},
-          {"partial", "Partial"},
-{"not_assessed", "Not assessed"},
-          {"pass", "Passing"}
+          {"fail", "Problem"},
+          {"partial", "Attention"},
+          {"not_assessed", "Not checked"},
+          {"pass", "No issues found"}
         ] do %>
           <RavnerWeb.DS.toggle
             id={"compliance-st-#{id}"}
@@ -144,18 +144,23 @@
       </div>
     </div>
 
-    <%!-- Overall readiness summary --%>
-    <div id="compliance-summary-bar" class="grid grid-cols-1 gap-4 md:grid-cols-4">
-      <RavnerWeb.DS.metric
-        label="Overall readiness"
-        value={if @evaluation.overall_score, do: "#{@evaluation.overall_score}%", else: "—"}
-        meter={@evaluation.overall_score || 0}
-      />
-      <RavnerWeb.DS.metric label="Passing" value={@evaluation.passing_count} />
-      <RavnerWeb.DS.metric label="Partial" value={@evaluation.partial_count} />
-      <RavnerWeb.DS.metric label="Failing" value={@evaluation.failing_count} />
-      <RavnerWeb.DS.metric label="Not assessed" value={@evaluation.not_assessed_count} />
+    <%!-- Summary: counts only, on purpose no overall percentage --%>
+    <div id="compliance-summary-bar" class="grid grid-cols-2 gap-4 md:grid-cols-4">
+      <RavnerWeb.DS.metric label="No issues found" value={@evaluation.passing_count} />
+      <RavnerWeb.DS.metric label="Attention" value={@evaluation.partial_count} />
+      <RavnerWeb.DS.metric label="Problem" value={@evaluation.failing_count} />
+      <RavnerWeb.DS.metric label="Not checked" value={@evaluation.not_assessed_count} />
     </div>
+
+    <RavnerWeb.DS.card id="compliance-not-checked" class="p-4">
+      <p class="text-sm font-semibold text-(--text-strong)">Not checked by Ravner</p>
+      <p class="mt-1 text-sm text-(--muted)">
+        These are required too and need evidence from elsewhere.
+      </p>
+      <ul class="mt-3 grid list-disc gap-1 pl-5 text-sm text-(--muted) md:grid-cols-2">
+        <li :for={area <- ComplianceEvaluator.not_checked()}>{area}</li>
+      </ul>
+    </RavnerWeb.DS.card>
 
     <%!-- Out-of-scope framework: explain instead of showing an empty table --%>
     <RavnerWeb.DS.empty_block :if={@evaluation.out_of_scope} id="compliance-out-of-scope">
@@ -174,10 +179,10 @@
       <table class="table-line w-full">
         <thead>
           <tr>
-            <th scope="col">Status</th>
-            <th scope="col">Control &amp; pillar</th>
-            <th scope="col">Framework mapping</th>
-            <th scope="col">Live evidence</th>
+            <th scope="col">Result</th>
+            <th scope="col">Check</th>
+            <th scope="col">Related requirements</th>
+            <th scope="col">What was found</th>
             <th scope="col" class="text-right print:hidden">Action</th>
           </tr>
         </thead>
@@ -186,7 +191,7 @@
             <tr id={"compliance-row-#{control.id}"}>
               <td class="whitespace-nowrap">
                 <RavnerWeb.DS.status_badge tone={status_tone(control.status)}>
-                  {control.status}
+                  {ComplianceEvaluator.status_label(control.status)}
                 </RavnerWeb.DS.status_badge>
               </td>
               <td>
@@ -206,7 +211,10 @@
                   </RavnerWeb.DS.tag>
                 </div>
               </td>
-              <td class="max-w-sm text-sm text-(--muted)">{control.evidence}</td>
+              <td class="max-w-sm text-sm text-(--muted)">
+                {control.evidence}
+                <p class="mt-1 text-xs">Does not show: {control.limit}</p>
+              </td>
               <td class="whitespace-nowrap text-right print:hidden">
                 <div class="inline-flex items-center gap-3">
                   <% items = Map.get(control, :items, []) %>

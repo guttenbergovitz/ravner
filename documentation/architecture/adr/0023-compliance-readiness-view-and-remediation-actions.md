@@ -42,3 +42,10 @@ However, auditors, CISOs, and compliance officers still had to manually assemble
 - Every compliance percentage is strictly backed by live database evidence and reproducible on demand.
 - Auditors receive a structured ISO 27001 / NIS2 / DORA evidence pack in one click.
 - Operators can move directly from a compliance gap or application readiness gap to remediation (Jira/GitHub ticket or time-bounded Risk Exception).
+
+## Amendment (2026-12-27): technical evidence, not readiness
+
+The view sees external scans, repositories and the inventory. A readiness percentage over that
+slice read as a compliance statement, so it was removed. The page is now "Technical evidence":
+every check states what it does not show, and the areas not checked at all are listed. Manual
+controls, incident registers and supplier assessment belong to a GRC tool and are out of scope.

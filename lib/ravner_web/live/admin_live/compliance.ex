@@ -1,6 +1,6 @@
 defmodule RavnerWeb.AdminLive.Compliance do
   @moduledoc """
-  Evidence-based Compliance Readiness Matrix for ISO 27001:2022, NIS2, and DORA (ADR 0023).
+  Technical evidence related to ISO 27001:2022, NIS2 and DORA (ADR 0023).
   """
   use RavnerWeb, :live_view
 
@@ -13,7 +13,7 @@ defmodule RavnerWeb.AdminLive.Compliance do
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(:page_title, "Compliance Readiness")
+     |> assign(:page_title, "Technical evidence")
      |> assign(:framework, "all")
      |> assign(:status_filter, "all")
      |> assign(:expanded_controls, MapSet.new())

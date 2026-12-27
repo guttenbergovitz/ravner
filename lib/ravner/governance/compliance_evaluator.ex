@@ -1,12 +1,16 @@
 defmodule Ravner.Governance.ComplianceEvaluator do
   @moduledoc """
-  Evaluates live, evidence-backed compliance readiness controls mapped to
-  **ISO 27001:2022**, **NIS2 (EU 2022/2555)**, and **DORA** directly from
-  Ravner's operational and governance tables (ADR 0023).
+  Technical checks Ravner can run from its scans and inventory, each tagged with the
+  ISO 27001:2022, NIS2 (EU 2022/2555) and DORA requirements it relates to.
+
+  These are pieces of evidence, not a compliance verdict: every check carries what it
+  does not show (`:limit`), and `not_checked/0` lists what Ravner does not see at all.
+  There is deliberately no overall percentage.
   """
 
   alias Ravner.{Accounts, DeliverySettings, Domains, Inventory, SecurityScans, Uptime}
   alias Ravner.Domains.DriftDetector
+  alias Ravner.Accounts.SsoPolicy
   alias Ravner.Governance.{ComplianceScope, RepositoryEvidence, RiskExceptions, RiskSnapshots}
   alias Ravner.Notifications.Rules
 
@@ -31,7 +35,6 @@ defmodule Ravner.Governance.ComplianceEvaluator do
   @type evaluation :: %{
           evaluated_at: DateTime.t(),
           framework: String.t(),
-          overall_score: non_neg_integer(),
           passing_count: non_neg_integer(),
           partial_count: non_neg_integer(),
           failing_count: non_neg_integer(),
@@ -85,6 +88,53 @@ defmodule Ravner.Governance.ComplianceEvaluator do
     })
   end
 
+  # What each check does not tell you, keyed by control id.
+  @limits %{
+    "asset_inventory" => "Only what was entered or discovered. Assets nobody added are missing.",
+    "critical_app_owners" => "That an owner is recorded, not that they act on it.",
+    "ssl_hygiene" =>
+      "Certificates of primary domains only. Not encryption of stored data or internal traffic.",
+    "vulnerability_management" =>
+      "Only what scans can see. No finding does not mean no vulnerability, and time to fix is not recorded.",
+    "secret_leakage" => "Tracked repositories only, and only patterns the scanner knows.",
+    "sbom_coverage" => "A list of dependencies, not an assessment of suppliers.",
+    "kev_remediation" => "Repository dependencies only.",
+    "license_compliance" => "Licence detection, not a legal review.",
+    "iac_hygiene" => "Configuration files in repositories, not what is deployed.",
+    "uptime_availability" =>
+      "Whether endpoints answer. Not a continuity plan, backups or a restore test.",
+    "alert_routing" =>
+      "That alerts are configured. Not an incident process, its records or reporting deadlines.",
+    "supply_chain_docs" => "That documentation is marked as present. Its content is not read.",
+    "oidc_sso" =>
+      "Sign-in to Ravner only. Not your other systems, and not whether the provider requires MFA.",
+    "rbac_directory_sync" => "Accounts in Ravner only.",
+    "risk_exception_hygiene" => "Exceptions recorded in Ravner, not a risk analysis.",
+    "drift_and_trends" => "Changes visible from outside, not system logs or change management."
+  }
+
+  @not_checked [
+    "Internal network, servers and workstations",
+    "Access rights and multi-factor authentication in your systems",
+    "Backups and restore tests",
+    "Logging, monitoring and attack detection",
+    "Incident handling and reporting to authorities",
+    "Policies, risk analysis and management decisions",
+    "Staff training",
+    "Supplier assessment and contracts"
+  ]
+
+  @doc "Areas these frameworks require that Ravner does not check at all."
+  @spec not_checked() :: [String.t()]
+  def not_checked, do: @not_checked
+
+  @doc "Wording for a check status. A clean check is not a met requirement."
+  @spec status_label(atom()) :: String.t()
+  def status_label(:pass), do: "No issues found"
+  def status_label(:partial), do: "Attention"
+  def status_label(:fail), do: "Problem"
+  def status_label(:not_assessed), do: "Not checked"
+
   @doc """
   Serializes an evaluation into an auditor-ready Markdown Audit Evidence Pack.
   """
@@ -95,9 +145,9 @@ defmodule Ravner.Governance.ComplianceEvaluator do
 
     rows =
       Enum.map_join(eval.controls, "\n", fn c ->
-        badge = String.upcase(to_string(c.status))
+        badge = status_label(c.status)
         clauses = format_clauses(c.frameworks)
-        "| #{badge} | **#{c.title}** | #{clauses} | #{c.evidence} |"
+        "| #{badge} | **#{c.title}** | #{clauses} | #{c.evidence} | #{c.limit} |"
       end)
 
     scope_rows =
@@ -109,15 +159,17 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       end)
 
     """
-    # Ravner Compliance Readiness Audit Pack (#{fw_label})
+    # Ravner Technical Evidence (#{fw_label})
     Generated: #{ts}
 
-    ## Executive Summary
-    - **Overall Readiness**: #{if eval.overall_score, do: "#{eval.overall_score}%", else: "not measured"}
-    - **Passing Controls**: #{eval.passing_count}
-    - **Partial Controls**: #{eval.partial_count}
-    - **Failing Controls**: #{eval.failing_count}
-    - **Not Assessed Controls**: #{eval.not_assessed_count}
+    This is technical evidence from scans and the inventory. It does not state whether the
+    organization complies with any framework.
+
+    ## Summary
+    - **No issues found**: #{eval.passing_count}
+    - **Attention**: #{eval.partial_count}
+    - **Problem**: #{eval.failing_count}
+    - **Not checked**: #{eval.not_assessed_count}
 
     ## Regulatory Scope
     #{scope_rows}
@@ -125,11 +177,14 @@ defmodule Ravner.Governance.ComplianceEvaluator do
     ## Risk Exceptions
     #{exception_block(eval[:risk_exceptions])}
 
-    ## Control Evidence Matrix
+    ## Checks
 
-    | Status | Control | Framework Clauses | Live Evidence |
-    |---|---|---|---|
+    | Result | Check | Related requirements | What was found | What this does not show |
+    |---|---|---|---|---|
     #{rows}
+
+    ## Not checked by Ravner
+    #{Enum.map_join(@not_checked, "\n", &"- #{&1}")}
     """
   end
 
@@ -154,7 +209,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
     all_exceptions = RiskExceptions.list_risk_exceptions()
 
     [
-      eval_inventory_classification(triage),
+      eval_inventory_classification(triage, any_assets?(apps, repo_stats)),
       eval_critical_app_owners(apps),
       eval_ssl_hygiene(stats.ssl),
       eval_vulnerability_remediation(sec, repo_stats, orphan),
@@ -166,19 +221,25 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       eval_uptime_availability(monitors),
       eval_alert_routing(chatops),
       eval_agency_and_critical_docs(apps),
-      eval_oidc_sso(oidc),
+      eval_oidc_sso(oidc, SsoPolicy.enforced_for_all?()),
       eval_scoped_directory_sync(users),
       eval_risk_exceptions(all_exceptions),
       eval_drift_and_trends(drift_events, snapshots)
     ]
+    |> Enum.map(&Map.put(&1, :limit, Map.fetch!(@limits, &1.id)))
   end
 
-  defp eval_inventory_classification(triage) do
+  defp any_assets?(apps, repo_stats) do
+    apps != [] or repo_stats.total > 0 or Ravner.Repo.exists?(Ravner.Domains.Domain)
+  end
+
+  defp eval_inventory_classification(triage, any_assets?) do
     status =
       cond do
-        triage.total == 0 -> :not_assessed
-        triage.total <= 10 -> :partial
-        true -> :fail
+        triage.total > 10 -> :fail
+        triage.total > 0 -> :partial
+        any_assets? -> :pass
+        true -> :not_assessed
       end
 
     %{
@@ -251,6 +312,7 @@ defmodule Ravner.Governance.ComplianceEvaluator do
       cond do
         expired > 0 -> :fail
         soon_14d > 0 -> :partial
+        (ssl.total || 0) == 0 -> :not_assessed
         true -> :pass
       end
 
@@ -594,26 +656,32 @@ defmodule Ravner.Governance.ComplianceEvaluator do
     }
   end
 
-  defp eval_oidc_sso(oidc) do
+  defp eval_oidc_sso(oidc, required_for_all?) do
     %{
       id: "oidc_sso",
       pillar: "Identity & Access Control",
-      title: "Enterprise Single Sign-On (OIDC) Enabled",
+      title: "Single Sign-On (OIDC) Required",
       frameworks: %{
         iso27001: "A.5.15, A.8.5",
         nis2: "Art. 21(2)(i)",
         dora: "Art. 9(4)(c)"
       },
-      status: if(oidc.ready?, do: :pass, else: :partial),
-      evidence:
-        if(oidc.ready?,
-          do: "Active via #{oidc.provider_label}.",
-          else: "OIDC SSO not enabled (local password auth only)."
-        ),
+      status: if(oidc.ready? and required_for_all?, do: :pass, else: :partial),
+      evidence: sso_evidence(oidc, required_for_all?),
       remediate_label: "Configure SSO",
       remediate_href: "/admin/settings/sso"
     }
   end
+
+  defp sso_evidence(%{ready?: false}, _),
+    do: "OIDC SSO not enabled (local password auth only)."
+
+  defp sso_evidence(oidc, true),
+    do:
+      "Active via #{oidc.provider_label} and required for all users except break-glass accounts."
+
+  defp sso_evidence(oidc, false),
+    do: "Active via #{oidc.provider_label}, but not required for all users."
 
   defp eval_scoped_directory_sync(users) do
     scoped_users = Enum.reject(users, &(&1.role in [:admin, :editor, :viewer]))
@@ -764,20 +832,10 @@ defmodule Ravner.Governance.ComplianceEvaluator do
     passing = Enum.count(controls, &(&1.status == :pass))
     partial = Enum.count(controls, &(&1.status == :partial))
     failing = Enum.count(controls, &(&1.status == :fail))
-    total = length(controls)
-
-    # No controls means nothing was measured: no score, never 100.
-    score =
-      if total == 0 do
-        nil
-      else
-        round((passing * 100 + partial * 50) / total)
-      end
 
     %{
       evaluated_at: DateTime.utc_now(),
       framework: framework,
-      overall_score: score,
       passing_count: passing,
       partial_count: partial,
       failing_count: failing,

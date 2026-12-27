@@ -677,6 +677,17 @@ defmodule Ravner.Domains do
   defp normalize_atom(value) when is_atom(value), do: value
   defp normalize_atom(value) when is_binary(value), do: String.to_existing_atom(value)
 
+  @doc false
+  # A domain in a project belongs to that project's company, however it was assigned.
+  def follow_project(changeset) do
+    with {:ok, id} when not is_nil(id) <- Ash.Changeset.fetch_change(changeset, :project_id),
+         true <- Repo.exists?(where(Ravner.Inventory.Project, id: ^id)) do
+      Ash.Changeset.force_change_attributes(changeset, project_assignment_attrs(id))
+    else
+      _ -> changeset
+    end
+  end
+
   defp project_assignment_attrs(nil), do: %{project_id: nil, organization_id: nil, brand_id: nil}
 
   defp project_assignment_attrs(project_id) do

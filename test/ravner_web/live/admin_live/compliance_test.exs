@@ -38,7 +38,7 @@ defmodule RavnerWeb.AdminLive.ComplianceTest do
     test "evaluates all 16 controls and filters by framework" do
       all_eval = ComplianceEvaluator.evaluate()
       assert length(all_eval.controls) == 16
-      assert all_eval.overall_score >= 0 and all_eval.overall_score <= 100
+      refute Map.has_key?(all_eval, :overall_score)
 
       iso_eval = ComplianceEvaluator.evaluate("iso27001")
       assert iso_eval.controls != []
@@ -57,9 +57,9 @@ defmodule RavnerWeb.AdminLive.ComplianceTest do
       eval = ComplianceEvaluator.evaluate("nis2")
       md = ComplianceEvaluator.to_markdown(eval)
 
-      assert md =~ "# Ravner Compliance Readiness Audit Pack"
+      assert md =~ "# Ravner Technical Evidence"
       assert md =~ "NIS2"
-      assert md =~ "Overall Readiness"
+      assert md =~ "## Not checked by Ravner"
     end
   end
 
@@ -215,7 +215,7 @@ defmodule RavnerWeb.AdminLive.ComplianceTest do
       assert has_element?(view, "#admin-sidebar")
       assert has_element?(view, "#compliance-summary-bar")
       assert has_element?(view, "#btn-export-audit-pack")
-      assert html =~ "Compliance Readiness"
+      assert html =~ "Technical evidence"
 
       view |> element("#compliance-fw-nis2") |> render_click()
       assert has_element?(view, "#compliance-summary-bar")
@@ -226,7 +226,7 @@ defmodule RavnerWeb.AdminLive.ComplianceTest do
       view |> element("#btn-export-audit-pack") |> render_click()
       assert_push_event(view, "download_csv", %{filename: filename, content: content})
       assert filename =~ "ravner-compliance-nis2-"
-      assert content =~ "# Ravner Compliance Readiness Audit Pack"
+      assert content =~ "# Ravner Technical Evidence"
     end
   end
 

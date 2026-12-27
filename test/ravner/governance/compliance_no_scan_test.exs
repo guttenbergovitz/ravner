@@ -14,12 +14,17 @@ defmodule Ravner.Governance.ComplianceNoScanTest do
     assert eval.not_assessed_count >= 2
   end
 
-  test "a not-assessed control adds no score points" do
-    eval = ComplianceEvaluator.evaluate("all")
-    passing = Enum.count(eval.controls, &(&1.status == :pass))
-    partial = Enum.count(eval.controls, &(&1.status == :partial))
-    total = length(eval.controls)
+  test "an empty inventory and no certificates are not reported as clean" do
+    by_id = Map.new(ComplianceEvaluator.evaluate("all").controls, &{&1.id, &1})
 
-    assert eval.overall_score == round((passing * 100 + partial * 50) / total)
+    assert by_id["asset_inventory"].status == :not_assessed
+    assert by_id["ssl_hygiene"].status == :not_assessed
+  end
+
+  test "every check says what it does not show, and there is no overall score" do
+    eval = ComplianceEvaluator.evaluate("all")
+
+    assert Enum.all?(eval.controls, &(&1.limit != ""))
+    refute Map.has_key?(eval, :overall_score)
   end
 end

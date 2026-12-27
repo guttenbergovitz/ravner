@@ -396,7 +396,7 @@ defmodule RavnerWeb.Layouts do
             do: [
               item(
                 "nav-governance-compliance",
-                "Compliance",
+                "Technical evidence",
                 "/admin/compliance",
                 "hero-shield-check"
               ),

@@ -67,6 +67,7 @@ defmodule Ravner.Domains.Domain do
     end
 
     create :create do
+      change(fn changeset, _ -> Ravner.Domains.follow_project(changeset) end)
       primary?(true)
 
       validate(present(:name))
@@ -96,6 +97,8 @@ defmodule Ravner.Domains.Domain do
     end
 
     update :update do
+      require_atomic?(false)
+      change(fn changeset, _ -> Ravner.Domains.follow_project(changeset) end)
       primary?(true)
 
       accept([
@@ -126,14 +129,20 @@ defmodule Ravner.Domains.Domain do
     end
 
     update :assign_project do
+      require_atomic?(false)
+      change(fn changeset, _ -> Ravner.Domains.follow_project(changeset) end)
       accept([:project_id, :brand_id, :organization_id])
     end
 
     update :assign_brand do
+      require_atomic?(false)
+      change(fn changeset, _ -> Ravner.Domains.follow_project(changeset) end)
       accept([:brand_id, :project_id, :organization_id])
     end
 
     update :assign_organization do
+      require_atomic?(false)
+      change(fn changeset, _ -> Ravner.Domains.follow_project(changeset) end)
       accept([:organization_id, :project_id, :brand_id])
     end
 
