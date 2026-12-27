@@ -149,6 +149,11 @@ defmodule RavnerWeb.DashboardLive.Tabs do
 
       <.severity_distribution_card security_summary={@security_summary} />
 
+      <.forgotten_aliases_card
+        :if={@security_summary.forgotten_aliases != []}
+        aliases={@security_summary.forgotten_aliases}
+      />
+
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div class="lg:col-span-7">
           <.vulnerable_domains_card security_summary={@security_summary} />
@@ -296,6 +301,39 @@ defmodule RavnerWeb.DashboardLive.Tabs do
           Batch scanning available on Domain Directory &rarr;
         </.link>
       </div>
+    </.synergy_section_card>
+    """
+  end
+
+  # Not part of the totals above, which cover only domains with security scans.
+  defp forgotten_aliases_card(assigns) do
+    ~H"""
+    <.synergy_section_card title="Forgotten DNS aliases">
+      <p class="mb-4 text-xs text-(--muted)">
+        Archived domains, placeholders and redirects whose DNS record still leads to something that is gone. They are not counted in the numbers above.
+      </p>
+      <ul id="forgotten-aliases" class="max-h-96 divide-y divide-(--border) overflow-y-auto">
+        <li :for={a <- @aliases} class="flex flex-wrap items-center justify-between gap-3 py-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <.synergy_badge tone={if(a.severity == "low", do: :neutral, else: :warning)}>
+              {a.severity}
+            </.synergy_badge>
+            <.link
+              navigate={~p"/domains/#{a.domain_id}"}
+              class="font-mono text-xs font-medium text-(--text-strong) hover:underline"
+            >
+              {a.domain_name}
+            </.link>
+            <span class="text-xs text-(--muted)">{a.title}</span>
+          </div>
+          <span class="text-xs text-(--muted)">
+            {a.lifecycle_state |> to_string() |> String.replace("_", " ")}, seen since {Calendar.strftime(
+              a.first_seen_at,
+              "%d %b %Y"
+            )}
+          </span>
+        </li>
+      </ul>
     </.synergy_section_card>
     """
   end

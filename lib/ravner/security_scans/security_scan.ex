@@ -74,6 +74,7 @@ defmodule Ravner.SecurityScans.SecurityScan do
       "light_scan",
       "security_scan",
       "breach_lookup",
+      "alias_check",
       "repo_sca",
       "repo_secrets"
     ])

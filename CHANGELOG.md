@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Collect clues** on the Discovery page queues light checks for the listed domains that have no application and no check in the last 7 days: DNS records, one visit to the site and its certificate. It is not a vulnerability scan and does not look for subdomains.
 - **Connections** under System lists every outside service (e-mail, text messages, team chat, tickets, code repositories) with its state and the result of the last test. A wizard connects one in four steps: choose, details with a guide to the right token, a live test, save. A saved token is never sent to a changed address without being entered again.
 - **Forgotten DNS aliases:** the light scan reports a domain or subdomain whose alias (CNAME) leads to something that is gone, under "TLS, Headers & Mail". It is high when somebody else may be able to take the target over: a deleted Azure or Elastic Beanstalk address, a missing S3 bucket or an unregistered domain. GitHub Pages and Heroku are medium, and any other missing name is low. A failed lookup is shown as not checked. Severity counts on domain pages can rise.
+- **Forgotten DNS aliases of retired domains:** archived domains, placeholders and redirects, which security scans leave out, get this one DNS check every week, and every day while a problem is open. Problems are on the domain page and in one list on the Security tab of the dashboard. The first check of a domain never sends a notification.
 
 ### Changed
 

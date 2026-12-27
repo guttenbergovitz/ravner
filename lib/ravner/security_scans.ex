@@ -706,10 +706,11 @@ defmodule Ravner.SecurityScans do
   end
 
   # No limit: prune_old_scans/1 bounds the set, and a scan it kept must stay visible.
+  # The alias check belongs here only: it is a result, but not a security scan.
   defp completed_surface_scans(domain_id) do
     SecurityScan
     |> where(domain_id: ^domain_id, status: "completed")
-    |> where([s], s.tool in @security_tools)
+    |> where([s], s.tool in ^["alias_check" | @security_tools])
     |> order_by(desc: :inserted_at, desc: :id)
     |> Repo.all()
     |> Repo.preload([:findings], in_parallel: false)

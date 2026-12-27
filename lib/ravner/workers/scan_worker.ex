@@ -57,6 +57,10 @@ defmodule Ravner.Workers.ScanWorker do
     Scans.Dns.run(domain_id) |> finish_result()
   end
 
+  def perform(%Oban.Job{args: %{"domain_id" => domain_id, "scan_type" => "dns_alias"}}) do
+    Ravner.SecurityScans.AliasCheck.run(domain_id) |> finish_result()
+  end
+
   def perform(%Oban.Job{args: %{"domain_id" => domain_id, "scan_type" => "ssl"} = args}) do
     maybe_set_activity_user(args)
     Logger.info("Starting background SSL scan for domain #{domain_id}")

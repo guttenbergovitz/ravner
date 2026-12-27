@@ -1222,6 +1222,7 @@ defmodule RavnerWeb.DomainLive.SecurityReport do
   defp scan_tool_title("repo_sca"), do: "Repository Dependency Scan (SCA)"
   defp scan_tool_title("security_scan"), do: "Deep Security Scan"
   defp scan_tool_title("breach_lookup"), do: "Dark Web Leak Scan"
+  defp scan_tool_title("alias_check"), do: "DNS Alias Check"
   defp scan_tool_title("nuclei"), do: "Nuclei Scanner"
   defp scan_tool_title("naabu"), do: "Naabu Port Scanner"
   defp scan_tool_title(other), do: to_string(other)

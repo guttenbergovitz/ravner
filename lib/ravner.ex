@@ -97,6 +97,7 @@ defmodule Ravner do
       Scans.TechFingerprint,
       Scans.Whois,
       SecurityScans,
+      SecurityScans.AliasCheck,
       SecurityScans.FindingHistory,
       Telemetry.EventBuffer,
       Telemetry.Oban,

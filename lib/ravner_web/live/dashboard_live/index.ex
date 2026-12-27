@@ -5,6 +5,7 @@ defmodule RavnerWeb.DashboardLive.Index do
   alias Ravner.Domains.DriftDetector
   alias Ravner.Inventory
   alias Ravner.SecurityScans
+  alias Ravner.SecurityScans.AliasCheck
   alias Ravner.Uptime
   alias RavnerWeb.DashboardLive.Tabs
 
@@ -120,9 +121,10 @@ defmodule RavnerWeb.DashboardLive.Index do
     do: Domains.dashboard_scannable_lifecycle_states(include_under_review?)
 
   defp build_security_summary(include_under_review?, scope_opts) do
-    SecurityScans.portfolio_security_summary(
-      [lifecycle_states: security_lifecycle_states(include_under_review?)] ++ scope_opts
-    )
+    [lifecycle_states: security_lifecycle_states(include_under_review?)]
+    |> Kernel.++(scope_opts)
+    |> SecurityScans.portfolio_security_summary()
+    |> Map.put(:forgotten_aliases, AliasCheck.open_problems(scope_opts))
   end
 
   defp build_dashboard_data(include_under_review?, scope_opts) do

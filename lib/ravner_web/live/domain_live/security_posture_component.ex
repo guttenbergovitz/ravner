@@ -17,6 +17,7 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
   def render(assigns) do
     ~H"""
     <div id="security-posture-component">
+      <.forgotten_alias :if={alias_only?(@domain)} findings={@card_findings} />
       <%= if Domain.hide_scoring?(@domain) do %>
         <RavnerWeb.DS.card class="p-6">
           <RavnerWeb.DS.panel_title>Security posture</RavnerWeb.DS.panel_title>
@@ -250,7 +251,7 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
                 id="security-findings-without-scan"
               >
                 <span class="text-sm font-semibold text-(--text-strong)">
-                  Findings from repositories and breach intelligence
+                  Findings from repositories, breach intelligence and DNS
                 </span>
                 <div id="severity-chips" class="mt-4 flex flex-wrap gap-2">
                   <.severity_chip
@@ -559,6 +560,35 @@ defmodule RavnerWeb.DomainLive.SecurityPostureComponent do
   defp check_label("security_txt"), do: "security.txt"
   defp check_label("scanner"), do: "Scanner"
   defp check_label(other), do: other
+
+  # The security report is closed for these domains, so the finding is shown in full here.
+  defp alias_only?(domain),
+    do: Domain.hide_scoring?(domain) or not Domain.scannable?(domain)
+
+  attr :findings, :list, required: true
+
+  defp forgotten_alias(assigns) do
+    assigns = assign(assigns, :found, Enum.filter(assigns.findings, &alias_finding?/1))
+
+    ~H"""
+    <RavnerWeb.DS.card :if={@found != []} id="forgotten-alias" class="mb-6 p-6">
+      <div :for={finding <- @found}>
+        <div class="flex flex-wrap items-center gap-2">
+          <RavnerWeb.DS.status_badge tone={if finding.severity == "low", do: :neutral, else: :danger}>
+            {finding.severity}
+          </RavnerWeb.DS.status_badge>
+          <RavnerWeb.DS.panel_title>{finding.title}</RavnerWeb.DS.panel_title>
+        </div>
+        <p class="mt-3 text-sm text-(--text)">{finding.detail["description"]}</p>
+        <p class="mt-3 break-all font-mono text-xs text-(--muted)">
+          <span class="whitespace-pre-line">{finding.detail["evidence"]}</span>
+        </p>
+      </div>
+    </RavnerWeb.DS.card>
+    """
+  end
+
+  defp alias_finding?(finding), do: (finding.detail || %{})["source"] == "alias_audit"
 
   defp severity_chip(assigns) do
     ~H"""
