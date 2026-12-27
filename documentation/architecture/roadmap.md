@@ -83,4 +83,17 @@ Following the v0.17.2 deep architectural audit, all six incremental phases were 
    - Replace all 47 `@apply` rules in `assets/css/app.css` with Tailwind v4 theme variables and native CSS.
    - Remove orphaned `form_component.html.heex`, replace `String.to_atom/1` in `Ravner.Scans.Dns` with compile-time atoms, and dynamically read the application version in `RavnerWeb.AshJsonApiRouter`.
 
+## 7. Technical Evidence for NIS2, ISO 27001 and DORA Preparation (Status: In Progress)
+
+Tracked as `ravner-base-bku` in beads.
+
+**What Ravner is for here**: evidence an assessor can use, taken from external scans, repositories and the inventory, with each check saying what it does not show.
+
+**What it is not**: a compliance verdict or a GRC tool. No overall readiness percentage, no manual controls, incident register, supplier assessment or training records, and no per-country legal logic.
+
+1. **Honest view** (`ravner-base-6xd`, `ravner-base-710`): "Technical evidence" page with the limits of each check, the areas not checked at all, and fixes for false results.
+2. **Quick external checks**: SPF and DMARC (`ravner-base-bku.1`), missing `security.txt` (`ravner-base-bku.2`).
+3. **Finding history** (`ravner-base-85h`): when a finding appeared and when it disappeared. History only accumulates from the day it is recorded, so it comes early.
+4. **Wider coverage**: dangling subdomains (`ravner-base-bku.3`); required 2FA and branch protection on GitHub and Bitbucket (`ravner-base-bku.4`), after verifying what their APIs expose.
+5. **Delivery to people**: evidence export for one company (`ravner-base-bh8`), wording of the executive report (`ravner-base-bku.5`).
 
