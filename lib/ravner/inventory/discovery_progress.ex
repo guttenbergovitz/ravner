@@ -139,6 +139,11 @@ defmodule Ravner.Inventory.DiscoveryProgress do
     told_by = Enum.find_value(about ++ notes, &source/1) || contact(domain)
 
     cond do
+      about != [] and Enum.any?(about, &(&1.certainty == "denied")) and
+          not Enum.any?(about, &(&1.certainty == "confirmed")) ->
+        question = "It is not #{app.name}. What runs here then?"
+        build(domain, app, :assumed, question, told_by)
+
       # An application linked by hand has no note at all; only a stated doubt needs an answer.
       about != [] and Enum.all?(about, &(&1.certainty == "assumed")) ->
         build(domain, app, :assumed, "Is it really #{app.name}?", told_by)

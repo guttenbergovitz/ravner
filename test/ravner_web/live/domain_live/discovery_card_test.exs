@@ -132,4 +132,24 @@ defmodule RavnerWeb.DomainLive.DiscoveryCardTest do
 
     assert has_element?(org_view, "#org-maintained-applications", "Partner portal")
   end
+
+  test "a related domain offers its application, which can then be denied",
+       %{conn: conn, admin: admin, domain: domain} do
+    {:ok, twin} = Domains.create_domain(%{name: "www.what-runs.example.com"}, actor: admin)
+
+    {:ok, %{application_id: app_id}} =
+      Inventory.record_discovery(twin, %{"application_name" => "Portal"}, actor: admin)
+
+    {:ok, view, _} = live(log_in_user(conn, admin), ~p"/domains/#{domain.id}")
+    assert has_element?(view, "#discovery-related", "www address")
+
+    view |> element("#discovery-clue-#{twin.id}-#{app_id}") |> render_click()
+    assert has_element?(view, "#discovery-applications", "Portal")
+    refute has_element?(view, "#discovery-related")
+
+    [%{id: note_id}] = Inventory.list_discovery_notes_for_domain(domain.id)
+    view |> element("#discovery-deny-#{note_id}") |> render_click()
+    assert has_element?(view, "#discovery-applications", "Denied")
+    refute has_element?(view, "#discovery-deny-#{note_id}")
+  end
 end

@@ -53,4 +53,27 @@ defmodule RavnerWeb.OwnershipLive.DiscoveryTest do
     refute render(view) =~ "example.com\""
     refute has_element?(view, "[data-ask]")
   end
+
+  test "the source answers from this page without editor rights", %{conn: conn, admin: admin} do
+    pm = user_fixture(%{role: :project_manager})
+    {:ok, person} = Ravner.Accounts.ensure_person_for_user(pm, actor: admin)
+    {:ok, domain} = Domains.create_domain(%{name: "mine.example.com"}, actor: admin)
+
+    {:ok, note} =
+      Inventory.record_discovery(
+        domain,
+        %{"body" => "PM built it", "source" => Inventory.discovery_person_label(person)},
+        actor: admin
+      )
+
+    {:ok, view, _} = live(log_in_user(conn, pm), ~p"/ownership/discovery")
+    assert has_element?(view, "#discovery-waiting", "PM built it")
+    view |> element("#discovery-yes-#{note.id}") |> render_click()
+    refute has_element?(view, "#discovery-waiting")
+
+    assert [%{certainty: "confirmed", confirmed_by_id: id}] =
+             Inventory.list_discovery_notes_for_domain(domain.id)
+
+    assert id == pm.id
+  end
 end

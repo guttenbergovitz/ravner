@@ -12,7 +12,7 @@ defmodule Ravner.Inventory.Discovery do
   alias Ravner.Domains.Domain
   alias Ravner.Governance.AshRunner
   alias Ravner.Inventory
-  alias Ravner.Inventory.{Application, DiscoveryNote}
+  alias Ravner.Inventory.{Application, DiscoveryClues, DiscoveryNote, Person}
   alias Ravner.Repo
 
   @loads [:application, :source_person, :recorded_by, :confirmed_by]
@@ -22,6 +22,7 @@ defmodule Ravner.Inventory.Discovery do
           | :invalid_name
           | :invalid_maintainer
           | :maintainer_without_application
+          | :no_clue
           | :forbidden
           | {:application_exists, Application.t()}
           | term()
@@ -78,12 +79,62 @@ defmodule Ravner.Inventory.Discovery do
     |> read()
   end
 
+  @doc "Assumptions that come from this user and still wait for their answer."
+  @spec list_waiting_for(map()) :: [DiscoveryNote.t()]
+  def list_waiting_for(%{id: user_id}) do
+    case Repo.get_by(Person, user_id: user_id) do
+      nil ->
+        []
+
+      person ->
+        DiscoveryNote
+        |> Ash.Query.filter(source_person_id == ^person.id and certainty == "assumed")
+        |> Ash.Query.load(:domain)
+        |> read()
+    end
+  end
+
+  @doc """
+  Links an application of a related domain (`DiscoveryClues`) as an assumption. Only an
+  application that the clues point to is accepted.
+  """
+  @spec accept_clue(Domain.t(), integer(), keyword()) ::
+          {:ok, DiscoveryNote.t()} | {:error, error()}
+  def accept_clue(%Domain{} = domain, application_id, opts \\ []) do
+    related = DiscoveryClues.related() |> Map.get(domain.id, [])
+    app = Inventory.get_application!(application_id)
+    ids = MapSet.new(app.domains, & &1.id)
+
+    case Enum.find(related, &(&1.domain_id in ids)) do
+      nil ->
+        {:error, :no_clue}
+
+      match ->
+        body = "Probably #{app.name}, like #{match.name}: #{Enum.join(match.reasons, ", ")}."
+
+        Repo.transaction(fn ->
+          with {:ok, _} <- Inventory.link_application_domain(app.id, domain.id, opts),
+               {:ok, note} <- create_note(domain, app, body, nil, %{}, opts) do
+            note
+          else
+            {:error, reason} -> Repo.rollback(reason)
+          end
+        end)
+    end
+  end
+
   @spec confirm(DiscoveryNote.t(), keyword()) :: {:ok, DiscoveryNote.t()} | {:error, term()}
-  def confirm(%DiscoveryNote{} = note, opts \\ []) do
+  def confirm(%DiscoveryNote{} = note, opts \\ []), do: answer(note, :confirm, opts)
+
+  @doc "The statement turned out wrong. The application stays linked until somebody corrects it."
+  @spec deny(DiscoveryNote.t(), keyword()) :: {:ok, DiscoveryNote.t()} | {:error, term()}
+  def deny(%DiscoveryNote{} = note, opts \\ []), do: answer(note, :deny, opts)
+
+  defp answer(note, action, opts) do
     actor = Keyword.get(opts, :actor)
 
     note
-    |> Ash.Changeset.for_update(:confirm, %{confirmed_by_id: actor && actor.id}, actor: actor)
+    |> Ash.Changeset.for_update(action, %{confirmed_by_id: actor && actor.id}, actor: actor)
     |> Ash.update()
     |> normalize()
   end

@@ -4,7 +4,8 @@ defmodule Ravner.Inventory.DiscoveryNote do
 
   Discovery starts from people's memory, so a note keeps the source (`source_name`, and
   `source_person_id` when that person is in the directory) and tells an assumption from a
-  confirmed fact.
+  confirmed fact and from one that turned out wrong (`denied`). `confirmed_at` and
+  `confirmed_by_id` say when and by whom it was answered, either way.
   """
   use Ash.Resource,
     domain: Ravner.Inventory.AshDomain,
@@ -16,9 +17,16 @@ defmodule Ravner.Inventory.DiscoveryNote do
       authorize_if({Ravner.Accounts.ScopeReadCheck, []})
     end
 
-    policy action_type([:create, :update, :destroy]) do
+    policy action_type([:create, :destroy]) do
       authorize_if(actor_attribute_equals(:role, :admin))
       authorize_if(actor_attribute_equals(:role, :editor))
+    end
+
+    # The person a statement comes from may answer for it, whatever their role.
+    policy action_type(:update) do
+      authorize_if(actor_attribute_equals(:role, :admin))
+      authorize_if(actor_attribute_equals(:role, :editor))
+      authorize_if({Ravner.Inventory.NoteSourceCheck, []})
     end
   end
 
@@ -51,6 +59,12 @@ defmodule Ravner.Inventory.DiscoveryNote do
       change(set_attribute(:certainty, "confirmed"))
       change(set_attribute(:confirmed_at, &DateTime.utc_now/0))
     end
+
+    update :deny do
+      accept([:confirmed_by_id])
+      change(set_attribute(:certainty, "denied"))
+      change(set_attribute(:confirmed_at, &DateTime.utc_now/0))
+    end
   end
 
   attributes do
@@ -63,7 +77,7 @@ defmodule Ravner.Inventory.DiscoveryNote do
       default("assumed")
       allow_nil?(false)
       public?(true)
-      constraints(match: ~r/^(assumed|confirmed)$/)
+      constraints(match: ~r/^(assumed|confirmed|denied)$/)
     end
 
     attribute(:confirmed_at, :utc_datetime, public?: true)

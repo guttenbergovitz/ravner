@@ -33,7 +33,7 @@ defmodule RavnerWeb.DiscoveryComponents do
             Recorded {date(note.inserted_at)}{by(note.recorded_by)}
           </span>
           <span :if={note.confirmed_at}>
-            Confirmed {date(note.confirmed_at)}{by(note.confirmed_by)}
+            {certainty_label(note.certainty)} {date(note.confirmed_at)}{by(note.confirmed_by)}
           </span>
           {render_slot(@actions, note)}
         </div>
@@ -62,16 +62,18 @@ defmodule RavnerWeb.DiscoveryComponents do
   def application_certainty(notes, application_id) do
     case for n <- notes, n.application_id == application_id, do: n.certainty do
       [] -> "no_source"
-      found -> if "confirmed" in found, do: "confirmed", else: "assumed"
+      found -> Enum.find(["confirmed", "denied"], "assumed", &(&1 in found))
     end
   end
 
   def certainty_label("confirmed"), do: "Confirmed"
   def certainty_label("assumed"), do: "Assumed"
+  def certainty_label("denied"), do: "Denied"
   def certainty_label("no_source"), do: "No source recorded"
 
   def certainty_tone("confirmed"), do: :success
   def certainty_tone("assumed"), do: :warning
+  def certainty_tone("denied"), do: :danger
   def certainty_tone(_), do: :neutral
 
   defp date(at), do: Calendar.strftime(at, "%Y-%m-%d")

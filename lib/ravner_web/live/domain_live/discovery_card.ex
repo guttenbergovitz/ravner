@@ -8,6 +8,7 @@ defmodule RavnerWeb.DomainLive.DiscoveryCard do
   import RavnerWeb.DiscoveryComponents
 
   alias Ravner.{Domains, Inventory}
+  alias Ravner.Inventory.DiscoveryClues
   alias RavnerWeb.ApplicationOptions
 
   @blank %{
@@ -32,7 +33,8 @@ defmodule RavnerWeb.DomainLive.DiscoveryCard do
      socket
      |> assign(assigns)
      |> assign(:can_record?, scope != nil and (scope.admin? or scope.editor?))
-     |> assign(:notes, Inventory.list_discovery_notes_for_domain(assigns.domain.id))}
+     |> assign(:notes, Inventory.list_discovery_notes_for_domain(assigns.domain.id))
+     |> assign_related()}
   end
 
   @impl true
@@ -70,22 +72,69 @@ defmodule RavnerWeb.DomainLive.DiscoveryCard do
     change_note(socket, id, &Inventory.confirm_discovery_note(&1, actor: actor(socket)))
   end
 
+  def handle_event("deny", %{"id" => id}, socket) do
+    change_note(socket, id, &Inventory.deny_discovery_note(&1, actor: actor(socket)))
+  end
+
   def handle_event("delete", %{"id" => id}, socket) do
     change_note(socket, id, &Inventory.delete_discovery_note(&1, actor: actor(socket)))
   end
 
-  # Only notes of this domain can be changed, whatever id the client sends.
+  def handle_event("accept_clue", %{"id" => id}, socket) do
+    domain = socket.assigns.domain
+
+    with :ok <- authorize(socket),
+         {id, ""} <- Integer.parse(id),
+         {:ok, _} <- Inventory.accept_discovery_clue(domain, id, actor: actor(socket)) do
+      send(self(), {:domain_updated, Domains.get_domain_with_preloads!(domain.id)})
+    else
+      _ -> send(self(), {:put_flash, :error, "The application could not be linked."})
+    end
+
+    {:noreply, reload(socket)}
+  end
+
+  # Related domains help while no application is named; they are looked up once.
+  defp assign_related(%{assigns: %{applications: [_ | _]}} = socket),
+    do: assign(socket, :related, [])
+
+  defp assign_related(%{assigns: %{related: _}} = socket), do: socket
+
+  defp assign_related(socket) do
+    %{domain: domain, current_scope: scope} = socket.assigns
+    matches = [scope: scope] |> DiscoveryClues.related() |> Map.get(domain.id, [])
+    apps = Inventory.list_applications(domain_ids: Enum.map(matches, & &1.domain_id))
+
+    related =
+      for match <- Enum.take(matches, 5) do
+        on_match =
+          Enum.filter(apps, fn app -> Enum.any?(app.domains, &(&1.id == match.domain_id)) end)
+
+        Map.put(match, :applications, on_match)
+      end
+
+    assign(socket, :related, related)
+  end
+
+  # Only notes of this domain can be changed, whatever id the client sends. Who may do it is
+  # decided by the policies of the note.
   defp change_note(socket, id, fun) do
     note = Enum.find(socket.assigns.notes, &(to_string(&1.id) == id))
 
-    with :ok <- authorize(socket),
-         false <- is_nil(note),
+    with false <- is_nil(note),
          {:error, _} <- normalize(fun.(note)) do
       send(self(), {:put_flash, :error, "The note could not be changed."})
     end
 
     {:noreply, reload(socket)}
   end
+
+  defp can_answer?(_note, true, _scope), do: true
+
+  defp can_answer?(%{source_person: %{user_id: id}}, _, %{user: %{id: user_id}}),
+    do: id != nil and id == user_id
+
+  defp can_answer?(_note, _can_record?, _scope), do: false
 
   defp normalize(:ok), do: :ok
   defp normalize({:ok, _}), do: :ok
@@ -171,6 +220,34 @@ defmodule RavnerWeb.DomainLive.DiscoveryCard do
         <p :if={@applications == []} class="mt-4 text-sm text-(--muted)">
           Nobody has named an application here yet.
         </p>
+
+        <div :if={@related != []} id="discovery-related" class="mt-4">
+          <p class="text-sm font-semibold text-(--text-strong)">Possibly the same application as</p>
+          <ul class="mt-2 flex flex-col gap-2">
+            <li
+              :for={match <- @related}
+              class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-(--muted)"
+            >
+              <RavnerWeb.DS.text_link navigate={~p"/domains/#{match.domain_id}"}>
+                {match.name}
+              </RavnerWeb.DS.text_link>
+              <span class="text-xs">
+                {Enum.join(match.reasons, ", ")}{if match.strong?, do: "", else: " (weak clue)"}
+              </span>
+              <RavnerWeb.DS.button
+                :for={app <- match.applications}
+                :if={@can_record?}
+                id={"discovery-clue-#{match.domain_id}-#{app.id}"}
+                size={:xs}
+                phx-click="accept_clue"
+                phx-value-id={app.id}
+                phx-target={@myself}
+              >
+                Link to {app.name}
+              </RavnerWeb.DS.button>
+            </li>
+          </ul>
+        </div>
 
         <form
           :if={@open?}
@@ -286,7 +363,7 @@ defmodule RavnerWeb.DomainLive.DiscoveryCard do
           <.discovery_notes notes={@notes}>
             <:actions :let={note}>
               <RavnerWeb.DS.button
-                :if={@can_record? && note.certainty == "assumed"}
+                :if={note.certainty == "assumed" && can_answer?(note, @can_record?, @current_scope)}
                 id={"discovery-confirm-#{note.id}"}
                 size={:xs}
                 phx-click="confirm"
@@ -294,6 +371,16 @@ defmodule RavnerWeb.DomainLive.DiscoveryCard do
                 phx-target={@myself}
               >
                 Confirm
+              </RavnerWeb.DS.button>
+              <RavnerWeb.DS.button
+                :if={note.certainty == "assumed" && can_answer?(note, @can_record?, @current_scope)}
+                id={"discovery-deny-#{note.id}"}
+                size={:xs}
+                phx-click="deny"
+                phx-value-id={note.id}
+                phx-target={@myself}
+              >
+                Not true
               </RavnerWeb.DS.button>
               <RavnerWeb.DS.button
                 :if={@can_record?}

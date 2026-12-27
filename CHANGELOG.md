@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **What runs here?** The domain page has one form for what people know: name the application, write down what you were told, who said it and whether it is assumed or confirmed. The application is created on the domain and in its project; a note alone is enough when nobody knows the application. Application pages show the same notes.
 - **Contractors:** an application names the company that maintains it, separately from the company and brand that own it. Name the company in "What runs here?" or on the application form; a name that is not in the directory is added as a contractor. Organization pages list what each company maintains.
 - **Discovery** under Ownership shows how much is known about each domain and the next question to ask, grouped by the person or company to ask. It can be narrowed to one step or one owning company.
+- **Clues:** a domain without an application lists domains that may belong to the same one, with the reason: a redirect, a DNS alias, a shared certificate, the www address, the same built script file or, as a weak clue, the same server address. One click links the application as an assumption.
+- **Answers from the source:** the person named as the source of an assumption can confirm it or say it is not true, on the Discovery page and without editor rights. A denied assumption becomes an open question again.
 
 ### Changed
 

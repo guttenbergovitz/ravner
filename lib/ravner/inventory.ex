@@ -980,6 +980,23 @@ defmodule Ravner.Inventory do
     to: Ravner.Inventory.Discovery,
     as: :confirm
 
+  @spec deny_discovery_note(Ravner.Inventory.DiscoveryNote.t(), keyword()) ::
+          {:ok, Ravner.Inventory.DiscoveryNote.t()} | {:error, term()}
+  defdelegate deny_discovery_note(note, opts \\ []),
+    to: Ravner.Inventory.Discovery,
+    as: :deny
+
+  @spec list_discovery_notes_waiting_for(map()) :: [Ravner.Inventory.DiscoveryNote.t()]
+  defdelegate list_discovery_notes_waiting_for(user),
+    to: Ravner.Inventory.Discovery,
+    as: :list_waiting_for
+
+  @spec accept_discovery_clue(Ravner.Domains.Domain.t(), integer(), keyword()) ::
+          {:ok, Ravner.Inventory.DiscoveryNote.t()} | {:error, term()}
+  defdelegate accept_discovery_clue(domain, application_id, opts \\ []),
+    to: Ravner.Inventory.Discovery,
+    as: :accept_clue
+
   @spec delete_discovery_note(Ravner.Inventory.DiscoveryNote.t(), keyword()) ::
           :ok | {:error, term()}
   defdelegate delete_discovery_note(note, opts \\ []),

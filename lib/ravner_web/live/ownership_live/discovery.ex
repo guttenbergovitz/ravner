@@ -5,37 +5,68 @@ defmodule RavnerWeb.OwnershipLive.Discovery do
   """
   use RavnerWeb, :live_view
 
-  alias Ravner.Inventory.DiscoveryProgress
+  alias Ravner.Inventory
+  alias Ravner.Inventory.{DiscoveryClues, DiscoveryProgress}
 
   @impl true
   def mount(_params, _session, socket) do
-    rows = DiscoveryProgress.rows(scope: socket.assigns.current_scope)
+    {:ok, socket |> assign(:page_title, "Discovery") |> load()}
+  end
 
-    {:ok,
-     socket
-     |> assign(:page_title, "Discovery")
-     |> assign(:rows, rows)
-     |> assign(:companies, companies(rows))}
+  defp load(socket) do
+    scope = socket.assigns.current_scope
+    rows = DiscoveryProgress.rows(scope: scope)
+
+    socket
+    |> assign(:rows, rows)
+    |> assign(:companies, companies(rows))
+    |> assign(:related, DiscoveryClues.related(scope: scope))
+    |> assign(:waiting, Inventory.list_discovery_notes_waiting_for(scope.user))
   end
 
   @impl true
   def handle_params(params, _url, socket) do
+    {:noreply, apply_filters(socket, params)}
+  end
+
+  defp apply_filters(socket, params) do
     company = params["company"] || ""
     step = Enum.find(steps(), &(to_string(&1) == params["step"]))
     rows = Enum.filter(socket.assigns.rows, &(company == "" or company_id(&1) == company))
     shown = if step, do: Enum.filter(rows, &(&1.step == step)), else: rows
 
-    {:noreply,
-     socket
-     |> assign(company: company, step: step, total: length(rows))
-     |> assign(:counts, DiscoveryProgress.counts(rows))
-     |> assign(:groups, DiscoveryProgress.by_contact(shown))
-     |> assign(:known, if(step == :done, do: shown, else: []))}
+    socket
+    |> assign(company: company, step: step, total: length(rows))
+    |> assign(:counts, DiscoveryProgress.counts(rows))
+    |> assign(:groups, DiscoveryProgress.by_contact(shown))
+    |> assign(:known, if(step == :done, do: shown, else: []))
   end
 
   @impl true
   def handle_event("company", %{"company" => company}, socket) do
     {:noreply, push_patch(socket, to: discovery_path(company, socket.assigns.step))}
+  end
+
+  # Only notes waiting for this user can be answered here, whatever id the client sends.
+  def handle_event("answer", %{"id" => id, "answer" => answer}, socket) do
+    note = Enum.find(socket.assigns.waiting, &(to_string(&1.id) == id))
+    opts = [actor: socket.assigns.current_scope.user]
+
+    result =
+      case {note, answer} do
+        {nil, _} -> :error
+        {note, "yes"} -> Inventory.confirm_discovery_note(note, opts)
+        {note, "no"} -> Inventory.deny_discovery_note(note, opts)
+        _ -> :error
+      end
+
+    params = %{"company" => socket.assigns.company, "step" => to_string(socket.assigns.step)}
+    socket = socket |> load() |> apply_filters(params)
+
+    case result do
+      {:ok, _} -> {:noreply, put_flash(socket, :info, "Thank you, your answer is saved.")}
+      _ -> {:noreply, put_flash(socket, :error, "Your answer could not be saved.")}
+    end
   end
 
   defp steps, do: Keyword.keys(DiscoveryProgress.steps())
@@ -62,6 +93,12 @@ defmodule RavnerWeb.OwnershipLive.Discovery do
   defp contact_path(%{kind: :person, id: id}), do: ~p"/ownership/people/#{id}"
   defp contact_path(%{kind: :company, id: id}), do: ~p"/ownership/organizations/#{id}"
   defp contact_path(_), do: nil
+
+  # Weak clues are shown on the domain page only.
+  defp hint(matches) do
+    names = for %{strong?: true, name: name} <- matches || [], do: name
+    if names != [], do: names |> Enum.take(3) |> Enum.join(", ")
+  end
 
   defp contact_note(%{kind: :company}), do: "Company, no person named yet"
   defp contact_note(%{kind: :name}), do: "Not in the people directory"
@@ -98,6 +135,45 @@ defmodule RavnerWeb.OwnershipLive.Discovery do
           active={:discovery}
           current_scope={@current_scope}
         />
+
+        <RavnerWeb.DS.panel
+          :if={@waiting != []}
+          id="discovery-waiting"
+          title="Waiting for your answer"
+          class="mb-10"
+        >
+          <ul class="flex flex-col divide-y divide-(--border)">
+            <li
+              :for={note <- @waiting}
+              class="flex flex-wrap items-center justify-between gap-3 py-3"
+            >
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-(--text-strong)">{note.domain.name}</p>
+                <p class="text-sm text-(--text)">{note.body}</p>
+              </div>
+              <div class="flex gap-2">
+                <RavnerWeb.DS.button
+                  id={"discovery-yes-#{note.id}"}
+                  size={:sm}
+                  phx-click="answer"
+                  phx-value-id={note.id}
+                  phx-value-answer="yes"
+                >
+                  That is right
+                </RavnerWeb.DS.button>
+                <RavnerWeb.DS.button
+                  id={"discovery-no-#{note.id}"}
+                  size={:sm}
+                  phx-click="answer"
+                  phx-value-id={note.id}
+                  phx-value-answer="no"
+                >
+                  Not true
+                </RavnerWeb.DS.button>
+              </div>
+            </li>
+          </ul>
+        </RavnerWeb.DS.panel>
 
         <div class="grid grid-cols-1 items-start gap-10 lg:grid-cols-[280px_minmax(0,1fr)]">
           <div>
@@ -159,7 +235,7 @@ defmodule RavnerWeb.OwnershipLive.Discovery do
                 <span class="text-sm text-(--muted)">({length(rows)})</span>
               </h2>
               <p :if={note = contact_note(ask)} class="mt-1 text-xs text-(--muted)">{note}</p>
-              <.domain_rows rows={rows} />
+              <.domain_rows rows={rows} related={@related} />
             </section>
 
             <section :if={@known != []}>
@@ -174,6 +250,7 @@ defmodule RavnerWeb.OwnershipLive.Discovery do
   end
 
   attr :rows, :list, required: true
+  attr :related, :map, default: %{}
 
   defp domain_rows(assigns) do
     ~H"""
@@ -183,7 +260,12 @@ defmodule RavnerWeb.OwnershipLive.Discovery do
         navigate={~p"/domains/#{row.domain.id}"}
         title={row.domain.name}
       >
-        <:meta>{row.question || row.application.name}</:meta>
+        <:meta>
+          <span>{row.question || row.application.name}</span>
+          <span :if={hint = is_nil(row.application) && hint(@related[row.domain.id])}>
+            Possibly the same as {hint}.
+          </span>
+        </:meta>
       </RavnerWeb.DS.list_row>
     </RavnerWeb.DS.card>
     """
