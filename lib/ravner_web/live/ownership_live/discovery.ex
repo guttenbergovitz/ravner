@@ -6,7 +6,7 @@ defmodule RavnerWeb.OwnershipLive.Discovery do
   use RavnerWeb, :live_view
 
   alias Ravner.Inventory
-  alias Ravner.Inventory.{DiscoveryClues, DiscoveryProgress}
+  alias Ravner.Inventory.{ClueCollection, DiscoveryClues, DiscoveryProgress}
 
   @impl true
   def mount(_params, _session, socket) do
@@ -38,6 +38,8 @@ defmodule RavnerWeb.OwnershipLive.Discovery do
     socket
     |> assign(company: company, step: step, total: length(rows))
     |> assign(:counts, DiscoveryProgress.counts(rows))
+    |> assign(:clues, ClueCollection.status(shown, socket.assigns.current_scope))
+    |> assign(:shown, shown)
     |> assign(:groups, DiscoveryProgress.by_contact(shown))
     |> assign(:known, if(step == :done, do: shown, else: []))
   end
@@ -45,6 +47,17 @@ defmodule RavnerWeb.OwnershipLive.Discovery do
   @impl true
   def handle_event("company", %{"company" => company}, socket) do
     {:noreply, push_patch(socket, to: discovery_path(company, socket.assigns.step))}
+  end
+
+  # Covers the domains on screen, so a chosen company or step limits it.
+  def handle_event("collect_clues", _params, socket) do
+    %{shown: shown, current_scope: scope} = socket.assigns
+    count = ClueCollection.start(shown, scope)
+
+    {:noreply,
+     socket
+     |> assign(:clues, ClueCollection.status(shown, scope))
+     |> put_flash(:info, "Checks queued for #{domains(count)}.")}
   end
 
   # Only notes waiting for this user can be answered here, whatever id the client sends.
@@ -68,6 +81,9 @@ defmodule RavnerWeb.OwnershipLive.Discovery do
       _ -> {:noreply, put_flash(socket, :error, "Your answer could not be saved.")}
     end
   end
+
+  defp domains(1), do: "1 domain"
+  defp domains(count), do: "#{count} domains"
 
   defp steps, do: Keyword.keys(DiscoveryProgress.steps())
 
@@ -216,6 +232,32 @@ defmodule RavnerWeb.OwnershipLive.Discovery do
           </div>
 
           <div class="min-w-0">
+            <div
+              :if={@clues.due != [] or @clues.checking > 0}
+              id="discovery-collect"
+              class="mb-8 flex flex-wrap items-center justify-between gap-3"
+            >
+              <p class="text-sm text-(--muted)">
+                <span :if={@clues.due != []}>
+                  {domains(length(@clues.due))} without an application and without a recent check.
+                </span>
+                <span :if={@clues.checking > 0}>
+                  Checks are waiting or running for {domains(@clues.checking)}. Reload the page later for new clues.
+                </span>
+              </p>
+              <RavnerWeb.DS.button
+                :if={@clues.due != []}
+                id="discovery-collect-button"
+                size={:sm}
+                phx-click="collect_clues"
+                data-confirm={
+                  "Ravner will connect to #{domains(length(@clues.due))}, also to sites run by contractors: DNS records, one visit to the site and its certificate. No vulnerability scan. Start?"
+                }
+              >
+                Collect clues
+              </RavnerWeb.DS.button>
+            </div>
+
             <RavnerWeb.DS.empty_block :if={@groups == [] and @known == []}>
               <p class="text-sm text-(--muted)">No open questions here.</p>
             </RavnerWeb.DS.empty_block>

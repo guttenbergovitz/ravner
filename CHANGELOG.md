@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Clues:** a domain without an application lists domains that may belong to the same one, with the reason: a redirect, a DNS alias, a shared certificate, the www address, the same built script file or, as a weak clue, the same server address. One click links the application as an assumption.
 - **Answers from the source:** the person named as the source of an assumption can confirm it or say it is not true, on the Discovery page and without editor rights. A denied assumption becomes an open question again.
 - **Answer by link:** an editor can create a link for one assumption and send it to somebody without an account, such as a contractor. The page shows the domain and the note and takes yes, no or a comment. A link works once, for 14 days, can be withdrawn, and only a hash of it is stored. Answers given this way are marked "by link", because the link is their only proof.
+- **Collect clues** on the Discovery page queues light checks for the listed domains that have no application and no check in the last 7 days: DNS records, one visit to the site and its certificate. It is not a vulnerability scan and does not look for subdomains.
 
 ### Changed
 

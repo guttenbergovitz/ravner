@@ -76,4 +76,72 @@ defmodule RavnerWeb.OwnershipLive.DiscoveryTest do
 
     assert id == pm.id
   end
+
+  describe "collecting clues" do
+    # Only queue: running the checks would connect to the sites.
+    defp open_queue_only(conn, user, path) do
+      Process.put(:oban_testing, :manual)
+      {:ok, view, _} = live(log_in_user(conn, user), path)
+
+      # The page runs in its own process, which would otherwise run the jobs at once.
+      :sys.replace_state(view.pid, fn state ->
+        Process.put(:oban_testing, :manual)
+        state
+      end)
+
+      view
+    end
+
+    defp queued do
+      for %{args: args} <- Ravner.Repo.all(Oban.Job), uniq: true do
+        {args["domain_id"], args["scan_type"]}
+      end
+      |> Enum.sort()
+    end
+
+    test "queues light checks once, for domains without an application or a recent check",
+         %{conn: conn, admin: admin} do
+      new = fn name, state ->
+        {:ok, d} = Domains.create_domain(%{name: name, lifecycle_state: state}, actor: admin)
+        d.id
+      end
+
+      recent = new.("recent.example.com", :active)
+      stale = new.("stale.example.com", :active)
+      now = DateTime.utc_now(:second)
+      {:ok, _} = Domains.upsert_domain_metadata(recent, %{http_scanned_at: now})
+      old = DateTime.add(now, -8, :day)
+      {:ok, _} = Domains.upsert_domain_metadata(stale, %{http_scanned_at: old})
+      loose = Ravner.Repo.get_by!(Domains.Domain, name: "loose.example.com").id
+
+      view = open_queue_only(conn, admin, ~p"/ownership/discovery")
+      assert has_element?(view, "#discovery-collect", "2 domains without an application")
+
+      view |> element("#discovery-collect-button") |> render_click()
+      refute has_element?(view, "#discovery-collect-button")
+      assert has_element?(view, "#discovery-collect", "running for 2 domains")
+      render_click(view, "collect_clues")
+
+      expected = for id <- [loose, stale], check <- ["dnsx", "httpx"], do: {id, check}
+      assert queued() == Enum.sort(expected)
+      assert length(Ravner.Repo.all(Oban.Job)) == 4
+    end
+
+    test "covers only the chosen company", %{conn: conn, admin: admin, org: org} do
+      view = open_queue_only(conn, admin, ~p"/ownership/discovery?company=#{org.id}")
+      refute has_element?(view, "#discovery-collect")
+      render_click(view, "collect_clues")
+
+      assert queued() == []
+    end
+
+    test "a viewer cannot start checks", %{conn: conn} do
+      view = open_queue_only(conn, user_fixture(%{role: :viewer}), ~p"/ownership/discovery")
+      assert render(view) =~ "loose.example.com"
+      refute has_element?(view, "#discovery-collect")
+      render_click(view, "collect_clues")
+
+      assert queued() == []
+    end
+  end
 end
